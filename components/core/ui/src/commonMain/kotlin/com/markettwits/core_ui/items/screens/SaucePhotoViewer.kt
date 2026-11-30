@@ -93,13 +93,35 @@ internal fun PhotoViewer(
 ) {
     if (images.isEmpty()) return
     var closeRequest by remember { mutableIntStateOf(0) }
+    var gestureProgress by remember { mutableFloatStateOf(0f) }
+    var gestureDirection by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    var resetGesture by remember { mutableStateOf<Job?>(null) }
     val backdrop = photoViewerBackdropState()
     SauceTheme(darkTheme = true) {
-        PhotoViewerOverlay(onDismissRequest = { closeRequest++ }) {
+        PhotoViewerOverlay(
+            onDismissRequest = {
+                resetGesture?.cancel()
+                closeRequest++
+            },
+            onBackProgress = { progress, direction ->
+                resetGesture?.cancel()
+                gestureProgress = progress.coerceIn(0f, 1f)
+                gestureDirection = direction
+            },
+            onBackCancelled = {
+                resetGesture?.cancel()
+                resetGesture = scope.launch {
+                    Animatable(gestureProgress).animateTo(0f, tween(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing)) {
+                        gestureProgress = value
+                    }
+                }
+            },
+        ) {
             PhotoViewerContent(images, initialIndex, title, totalCount, appendError, onRetry,
                 onPageChanged = onPageChanged, onDismiss = onDismiss, transitionSource = transitionSource,
                 prepareReturn = prepareReturn, closeRequest = closeRequest, backdrop = backdrop, onShare = onShare, onDownload = onDownload,
-                painter = painter)
+                painter = painter, gestureProgress = gestureProgress, gestureDirection = gestureDirection)
         }
     }
 }
@@ -121,6 +143,8 @@ internal fun PhotoViewerContent(
     onShare: ((Int) -> Unit)? = null,
     onDownload: ((Int) -> Unit)? = null,
     painter: Painter? = null,
+    gestureProgress: Float = 0f,
+    gestureDirection: Float = 0f,
 ) {
     val colors = SauceTheme.colors
     val scope = rememberCoroutineScope()
@@ -147,6 +171,11 @@ internal fun PhotoViewerContent(
     val springBack = remember { Animatable(0f) }
     val density = LocalDensity.current
     val threshold = with(density) { 140.dp.toPx() }
+    val gestureOffsetX = with(density) { SauceMotion.backGestureTravel.toPx() } * gestureProgress * gestureDirection
+    val dragProgress = (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f)
+    val photoScale = (1f - dragProgress * .12f) * (1f - gestureProgress * SauceMotion.backGestureScaleReduction)
+    val controlsAtRest = controlsVisible && entry.value == 1f && !closing &&
+        gestureProgress == 0f && abs(dragOffset) < threshold / 4
     val dismiss by rememberUpdatedState(onDismiss)
     val pageChanged by rememberUpdatedState(onPageChanged)
     val close: () -> Unit = {
@@ -162,8 +191,8 @@ internal fun PhotoViewerContent(
                     activeZoom?.reset()
                     returnSource = source.copy(painter = previewPainter?.takeIf { it.first == closingIndex }?.second
                         ?: currentPainter?.takeIf { it.first == closingIndex }?.second ?: source.painter)
-                    sharedEndOffset = Offset(0f, dragOffset)
-                    sharedEndScale = 1f - (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f) * .12f
+                    sharedEndOffset = Offset(gestureOffsetX, dragOffset)
+                    sharedEndScale = photoScale
                 }
                 returnPrepared = true
                 entry.animateTo(0f, tween(if (source != null) 280 else 160))
@@ -171,7 +200,6 @@ internal fun PhotoViewerContent(
             }
         }
     }
-    val dragProgress = (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f)
     val sharedSource = when {
         returnSource != null -> returnSource
         entry.value < 1f && !returnPrepared -> openingSource
@@ -192,16 +220,17 @@ internal fun PhotoViewerContent(
     // Restore bars while the overlay still covers the album, before revealing its toolbar.
     PhotoViewerSystemBars(controlsVisible || closing)
     Box(Modifier.fillMaxSize().onGloballyPositioned { windowOrigin = it.positionInWindow() }) {
-        PhotoViewerBackdropLayer(backdrop, entry.value * (1f - dragProgress), Modifier.matchParentSize())
-        HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && entry.value == 1f,
+        PhotoViewerBackdropLayer(backdrop, entry.value * (1f - dragProgress) * (1f - gestureProgress * .55f), Modifier.matchParentSize())
+        HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && gestureProgress == 0f && entry.value == 1f,
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 alpha = if (previewIndex != null || sharedSource != null) 0f else entry.value
+                translationX = gestureOffsetX
                 translationY = dragOffset
-                scaleX = (0.96f + entry.value * .04f) * (1f - dragProgress * .12f)
+                scaleX = (0.96f + entry.value * .04f) * photoScale
                 scaleY = scaleX
             }.draggable(rememberDraggableState { delta -> dragOffset += delta }, Orientation.Vertical,
-                enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && entry.value == 1f,
+                enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && gestureProgress == 0f && entry.value == 1f,
                 onDragStopped = { velocity ->
                     if (abs(dragOffset) > threshold || (abs(velocity) > 1600f && abs(dragOffset) > threshold / 5)) close()
                     else {
@@ -232,7 +261,7 @@ internal fun PhotoViewerContent(
             }
             PhotoSharedTransition(source, entry.value, windowOrigin, Modifier.fillMaxSize(), sharedEndOffset, sharedEndScale)
         }
-        AnimatedVisibility(visible = controlsVisible && entry.value == 1f && !closing && abs(dragOffset) < threshold / 4,
+        AnimatedVisibility(visible = controlsAtRest,
             enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.TopCenter)) {
             Row(Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = .72f), colors.background.copy(alpha = 0f))))
@@ -255,7 +284,7 @@ internal fun PhotoViewerContent(
                 }
             }
         }
-        AnimatedVisibility(visible = title != null && controlsVisible && entry.value == 1f && !closing && abs(dragOffset) < threshold / 4,
+        AnimatedVisibility(visible = title != null && controlsAtRest,
             enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.BottomCenter)) {
             Column(Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background.copy(alpha = .72f))))
@@ -376,7 +405,12 @@ private fun ViewerImageError(hasPreview: Boolean, retry: () -> Unit) {
 internal expect fun PhotoViewerSystemBars(controlsVisible: Boolean)
 
 @Composable
-internal expect fun PhotoViewerOverlay(onDismissRequest: () -> Unit, content: @Composable () -> Unit)
+internal expect fun PhotoViewerOverlay(
+    onDismissRequest: () -> Unit,
+    onBackProgress: (progress: Float, direction: Float) -> Unit,
+    onBackCancelled: () -> Unit,
+    content: @Composable () -> Unit,
+)
 
 internal object PhotoViewerPositionProvider : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero

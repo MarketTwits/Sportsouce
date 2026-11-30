@@ -43,6 +43,10 @@ class RootStartsComponentBase(
 
     private val navigation = StackNavigation<RootStartsComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     override val configStack = childStack(
         source = navigation,
         serializer = RootStartsComponent.Config.serializer(),

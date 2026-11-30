@@ -16,6 +16,10 @@ class RootStartsPopularComponentBase(
 ) : RootStartsPopularComponent, ComponentContext by context {
     private val navigation = StackNavigation<RootStartsPopularComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     private val koinContext = instanceKeeper.getOrCreate {
         ComponentKoinContext()
     }

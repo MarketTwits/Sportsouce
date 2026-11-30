@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.review.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.markettwits.sportsouce.notification.api.NotificationApi
 import com.markettwits.sportsouce.notification.api.NotificationComponent
 
@@ -25,7 +26,9 @@ import com.markettwits.sportsouce.starts.random.root.presentation.RootStartRando
 import kotlinx.serialization.Serializable
 import com.markettwits.sportsouce.start.presentation.album.presentation.component.StartAlbumComponent
 
-interface RootReviewComponent {
+interface RootReviewComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val notifications: NotificationApi
     fun openNotifications()

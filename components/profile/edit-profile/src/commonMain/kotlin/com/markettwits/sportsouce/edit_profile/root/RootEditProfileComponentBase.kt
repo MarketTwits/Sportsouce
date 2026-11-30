@@ -49,6 +49,10 @@ class RootEditProfileComponentBase(
         )
     )
     private val navigation = StackNavigation<RootEditProfileComponent.ConfigStack>()
+
+    override fun popBackStack() {
+        navigation.pop()
+    }
     private val slotNavigation = SlotNavigation<RootEditProfileComponent.ConfigSlot>()
 
     override val childSlot: Value<ChildSlot<*, RootEditProfileComponent.ChildSlot>> = childSlot(

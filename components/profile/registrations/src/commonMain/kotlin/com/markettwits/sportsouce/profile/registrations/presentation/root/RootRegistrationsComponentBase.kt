@@ -32,6 +32,10 @@ class RootRegistrationsComponentBase(
 
     private val stackNavigation = StackNavigation<RootRegistrationsComponent.ConfigStack>()
 
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
+
     override val childStack: Value<ChildStack<*, RootRegistrationsComponent.ChildStack>> =
         childStack(
             source = stackNavigation,

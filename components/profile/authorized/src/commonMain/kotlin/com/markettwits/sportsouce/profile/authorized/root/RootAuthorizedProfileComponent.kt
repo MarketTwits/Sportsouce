@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.markettwits.sportsouce.notification.api.NotificationApi
 import com.markettwits.sportsouce.notification.api.NotificationComponent
 
@@ -23,7 +24,9 @@ import com.markettwits.sportsouce.start.presentation.result.component.StartMembe
 import com.markettwits.sportsouce.profile.authorized.receipts.ReceiptsComponent
 import com.markettwits.sportsouce.profile.authorized.receipts.ReceiptDocumentComponent
 
-interface RootAuthorizedProfileComponent {
+interface RootAuthorizedProfileComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val notifications: NotificationApi
     fun popToRoot()

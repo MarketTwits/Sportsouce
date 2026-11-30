@@ -42,6 +42,10 @@ class RootClubComponentBase(
 
     private val stackNavigation = StackNavigation<RootClubComponent.StackConfig>()
 
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
+
     private val slotNavigation = SlotNavigation<RootClubComponent.SlotConfig>()
 
     override val childSlot: Value<ChildSlot<*, RootClubComponent.SlotChild>> =

@@ -20,6 +20,10 @@ class RootStartRandomComponentBase(
     ComponentContext by context {
     private val navigation = StackNavigation<RootStartRandomComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     private val koinContext = instanceKeeper.getOrCreate {
         ComponentKoinContext()
     }

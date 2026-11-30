@@ -53,6 +53,7 @@ kotlin {
             api(libs.richeditor)
             api(libs.composeMaterial3WindowSize)
             api(libs.composeMaterial3Adaptive)
+            implementation(libs.bundles.decompose.compose)
             implementation(libs.compose.components.resources)
             implementation(libs.kotlinx.serialization.json)
             implementation(projects.components.core.time)

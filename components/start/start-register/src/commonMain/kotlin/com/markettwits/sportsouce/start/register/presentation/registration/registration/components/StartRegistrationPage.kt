@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.registration.components
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
@@ -84,7 +84,7 @@ fun StartRegistrationPage(
                 state.pagesState.error != null -> state.pagesState.error?.SauceErrorScreen()
                 else -> Children(
                     stack = pages,
-                    animation = stackAnimation(animator = slide()),
+                    animation = sauceStackAnimation(component, component::popBackStack, animator = slide()),
                 ) { child ->
                     val page = child.instance
                     RegistrationStageViewport {

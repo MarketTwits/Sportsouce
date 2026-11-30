@@ -43,6 +43,10 @@ class RootStartRegisterBase(
     private val intentAction: IntentAction = scope.get()
 
     private val stackNavigation = StackNavigation<RootStartRegister.Config>()
+
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
     private val initializedMemberContactPerson = mutableSetOf<MemberKey>()
 
     override val childStack: Value<ChildStack<*, RootStartRegister.Child>> = childStack(

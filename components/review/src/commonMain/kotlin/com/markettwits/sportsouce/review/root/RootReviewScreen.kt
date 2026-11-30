@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.review.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import com.markettwits.sportsouce.notification.impl.presentation.screen.NotificationScreen
 
 import com.markettwits.sportsouce.notification.impl.presentation.components.NotificationButton
@@ -10,8 +11,6 @@ import com.markettwits.sportsouce.starts.albums.root.RootStartsAlbumsScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.sportsouce.start.presentation.album.presentation.screen.StartAlbumScreen
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.selfupdater.components.selft_update.screen.SelfUpdateScreen
 import com.markettwits.sportsouce.club.root.RootClubScreen
 import com.markettwits.sportsouce.news.news_event.screen.NewsEventScreen
@@ -29,7 +28,7 @@ fun RootReviewScreen(component: RootReviewComponent, notification: @Composable (
     val unread by component.notifications.unreadCount.collectAsState()
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = component.childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootReviewComponent.Child.Review -> {

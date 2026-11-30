@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.news.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.news.common.model.NewsItem
@@ -7,7 +8,7 @@ import com.markettwits.sportsouce.news.news_event.component.NewsEventComponent
 import com.markettwits.sportsouce.news.news_list.component.NewsComponent
 import kotlinx.serialization.Serializable
 
-interface RootNewsComponent {
+interface RootNewsComponent : BackHandlerOwner {
     val childStack: Value<ChildStack<*, Child>>
     fun onBack()
     @Serializable

@@ -7,14 +7,13 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.cash.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -85,7 +84,7 @@ fun ShopCatalogScreen(
             )
         }
     ) { paddingValues ->
-        LaunchedEffect(state) {
+        LaunchedEffect(state.isShowFilter) {
             if (state.isShowFilter) {
                 drawerState.open()
             } else {
@@ -96,23 +95,21 @@ fun ShopCatalogScreen(
             modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
             drawerState = drawerState,
             drawerContent = {
-                ShopFilterScreen(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(bottomEnd = 20.dp, topEnd = 20.dp))
-                        .width(400.dp)
-                        .fillMaxHeight()
+                ModalDrawerSheet(
+                    drawerState = drawerState,
+                    modifier = Modifier.width(400.dp),
+                    drawerShape = RoundedCornerShape(bottomEnd = 20.dp, topEnd = 20.dp),
+                    drawerContainerColor = backgroundColor,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                ) {
+                    ShopFilterScreen(
                         // The drawer requests initial focus; keep it off editable price fields.
-                        .focusable(),
-                    component = filterComponent,
-                    onClickGoBack = {
-                        catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter)
-                    },
-                    onClickApplyFilter = {
-                        coroutineScope.launch {
-                            drawerState.close()
-                        }
-                    }
-                )
+                        modifier = Modifier.focusable(),
+                        component = filterComponent,
+                        onClickGoBack = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter) },
+                        onClickApplyFilter = { coroutineScope.launch { drawerState.close() } },
+                    )
+                }
             },
             content = {
                 AdaptivePane(

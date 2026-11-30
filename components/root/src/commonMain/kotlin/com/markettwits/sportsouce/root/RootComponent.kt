@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
@@ -13,7 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import com.markettwits.selfupdater.components.notification.component.InAppNotificationComponent
 import com.markettwits.sportsouce.inappnotification.api.InAppNotificationRenderer
 
-interface RootComponent {
+interface RootComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val updateNotification: InAppNotificationComponent
     val updateNotificationRenderer: InAppNotificationRenderer

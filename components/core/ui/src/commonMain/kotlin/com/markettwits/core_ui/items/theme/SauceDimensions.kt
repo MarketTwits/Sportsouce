@@ -20,9 +20,10 @@ object SauceSizes {
 }
 
 object SauceShapes {
+    internal val cardCornerRadius = 22.dp
     val badge = RoundedCornerShape(10.dp)
     val field = RoundedCornerShape(14.dp)
-    val card = RoundedCornerShape(22.dp)
+    val card = RoundedCornerShape(cardCornerRadius)
     val button = CircleShape
     val sheet = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 }

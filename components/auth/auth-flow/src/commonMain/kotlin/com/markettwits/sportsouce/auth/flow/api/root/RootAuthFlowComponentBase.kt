@@ -21,6 +21,10 @@ class RootAuthFlowComponentBase(
 
     private val navigation = StackNavigation<RootAuthFlowComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     private val koinContext = instanceKeeper.getOrCreate {
         ComponentKoinContext()
     }

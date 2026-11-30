@@ -1,9 +1,8 @@
 package com.markettwits.sportsouce.club.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.club.dashboard.presentation.screen.ClubDashboardScreen
 import com.markettwits.sportsouce.club.info.presentation.screen.ClubInfoDetailBottomSheet
@@ -31,7 +30,7 @@ fun RootClubScreen(component: RootClubComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade())
+        animation = sauceStackAnimation(component, component::popBackStack, enabled = childSlot.child == null)
     ) {
         when (val child = it.instance) {
             is RootClubComponent.StackChild.Dashboard -> {

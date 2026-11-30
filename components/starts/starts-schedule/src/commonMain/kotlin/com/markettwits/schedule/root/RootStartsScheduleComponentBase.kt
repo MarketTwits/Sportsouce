@@ -21,6 +21,10 @@ class RootStartsScheduleComponentBase(
 ) : RootStartsScheduleComponent,
     ComponentContext by context {
     private val navigation = StackNavigation<RootStartsScheduleComponent.Config>()
+
+    override fun popBackStack() {
+        navigation.pop()
+    }
     private val slotNavigation = SlotNavigation<RootStartsScheduleComponent.ConfigSlot>()
 
     private val koinContext = instanceKeeper.getOrCreate {

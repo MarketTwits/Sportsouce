@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.members.member_root.component
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.profile.members.member_add_edit.presentation.component.MemberEditComponent
 import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMember
@@ -8,7 +9,9 @@ import com.markettwits.sportsouce.profile.members.members_list.presentation.comp
 import com.markettwits.sportsouce.profile.members.member_search.MemberSearchComponent
 import kotlinx.serialization.Serializable
 
-interface RootMembersComponent {
+interface RootMembersComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val childStack: Value<com.arkivanov.decompose.router.stack.ChildStack<*, ChildStack>>
     val childSlot: Value<com.arkivanov.decompose.router.slot.ChildSlot<*, ChildSlot>>

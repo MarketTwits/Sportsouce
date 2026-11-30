@@ -14,6 +14,10 @@ import com.markettwits.sportsouce.start.presentation.album.presentation.componen
 class RootStartsAlbumsComponentBase(context: ComponentContext, private val pop: () -> Unit) : RootStartsAlbumsComponent,
     ComponentContext by context {
     private val navigation = StackNavigation<RootStartsAlbumsComponent.Config>()
+
+    override fun popBackStack() {
+        navigation.pop()
+    }
     private val slotNavigation = SlotNavigation<RootStartsAlbumsComponent.ConfigSlot>()
     private val koinContext = instanceKeeper.getOrCreate { ComponentKoinContext() }
     private val scope = koinContext.getOrCreateKoinScope(listOf(startsAlbumsModule))

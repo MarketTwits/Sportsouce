@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.search.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.start.root.RootStartScreenComponent
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterComponent
@@ -8,7 +9,9 @@ import com.markettwits.sportsouce.start.search.search.presentation.component.Sta
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.serialization.Serializable
 
-interface RootStartsSearchComponent {
+interface RootStartsSearchComponent : BackHandlerOwner {
+    fun popBackStack()
+
     val childStack: Value<com.arkivanov.decompose.router.stack.ChildStack<*, ChildStack>>
     val childSlot: Value<com.arkivanov.decompose.router.slot.ChildSlot<*, ChildSlot>>
 

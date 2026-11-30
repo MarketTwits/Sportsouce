@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.upcoming
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,8 +45,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.arkivanov.decompose.extensions.compose.stack.Children
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.list.SauceActionRow
@@ -76,7 +75,7 @@ import com.markettwits.sportsouce.starts.albums.root.RootStartsAlbumsScreen
 @Composable
 fun UpcomingStartsScreen(component: UpcomingStartsComponent) {
     val unreadCount by component.unreadCount.collectAsState()
-    Children(stack = component.childStack, animation = stackAnimation(fade())) { child ->
+    Children(stack = component.childStack, animation = sauceStackAnimation(component, component::popBackStack)) { child ->
         when (val screen = child.instance) {
             is UpcomingStartsComponent.Child.Dashboard -> {
                 val state by screen.component.state.collectAsState()

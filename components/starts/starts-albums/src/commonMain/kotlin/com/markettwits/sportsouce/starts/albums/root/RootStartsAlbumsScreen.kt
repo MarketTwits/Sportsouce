@@ -1,12 +1,11 @@
 package com.markettwits.sportsouce.starts.albums.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.starts.albums.filter.screen.AlbumsFilterScreen
 import com.arkivanov.decompose.extensions.compose.stack.Children
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.sportsouce.start.presentation.album.presentation.screen.StartAlbumScreen
 import com.markettwits.sportsouce.starts.albums.presentation.screen.StartsAlbumsScreen
 
@@ -16,7 +15,7 @@ fun RootStartsAlbumsScreen(component: RootStartsAlbumsComponent) {
     slot.child?.instance?.let { child ->
         when (child) { is RootStartsAlbumsComponent.ChildSlot.Filters -> AlbumsFilterScreen(child.component) }
     }
-    Children(stack = component.childStack, animation = stackAnimation(fade())) {
+    Children(stack = component.childStack, animation = sauceStackAnimation(component, component::popBackStack, enabled = slot.child == null)) {
         when (val child = it.instance) {
             is RootStartsAlbumsComponent.Child.Albums -> StartsAlbumsScreen(child.component)
             is RootStartsAlbumsComponent.Child.Album -> StartAlbumScreen(child.component)

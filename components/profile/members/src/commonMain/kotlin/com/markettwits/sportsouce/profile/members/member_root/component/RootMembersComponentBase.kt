@@ -27,6 +27,10 @@ class RootMembersComponentBase(
     )
 
     private val stackNavigation = StackNavigation<RootMembersComponent.ConfigStack>()
+
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
     private val slotNavigation = SlotNavigation<RootMembersComponent.ConfigSlot>()
 
     override val childStack: Value<ChildStack<*, RootMembersComponent.ChildStack>> = childStack(

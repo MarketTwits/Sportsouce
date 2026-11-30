@@ -1,5 +1,6 @@
 package com.markettwits.schedule.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.schedule.schedule.presentation.component.StartsScheduleComponent
@@ -8,7 +9,9 @@ import com.markettwits.start.root.RootStartScreenComponent
 import com.markettwits.starts_common.domain.StartsListItem
 import kotlinx.serialization.Serializable
 
-interface RootStartsScheduleComponent {
+interface RootStartsScheduleComponent : BackHandlerOwner {
+    fun popBackStack()
+
     val childStack: Value<ChildStack<*, Child>>
     val childSlot: Value<com.arkivanov.decompose.router.slot.ChildSlot<*, ChildSlot>>
 

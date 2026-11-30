@@ -1,9 +1,8 @@
 package com.markettwits.sportsouce.edit_profile.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.edit_profile.about.presentation.components.EditProfileAboutScreen
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.screen.ChangePasswordScreen
@@ -39,7 +38,7 @@ fun RootEditProfileScreen(component: RootEditProfileComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack, enabled = childSlot.child == null),
     ) {
         when (val child = it.instance) {
             is RootEditProfileComponent.ChildStack.Sizes -> ProfileSizesScreen(child.component)

@@ -49,6 +49,10 @@ class RootShopCatalogComponentBase(
 
     private val stackNavigation = StackNavigation<RootShopCatalogComponent.Config>()
 
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
+
     private val scope = componentContext.getOrCreateKoinScope(
         listOf(
             shopItemPageModule,

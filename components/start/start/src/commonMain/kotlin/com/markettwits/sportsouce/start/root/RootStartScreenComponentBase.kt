@@ -46,6 +46,10 @@ class RootStartScreenComponentBase(
     )
     private val navigation = StackNavigation<RootStartScreenComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     override val childStack: Value<ChildStack<*, RootStartScreenComponent.Child>> =
         childStack(
             source = navigation,

@@ -48,6 +48,10 @@ abstract class RootAuthorizedProfileComponentAbstract(
 
     private val navigation = StackNavigation<RootAuthorizedProfileComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     override val childStack: Value<ChildStack<*, RootAuthorizedProfileComponent.Child>> =
         childStack(
             source = navigation,

@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.shop.order.presentation.components
 
-import com.markettwits.core_ui.items.theme.SauceTheme
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Column
@@ -9,17 +8,14 @@ import androidx.compose.foundation.rememberScrollState
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.event.EventEffect
@@ -53,8 +49,6 @@ internal fun ShopCreateOrderContent(
     onConsumedMessage: () -> Unit,
 ) {
 
-    var feedbackSuccess by remember { mutableStateOf(true) }
-    val feedbackColors = if (feedbackSuccess) SauceTheme.colors.success else SauceTheme.colors.danger
 
     val snackBarHostState = remember {
         SnackbarHostState()
@@ -73,18 +67,7 @@ internal fun ShopCreateOrderContent(
             }
             }
         },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackBarHostState,
-            ) {
-                Snackbar(
-                    contentColor = feedbackColors.content,
-                    containerColor = feedbackColors.container,
-                    dismissActionContentColor = feedbackColors.content,
-                    snackbarData = it
-                )
-            }
-        }
+        snackbarHost = { SauceSnackbarHost(snackBarHostState) }
     ) { paddingValues ->
         AdaptivePane {
             Column(
@@ -126,8 +109,7 @@ internal fun ShopCreateOrderContent(
         event = state.message,
         onConsumed = onConsumedMessage,
     ) {
-        feedbackSuccess = it.success
-        snackBarHostState.showLongMessageWithDismiss(message = it.message)
+        snackBarHostState.showSauceSnackbar(it)
     }
     if (state.shopRecipientState.isExpanded) {
         ShopOrderRecipientBottomSheet(

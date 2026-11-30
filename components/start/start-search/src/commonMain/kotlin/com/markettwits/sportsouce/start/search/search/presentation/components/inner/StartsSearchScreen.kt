@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
@@ -25,6 +26,7 @@ import com.markettwits.core_ui.items.screens.LoadingFullScreen
 import com.markettwits.sportsouce.start.search.search.presentation.component.StartsSearchComponent
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStore
 import kotlinx.coroutines.launch
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 fun StartsSearchScreen(component: StartsSearchComponent) {
@@ -35,13 +37,15 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
     val launchVoiceInput = rememberStartVoiceInput(
         onRecognized = { component.obtainEvent(StartsSearchStore.Intent.ChangeTextFiled(it)) },
         onError = { message ->
-            scope.launch { snackbar.showSnackbar(message, withDismissAction = true) }
+            scope.launch {
+                snackbar.showSauceSnackbar(message, tone = SauceSnackbarTone.Error, duration = SnackbarDuration.Short)
+            }
         },
     )
 
     Scaffold(
         modifier = Modifier,
-        snackbarHost = { SauceSnackbarHost(snackbar, tone = SauceSnackbarTone.Error) },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
         topBar = {
             StartsSearchBarInner(
                 query = state.query,

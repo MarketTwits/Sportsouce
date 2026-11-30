@@ -10,10 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -29,7 +27,8 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.textField.*
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.LoadingFullScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -59,8 +58,6 @@ fun EditProfileInfoFieldsContent(
     val phoneNumberFocusRequester = remember { FocusRequester() }
 
     val snackBarHostState = remember { SnackbarHostState() }
-    var feedbackSuccess by remember { mutableStateOf(true) }
-    val feedbackColors = if (feedbackSuccess) SauceTheme.colors.success else SauceTheme.colors.danger
 
     // Constants for better maintainability
     val fieldPadding = 8.dp
@@ -74,18 +71,7 @@ fun EditProfileInfoFieldsContent(
                 goBack = onClickGoBack,
             )
         },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackBarHostState,
-            ) {
-                Snackbar(
-                    contentColor = feedbackColors.content,
-                    containerColor = feedbackColors.container,
-                    dismissActionContentColor = feedbackColors.content,
-                    snackbarData = it
-                )
-            }
-        },
+        snackbarHost = { SauceSnackbarHost(snackBarHostState) },
         bottomBar = {
             if (state.userData == null || state.error != null) return@Scaffold
             AdaptivePane(fillHeight = false) { SaveChangesButton(
@@ -295,8 +281,7 @@ fun EditProfileInfoFieldsContent(
                 event = state.event,
                 onConsumed = onConsume,
             ) {
-                feedbackSuccess = it.success
-                snackBarHostState.showLongMessageWithDismiss(message = it.message)
+                snackBarHostState.showSauceSnackbar(it)
             }
         }
     }

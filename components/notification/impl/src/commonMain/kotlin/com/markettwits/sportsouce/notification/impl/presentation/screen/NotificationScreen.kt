@@ -38,6 +38,7 @@ import com.markettwits.sportsouce.notification.api.store.NotificationStore.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.State
 import kotlinx.datetime.*
 import kotlin.time.Instant
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 fun NotificationScreen(component: NotificationComponent) {
@@ -51,11 +52,14 @@ fun NotificationScreen(component: NotificationComponent) {
 internal fun NotificationInboxScreen(state: State, event: (Intent) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
-        state.message?.let { snackbar.showSnackbar(it, withDismissAction = true); event(Intent.MessageShown) }
+        state.message?.let {
+            snackbar.showSauceSnackbar(it, tone = SauceSnackbarTone.Error, duration = SnackbarDuration.Short)
+            event(Intent.MessageShown)
+        }
     }
     SauceScaffold(
         topBar = { TopBarWithClip(title = "Уведомления", goBack = { event(Intent.Back) }) },
-        snackbarHost = { SauceSnackbarHost(snackbar, tone = SauceSnackbarTone.Error) },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
     ) { padding ->
         AdaptivePane(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             NotificationContent(state, state.unreadCount, event)

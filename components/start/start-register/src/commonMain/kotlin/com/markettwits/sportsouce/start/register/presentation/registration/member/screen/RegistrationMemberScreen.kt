@@ -9,15 +9,14 @@ import com.markettwits.core_ui.items.screens.AdaptivePane
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.theme.FontNunito
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.sportsouce.start.register.presentation.registration.member.component.RegistrationMemberComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberContinueButton
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberScreenContent
@@ -40,12 +39,7 @@ fun RegistrationMemberScreen(
     val isInProfile = state.value.isPresentInProfileMembers(state.members)
     val isAddToProfileEnabled =
         isFormValid && !isInProfile && !state.isAddMemberLoading
-    val snackBarHostState by remember {
-        mutableStateOf(SnackbarHostState())
-    }
-    var snackBarColor by remember {
-        mutableStateOf(SportSouceColor.SportSouceLightRed)
-    }
+    val snackBarHostState = remember { SnackbarHostState() }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -65,18 +59,7 @@ fun RegistrationMemberScreen(
                 component.obtainEvent(RegistrationMemberStore.Intent.Pop)
             }
         },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackBarHostState,
-            ) {
-                Snackbar(
-                    contentColor = Color.White,
-                    containerColor = snackBarColor,
-                    dismissActionContentColor = Color.White,
-                    snackbarData = it
-                )
-            }
-        }
+        snackbarHost = { SauceSnackbarHost(snackBarHostState) }
     ) {
         MemberScreenContent(
             modifier = Modifier.padding(it).consumeWindowInsets(it),
@@ -102,9 +85,7 @@ fun RegistrationMemberScreen(
                 component.obtainEvent(RegistrationMemberStore.Intent.OnConsumedEvent)
             },
         ) {
-            snackBarColor =
-                if (it.success) SportSouceColor.SportSouceLighBlue else SportSouceColor.SportSouceLightRed
-            snackBarHostState.showLongMessageWithDismiss(message = it.message)
+            snackBarHostState.showSauceSnackbar(it)
         }
         if (state.isSuggestAddDialogVisible) {
             AlertDialog(

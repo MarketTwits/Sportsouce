@@ -16,8 +16,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,20 +29,28 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 
 enum class SauceSnackbarTone { Neutral, Success, Error }
 
+internal data class SauceSnackbarVisuals(
+    override val message: String,
+    val tone: SauceSnackbarTone,
+    override val duration: SnackbarDuration,
+    override val actionLabel: String?,
+) : SnackbarVisuals {
+    override val withDismissAction = true
+}
+
 /** Transient service messages; field validation belongs next to the editor. */
 @Composable
 fun SauceSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    tone: SauceSnackbarTone = SauceSnackbarTone.Neutral,
 ) {
     val colors = SauceTheme.colors
-    val status = when (tone) {
-        SauceSnackbarTone.Neutral -> colors.neutral
-        SauceSnackbarTone.Success -> colors.success
-        SauceSnackbarTone.Error -> colors.danger
-    }
     SnackbarHost(hostState, modifier) { data ->
+        val status = when ((data.visuals as? SauceSnackbarVisuals)?.tone ?: SauceSnackbarTone.Neutral) {
+            SauceSnackbarTone.Neutral -> colors.neutral
+            SauceSnackbarTone.Success -> colors.success
+            SauceSnackbarTone.Error -> colors.danger
+        }
         Snackbar(
             modifier = Modifier
                 .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small)

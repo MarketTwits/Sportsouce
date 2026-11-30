@@ -117,11 +117,11 @@ internal fun PhotoViewer(
                     }
                 }
             },
-        ) {
+        ) { awaitHostFrame ->
             PhotoViewerContent(images, initialIndex, title, totalCount, appendError, onRetry,
                 onPageChanged = onPageChanged, onDismiss = onDismiss, transitionSource = transitionSource,
                 prepareReturn = prepareReturn, closeRequest = closeRequest, backdrop = backdrop, onShare = onShare, onDownload = onDownload,
-                painter = painter, gestureProgress = gestureProgress, gestureDirection = gestureDirection)
+                painter = painter, gestureProgress = gestureProgress, gestureDirection = gestureDirection, awaitHostFrame = awaitHostFrame)
         }
     }
 }
@@ -145,6 +145,7 @@ internal fun PhotoViewerContent(
     painter: Painter? = null,
     gestureProgress: Float = 0f,
     gestureDirection: Float = 0f,
+    awaitHostFrame: suspend () -> Unit = ::awaitPhotoViewerFrames,
 ) {
     val colors = SauceTheme.colors
     val scope = rememberCoroutineScope()
@@ -159,6 +160,7 @@ internal fun PhotoViewerContent(
     var activeZoom by remember { mutableStateOf<ZoomState?>(null) }
     val zoomed by remember { derivedStateOf { (activeZoom?.scale ?: 1f) > 1.01f } }
     val entry = remember { Animatable(0f) }
+    val returnOpacity = remember { Animatable(1f) }
     val openingSource = remember { transitionSource }
     var returnSource by remember { mutableStateOf<PhotoTransitionSource?>(null) }
     var returnPrepared by remember { mutableStateOf(false) }
@@ -196,6 +198,16 @@ internal fun PhotoViewerContent(
                 }
                 returnPrepared = true
                 entry.animateTo(0f, tween(if (source != null) 280 else 160))
+                if (source != null) {
+                    // Keep the parked transition image until the host has redrawn the thumbnail.
+                    source.setDrawingInViewer?.let { setDrawingInViewer ->
+                        setDrawingInViewer(false)
+                        awaitHostFrame()
+                    }
+                    if (returnSource?.painter !== source.painter) {
+                        returnOpacity.animateTo(0f, tween(80, easing = SauceMotion.feedbackEasing))
+                    }
+                }
                 dismiss(closingIndex)
             }
         }
@@ -259,7 +271,8 @@ internal fun PhotoViewerContent(
                 source.setDrawingInViewer?.invoke(true)
                 onDispose { source.setDrawingInViewer?.invoke(false) }
             }
-            PhotoSharedTransition(source, entry.value, windowOrigin, Modifier.fillMaxSize(), sharedEndOffset, sharedEndScale)
+            PhotoSharedTransition(source, entry.value, windowOrigin,
+                Modifier.fillMaxSize().graphicsLayer { alpha = returnOpacity.value }, sharedEndOffset, sharedEndScale)
         }
         AnimatedVisibility(visible = controlsAtRest,
             enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.TopCenter)) {
@@ -409,8 +422,14 @@ internal expect fun PhotoViewerOverlay(
     onDismissRequest: () -> Unit,
     onBackProgress: (progress: Float, direction: Float) -> Unit,
     onBackCancelled: () -> Unit,
-    content: @Composable () -> Unit,
+    content: @Composable (awaitHostFrame: suspend () -> Unit) -> Unit,
 )
+
+internal suspend fun awaitPhotoViewerFrames() {
+    // Frame callbacks run before drawing. Cross the first frame before removing the overlay.
+    withFrameNanos { }
+    withFrameNanos { }
+}
 
 internal object PhotoViewerPositionProvider : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero

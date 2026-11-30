@@ -10,12 +10,14 @@ import androidx.compose.runtime.Composable
 @Composable
 internal actual fun PhotoViewerOverlay(
     onDismissRequest: () -> Unit,
-    onBackProgress: (Float, Float) -> Unit,
+    onBackProgress: (progress: Float, direction: Float) -> Unit,
     onBackCancelled: () -> Unit,
-    content: @Composable () -> Unit,
+    content: @Composable (awaitHostFrame: suspend () -> Unit) -> Unit,
 ) {
     Popup(popupPositionProvider = remember { PhotoViewerPositionProvider }, onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true, clippingEnabled = false), content = content)
+        properties = PopupProperties(focusable = true, clippingEnabled = false)) {
+        content(::awaitPhotoViewerFrames)
+    }
 }
 
 @Composable

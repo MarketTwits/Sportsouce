@@ -12,6 +12,7 @@ import androidx.activity.BackEventCompat
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
@@ -22,13 +23,16 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.findViewTreeSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 @Composable
 internal actual fun PhotoViewerOverlay(
     onDismissRequest: () -> Unit,
-    onBackProgress: (Float, Float) -> Unit,
+    onBackProgress: (progress: Float, direction: Float) -> Unit,
     onBackCancelled: () -> Unit,
-    content: @Composable () -> Unit,
+    content: @Composable (awaitHostFrame: suspend () -> Unit) -> Unit,
 ) {
     val parent = LocalView.current
     val composition = rememberCompositionContext()
@@ -36,9 +40,10 @@ internal actual fun PhotoViewerOverlay(
     val progress by rememberUpdatedState(onBackProgress)
     val cancel by rememberUpdatedState(onBackCancelled)
     val currentContent by rememberUpdatedState(content)
+    val awaitHostFrame: suspend () -> Unit = remember(parent) { { parent.awaitThumbnailFrame() } }
     val overlay = remember(parent, composition) {
         PhotoViewerDialog(parent, composition, { dismiss() }, { fraction, edge -> progress(fraction, edge) }, { cancel() }) {
-            currentContent()
+            currentContent(awaitHostFrame)
         }
     }
     DisposableEffect(overlay) {
@@ -47,6 +52,29 @@ internal actual fun PhotoViewerOverlay(
             overlay.dismiss()
             overlay.contentView.disposeComposition()
         }
+    }
+}
+
+private suspend fun View.awaitThumbnailFrame() {
+    val observer = viewTreeObserver
+    if (Build.VERSION.SDK_INT < 29 || !isHardwareAccelerated || !isAttachedToWindow || !observer.isAlive) {
+        awaitPhotoViewerFrames()
+        return
+    }
+
+    Snapshot.sendApplyNotifications()
+    var callback: Runnable? = null
+    try {
+        withTimeoutOrNull(120L) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                val commit = Runnable { continuation.resume(Unit) }
+                callback = commit
+                observer.registerFrameCommitCallback(commit)
+                invalidate()
+            }
+        }
+    } finally {
+        callback?.let { if (observer.isAlive) observer.unregisterFrameCommitCallback(it) }
     }
 }
 

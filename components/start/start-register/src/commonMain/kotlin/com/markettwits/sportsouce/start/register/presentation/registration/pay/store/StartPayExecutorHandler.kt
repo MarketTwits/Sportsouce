@@ -88,7 +88,7 @@ abstract class StartPayExecutorHandler(
                 dispatch(Message.UpdatePriceLoadingFinished)
 
                 if (!it.isNetworkConnectionError())
-                    errorShaker(it) { "Failed when try get start price $startRegistrationStage" }
+                    errorShaker(it) { "Failed to get registration price for start ${startRegistrationStage.startInfo.startId}" }
                 publish(Label.GoBack)
             }
         }

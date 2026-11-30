@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.start.cloud.api.register
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
+import com.markettwits.core_cloud.provider.requireServiceSuccess
 import com.markettwits.sportsouce.start.cloud.model.register.on_start.StartRegistrationResponse
 import com.markettwits.sportsouce.start.cloud.model.register.price.StartRegisterPriceRequest
 import com.markettwits.sportsouce.start.cloud.model.register.price.StartRegisterPriceResponse
@@ -9,6 +10,7 @@ import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 
 class SportSauceStartRegisterApiBase(httpClient: HttpClientProvider) : SportSauceStartRegisterApi {
 
@@ -30,7 +32,9 @@ class SportSauceStartRegisterApiBase(httpClient: HttpClientProvider) : SportSauc
             contentType(ContentType.Application.Json)
             setBody(requestJson.encodeToString(request))
         }
-        return json.decodeFromString(response.body<String>())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось рассчитать стоимость регистрации")
+        return json.decodeFromJsonElement(payload)
     }
 
     override suspend fun register(
@@ -44,7 +48,9 @@ class SportSauceStartRegisterApiBase(httpClient: HttpClientProvider) : SportSauc
             contentType(ContentType.Application.Json)
             setBody(requestJson.encodeToString(request))
         }
-        return json.decodeFromString(response.body<String>())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Сервер не подтвердил регистрацию. Попробуйте ещё раз.")
+        return json.decodeFromJsonElement(payload)
     }
 
     override suspend fun promo(

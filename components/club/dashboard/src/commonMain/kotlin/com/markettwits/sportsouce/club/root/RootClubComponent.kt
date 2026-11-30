@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.club.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
@@ -10,7 +11,9 @@ import com.markettwits.sportsouce.club.schedule.component.ScheduleComponent
 import com.markettwits.sportsouce.club.subscription.component.SubscriptionPricingComponent
 import kotlinx.serialization.Serializable
 
-interface RootClubComponent {
+interface RootClubComponent : BackHandlerOwner {
+    fun popBackStack()
+
     val stackChildStack: Value<ChildStack<*, StackChild>>
     val childSlot: Value<ChildSlot<*, SlotChild>>
 

@@ -15,7 +15,7 @@ import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBot
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
@@ -42,7 +42,6 @@ fun rememberStartOrderPagerState(orderInfo: StartOrderInfo): PagerState {
 fun StartOrderStartScreen(component: StartOrderComponent) {
     val state by component.state.collectAsState()
     val management = component.management
-    val managementSnackbar = remember { SnackbarHostState() }
     val managementState = management?.state?.collectAsState()?.value
     val loadedOrder = state.startOrderInfo
     val order = if (managementState?.refundedOrderIds?.contains(loadedOrder.id) == true) {
@@ -73,7 +72,7 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
 
     LaunchedEffect(state.refreshError) {
         state.refreshError?.let { message ->
-            snackbarHostState.showLongMessageWithDismiss(message)
+            snackbarHostState.showSauceSnackbar(message, tone = SauceSnackbarTone.Error)
             component.obtainEvent(StartOrderStore.Intent.DismissRefreshError)
         }
     }
@@ -85,12 +84,7 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = {
-            androidx.compose.foundation.layout.Box {
-                SauceSnackbarHost(snackbarHostState, tone = SauceSnackbarTone.Error)
-                SauceSnackbarHost(managementSnackbar)
-            }
-        },
+        snackbarHost = { SauceSnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -175,5 +169,5 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
             }
         }
     }
-    if (management != null) RegistrationManagementFeedback(management, managementSnackbar)
+    if (management != null) RegistrationManagementFeedback(management, snackbarHostState)
 }

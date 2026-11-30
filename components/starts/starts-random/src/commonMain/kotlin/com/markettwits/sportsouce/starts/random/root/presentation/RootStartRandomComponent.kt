@@ -1,12 +1,15 @@
 package com.markettwits.sportsouce.starts.random.root.presentation
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.start.root.RootStartScreenComponent
 import com.markettwits.sportsouce.starts.random.presentation.StartRandomComponent
 import kotlinx.serialization.Serializable
 
-interface RootStartRandomComponent {
+interface RootStartRandomComponent : BackHandlerOwner {
+    fun popBackStack()
+
     val childStack: Value<ChildStack<*, Child>>
     @Serializable
     sealed interface Config {

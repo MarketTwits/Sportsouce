@@ -35,18 +35,18 @@ internal fun StartDistanceInfo(modifier: Modifier = Modifier, distances: List<Di
                 (if (expanded) distances else distances.take(3)).forEach { SauceStatusBadge(it.name, showIndicator = false) }
             }
             if (!membersUi.isNullOrEmpty()) {
+                val counts = remember(membersUi) { membersUi.groupingBy { it.distance }.eachCount() }
+                val maximum = remember(counts) { counts.values.maxOrNull() ?: 1 }
                 HorizontalDivider(color = SauceTheme.colors.border)
                 StartSectionHeading("Регистрации", Icons.Outlined.BarChart,
                     onClick = { statisticsVisible = !statisticsVisible }, expanded = statisticsVisible)
                 AnimatedVisibility(statisticsVisible,
                     enter = expandVertically(tween(SauceMotion.feedbackMillis)),
                     exit = shrinkVertically(tween(SauceMotion.feedbackMillis))) {
-                    val groups = membersUi.groupBy { it.distance }
-                    val maximum = groups.values.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: 1
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                        groups.forEach { (distance, members) ->
-                            SauceLinearProgressIndicator(label = distance, progress = members.size.toFloat() / maximum,
-                                valueLabel = members.size.toString())
+                        counts.forEach { (distance, count) ->
+                            SauceLinearProgressIndicator(label = distance, progress = count.toFloat() / maximum,
+                                valueLabel = count.toString())
                         }
                     }
                 }

@@ -1,8 +1,7 @@
 package com.markettwits.sportsouce.shop.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowScreen
 import com.markettwits.sportsouce.shop.cart.presentation.cart.screen.ShopCartScreen
 import com.markettwits.sportsouce.shop.catalog.presentation.screen.ShopCatalogScreen
@@ -16,7 +15,7 @@ import com.markettwits.sportsouce.shop.search.presentation.screen.ShopSearchScre
 fun RootShopCatalogScreen(component: RootShopCatalogComponent) {
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = component.childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootShopCatalogComponent.Child.ShopCatalog -> ShopCatalogScreen(

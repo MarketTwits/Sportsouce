@@ -42,6 +42,15 @@ class DistanceAvailabilityTest {
     }
 
     @Test
+    fun closedRegistrationTakesPriorityOverAvailableSlots() {
+        for (unlimited in listOf(false, true)) {
+            val status = distance.copy(isRegistrationClosed = true, infiniteSlots = unlimited).availability()
+            assertEquals("Регистрация закрыта", status.label)
+            assertFalse(status.canSelect)
+        }
+    }
+
+    @Test
     fun explicitRemainingCountWinsAndMissingCountsKeepTheExistingFallback() {
         assertEquals("Осталось мест: 14", distance.copy(takenSlots = 99).availability().label)
         assertEquals("Осталось мест: 8", distance.copy(openSlots = null, takenSlots = 92).availability().label)

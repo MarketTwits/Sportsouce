@@ -1,10 +1,9 @@
 package com.markettwits.sportsouce.auth.flow.api.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.screen.ForgotPasswordScreen
@@ -19,7 +18,7 @@ fun RootAuthFlowScreen(component: RootAuthFlowComponent) {
     ) {
         com.arkivanov.decompose.extensions.compose.stack.Children(
             stack = childStack,
-            animation = stackAnimation(fade())
+            animation = sauceStackAnimation(component, component::popBackStack)
         ) {
             when (val child = it.instance) {
                 is RootAuthFlowComponent.Child.ForgotPassword -> ForgotPasswordScreen(component = child.component)

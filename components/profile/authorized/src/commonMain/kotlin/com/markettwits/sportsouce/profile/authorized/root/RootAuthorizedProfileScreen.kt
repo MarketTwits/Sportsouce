@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import com.markettwits.sportsouce.notification.impl.presentation.screen.NotificationScreen
 
 import androidx.compose.runtime.collectAsState
@@ -8,8 +9,6 @@ import androidx.compose.runtime.Composable
 import com.markettwits.sportsouce.profile.results.presentation.screen.MyResultsScreen
 import com.markettwits.sportsouce.start.presentation.result.screen.StartMemberResultsScreen
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.club.root.RootClubScreen
 import com.markettwits.sportsouce.edit_profile.root.RootEditProfileScreen
@@ -32,7 +31,7 @@ fun RootAuthorizedProfileScreen(component: RootAuthorizedProfileComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade())
+        animation = sauceStackAnimation(component, component::popBackStack)
     ) {
         when (val child = it.instance) {
             is RootAuthorizedProfileComponent.Child.Inbox -> NotificationScreen(child.component)

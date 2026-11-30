@@ -1,8 +1,7 @@
 package com.markettwits.sportsouce.starts.popular.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.sportsouce.start.root.RootStartScreen
 import com.markettwits.sportsouce.starts.popular.presentation.screen.PopularStartsScreen
 
@@ -10,7 +9,7 @@ import com.markettwits.sportsouce.starts.popular.presentation.screen.PopularStar
 fun RootStartsPopularScreen(component: RootStartsPopularComponent) {
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = component.childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootStartsPopularComponent.Child.Popular -> PopularStartsScreen(component = child.component)

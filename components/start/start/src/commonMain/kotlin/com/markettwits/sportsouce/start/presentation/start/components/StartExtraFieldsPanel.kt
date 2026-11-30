@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.*
@@ -18,8 +20,9 @@ import com.markettwits.sportsouce.start.cloud.model.start.fields.Organizer
 
 @Composable
 internal fun StartExtraFieldsPanel(modifier: Modifier = Modifier, place: String, organizers: List<Organizer>,
-    startDate: String, isPartialData: Boolean = false) {
-    if (isPartialData || (startDate.isBlank() && place.isBlank() && organizers.isEmpty())) return
+    startDate: String, isPartialData: Boolean = false, medicalNote: String? = null, updatedDate: String? = null) {
+    if (isPartialData) return
+    if (startDate.isBlank() && place.isBlank() && organizers.isEmpty() && medicalNote == null && updatedDate == null) return
     Column(
         modifier = modifier.fillMaxWidth().clip(SauceShapes.card),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
@@ -31,6 +34,8 @@ internal fun StartExtraFieldsPanel(modifier: Modifier = Modifier, place: String,
             if (organizers.size == 1) "Организатор" else "Организаторы",
             organizers.joinToString { it.name },
         )
+        medicalNote?.let { StartExtraFieldRow(Icons.Outlined.MedicalServices, "Меддопуск", it) }
+        updatedDate?.let { StartExtraFieldRow(Icons.Outlined.History, "Обновлено", it) }
     }
 }
 

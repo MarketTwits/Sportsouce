@@ -51,6 +51,18 @@ class MembersApiContractTest {
         SportSauceNetworkProfileApi(provider).updateMember(2957, request(), "test-token")
     }
 
+    @Test fun creationUsesTheTemplateContractAndIncludesTheOwner() = runTest {
+        val provider = provider { request ->
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/member-template", request.url.encodedPath)
+            val body = json.parseToJsonElement((request.body as TextContent).text).jsonObject
+            assertEquals(setOf("type", "child", "name", "surname", "gender", "birthday", "team", "phone", "email", "user_id"), body.keys)
+            assertEquals(JsonPrimitive("93"), body["user_id"])
+            respond("""{"success":true}""")
+        }
+        SportSauceNetworkProfileApi(provider).addMember(request().copy(userId = "93"), "test-token")
+    }
+
     @Test fun rejectedMutationIsNotReportedAsSuccessAndEmptyDeleteIsAllowed() = runTest {
         val provider = provider { request ->
             if (request.method == HttpMethod.Delete) respond("", HttpStatusCode.NoContent)

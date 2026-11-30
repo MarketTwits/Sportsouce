@@ -5,32 +5,18 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Member(
-    @SerialName("additional_field_answers")
-    val additionalFieldAnswers: List<AdditionalFieldAnswer>?,
     @SerialName("age_group")
-    val ageGroup: AgeGroup?,
-    @SerialName("age_group_id")
-    val ageGroupId: Int?,
+    val ageGroup: AgeGroup? = null,
     @SerialName("city")
-    val city: String,
-    @SerialName("distance_id")
-    val distanceId: Int?,
+    val city: String? = null,
     @SerialName("distance_relation")
-    val distanceRelation: DistanceRelation,
-    @SerialName("gender")
-    val gender: String,
+    val distanceRelation: DistanceRelation? = null,
     @SerialName("id")
     val id: Int,
     @SerialName("name")
     val name: String,
-    @SerialName("reg_code")
-    val regCode: String,
-    @SerialName("registration_date")
-    val registrationDate: String? = null,
-    @SerialName("stage")
-    val stage: MemberStage,
     @SerialName("surname")
     val surname: String,
     @SerialName("team")
-    val team: String,
+    val team: String? = null,
 )

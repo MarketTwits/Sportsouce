@@ -1,11 +1,10 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.FaultyDecomposeApi
 import com.arkivanov.decompose.extensions.compose.stack.Children
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.screen.StartOrderStartScreen
 import com.markettwits.sportsouce.profile.registrations.presentation.list.screen.MyRegistrationsScreen
@@ -32,7 +31,7 @@ fun RootRegistrationsScreen(component: RootRegistrationsComponent) {
      */
     Children(
         stack = childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootRegistrationsComponent.ChildStack.Registrations ->

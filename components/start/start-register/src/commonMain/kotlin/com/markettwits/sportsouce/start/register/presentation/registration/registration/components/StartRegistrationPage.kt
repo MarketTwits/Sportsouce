@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.registration.components
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
@@ -8,25 +9,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.LoadingFullScreen
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.component.StartDistanceComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.components.StartStage
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.component.StartPayComponent
@@ -47,12 +44,7 @@ fun StartRegistrationPage(
     val distanceTitle = (activeStage as? StartRegistrationStagePage.Registration)
         ?.title?.takeIf { it.isNotBlank() }
 
-    val snackBarHostState by remember {
-        mutableStateOf(SnackbarHostState())
-    }
-    var snackBarColor by remember {
-        mutableStateOf(SportSouceColor.SportSouceLighBlue)
-    }
+    val snackBarHostState = remember { SnackbarHostState() }
 
     Scaffold(
         modifier = modifier,
@@ -64,18 +56,7 @@ fun StartRegistrationPage(
                 component.obtainEvent(StartRegistrationPageStore.Intent.OnClickGoBack)
             }
         },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackBarHostState
-            ) {
-                Snackbar(
-                    contentColor = Color.White,
-                    containerColor = snackBarColor,
-                    dismissActionContentColor = Color.White,
-                    snackbarData = it
-                )
-            }
-        }
+        snackbarHost = { SauceSnackbarHost(snackBarHostState) }
     ) { paddingValues ->
 
         AdaptivePane(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).imePadding()) {
@@ -84,7 +65,7 @@ fun StartRegistrationPage(
                 state.pagesState.error != null -> state.pagesState.error?.SauceErrorScreen()
                 else -> Children(
                     stack = pages,
-                    animation = stackAnimation(animator = slide()),
+                    animation = sauceStackAnimation(component, component::popBackStack, animator = slide()),
                 ) { child ->
                     val page = child.instance
                     RegistrationStageViewport {
@@ -109,8 +90,6 @@ fun StartRegistrationPage(
             component.obtainEvent(StartRegistrationPageStore.Intent.OnConsumedEvent)
         },
     ) {
-        snackBarColor =
-            if (it.success) SportSouceColor.SportSouceLighBlue else SportSouceColor.SportSouceLightRed
-        snackBarHostState.showLongMessageWithDismiss(message = it.message)
+        snackBarHostState.showSauceSnackbar(it)
     }
 }

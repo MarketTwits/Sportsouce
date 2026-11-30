@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
-import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.sportsouce.auth.flow.internal.common.*
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.LoginMethod
@@ -45,12 +44,7 @@ internal fun SignInContent(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = {
-            SauceSnackbarHost(
-                hostState = snackbarHostState,
-                tone = SauceSnackbarTone.Error,
-            )
-        },
+        snackbarHost = { SauceSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             AuthAlreadySomeActionBox(
@@ -146,7 +140,7 @@ internal fun SignInContent(
                 event = state.event,
                 onConsumed = { component.obtainEvent(SignInStore.Intent.MessageHasBeenShowed) },
             ) { event ->
-                snackbarHostState.showLongMessageWithDismiss(event.message)
+                snackbarHostState.showSauceSnackbar(event)
             }
 
             BackFloatingActionButton(back = {

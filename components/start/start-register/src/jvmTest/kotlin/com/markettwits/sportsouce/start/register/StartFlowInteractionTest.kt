@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.decompose.value.MutableValue
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.cloud.model.register.price.fields.StartRegisterAnswer
@@ -47,6 +48,8 @@ class StartFlowInteractionTest {
         val startTitle = "Тестовый старт"
         val shortPage = page.copy(id = 1, title = "5 км", distance = distance.copy(title = "5 км"))
         val component = object : StartRegistrationPageComponent {
+            override val backHandler = BackDispatcher()
+            override fun popBackStack() = Unit
             override val pages = MutableValue(ChildStack<Int, StartStageComponent>(0, StartStageComponent.Empty))
             override val state = MutableStateFlow(
                 StartRegistrationPageStore.State(

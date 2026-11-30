@@ -42,6 +42,20 @@ class StartDateCompatibilityTest {
         assertEquals(start, json.decodeFromString<StartsListItem>(json.encodeToString(start)))
     }
 
+    @Test fun anEventSpanningUtcMidnightCanBeOneDayInNovosibirsk() {
+        val fields = json.parseToJsonElement(payload).jsonObject
+        val startDate = "2026-12-11T17:00:00.000Z"
+        val start = map(JsonObject(fields + mapOf(
+            "start_date" to JsonPrimitive(startDate),
+            "end_date" to JsonPrimitive("2026-12-12T16:59:00.000Z"),
+        )))
+
+        assertEquals(startDate, start.startDate)
+        assertEquals("12 декабря 2026", start.date)
+        assertEquals("12 декабря 2026", start.displayDate)
+        assertNull(start.dateRange)
+    }
+
     @Test fun optionalEndDateAndOldCachedCardsRemainReadable() {
         val fields = json.parseToJsonElement(payload).jsonObject
         for (end in listOf(null, JsonNull, JsonPrimitive(""), JsonPrimitive("2026-10-17"), JsonPrimitive("invalid"))) {

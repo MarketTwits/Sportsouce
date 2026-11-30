@@ -48,6 +48,10 @@ abstract class RootAuthorizedProfileComponentAbstract(
 
     private val navigation = StackNavigation<RootAuthorizedProfileComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     override val childStack: Value<ChildStack<*, RootAuthorizedProfileComponent.Child>> =
         childStack(
             source = navigation,
@@ -95,6 +99,14 @@ abstract class RootAuthorizedProfileComponentAbstract(
             component = RootRegistrationsComponentBase(
                 context = componentContext,
                 pop = navigation::pop
+            )
+        )
+
+        is RootAuthorizedProfileComponent.Config.Registration -> MyRegistries(
+            component = RootRegistrationsComponentBase(
+                context = componentContext,
+                pop = navigation::pop,
+                initialOrder = config.order,
             )
         )
 

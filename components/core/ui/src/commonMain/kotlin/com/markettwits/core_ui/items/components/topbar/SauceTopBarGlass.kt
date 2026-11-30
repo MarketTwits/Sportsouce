@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceTheme
 import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.flow.collectLatest
 
 /** Each screen owns its backdrop. Modal windows and neighbouring navigation stacks cannot leak in. */
@@ -28,12 +31,17 @@ class SauceTopBarState internal constructor(val haze: HazeState) {
     private val areas = mutableStateMapOf<Any, TopBarArea>()
     internal val backdropReveal = Animatable(0f)
 
-    internal val hasRecordedBackdrop by derivedStateOf {
-        haze.areas.any { area ->
-            // Haze publishes the layer just before recording it. Its measured area is
-            // observable, while the graphics layer's own size does not trigger a snapshot.
-            area.positionOnScreen.isSpecified && area.size.isSpecified && area.size.minDimension > 0f &&
-                area.contentLayer?.isReleased == false
+    private val drawnSources = mutableStateMapOf<Any, Unit>()
+    internal val hasRecordedBackdrop by derivedStateOf { drawnSources.isNotEmpty() }
+
+    @Composable
+    internal fun sourceModifier(): Modifier {
+        val key = remember(this) { Any() }
+        DisposableEffect(this, key) { onDispose { drawnSources.remove(key) } }
+        // Keep the toolbar solid until a source has drawn real pixels.
+        return Modifier.hazeSource(haze, key = key).drawWithContent {
+            drawContent()
+            if (size.minDimension > 0f && key !in drawnSources) drawnSources[key] = Unit
         }
     }
 
@@ -87,7 +95,6 @@ fun rememberSauceTopBarState(): SauceTopBarState {
 fun sauceTopBarContainerColor(): Color =
     if (LocalInsideGlassTopBar.current) Color.Transparent else SauceTheme.colors.surface
 
-@OptIn(ExperimentalHazeApi::class)
 @Composable
 internal fun Modifier.sauceTopBarGlass(
     state: SauceTopBarState,
@@ -99,14 +106,17 @@ internal fun Modifier.sauceTopBarGlass(
     DisposableEffect(state, key) { onDispose { state.remove(key) } }
     val surface = containerColor.takeOrElse { SauceTheme.colors.surface }
     val dark = LocalDarkOrLightTheme.current
-    val style = HazeStyle(
-        backgroundColor = surface,
-        tint = HazeTint(surface.copy(alpha = if (dark) 0.72f else 0.70f)),
-        blurRadius = 20.dp,
-        noiseFactor = 0.01f,
-        fallbackTint = HazeTint(surface.copy(alpha = 0.96f)),
-    )
     val materialAlpha = effectAlpha.coerceIn(0f, 1f)
+    val style = remember(state, surface, dark, materialAlpha) {
+        HazeBlurStyle {
+            backgroundColor(surface)
+            colorEffects(listOf(HazeColorEffect.tint(surface.copy(alpha = if (dark) .72f else .70f))))
+            blurRadius(20.dp)
+            noiseFactor(.01f)
+            fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = .96f)))
+            alpha(state.liveGlassAlpha(materialAlpha))
+        }
+    }
     return onGloballyPositioned { state.update(key, it, primary) }
         .clipToBounds()
         .drawBehind {
@@ -118,15 +128,12 @@ internal fun Modifier.sauceTopBarGlass(
                 drawRect(surface.copy(alpha = surface.alpha * backingAlpha))
             }
         }
-        .hazeEffect(state.haze, style) {
-            inputScale = HazeInputScale.Auto
-            alpha = state.liveGlassAlpha(materialAlpha)
-        }
+        .hazeBlur(HazeInput.Sources(state.haze), style)
 }
 
 /** Non-scrolling full-bleed content, e.g. the photo editor, can be a backdrop without moving controls. */
 @Composable
 fun SauceTopBarBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val state = LocalSauceTopBar.current
-    Box(modifier.then(if (state != null) Modifier.hazeSource(state.haze) else Modifier), content = content)
+    Box(modifier.then(state?.sourceModifier() ?: Modifier), content = content)
 }

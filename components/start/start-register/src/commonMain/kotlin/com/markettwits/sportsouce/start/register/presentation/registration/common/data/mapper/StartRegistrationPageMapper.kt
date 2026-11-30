@@ -40,7 +40,8 @@ class StartRegistrationPageMapper(
                     stages = it.stages,
                     members = members,
                     cities = cities,
-                    teams = teams
+                    teams = teams,
+                    patronymicRequired = it.isPatronymicRequired == true,
                 ),
                 price = mapStartRegistrationPrice(it.staticPrice),
                 format = it.format ?: "",
@@ -169,26 +170,29 @@ class StartRegistrationPageMapper(
         stages: List<Stage>,
         members: List<ProfileMember>,
         cities: List<City>,
-        teams: List<Team>
+        teams: List<Team>,
+        patronymicRequired: Boolean,
     ): List<StartRegistrationStageWithStatement> {
         return stages.mapIndexed { index, stage ->
+            val statement = if (index != 0) {
+                mapStartStatement(
+                    profileMember = emptyProfileMember,
+                    cities = cities,
+                    teams = teams,
+                    stageId = stage.id,
+                    profileMembers = members,
+                )
+            } else {
+                mapStartStatement(
+                    user = user,
+                    cities = cities,
+                    teams = teams,
+                    stageId = stage.id,
+                    profileMembers = members,
+                )
+            }
             StartRegistrationStageWithStatement(
-                statement = if (index != 0)
-                    mapStartStatement(
-                        profileMember = emptyProfileMember,
-                        cities = cities,
-                        teams = teams,
-                        stageId = stage.id,
-                        profileMembers = members,
-                    )
-                else
-                    mapStartStatement(
-                        user = user,
-                        cities = cities,
-                        teams = teams,
-                        stageId = stage.id,
-                        profileMembers = members,
-                    ),
+                statement = statement.copy(patronymicRequired = patronymicRequired),
                 stage = StartRegistrationStage(
                     id = stage.id,
                     distanceId = stage.distanceId,
@@ -236,4 +240,3 @@ class StartRegistrationPageMapper(
             StartRegistrationFieldPrice.Empty
         else StartRegistrationFieldPrice.Cost(price)
 }
-

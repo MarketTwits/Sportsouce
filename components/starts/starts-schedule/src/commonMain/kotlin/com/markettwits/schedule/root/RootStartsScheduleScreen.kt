@@ -1,9 +1,8 @@
 package com.markettwits.schedule.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.schedule.schedule.presentation.components.detail.screen.StartDetailScheduleScreen
 import com.markettwits.schedule.schedule.presentation.screen.StartsScheduleScreen
@@ -26,7 +25,7 @@ fun RootStartsScheduleScreen(component: RootStartsScheduleComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack, enabled = childSlot.child == null),
     ) {
         when (val child = it.instance) {
             is RootStartsScheduleComponent.Child.Schedule -> StartsScheduleScreen(component = child.component)

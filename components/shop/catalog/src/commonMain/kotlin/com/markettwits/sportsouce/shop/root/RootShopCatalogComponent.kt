@@ -18,6 +18,8 @@ import com.markettwits.sportsouce.shop.search.presentation.component.ShopSearchC
 import kotlinx.serialization.Serializable
 
 interface RootShopCatalogComponent : ComponentContext {
+    fun popBackStack()
+
 
     val childStack: Value<ChildStack<*, Child>>
 

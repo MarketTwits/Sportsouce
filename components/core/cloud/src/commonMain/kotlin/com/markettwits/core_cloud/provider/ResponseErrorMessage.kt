@@ -43,7 +43,7 @@ internal fun HttpClientConfig<*>.captureResponseErrorMessages(json: Json) {
 /** Only explicitly designated error fields are eligible for display. */
 fun JsonElement.serviceErrorMessage(): String? {
     val messages = when (this) {
-        is JsonObject -> get("errors").errorTexts(fieldMap = true).ifEmpty {
+        is JsonObject -> validationErrorTexts().ifEmpty {
             listOf("message", "detail", "error_description", "reason", "error", "title")
                 .firstNotNullOfOrNull { key -> get(key).errorTexts().takeIf { it.isNotEmpty() } }.orEmpty()
         }
@@ -57,11 +57,18 @@ fun JsonElement.requireServiceSuccess(fallback: String) {
     val envelope = this as? JsonObject ?: return
     val status = ((envelope["statusCode"] ?: envelope["status"]) as? JsonPrimitive)?.intOrNull
     val rejected = listOf("success", "ok").any { (envelope[it] as? JsonPrimitive)?.booleanOrNull == false } ||
-        (status != null && status in 400..599) || envelope["errors"].errorTexts(fieldMap = true).isNotEmpty() ||
+        (status != null && status in 400..599) || envelope.validationErrorTexts().isNotEmpty() ||
         envelope["error"].errorTexts().isNotEmpty() || (envelope["error"] as? JsonPrimitive)?.let {
             if (it.isString) it.content.isNotBlank() else it.booleanOrNull == true
         } == true
     if (rejected) throw ServiceResponseException(envelope.serviceErrorMessage() ?: fallback)
+}
+
+private fun JsonObject.validationErrorTexts(): List<String> {
+    val validatorMessages = (get("validator") as? JsonArray).orEmpty().take(8).flatMap { entry ->
+        (entry as? JsonObject)?.get("message").errorTexts()
+    }
+    return validatorMessages.ifEmpty { get("errors").errorTexts(fieldMap = true) }
 }
 
 private fun JsonElement?.errorTexts(fieldMap: Boolean = false, depth: Int = 0): List<String> {

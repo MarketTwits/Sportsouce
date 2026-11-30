@@ -20,12 +20,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.markettwits.core_ui.items.theme.SauceTheme
-import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 private val ActionSize = 40.dp
 
@@ -61,7 +60,6 @@ fun rememberSauceFloatingActionGlass(
     return glass
 }
 
-@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun SauceFloatingActionButton(
     modifier: Modifier = Modifier,
@@ -72,18 +70,18 @@ fun SauceFloatingActionButton(
     val colors = SauceTheme.colors
     val shape = FloatingActionButtonDefaults.smallShape
     val glassModifier = if (glass != null) {
+        val style = remember(colors.background, glass.tint) {
+            HazeBlurStyle {
+                backgroundColor(colors.background)
+                colorEffects(listOf(HazeColorEffect.tint(glass.tint)))
+                blurRadius(20.dp)
+                noiseFactor(.01f)
+                fallbackColorEffect(HazeColorEffect.tint(glass.tint.copy(alpha = glass.tint.alpha.coerceAtLeast(.58f))))
+            }
+        }
         Modifier.shadow(6.dp * (1f - glass.amount), shape, clip = false)
             .clip(shape)
-            .hazeEffect(
-                state = glass.backdrop,
-                style = HazeStyle(
-                    backgroundColor = colors.background,
-                    tint = HazeTint(glass.tint),
-                    blurRadius = 20.dp,
-                    noiseFactor = .01f,
-                    fallbackTint = HazeTint(glass.tint.copy(alpha = glass.tint.alpha.coerceAtLeast(.58f))),
-                ),
-            ) { inputScale = HazeInputScale.Auto }
+            .hazeBlur(HazeInput.Sources(glass.backdrop), style)
     } else {
         Modifier
     }

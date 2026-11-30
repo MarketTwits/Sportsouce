@@ -25,7 +25,6 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
-import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.textField.SauceTextField
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
@@ -38,6 +37,7 @@ import com.markettwits.sportsouce.edit_profile.sizes.domain.ProfileSizeField
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.component.ProfileSizesComponent
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.store.ProfileSizesStore
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.store.ProfileSizesStore.Intent
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 fun ProfileSizesScreen(component: ProfileSizesComponent) {
@@ -51,12 +51,11 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbar = remember { SnackbarHostState() }
-    var tone by remember { mutableStateOf(SauceSnackbarTone.Success) }
     fun save() { keyboard?.hide(); focus.clearFocus(); onEvent(Intent.Save) }
 
     SauceScaffold(
         topBar = { TopBarWithClip(title = "Размеры одежды и обуви", goBack = { onEvent(Intent.GoBack) }) },
-        snackbarHost = { SauceSnackbarHost(snackbar, tone = tone) },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
             if (state.data != null || state.isLoading) AdaptivePane(modifier = Modifier.widthIn(max = 640.dp), fillHeight = false) {
                 SaveChangesButton(Modifier.fillMaxWidth().imePadding().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
@@ -124,8 +123,7 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
         onDismissRequest = { onEvent(Intent.KeepEditing) }, onClickOk = { onEvent(Intent.Discard) },
     )
     EventEffect(event = state.event, onConsumed = { onEvent(Intent.ConsumeEvent) }) {
-        tone = if (it.success) SauceSnackbarTone.Success else SauceSnackbarTone.Error
-        snackbar.showSnackbar(it.message, withDismissAction = true)
+        snackbar.showSauceSnackbar(it, duration = SnackbarDuration.Short)
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.commerce.SauceProductImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.theme.*
 
@@ -26,7 +27,8 @@ internal fun ShopItemImageContent(
     galleryAtStatusBar: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var fullImage by rememberSaveable { mutableStateOf(false) }
+    var openImageIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val photoAnchors = remember(imageUrl) { List(imageUrl.size) { PhotoTransitionAnchor() } }
     val pager = rememberPagerState { imageUrl.size }
     Box(modifier.fillMaxWidth().height(ShopItemPhotoHeight + topContentPadding)) {
         if (imageUrl.isEmpty()) {
@@ -35,10 +37,11 @@ internal fun ShopItemImageContent(
             HorizontalPager(pager, Modifier.fillMaxSize()) { index ->
                 SauceProductImage(
                     imageUrl[index],
-                    Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "Открыть фото товара") { fullImage = true },
+                    Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "Открыть фото товара") { openImageIndex = index },
                     topContentPadding = topContentPadding,
+                    transitionAnchor = photoAnchors[index],
                     loadedContent = {
-                        if (galleryAtStatusBar && pager.currentPage == index && !fullImage) {
+                        if (galleryAtStatusBar && pager.currentPage == index && openImageIndex == null) {
                             PhotoHeaderSystemBars(lightIcons = false)
                         }
                     },
@@ -51,6 +54,19 @@ internal fun ShopItemImageContent(
             }
         }
     }
-    if (fullImage && imageUrl.isNotEmpty()) FullImageScreen(image = imageUrl, selectedImageIndex = pager.currentPage,
-        onDismiss = { fullImage = false })
+    openImageIndex?.takeIf { it in imageUrl.indices }?.let { index ->
+        FullImageScreen(
+            image = imageUrl,
+            selectedImageIndex = index,
+            onImageSelected = { if (pager.currentPage != it) pager.requestScrollToPage(it) },
+            transitionSource = { photoAnchors.getOrNull(it)?.snapshot() },
+            prepareReturn = { page ->
+                if (pager.currentPage != page) pager.scrollToPage(page)
+                withFrameNanos { }
+                withFrameNanos { }
+                photoAnchors.getOrNull(page)?.snapshot()
+            },
+            onDismiss = { openImageIndex = null },
+        )
+    }
 }

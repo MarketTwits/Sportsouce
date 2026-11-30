@@ -1,9 +1,8 @@
 package com.markettwits.sportsouce.start.register.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowScreen
 import com.markettwits.sportsouce.start.register.presentation.distances.screen.StartDistancesScreen
@@ -18,7 +17,7 @@ fun RootStartRegisterScreen(component: RootStartRegister) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootStartRegister.Child.StartRegistrationSuccess -> RegisterSuccessScreen(component = child.component)

@@ -1,9 +1,8 @@
 package com.markettwits.sportsouce.start.search.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.start.root.RootStartScreen
 import com.markettwits.sportsouce.start.search.filter.presentation.screen.StartFilterScreen
@@ -23,7 +22,7 @@ fun RootStartsSearchScreen(component: RootStartsSearchComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack, enabled = childSlot.child == null),
     ) {
         when (val child = it.instance) {
             is RootStartsSearchComponent.ChildStack.Search -> StartsSearchScreen(component = child.component)

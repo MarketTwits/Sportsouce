@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentsCompactPanel
 import com.markettwits.sportsouce.start.presentation.start.component.toCommentData
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
@@ -35,27 +37,17 @@ fun StartScreen(
     var fullImage by rememberSaveable(state.startItem?.id) {
         mutableStateOf(false)
     }
-    val snackBarHostState by remember {
-        mutableStateOf(SnackbarHostState())
-    }
-    var snackBarSuccess by remember { mutableStateOf(false) }
-    val snackBarColors = if (snackBarSuccess) SauceTheme.colors.success else SauceTheme.colors.danger
+    val coverAnchor = remember(state.startItem?.id, state.startItem?.image) { PhotoTransitionAnchor() }
+    val snackBarHostState = remember { SnackbarHostState() }
 
     val isShowRegButton = state.startItem?.startStatus?.code == 3
     Scaffold(
         containerColor = SauceTheme.colors.background,
         snackbarHost = {
-            SnackbarHost(
+            SauceSnackbarHost(
                 hostState = snackBarHostState,
-            ) {
-                Snackbar(
-                    modifier = Modifier.padding(bottom = navigationOverlap + if (isShowRegButton) 60.dp else 10.dp),
-                    contentColor = snackBarColors.content,
-                    containerColor = snackBarColors.container,
-                    dismissActionContentColor = snackBarColors.content,
-                    snackbarData = it
-                )
-            }
+                modifier = Modifier.padding(bottom = navigationOverlap + if (isShowRegButton) 60.dp else 10.dp),
+            )
         },
     ) {
         Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
@@ -81,6 +73,8 @@ fun StartScreen(
                         refundRulesLoading = state.refundRulesLoading,
                         refundRulesError = state.refundRulesError,
                         onRetryRefundRules = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryRefundRules) },
+                        participantInfo = state.participantInfo,
+                        onRetryParticipantInfo = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryParticipantInfo) },
                         onClickArchive = { startComponent.obtainEvent(StartScreenStore.Intent.OnClickArchive) },
                         onRetryArchive = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryArchive) },
                         error = state.error,
@@ -106,9 +100,8 @@ fun StartScreen(
                         onClickPhone = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickPhone(it))
                         },
-                        onClickImage = {
-                            fullImage = !fullImage
-                        },
+                        onClickImage = { fullImage = true },
+                        photoTransitionAnchor = coverAnchor,
                         onClickFullAlbum = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickFullAlbum(it))
                         },
@@ -183,7 +176,7 @@ fun StartScreen(
                         }
                     )
                     if (fullImage) {
-                        FullImageScreen(image = data.image) { fullImage = !fullImage }
+                        FullImageScreen(image = data.image, transitionAnchor = coverAnchor) { fullImage = false }
                     }
                 }
             }
@@ -194,8 +187,7 @@ fun StartScreen(
                 startComponent.obtainEvent(StartScreenStore.Intent.OnConsumedEvent)
             },
         ) {
-            snackBarSuccess = it.success
-            snackBarHostState.showLongMessageWithDismiss(message = it.message)
+            snackBarHostState.showSauceSnackbar(it)
         }
     }
 }

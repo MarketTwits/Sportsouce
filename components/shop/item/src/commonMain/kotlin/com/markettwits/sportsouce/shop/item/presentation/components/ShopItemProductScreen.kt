@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -36,6 +37,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.min
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
@@ -58,7 +60,12 @@ internal fun ShopItemProductScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(error) {
         if (error != null) {
-            val result = snackbar.showSnackbar(error.mapToString(), actionLabel = "Повторить", withDismissAction = true)
+            val result = snackbar.showSauceSnackbar(
+                message = error.mapToString(),
+                tone = SauceSnackbarTone.Error,
+                duration = SnackbarDuration.Indefinite,
+                actionLabel = "Повторить",
+            )
             if (result == SnackbarResult.ActionPerformed) onRefresh()
         }
     }
@@ -69,7 +76,7 @@ internal fun ShopItemProductScreen(
             onRefresh = onRefresh,
         ) {
             Scaffold(
-                snackbarHost = { SauceSnackbarHost(snackbar, tone = SauceSnackbarTone.Error) },
+                snackbarHost = { SauceSnackbarHost(snackbar) },
                 bottomBar = {
                     if (!isLarge)
                         cartContent(Modifier.fillMaxWidth())

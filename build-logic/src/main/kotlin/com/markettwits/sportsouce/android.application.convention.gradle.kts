@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.markettwits.sportsouce.extensions.loadProperties
 import com.markettwits.sportsouce.extensions.propertyDecodedString
 import com.markettwits.sportsouce.extensions.propertyString
@@ -21,7 +22,15 @@ tracer {
     configureTracer()
 }
 
-configureApkOutputNames()
+configure<ApplicationAndroidComponentsExtension> {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(output.versionName.zip(output.versionCode) { name, code ->
+                "Sportsauce-$name-$code.apk"
+            })
+        }
+    }
+}
 
 private fun ApplicationExtension.configureSigning() {
     val keystoreFile = rootProject.file("key-store.jks")
@@ -88,22 +97,6 @@ private fun ApplicationExtension.configureBuildTypes() {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        }
-    }
-}
-
-private fun Project.configureApkOutputNames() {
-    val projectAndroid = extensions.getByType<ApplicationExtension>()
-    val versionCode = projectAndroid.defaultConfig.versionCode ?: return
-    val versionName = projectAndroid.defaultConfig.versionName ?: return
-
-    @Suppress("UNCHECKED_CAST")
-    val buildOutputs =
-        extensions.getByName("buildOutputs") as NamedDomainObjectContainer<com.android.build.gradle.api.BaseVariantOutput>
-
-    buildOutputs.configureEach {
-        if (this is com.android.build.gradle.api.ApkVariantOutput) {
-            outputFileName = "Sportsauce-$versionName-$versionCode.apk"
         }
     }
 }

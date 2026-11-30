@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.edit_profile.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.edit_profile.about.presentation.component.EditProfileAboutComponent
 import com.markettwits.sportsouce.edit_profile.image.presentation.component.EditProfileImageComponent
@@ -10,7 +11,9 @@ import com.markettwits.sportsouce.edit_profile.social_network.presentation.compo
 import kotlinx.serialization.Serializable
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.component.ProfileSizesComponent
 
-interface RootEditProfileComponent {
+interface RootEditProfileComponent : BackHandlerOwner {
+    fun popBackStack()
+
     val childStack: Value<com.arkivanov.decompose.router.stack.ChildStack<*, ChildStack>>
     val childSlot: Value<com.arkivanov.decompose.router.slot.ChildSlot<*, ChildSlot>>
 

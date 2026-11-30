@@ -16,7 +16,7 @@ import kotlin.test.*
 class TeamRegistrationFlowTest {
     private val person = emptyProfileMember.copy(name = "Дмитрий", surname = "Сергеев", birthday = "17.01.1972", gender = "Мужской",
         team = "СпортСоюз", city = "Новосибирск", email = "runner@example.test", phone = "79000000001", participantUserId = 1775,
-        source = ProfileMember.Source.Team)
+        source = ProfileMember.Source.Team, patronymic = "Сергеевич")
     private val self = person.copy(id = 2310, userId = 2310, participantUserId = 2310, source = ProfileMember.Source.Self, name = "Иван")
     private val saved = person.copy(id = 2957, userId = 2310, participantUserId = null, source = ProfileMember.Source.Saved)
 
@@ -33,6 +33,7 @@ class TeamRegistrationFlowTest {
             assertTrue(store.state.membersLoaded)
             store.accept(RegistrationMemberStore.Intent.SelectMember(store.state.members[1]))
             assertEquals(1775, store.state.value.participantUserId)
+            assertEquals("Сергеевич", store.state.value.patronymic)
             assertEquals("Новосибирск", store.state.value.city)
             assertTrue(store.state.value.getSaveAge() > 50)
             assertTrue(store.state.isSelectedTeamAvailable)
@@ -43,6 +44,17 @@ class TeamRegistrationFlowTest {
             assertEquals(StartStatement.UserId.WithoutId, store.state.value.userId)
             store.dispose()
         } finally { Dispatchers.resetMain() }
+    }
+
+    @Test fun aSavedParticipantNeedsPatronymicEnteredForThisRegistration() {
+        val initial = statement().copy(patronymicRequired = true)
+        val selected = memberSelectApply(saved, initial)
+        val validator = RegistrationMemberValidatorBase()
+
+        assertNull(selected.patronymic)
+        assertEquals("Укажите отчество участника", validator.validateFields(selected).exceptionOrNull()?.message)
+        assertTrue(validator.validateFields(selected.copy(patronymic = "Иванович")).isSuccess)
+        assertEquals("Сергеевич", memberSelectApply(self, initial).patronymic)
     }
 
     @Test fun aFailedPermissionRefreshBlocksStaleTeamSelectionAndKeepsEnteredValues() = runTest {

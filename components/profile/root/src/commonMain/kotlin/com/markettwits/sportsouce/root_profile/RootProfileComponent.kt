@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.root_profile
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowComponent
@@ -7,7 +8,9 @@ import com.markettwits.sportsouce.profile.authorized.root.RootAuthorizedProfileC
 import com.markettwits.sportsouce.unauthorized.presentation.component.UnAuthorizedProfileComponent
 import kotlinx.serialization.Serializable
 
-interface RootProfileComponent {
+interface RootProfileComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     fun popToRoot()
 

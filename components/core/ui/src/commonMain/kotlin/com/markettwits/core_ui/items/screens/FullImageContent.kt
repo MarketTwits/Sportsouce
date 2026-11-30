@@ -29,6 +29,7 @@ fun FullImageContent(
     isPortrait: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
     backdropScrollOffset: () -> Int = { 0 },
+    transitionAnchor: PhotoTransitionAnchor? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val posterWidth = (maxWidth * .56f).coerceIn(0.dp, 320.dp)
@@ -84,7 +85,8 @@ fun FullImageContent(
                     model = imageRequestCrossfade(imageUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = imageModifier,
+                    modifier = imageModifier.then(transitionAnchor?.modifier(Shapes.large) ?: Modifier),
+                    onSuccess = { transitionAnchor?.updatePainter(it.painter) },
                     error = {
                         SubcomposeAsyncImageContent(
                             painter = DefaultImages.EmptyImageStart()

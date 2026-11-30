@@ -56,6 +56,10 @@ class RootReviewComponentBase(
 
     private val navigation = StackNavigation<RootReviewComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     private val koinContext = instanceKeeper.getOrCreate {
         ComponentKoinContext()
     }

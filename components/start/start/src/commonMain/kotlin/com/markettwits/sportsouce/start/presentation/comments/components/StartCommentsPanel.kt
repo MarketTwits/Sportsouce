@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.ClickableText
 import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
@@ -136,7 +137,10 @@ internal fun StartCommentCard(
     var showReply by rememberSaveable { mutableStateOf(false) }
     var showAvatar by rememberSaveable { mutableStateOf(false) }
     val colors = SauceTheme.colors
-    if (showAvatar && userImageUrl.isNotBlank()) FullImageScreen(image = userImageUrl) { showAvatar = false }
+    val avatarAnchor = remember(userImageUrl) { PhotoTransitionAnchor() }
+    if (showAvatar && userImageUrl.isNotBlank()) {
+        FullImageScreen(image = userImageUrl, transitionAnchor = avatarAnchor) { showAvatar = false }
+    }
 
     val hasReplies = !isReply && replies.isNotEmpty()
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -171,7 +175,9 @@ internal fun StartCommentCard(
                         SubcomposeAsyncImage(
                             model = userImageUrl,
                             contentDescription = "Фото: $userName",
-                            modifier = Modifier.size(36.dp).clip(CircleShape).clickable { showAvatar = true },
+                            modifier = Modifier.size(36.dp).clip(CircleShape)
+                                .then(avatarAnchor.modifier(CircleShape)).clickable { showAvatar = true },
+                            onSuccess = { avatarAnchor.updatePainter(it.painter) },
                             contentScale = ContentScale.Crop,
                             loading = { SauceSkeleton(Modifier.fillMaxSize(), CircleShape) },
                             error = { EmptyAvatar() },

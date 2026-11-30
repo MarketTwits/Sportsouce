@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.auth.flow.api.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.component.ForgotPasswordComponent
@@ -7,7 +8,9 @@ import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.compon
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.component.SignUpComponent
 import kotlinx.serialization.Serializable
 
-interface RootAuthFlowComponent {
+interface RootAuthFlowComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val childStack: Value<ChildStack<*, Child>>
 

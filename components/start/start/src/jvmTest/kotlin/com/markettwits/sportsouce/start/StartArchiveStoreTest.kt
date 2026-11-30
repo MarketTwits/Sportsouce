@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.markettwits.IntentAction
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
@@ -41,10 +42,11 @@ class StartArchiveStoreTest {
         var failArchive = true
         val pending = CompletableDeferred<Unit>()
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean): Result<StartItem> { loads++; return Result.success(details) }
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
             override suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>> { assertEquals(3, seriesId); return Result.success(listOf(card(300))) }
             override suspend fun startsArchive(archiveId: Int): Result<List<StartsListItem>> {
@@ -82,11 +84,12 @@ class StartArchiveStoreTest {
     @Test fun startWithoutArchiveDoesNotRequestItOrExposeArchiveNavigation() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(details.copy(
                 startArchive = null, startSeries = StartItem.StartSeries.Empty))
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
         }
         val store = StartScreenStoreFactory(DefaultStoreFactory(), repository, unused<ExceptionTracker>(), unused<IntentAction>())
@@ -110,5 +113,59 @@ class StartArchiveStoreTest {
         assertEquals(StartRelatedKind.Series, json.decodeFromString<RootStartScreenComponent.Config.RelatedStarts>(old).kind)
         val archiveRoute = RootStartScreenComponent.Config.RelatedStarts(archive, 318, StartRelatedKind.Archive)
         assertEquals(archiveRoute, json.decodeFromJsonElement<RootStartScreenComponent.Config.RelatedStarts>(json.encodeToJsonElement(archiveRoute)))
+    }
+
+    @Test
+    fun slugRecommendationsUseTheResolvedIdAndRetryCancelsThePreviousLoad() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val startRequests = mutableListOf<Pair<String, Boolean>>()
+        val recommendationRequests = mutableListOf<Int>()
+        var firstLoadCancelled = false
+        val pending = CompletableDeferred<StartItem>()
+        val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun start(startId: String, relaunch: Boolean): Result<StartItem> {
+                startRequests += startId to relaunch
+                if (!relaunch) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        firstLoadCancelled = true
+                    }
+                }
+                return Result.success(pending.await())
+            }
+
+            override suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>> {
+                recommendationRequests += startId
+                return Result.success(listOf(card(29)))
+            }
+
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
+            override suspend fun refundRules(startId: Int) = Result.success(
+                StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
+            override suspend fun isStartInFavorite(startId: String) = Result.success(false)
+        }
+        val store = StartScreenStoreFactory(DefaultStoreFactory(), repository, unused<ExceptionTracker>(), unused<IntentAction>())
+            .create(StartScreenInput.Slug("trail"))
+        try {
+            runCurrent()
+            assertEquals(listOf("trail" to false), startRequests)
+            assertTrue(recommendationRequests.isEmpty())
+
+            store.accept(StartScreenStore.Intent.OnClickRetry)
+            runCurrent()
+            assertTrue(firstLoadCancelled)
+            assertEquals(listOf("trail" to false, "trail" to true), startRequests)
+            assertTrue(recommendationRequests.isEmpty())
+
+            pending.complete(details.copy(startArchive = null, startSeries = StartItem.StartSeries.Empty))
+            runCurrent()
+            assertNull(store.state.error)
+            assertEquals(listOf(details.id), recommendationRequests)
+            assertEquals(listOf(29), store.state.startsRecommended.map { it.id })
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
     }
 }

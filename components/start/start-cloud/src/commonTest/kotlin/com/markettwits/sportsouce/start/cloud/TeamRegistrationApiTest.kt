@@ -16,6 +16,27 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class TeamRegistrationApiTest {
+    @Test fun businessValidationMessageIsKeptEvenWithAnHttpSuccessStatus() = runTest {
+        val json = Json { ignoreUnknownKeys = true }
+        val client = HttpClient(MockEngine {
+            respond("""{"validator":[{"field":"patronymic","message":["Укажите отчество участника"]}]}""",
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+        }) { defaultRequest { url("https://api.sportsauce.ru/") } }
+        val api = SportSauceStartRegisterApiBase(object : HttpClientProvider {
+            override fun provide(loggerEnabled: Boolean) = client
+            override fun json() = json
+        })
+        val request = StartRegisterPriceRequest(null, emptyList(), promocode = "", startId = 353)
+        try {
+            assertEquals("Укажите отчество участника",
+                runCatching { api.price(request, "test-token") }.exceptionOrNull()?.message)
+            assertEquals("Укажите отчество участника",
+                runCatching { api.register(request, "test-token") }.exceptionOrNull()?.message)
+        } finally {
+            client.close()
+        }
+    }
+
     @Test fun priceAndFinalRegistrationBothSendTheSelectedAccountId() = runTest {
         val json = Json { ignoreUnknownKeys = true }
         val paths = mutableListOf<String>()

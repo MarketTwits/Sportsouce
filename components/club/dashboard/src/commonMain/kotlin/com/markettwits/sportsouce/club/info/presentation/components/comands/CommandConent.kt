@@ -17,11 +17,13 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.club.common.presentation.*
 import com.markettwits.sportsouce.club.info.domain.models.Trainer
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 
 @Composable
 internal fun CommandContent(modifier: Modifier = Modifier, trainers: List<Trainer>, selectedTrainerId: Int? = null,
     onRegisterClick: (Trainer) -> Unit = {}) {
     var image by rememberSaveable { mutableStateOf("") }
+    var imageAnchor by remember { mutableStateOf<PhotoTransitionAnchor?>(null) }
     val listState = key(selectedTrainerId) {
         rememberLazyListState(initialFirstVisibleItemIndex = trainers.indexOfFirst { it.id == selectedTrainerId }.coerceAtLeast(0))
     }
@@ -31,7 +33,10 @@ internal fun CommandContent(modifier: Modifier = Modifier, trainers: List<Traine
             OnBackgroundCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (trainer.imageUrl.isNotBlank()) ClubPhoto(trainer.imageUrl, trainer.fullName(),
-                        Modifier.fillMaxWidth().aspectRatio(1f), open = { image = trainer.imageUrl })
+                        Modifier.fillMaxWidth().aspectRatio(1f), open = { anchor ->
+                            imageAnchor = anchor
+                            image = trainer.imageUrl
+                        })
                     Text(trainer.fullName(), style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
                     if (trainer.kindOfSports.isNotEmpty()) Text(trainer.kindOfSports.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = clubDirectionAccent(trainer.kindOfSports.first()).clubColors().content)
@@ -44,5 +49,8 @@ internal fun CommandContent(modifier: Modifier = Modifier, trainers: List<Traine
             }
         }
     }
-    if (image.isNotBlank()) FullImageScreen(image) { image = "" }
+    if (image.isNotBlank()) FullImageScreen(image, transitionAnchor = imageAnchor) {
+        image = ""
+        imageAnchor = null
+    }
 }

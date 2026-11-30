@@ -17,6 +17,7 @@ class EditProfileAboutCloudMapperBase : EditProfileAboutCloudMapper {
             photoId = user.photoId,
             sex = user.sex,
             surname = user.surname,
+            patronymic = user.patronymic,
             team = user.team,
             telegram = user.telegram,
             vk = user.vk,

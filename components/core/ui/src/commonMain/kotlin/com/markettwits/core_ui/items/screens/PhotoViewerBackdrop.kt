@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceTheme
 import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 private val LocalPhotoViewerBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
@@ -25,18 +28,20 @@ fun SaucePhotoViewerBackdrop(modifier: Modifier = Modifier, content: @Composable
 @Composable
 internal fun photoViewerBackdropState(): HazeState? = LocalPhotoViewerBackdrop.current
 
-@OptIn(ExperimentalHazeApi::class)
 @Composable
 internal fun PhotoViewerBackdropLayer(state: HazeState?, progress: Float, modifier: Modifier = Modifier) {
     val background = SauceTheme.colors.background
     val material = if (state != null) {
-        Modifier.hazeEffect(state, HazeStyle(
-            backgroundColor = background,
-            tint = HazeTint(background.copy(alpha = .84f)),
-            blurRadius = 36.dp,
-            noiseFactor = .01f,
-            fallbackTint = HazeTint(background.copy(alpha = .98f)),
-        )) { inputScale = HazeInputScale.Auto }
+        val style = remember(background) {
+            HazeBlurStyle {
+                backgroundColor(background)
+                colorEffects(listOf(HazeColorEffect.tint(background.copy(alpha = .84f))))
+                blurRadius(36.dp)
+                noiseFactor(.01f)
+                fallbackColorEffect(HazeColorEffect.tint(background.copy(alpha = .98f)))
+            }
+        }
+        Modifier.hazeBlur(HazeInput.Sources(state), style)
     } else Modifier.background(background)
     // Animate the entire material so the first frame still shows the untouched album.
     Box(modifier.graphicsLayer { alpha = progress.coerceIn(0f, 1f) }.clipToBounds().then(material))

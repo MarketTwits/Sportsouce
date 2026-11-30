@@ -18,6 +18,9 @@ class ResponseErrorMessageTest {
         val cases = listOf(
             """{"message":"Проверьте номер телефона"}""" to "Проверьте номер телефона",
             """{"message":["Укажите имя","Укажите город"]}""" to "Укажите имя\nУкажите город",
+            """{"message":"Проверьте данные","validator":[{"field":"patronymic","message":["Укажите отчество участника"]}]}""" to
+                "Укажите отчество участника",
+            """{"validator":[{"field":"patronymic","message":[]}]}""" to null,
             """{"message":null}""" to null,
             "<html>Bad request</html>" to null,
         )

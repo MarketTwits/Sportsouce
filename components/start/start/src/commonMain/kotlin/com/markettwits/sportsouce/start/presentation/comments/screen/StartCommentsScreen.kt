@@ -23,11 +23,10 @@ import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
-import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
@@ -47,7 +46,6 @@ fun StartCommentsScreen(component: StartCommentsComponent) {
 @Composable
 internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (StartCommentsStore.Intent) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
-    var tone by remember { mutableStateOf(SauceSnackbarTone.Neutral) }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(state.mode) {
         if ((state.mode as? CommentMode.Reply)?.focusEditor == false) keyboard?.hide()
@@ -61,7 +59,7 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
             TopBarBase(title = if (state.mode is CommentMode.Reply) "Ответы" else "Комментарии",
                 goBack = { onIntent(StartCommentsStore.Intent.OnClickGoBack) })
         },
-        snackbarHost = { SauceSnackbarHost(snackbar, tone = tone) },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
             Surface(color = SauceTheme.colors.surface) {
                 Column(Modifier.navigationBarsPadding()) {
@@ -183,8 +181,7 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
         }
     }
     EventEffect(event = state.event, onConsumed = { onIntent(StartCommentsStore.Intent.OnConsumedEvent) }) {
-        tone = if (it.success) SauceSnackbarTone.Success else SauceSnackbarTone.Error
-        snackbar.showLongMessageWithDismiss(it.message)
+        snackbar.showSauceSnackbar(it)
     }
 }
 

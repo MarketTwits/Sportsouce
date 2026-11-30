@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.auth.cloud
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
+import com.markettwits.core_cloud.provider.requireServiceSuccess
 import com.markettwits.sportsouce.auth.cloud.model.change.ChangeProfileInfoRequest
 import com.markettwits.sportsouce.auth.cloud.model.change.ChangeProfileInfoResponse
 import com.markettwits.sportsouce.auth.cloud.model.reset.ResetPasswordResponse
@@ -12,6 +13,7 @@ import com.markettwits.sportsouce.auth.cloud.model.sign_up.SignUpResponse
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.serialization.json.decodeFromJsonElement
 
 class SportSauceNetworkAuthApi(
     private val httpClient: HttpClientProvider
@@ -31,7 +33,9 @@ class SportSauceNetworkAuthApi(
             }
             setBody(profile)
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось сохранить данные профиля")
+        return json.decodeFromJsonElement(payload)
     }
 
     suspend fun resetPassword(email: String): ResetPasswordResponse {

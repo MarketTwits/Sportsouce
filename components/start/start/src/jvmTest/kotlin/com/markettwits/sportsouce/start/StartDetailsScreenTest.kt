@@ -36,6 +36,7 @@ import com.markettwits.sportsouce.start.presentation.start.components.StartDetai
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStoreFactory
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
+import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartItemToStartsListItemMapper
@@ -394,6 +395,92 @@ class StartDetailsScreenTest {
     }
 
     @Test
+    fun participantInfoShowsProgramAndKeepsGuideAccordionStateAcrossTabs() {
+        val info = StartParticipantInfo(
+            guide = listOf(
+                StartParticipantInfo.GuideSection("Возрастные группы", "<p>11–12 лет</p>"),
+                StartParticipantInfo.GuideSection("Парковка", "<p>За стадионом</p>"),
+            ),
+            program = listOf(
+                StartParticipantInfo.ProgramDay("15 января 2027", listOf(
+                    StartParticipantInfo.ProgramItem("20:00", "Установка велостанков", "ЛДС «Сибирь»"),
+                )),
+                StartParticipantInfo.ProgramDay("16 января 2027", listOf(
+                    StartParticipantInfo.ProgramItem("15:00", "Награждение", null),
+                )),
+            ),
+        )
+        ImageComposeScene(width = 390, height = 950) {
+            SauceTheme { Details(start, participantInfo = StartScreenStore.ParticipantInfoState(data = info)) }
+        }.use { scene ->
+            scene.settle()
+            scene.scrollBy(680f)
+            assertNotNull(scene.text("15 января 2027"))
+            assertNotNull(scene.text("20:00"))
+            assertNotNull(scene.text("ЛДС «Сибирь»"))
+            assertNotNull(scene.text("16 января 2027"))
+            assertNotNull(scene.text("Награждение"))
+            scene.click("Гид")
+            assertNotNull(scene.text("Гид участника"))
+            assertNotNull(scene.text("11–12 лет"))
+            scene.click("Парковка")
+            assertNotNull(scene.text("За стадионом"))
+            scene.click("Программа")
+            assertNotNull(scene.text("Награждение"))
+            scene.click("Гид")
+            assertNotNull(scene.text("За стадионом"))
+        }
+    }
+
+    @Test
+    fun supplementaryInfoDisplaysMedicalNoteFaqAndUpdateHistoryWhenProvided() {
+        val info = StartParticipantInfo(
+            medicalNote = "Нужна справка",
+            faq = listOf(
+                StartParticipantInfo.FaqEntry("Когда выдача номеров?", "C 9:00"),
+                StartParticipantInfo.FaqEntry("Есть ли парковка?", "У входа на стадион"),
+            ),
+            updates = listOf(
+                StartParticipantInfo.Update("25 ноября 2026", "Уточнено время старта", "Программа"),
+                StartParticipantInfo.Update("25 ноября 2026", "Опубликована схема", null),
+            ),
+            updatedDate = "25 ноября 2026",
+        )
+        ImageComposeScene(width = 390, height = 950) {
+            SauceTheme { Details(start, participantInfo = StartScreenStore.ParticipantInfoState(data = info)) }
+        }.use { scene ->
+            scene.settle()
+            scene.scrollBy(400f)
+            assertNotNull(scene.text("Меддопуск"))
+            assertNotNull(scene.text("Нужна справка"))
+            assertNotNull(scene.text("Обновлено"))
+            scene.click("Все изменения")
+            assertNotNull(scene.text("Обновления информации"))
+            assertNotNull(scene.text("Опубликована схема"))
+            scene.click("FAQ")
+            assertNotNull(scene.text("Частые вопросы"))
+            scene.click("Есть ли парковка?")
+            assertNotNull(scene.text("У входа на стадион"))
+            scene.click("Обновления")
+            assertNotNull(scene.text("Опубликована схема"))
+        }
+    }
+
+    @Test
+    fun anEmptyParticipantsListHidesTheBlockEvenWhenRegistrationIsOpen() {
+        ImageComposeScene(width = 390, height = 844) {
+            SauceTheme { Details(start.copy(startMembersUi = emptyList())) }
+        }.use { scene ->
+            scene.settle()
+            scene.scrollBy(350f)
+            assertNotNull(scene.action("Результаты"))
+            assertTrue(scene.nodes().none { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Участники" }
+            })
+        }
+    }
+
+    @Test
     fun registrationAndFavoriteRespectLoadingAndErrorAndClosedStartHasNoFooter() {
         var loading by mutableStateOf(true)
         var error by mutableStateOf<Throwable?>(null)
@@ -517,10 +604,11 @@ class StartDetailsScreenTest {
     fun signedOutFavoriteExplainsHowToContinueAndRestoresTheButton() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(start)
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
             override suspend fun startAddToFavorite(startItem: StartItem) = Result.failure<Boolean>(AuthException("No credentials"))
         }
@@ -548,10 +636,11 @@ class StartDetailsScreenTest {
         var status: Result<Boolean> = Result.success(true)
         var removals = 0
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(start)
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String): Result<Boolean> {
                 assertEquals(start.id.toString(), startId)
                 initialFavorite.await()
@@ -601,10 +690,11 @@ class StartDetailsScreenTest {
             error("Unexpected repository call: ${method.name}")
         } as StartRepository
         val repository = object : StartRepository by unused {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = response
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
         }
         val intent = object : IntentAction {
@@ -655,10 +745,11 @@ class StartDetailsScreenTest {
             error("Unexpected repository call: ${method.name}")
         } as StartRepository
         val repository = object : StartRepository by unused {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = response.await()
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
         }
         val intent = object : IntentAction {
@@ -714,8 +805,11 @@ class StartDetailsScreenTest {
 
     @Composable
     private fun Details(data: StartItem, loading: Boolean = false, partial: Boolean = false, error: Throwable? = null,
-        favorite: StartFavoriteState = StartFavoriteState.Default(false), onMembers: (List<StartMembersUi>) -> Unit = {}, onAction: (String) -> Unit = {}) {
+        favorite: StartFavoriteState = StartFavoriteState.Default(false), onMembers: (List<StartMembersUi>) -> Unit = {},
+        onAction: (String) -> Unit = {}, participantInfo: StartScreenStore.ParticipantInfoState = StartScreenStore.ParticipantInfoState(),
+    ) {
         StartScreenContent(data, favorite, emptyList(), emptyList(), error = error, isLoading = loading, isPartialData = partial,
+            participantInfo = participantInfo,
             onClickRetry = { onAction("retry") }, onClickBack = { onAction("back") }, onClickRegistration = { onAction("register") },
             onClickMembers = onMembers, onClickMembersResults = { onAction("results") }, onClickImage = { onAction("image") },
             onClickFullAlbum = {}, onClickUrl = {}, onClickPhone = {}, onClickShare = { onAction("share") }, onClickRelatedStarts = {},

@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Discount(
     @SerialName("c_from")
-    val cFrom: Int,
+    val cFrom: Int? = null,
     @SerialName("c_to")
-    val cTo: Int,
+    val cTo: Int? = null,
     @SerialName("id")
     val id: Int,
     @SerialName("start_id")
@@ -18,5 +18,5 @@ data class Discount(
     @SerialName("type")
     val type: String?,
     @SerialName("value")
-    val value: Int
+    val value: Int? = null,
 )

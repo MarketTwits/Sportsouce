@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
@@ -20,7 +21,9 @@ import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowComponent
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.serialization.Serializable
 
-interface RootStartScreenComponent {
+interface RootStartScreenComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val childStack: Value<ChildStack<*, Child>>
 

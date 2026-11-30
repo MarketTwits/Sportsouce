@@ -11,11 +11,11 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.members.member_add_edit.presentation.component.MemberEditComponent
 import com.markettwits.sportsouce.profile.members.member_add_edit.presentation.components.ImprovedEditMemberContent
 import com.markettwits.sportsouce.profile.members.member_add_edit.presentation.store.MemberEditStore
@@ -40,18 +40,7 @@ fun MemberEditScreen(component: MemberEditComponent) {
                     onClick = { focus.clearFocus(); component.obtainEvent(MemberEditStore.Intent.Save) })
             }
         },
-        snackbarHost = {
-            SnackbarHost(snackbar) {
-                val colors = SauceTheme.colors.danger
-                Snackbar(
-                    snackbarData = it,
-                    containerColor = colors.container,
-                    contentColor = colors.content,
-                    actionColor = colors.content,
-                    dismissActionContentColor = colors.content,
-                )
-            }
-        },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
     ) { padding ->
         AdaptivePane(modifier = Modifier.fillMaxSize().padding(padding)) {
             val error = state.loadError
@@ -70,6 +59,6 @@ fun MemberEditScreen(component: MemberEditComponent) {
         }
     }
     EventEffect(event = state.event, onConsumed = { component.obtainEvent(MemberEditStore.Intent.OnConsumedEvent) }) {
-        snackbar.showLongMessageWithDismiss(it.message)
+        snackbar.showSauceSnackbar(it)
     }
 }

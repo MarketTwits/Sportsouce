@@ -20,6 +20,10 @@ class RootStartsSearchComponentBase(
 ) : RootStartsSearchComponent,
     ComponentContext by context {
     private val stackNavigation = StackNavigation<RootStartsSearchComponent.ConfigStack>()
+
+    override fun popBackStack() {
+        stackNavigation.pop()
+    }
     private val slotNavigation = SlotNavigation<RootStartsSearchComponent.ConfigSlot>()
 
     private val koinContext = instanceKeeper.getOrCreate {

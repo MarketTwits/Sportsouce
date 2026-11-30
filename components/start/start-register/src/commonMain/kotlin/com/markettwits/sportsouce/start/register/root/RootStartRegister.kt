@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowComponent
 import com.markettwits.sportsouce.start.register.domain.StartStatement
@@ -11,7 +12,9 @@ import com.markettwits.sportsouce.start.register.presentation.registration.regis
 import com.markettwits.sportsouce.start.register.presentation.success.RegisterSuccessComponent
 import kotlinx.serialization.Serializable
 
-interface RootStartRegister {
+interface RootStartRegister : BackHandlerOwner {
+    fun popBackStack()
+
 
     val childStack: Value<com.arkivanov.decompose.router.stack.ChildStack<*, Child>>
 

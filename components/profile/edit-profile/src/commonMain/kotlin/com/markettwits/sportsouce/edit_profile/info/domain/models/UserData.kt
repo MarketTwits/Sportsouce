@@ -13,4 +13,5 @@ data class UserData(
     val phoneNumber: String,
     val city: String,
     val team: String,
+    val patronymic: String = "",
 )

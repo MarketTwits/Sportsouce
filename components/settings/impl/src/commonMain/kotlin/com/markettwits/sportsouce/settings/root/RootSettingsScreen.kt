@@ -1,9 +1,8 @@
 package com.markettwits.sportsouce.settings.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.selfupdater.components.selft_update.screen.SelfUpdateScreen
 import com.markettwits.sportsouce.settings.internal.change_theme.components.ChangeThemeScreen
@@ -24,7 +23,7 @@ fun RootSettingsScreen(component: RootSettingsComponent) {
 
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = childStack,
-        animation = stackAnimation(fade())
+        animation = sauceStackAnimation(component, component::popBackStack, enabled = childSlot.child == null)
     ) {
         when (val child = it.instance) {
             is RootSettingsComponent.StackChild.SettingsMenu -> SettingsScreen(component = child.component)

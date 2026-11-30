@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AgeGroup(
     @SerialName("age_from")
-    val ageFrom: Int,
+    val ageFrom: Int? = null,
     @SerialName("age_to")
-    val ageTo: Int,
+    val ageTo: Int? = null,
     @SerialName("id")
     val id: Int,
     @SerialName("name")

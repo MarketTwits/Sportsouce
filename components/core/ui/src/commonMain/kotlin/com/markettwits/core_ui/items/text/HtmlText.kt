@@ -31,6 +31,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -71,12 +72,13 @@ fun HtmlText(
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    var selectedImageUrl by remember { mutableStateOf<String?>(null) }
     val normalizedText = remember(text) { normalizeHtml(text) }
     val cleanedText = remember(normalizedText) {
         removeColorStylesFromHtml(removeImgTagsFromHtml(normalizedText))
     }
     val images = remember(normalizedText) { extractImageUrlsFromHtml(normalizedText) }
+    val imageAnchors = remember(images) { List(images.size) { PhotoTransitionAnchor() } }
+    var selectedImageIndex by remember(images) { mutableStateOf<Int?>(null) }
 
     val actualColor = if (color == Color.Unspecified) SauceTheme.colors.textPrimary else color
     val linkColor = SauceTheme.colors.action
@@ -125,7 +127,8 @@ fun HtmlText(
             )
             if (showImages) HtmlTextImages(
                 images = images,
-                onClickImage = { selectedImageUrl = it },
+                transitionAnchors = imageAnchors,
+                onClickImage = { selectedImageIndex = it },
             )
         }
     }
@@ -138,11 +141,12 @@ fun HtmlText(
         richText()
     }
 
-    selectedImageUrl?.let { imageUrl ->
+    selectedImageIndex?.let { index ->
         FullImageScreen(
             image = images,
-            selectedImageUrl = imageUrl,
-            onDismiss = { selectedImageUrl = null }
+            selectedImageIndex = index,
+            transitionSource = { imageAnchors.getOrNull(it)?.snapshot() },
+            onDismiss = { selectedImageIndex = null },
         )
     }
 }
@@ -173,13 +177,15 @@ private fun TextLayoutResult.withRenderedCharacterBounds(): TextLayoutResult {
 @Composable
 private fun ColumnScope.HtmlTextImages(
     images: List<String>,
-    onClickImage: (String) -> Unit,
+    transitionAnchors: List<PhotoTransitionAnchor>,
+    onClickImage: (Int) -> Unit,
 ) {
     if (images.isEmpty()) return
 
     Spacer(modifier = Modifier.height(12.dp))
 
     images.forEachIndexed { index, imageUrl ->
+        val anchor = transitionAnchors[index]
         SubcomposeAsyncImage(
             model = imageUrl,
             contentDescription = "Изображение ${index + 1} из ${images.size}",
@@ -187,7 +193,9 @@ private fun ColumnScope.HtmlTextImages(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(Shapes.medium)
-                .clickable(role = Role.Button, onClickLabel = "Открыть изображение") { onClickImage(imageUrl) },
+                .then(anchor.modifier(Shapes.medium, ContentScale.FillWidth))
+                .clickable(role = Role.Button, onClickLabel = "Открыть изображение") { onClickImage(index) },
+            onSuccess = { anchor.updatePainter(it.painter) },
             loading = {
                 Box(
                     modifier = Modifier

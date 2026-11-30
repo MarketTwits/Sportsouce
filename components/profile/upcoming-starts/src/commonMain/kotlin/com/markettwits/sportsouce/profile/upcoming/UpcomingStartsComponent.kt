@@ -53,6 +53,10 @@ class UpcomingStartsComponent(
     private val dependencies = instanceKeeper.getOrCreate { ComponentKoinContext() }
         .getOrCreateKoinScope(listOf(userStartRegistrationModule, sportSauceStartsCloudModule))
     private val navigation = StackNavigation<Config>()
+
+    internal fun popBackStack() {
+        navigation.pop()
+    }
     private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     internal val unreadCount = notifications.unreadCount

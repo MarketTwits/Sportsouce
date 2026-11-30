@@ -1,10 +1,9 @@
 package com.markettwits.sportsouce.start.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.markettwits.sportsouce.start.presentation.album.presentation.screen.StartAlbumScreen
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsScreen
 import com.markettwits.sportsouce.start.presentation.membres.screen.StartMembersScreen
@@ -19,7 +18,7 @@ fun RootStartScreen(component: RootStartScreenComponent) {
     val stack by component.childStack.subscribeAsState()
     com.arkivanov.decompose.extensions.compose.stack.Children(
         stack = component.childStack,
-        animation = stackAnimation(fade()),
+        animation = sauceStackAnimation(component, component::popBackStack),
     ) {
         when (val child = it.instance) {
             is RootStartScreenComponent.Child.Start -> {

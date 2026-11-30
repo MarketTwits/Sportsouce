@@ -29,7 +29,7 @@ data class User(
     @SerialName("number")
     val number: String,
     @SerialName("patronymic")
-    val patronymic: String?,
+    val patronymic: String? = null,
     @SerialName("photo_id")
     val photoId: Int?,
     @SerialName("photo")

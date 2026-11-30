@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface StartRepository {
 
+    suspend fun participantInfo(startId: Int): Result<StartParticipantInfo>
+
     suspend fun refundRules(startId: Int): Result<StartRefundRules>
 
     suspend fun start(startId: String, relaunch: Boolean): Result<StartItem>
@@ -39,7 +41,7 @@ interface StartRepository {
 
     suspend fun startComments(startId: Int): Result<StartItem.Comments>
 
-    suspend fun startsRecommended(startId: String): Result<List<StartsListItem>>
+    suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>>
 
     suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>>
 

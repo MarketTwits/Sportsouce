@@ -33,8 +33,9 @@ class StartRefundRulesStoreTest {
         var ruleLoads = 0
         val repository = object : StartRepository by unused<StartRepository>() {
             override suspend fun start(startId: String, relaunch: Boolean): Result<StartItem> { detailsLoads++; return Result.success(details) }
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int): Result<StartRefundRules> {
                 assertEquals(318, startId)
                 ruleLoads++

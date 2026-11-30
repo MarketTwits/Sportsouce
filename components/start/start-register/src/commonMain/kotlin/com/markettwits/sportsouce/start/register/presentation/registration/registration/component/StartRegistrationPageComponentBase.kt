@@ -35,6 +35,10 @@ class StartRegistrationPageComponentBase(
 
     private val navigation = StackNavigation<PageConfig>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     private val store = instanceKeeper.getStore {
         storeFactory.create(
             startId = input.startId,

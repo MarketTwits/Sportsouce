@@ -12,7 +12,7 @@ fun memberSelectApply(member: ProfileMember, currentState: StartStatement): Star
     team = member.team,
     email = member.email,
     phone = member.phone,
-    patronymic = member.patronymic,
+    patronymic = if (member.source == ProfileMember.Source.Saved) null else member.patronymic,
     participantUserId = member.participantUserId,
     participantSource = member.source,
     // userId on a saved template identifies its owner, not the participant.

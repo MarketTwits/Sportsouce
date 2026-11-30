@@ -33,6 +33,7 @@ import com.markettwits.sportsouce.profile.cloud.model.registrations.*
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent.*
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent.State
 import kotlinx.serialization.json.*
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 internal fun RegistrationManagementFeedback(component: RegistrationManagementComponent, snackbar: SnackbarHostState) {
@@ -40,7 +41,7 @@ internal fun RegistrationManagementFeedback(component: RegistrationManagementCom
     val notice = state.notice
     LaunchedEffect(notice) {
         if (notice != null) {
-            snackbar.showSnackbar(notice, withDismissAction = true)
+            snackbar.showSauceSnackbar(notice, duration = SnackbarDuration.Short)
             component.accept(Intent.ClearNotice)
         }
     }

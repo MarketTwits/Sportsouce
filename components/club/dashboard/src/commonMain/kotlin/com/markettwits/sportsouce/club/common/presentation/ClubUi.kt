@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,15 +22,21 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
-internal fun ClubPhoto(url: String, description: String?, modifier: Modifier = Modifier, open: (() -> Unit)? = null,
+internal fun ClubPhoto(url: String, description: String?, modifier: Modifier = Modifier, open: ((PhotoTransitionAnchor) -> Unit)? = null,
     shape: Shape = SauceShapes.card) {
+    val anchor = if (open != null) remember(url) { PhotoTransitionAnchor() } else null
     SubcomposeAsyncImage(model = imageRequestCrossfade(url), contentDescription = description,
         alignment = Alignment.TopCenter, contentScale = ContentScale.Crop, modifier = modifier.clip(shape)
-            .then(if (open != null && url.isNotBlank()) Modifier.clickable(onClickLabel = "Открыть фото", onClick = open) else Modifier),
+            .then(if (anchor != null && url.isNotBlank()) {
+                anchor.modifier(shape, alignment = Alignment.TopCenter)
+                    .clickable(onClickLabel = "Открыть фото") { open?.invoke(anchor) }
+            } else Modifier),
+        onSuccess = { anchor?.updatePainter(it.painter) },
         loading = { SauceSkeleton(Modifier.fillMaxSize()) },
         success = { SubcomposeAsyncImageContent() },
         error = { Box(Modifier.fillMaxSize().background(SauceTheme.colors.surfaceSubtle), contentAlignment = Alignment.Center) {

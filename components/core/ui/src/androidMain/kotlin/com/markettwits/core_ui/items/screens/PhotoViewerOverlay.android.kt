@@ -8,8 +8,9 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentDialog
-import androidx.activity.addCallback
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
@@ -23,13 +24,22 @@ import androidx.savedstate.findViewTreeSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 @Composable
-internal actual fun PhotoViewerOverlay(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+internal actual fun PhotoViewerOverlay(
+    onDismissRequest: () -> Unit,
+    onBackProgress: (Float, Float) -> Unit,
+    onBackCancelled: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val parent = LocalView.current
     val composition = rememberCompositionContext()
     val dismiss by rememberUpdatedState(onDismissRequest)
+    val progress by rememberUpdatedState(onBackProgress)
+    val cancel by rememberUpdatedState(onBackCancelled)
     val currentContent by rememberUpdatedState(content)
     val overlay = remember(parent, composition) {
-        PhotoViewerDialog(parent, composition, { dismiss() }) { currentContent() }
+        PhotoViewerDialog(parent, composition, { dismiss() }, { fraction, edge -> progress(fraction, edge) }, { cancel() }) {
+            currentContent()
+        }
     }
     DisposableEffect(overlay) {
         overlay.show()
@@ -45,6 +55,8 @@ private class PhotoViewerDialog(
     parent: View,
     composition: CompositionContext,
     onDismissRequest: () -> Unit,
+    onBackProgress: (Float, Float) -> Unit,
+    onBackCancelled: () -> Unit,
     content: @Composable () -> Unit,
 ) : ComponentDialog(parent.context, android.R.style.Theme_Translucent_NoTitleBar) {
     val contentView = ComposeView(context).apply { id = View.generateViewId() }
@@ -84,6 +96,21 @@ private class PhotoViewerDialog(
         setContentView(root)
         overlayWindow.setLayout(MATCH_PARENT, MATCH_PARENT)
         setCanceledOnTouchOutside(false)
-        onBackPressedDispatcher.addCallback(this) { onDismissRequest() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) = handleOnBackProgressed(backEvent)
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                val direction = when (backEvent.swipeEdge) {
+                    BackEventCompat.EDGE_LEFT -> 1f
+                    BackEventCompat.EDGE_RIGHT -> -1f
+                    else -> 0f
+                }
+                onBackProgress(backEvent.progress, direction)
+            }
+
+            override fun handleOnBackCancelled() = onBackCancelled()
+
+            override fun handleOnBackPressed() = onDismissRequest()
+        })
     }
 }

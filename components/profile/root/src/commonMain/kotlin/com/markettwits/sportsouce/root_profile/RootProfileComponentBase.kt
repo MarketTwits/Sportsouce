@@ -35,6 +35,10 @@ class RootProfileComponentBase(
     )
     private val navigation = StackNavigation<RootProfileComponent.Config>()
 
+    override fun popBackStack() {
+        navigation.pop()
+    }
+
     override val childStack =
         childStack(
             source = navigation,

@@ -125,7 +125,7 @@ class ProfileDesignTest {
                 assertEquals(listOf(AuthorizedProfileComponent.Output.EditProfile, AuthorizedProfileComponent.Output.SocialNetwork,
                     AuthorizedProfileComponent.Output.MyResults, AuthorizedProfileComponent.Output.Favorites,
                     AuthorizedProfileComponent.Output.UserOrders, AuthorizedProfileComponent.Output.PaidReceipts, AuthorizedProfileComponent.Output.AllRegistries,
-                    AuthorizedProfileComponent.Output.Start(StartScreenInput.Id(300)), AuthorizedProfileComponent.Output.Club,
+                    AuthorizedProfileComponent.Output.StartOrder(registrations.first()), AuthorizedProfileComponent.Output.Club,
                     AuthorizedProfileComponent.Output.Start(StartScreenInput.Item(recent)), AuthorizedProfileComponent.Output.Members,
                     AuthorizedProfileComponent.Output.Settings), fake.outputs)
                 fake.state.value = fake.state.value.copy(isLoading = true)

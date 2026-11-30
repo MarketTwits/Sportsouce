@@ -162,6 +162,7 @@ class StartCommentsStoreTest {
 
     private data class Post(val start: Int, val text: String, val parent: Int, val reply: Boolean, val question: Boolean)
     private class FakeComments : StartRepository {
+        override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
         override suspend fun refundRules(startId: Int): Result<StartRefundRules> = error("unused")
         var response = CompletableDeferred<CommentUiState>()
         val posts = mutableListOf<Post>()
@@ -184,7 +185,7 @@ class StartCommentsStoreTest {
         override suspend fun startRemoveFromFavorites(startItem: StartItem): Result<Boolean> = error("unused")
         override suspend fun isStartInFavorite(startId: String): Result<Boolean> = error("unused")
         override suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult> = error("unused")
-        override suspend fun startsRecommended(startId: String): Result<List<StartsListItem>> = error("unused")
+        override suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>> = error("unused")
         override suspend fun startsArchive(archiveId: Int): Result<List<StartsListItem>> = error("unused")
         override suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>> = error("unused")
         override suspend fun membersFilters(startId: Int): Result<FiltersRemote> = error("unused")

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.root
 
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.markettwits.sportsouce.notification.api.NotificationApi
 import com.markettwits.sportsouce.notification.api.NotificationComponent
 
@@ -13,7 +14,9 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsScreenComponent
 import kotlinx.serialization.Serializable
 
-interface RootStartsComponent {
+interface RootStartsComponent : BackHandlerOwner {
+    fun popBackStack()
+
 
     val notifications: NotificationApi
     fun openNotifications()

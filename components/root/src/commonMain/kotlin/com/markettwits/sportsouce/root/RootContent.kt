@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.root
 
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -21,8 +22,8 @@ import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.fade
 import com.arkivanov.decompose.extensions.compose.stack.animation.plus
 import com.arkivanov.decompose.extensions.compose.stack.animation.scale
-import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.router.slot.child
+import com.arkivanov.decompose.router.stack.ChildStack
 import com.markettwits.sportsouce.bottom_bar.components.BottomBarScaffold
 import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsScreen
 import com.markettwits.sportsouce.review.root.RootReviewScreen
@@ -68,7 +69,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                         }
                     },
                 ) {
-                    NestedContent(component = component, modifier = modifier.fillMaxSize())
+                    NestedContent(component, rootStack, modifier.fillMaxSize())
                 }
             }
         }
@@ -76,11 +77,16 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NestedContent(component: RootComponent, modifier: Modifier = Modifier) {
+private fun NestedContent(component: RootComponent, stack: ChildStack<*, RootComponent.Child>, modifier: Modifier) {
     Children(
         modifier = modifier,
-        stack = component.childStack,
-        animation = stackAnimation(fade() + scale()),
+        stack = stack,
+        animation = sauceStackAnimation(
+            component,
+            component::popBackStack,
+            animator = fade() + scale(),
+            enabled = stack.active.instance !is RootComponent.Child.Review,
+        ),
     ) {
         when (val child = it.instance) {
             is RootComponent.Child.Starts -> RootStartsScreen(child.component)

@@ -12,9 +12,10 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.ChangePasswordTextField
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 
@@ -22,16 +23,9 @@ import com.markettwits.sportsouce.edit_profile.change_password.presentation.comp
 fun ChangePasswordScreen(component: ChangePassword) {
     val state by component.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    var feedbackSuccess by remember { mutableStateOf(true) }
-    val feedbackColors = if (feedbackSuccess) SauceTheme.colors.success else SauceTheme.colors.danger
     val focusManager = LocalFocusManager.current
     Scaffold(
-        snackbarHost = {
-            SnackbarHost(snackbar) {
-                Snackbar(it, contentColor = feedbackColors.content, containerColor = feedbackColors.container,
-                    dismissActionContentColor = feedbackColors.content)
-            }
-        },
+        snackbarHost = { SauceSnackbarHost(snackbar) },
         topBar = { TopBarWithClip(title = "Сменить пароль", goBack = component::back) },
         bottomBar = {
             AdaptivePane(fillHeight = false) {
@@ -60,11 +54,9 @@ fun ChangePasswordScreen(component: ChangePassword) {
         }
     }
     EventEffect(state.downloadFailedEvent, component::onConsumedDownloadFailedEvent) {
-        feedbackSuccess = false
-        snackbar.showLongMessageWithDismiss(message = it)
+        snackbar.showSauceSnackbar(message = it, tone = SauceSnackbarTone.Error)
     }
     EventEffect(state.downloadSucceededEvent, component::onConsumedDownloadSucceededEvent) {
-        feedbackSuccess = true
-        snackbar.showLongMessageWithDismiss(message = it)
+        snackbar.showSauceSnackbar(message = it, tone = SauceSnackbarTone.Success)
     }
 }

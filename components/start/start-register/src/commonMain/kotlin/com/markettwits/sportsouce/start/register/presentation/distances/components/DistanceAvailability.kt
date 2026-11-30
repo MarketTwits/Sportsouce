@@ -10,6 +10,7 @@ internal data class DistanceAvailability(
 )
 
 internal fun DistinctDistance.availability(): DistanceAvailability {
+    if (isRegistrationClosed) return DistanceAvailability("Регистрация закрыта", SauceStatusTone.Neutral, false)
     if (infiniteSlots) return DistanceAvailability("Места есть", SauceStatusTone.Success, true)
 
     // Keep the existing mobile fallback for responses without open_slots.

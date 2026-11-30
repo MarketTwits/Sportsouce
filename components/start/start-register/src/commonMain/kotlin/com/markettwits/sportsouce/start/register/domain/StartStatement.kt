@@ -29,6 +29,7 @@ data class StartStatement(
     val participantUserId: Int? = null,
     val patronymic: String? = null,
     val participantSource: ProfileMember.Source = ProfileMember.Source.Saved,
+    val patronymicRequired: Boolean = false,
 ) {
 
     fun getSaveAge(): Int = if (age.isEmpty()) 0 else age.toInt()

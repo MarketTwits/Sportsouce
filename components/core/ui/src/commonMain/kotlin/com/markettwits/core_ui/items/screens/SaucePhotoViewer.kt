@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -39,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.unit.*
+import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
@@ -66,15 +70,58 @@ fun SaucePhotoViewer(
     onShare: ((Int) -> Unit)? = null,
     onDownload: ((Int) -> Unit)? = null,
     onDismiss: (Int) -> Unit,
+) = PhotoViewer(
+    images, initialIndex, title, totalCount, appendError, onRetry, onPageChanged, onDismiss,
+    transitionSource, prepareReturn, onShare, onDownload,
+)
+
+@Composable
+internal fun PhotoViewer(
+    images: List<String>,
+    initialIndex: Int,
+    title: String?,
+    totalCount: Int,
+    appendError: Boolean,
+    onRetry: () -> Unit,
+    onPageChanged: (Int) -> Unit,
+    onDismiss: (Int) -> Unit,
+    transitionSource: PhotoTransitionSource?,
+    prepareReturn: suspend (Int) -> PhotoTransitionSource?,
+    onShare: ((Int) -> Unit)? = null,
+    onDownload: ((Int) -> Unit)? = null,
+    painter: Painter? = null,
 ) {
     if (images.isEmpty()) return
     var closeRequest by remember { mutableIntStateOf(0) }
+    var gestureProgress by remember { mutableFloatStateOf(0f) }
+    var gestureDirection by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    var resetGesture by remember { mutableStateOf<Job?>(null) }
     val backdrop = photoViewerBackdropState()
     SauceTheme(darkTheme = true) {
-        PhotoViewerOverlay(onDismissRequest = { closeRequest++ }) {
+        PhotoViewerOverlay(
+            onDismissRequest = {
+                resetGesture?.cancel()
+                closeRequest++
+            },
+            onBackProgress = { progress, direction ->
+                resetGesture?.cancel()
+                gestureProgress = progress.coerceIn(0f, 1f)
+                gestureDirection = direction
+            },
+            onBackCancelled = {
+                resetGesture?.cancel()
+                resetGesture = scope.launch {
+                    Animatable(gestureProgress).animateTo(0f, tween(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing)) {
+                        gestureProgress = value
+                    }
+                }
+            },
+        ) {
             PhotoViewerContent(images, initialIndex, title, totalCount, appendError, onRetry,
                 onPageChanged = onPageChanged, onDismiss = onDismiss, transitionSource = transitionSource,
-                prepareReturn = prepareReturn, closeRequest = closeRequest, backdrop = backdrop, onShare = onShare, onDownload = onDownload)
+                prepareReturn = prepareReturn, closeRequest = closeRequest, backdrop = backdrop, onShare = onShare, onDownload = onDownload,
+                painter = painter, gestureProgress = gestureProgress, gestureDirection = gestureDirection)
         }
     }
 }
@@ -83,7 +130,7 @@ fun SaucePhotoViewer(
 internal fun PhotoViewerContent(
     images: List<String>,
     initialIndex: Int,
-    title: String,
+    title: String?,
     totalCount: Int,
     appendError: Boolean,
     onRetry: () -> Unit,
@@ -95,6 +142,9 @@ internal fun PhotoViewerContent(
     backdrop: HazeState? = null,
     onShare: ((Int) -> Unit)? = null,
     onDownload: ((Int) -> Unit)? = null,
+    painter: Painter? = null,
+    gestureProgress: Float = 0f,
+    gestureDirection: Float = 0f,
 ) {
     val colors = SauceTheme.colors
     val scope = rememberCoroutineScope()
@@ -109,10 +159,11 @@ internal fun PhotoViewerContent(
     var activeZoom by remember { mutableStateOf<ZoomState?>(null) }
     val zoomed by remember { derivedStateOf { (activeZoom?.scale ?: 1f) > 1.01f } }
     val entry = remember { Animatable(0f) }
-    var sharedSource by remember { mutableStateOf(transitionSource) }
+    val openingSource = remember { transitionSource }
+    var returnSource by remember { mutableStateOf<PhotoTransitionSource?>(null) }
+    var returnPrepared by remember { mutableStateOf(false) }
     var currentPainter by remember { mutableStateOf(transitionSource?.painter?.let { initialIndex to it }) }
     var windowOrigin by remember { mutableStateOf(Offset.Zero) }
-    var sharedClosing by remember { mutableStateOf(false) }
     var sharedEndOffset by remember { mutableStateOf(Offset.Zero) }
     var sharedEndScale by remember { mutableFloatStateOf(1f) }
     val prepare by rememberUpdatedState(prepareReturn)
@@ -120,6 +171,11 @@ internal fun PhotoViewerContent(
     val springBack = remember { Animatable(0f) }
     val density = LocalDensity.current
     val threshold = with(density) { 140.dp.toPx() }
+    val gestureOffsetX = with(density) { SauceMotion.backGestureTravel.toPx() } * gestureProgress * gestureDirection
+    val dragProgress = (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f)
+    val photoScale = (1f - dragProgress * .12f) * (1f - gestureProgress * SauceMotion.backGestureScaleReduction)
+    val controlsAtRest = controlsVisible && entry.value == 1f && !closing &&
+        gestureProgress == 0f && abs(dragOffset) < threshold / 4
     val dismiss by rememberUpdatedState(onDismiss)
     val pageChanged by rememberUpdatedState(onPageChanged)
     val close: () -> Unit = {
@@ -133,19 +189,23 @@ internal fun PhotoViewerContent(
                 val source = prepare(closingIndex)
                 if (source != null) {
                     activeZoom?.reset()
-                    sharedSource = source.copy(painter = previewPainter?.takeIf { it.first == closingIndex }?.second
+                    returnSource = source.copy(painter = previewPainter?.takeIf { it.first == closingIndex }?.second
                         ?: currentPainter?.takeIf { it.first == closingIndex }?.second ?: source.painter)
-                    sharedEndOffset = Offset(0f, dragOffset)
-                    sharedEndScale = 1f - (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f) * .12f
-                    sharedClosing = true
+                    sharedEndOffset = Offset(gestureOffsetX, dragOffset)
+                    sharedEndScale = photoScale
                 }
+                returnPrepared = true
                 entry.animateTo(0f, tween(if (source != null) 280 else 160))
                 dismiss(closingIndex)
             }
         }
     }
-    val dragProgress = (abs(dragOffset) / (threshold * 2)).coerceIn(0f, 1f)
-    LaunchedEffect(Unit) { entry.animateTo(1f, tween(if (transitionSource != null) 280 else 180)) }
+    val sharedSource = when {
+        returnSource != null -> returnSource
+        entry.value < 1f && !returnPrepared -> openingSource
+        else -> null
+    }
+    LaunchedEffect(Unit) { entry.animateTo(1f, tween(if (openingSource != null) 280 else 180)) }
     LaunchedEffect(closeRequest) { if (closeRequest > 0) close() }
     val haptic = LocalHapticFeedback.current
     var previousIndex by remember { mutableIntStateOf(displayedIndex) }
@@ -160,16 +220,17 @@ internal fun PhotoViewerContent(
     // Restore bars while the overlay still covers the album, before revealing its toolbar.
     PhotoViewerSystemBars(controlsVisible || closing)
     Box(Modifier.fillMaxSize().onGloballyPositioned { windowOrigin = it.positionInWindow() }) {
-        PhotoViewerBackdropLayer(backdrop, entry.value * (1f - dragProgress), Modifier.matchParentSize())
-        HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && entry.value == 1f,
+        PhotoViewerBackdropLayer(backdrop, entry.value * (1f - dragProgress) * (1f - gestureProgress * .55f), Modifier.matchParentSize())
+        HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && gestureProgress == 0f && entry.value == 1f,
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize().graphicsLayer {
-                alpha = if (previewIndex != null || (sharedSource != null && (entry.value < 1f || sharedClosing))) 0f else entry.value
+                alpha = if (previewIndex != null || sharedSource != null) 0f else entry.value
+                translationX = gestureOffsetX
                 translationY = dragOffset
-                scaleX = (0.96f + entry.value * .04f) * (1f - dragProgress * .12f)
+                scaleX = (0.96f + entry.value * .04f) * photoScale
                 scaleY = scaleX
             }.draggable(rememberDraggableState { delta -> dragOffset += delta }, Orientation.Vertical,
-                enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && entry.value == 1f,
+                enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && gestureProgress == 0f && entry.value == 1f,
                 onDragStopped = { velocity ->
                     if (abs(dragOffset) > threshold || (abs(velocity) > 1600f && abs(dragOffset) > threshold / 5)) close()
                     else {
@@ -177,13 +238,13 @@ internal fun PhotoViewerContent(
                         springBack.animateTo(0f, spring()) { dragOffset = value }
                     }
                 })) { index ->
-            val zoom = rememberZoomState(maxScale = 8f)
+            val zoom = rememberZoomState(maxScale = if (title == null) 25f else 8f)
             SideEffect { if (index == pager.currentPage) activeZoom = zoom }
             LaunchedEffect(pager.currentPage) { if (index != pager.currentPage) zoom.reset() }
             ViewerImage(images[index], zoom, index == pager.settledPage,
-                previewPainter?.takeIf { it.first == index }?.second ?: sharedSource?.painter?.takeIf { index == initialIndex },
-                { controlsVisible = !controlsVisible }) { painter ->
-                if (index == pager.currentPage) currentPainter = index to painter
+                previewPainter?.takeIf { it.first == index }?.second ?: openingSource?.painter?.takeIf { index == initialIndex },
+                { controlsVisible = !controlsVisible }, album = title != null, painter = painter) { loaded ->
+                if (index == pager.currentPage) currentPainter = index to loaded
             }
         }
         previewIndex?.takeIf { it in images.indices }?.let { index ->
@@ -194,10 +255,13 @@ internal fun PhotoViewerContent(
                 onPainter = { previewPainter = index to it })
         }
         sharedSource?.let { source ->
-            if (entry.value < 1f || sharedClosing)
-                PhotoSharedTransition(source, entry.value, windowOrigin, Modifier.fillMaxSize(), sharedEndOffset, sharedEndScale)
+            DisposableEffect(source.setDrawingInViewer) {
+                source.setDrawingInViewer?.invoke(true)
+                onDispose { source.setDrawingInViewer?.invoke(false) }
+            }
+            PhotoSharedTransition(source, entry.value, windowOrigin, Modifier.fillMaxSize(), sharedEndOffset, sharedEndScale)
         }
-        AnimatedVisibility(visible = controlsVisible && entry.value == 1f && !closing && abs(dragOffset) < threshold / 4,
+        AnimatedVisibility(visible = controlsAtRest,
             enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.TopCenter)) {
             Row(Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = .72f), colors.background.copy(alpha = 0f))))
@@ -205,8 +269,9 @@ internal fun PhotoViewerContent(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(onClick = close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Закрыть фото", tint = colors.textPrimary) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${displayedIndex + 1} / $totalCount", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                    if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (title != null || totalCount > 1)
+                        Text("${displayedIndex + 1} / $totalCount", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
                 if (zoomed) IconButton(onClick = { scope.launch { activeZoom?.reset() } }) {
                     Icon(Icons.Outlined.ZoomOutMap, "Сбросить масштаб", tint = colors.textPrimary)
@@ -219,7 +284,7 @@ internal fun PhotoViewerContent(
                 }
             }
         }
-        AnimatedVisibility(visible = controlsVisible && entry.value == 1f && !closing && abs(dragOffset) < threshold / 4,
+        AnimatedVisibility(visible = title != null && controlsAtRest,
             enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.BottomCenter)) {
             Column(Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background.copy(alpha = .72f))))
@@ -252,11 +317,19 @@ internal fun PhotoViewerContent(
 }
 
 @Composable
-private fun ViewerImage(url: String, zoom: ZoomState, active: Boolean, initialPainter: Painter?, onToggleControls: () -> Unit, onPainter: (Painter) -> Unit) {
+private fun ViewerImage(
+    url: String,
+    zoom: ZoomState,
+    active: Boolean,
+    initialPainter: Painter?,
+    onToggleControls: () -> Unit,
+    album: Boolean,
+    painter: Painter?,
+    onPainter: (Painter) -> Unit,
+) {
     var opened by remember(url) { mutableStateOf(active) }
     LaunchedEffect(active) { if (active) opened = true }
     val scope = rememberCoroutineScope()
-    val colors = SauceTheme.colors
     val imageModifier = Modifier.fillMaxSize().zoomable(zoom,
         scrollGesturePropagation = ScrollGesturePropagation.NotZoomed, onTap = { onToggleControls() })
         .semantics {
@@ -267,36 +340,77 @@ private fun ViewerImage(url: String, zoom: ZoomState, active: Boolean, initialPa
                 scope.launch { zoom.toggleScale(2.5f, Offset.Zero) }; true
             })
         }
-    if (url.isBlank()) {
-        Box(imageModifier, contentAlignment = Alignment.Center) {
-            SauceSkeleton(Modifier.fillMaxWidth(.65f).aspectRatio(1f))
+    val onImageLoaded: (Painter) -> Unit = {
+        onPainter(it)
+        zoom.setContentSize(it.intrinsicSize)
+    }
+    if (!album) {
+        if (painter != null) {
+            SideEffect { onImageLoaded(painter) }
+            Image(painter, null, imageModifier, contentScale = ContentScale.Fit)
+        } else {
+            SubcomposeAsyncImage(model = url, contentDescription = null, modifier = imageModifier,
+                contentScale = ContentScale.Fit, filterQuality = FilterQuality.High,
+                loading = {
+                    if (initialPainter != null) {
+                        SideEffect { onImageLoaded(initialPainter) }
+                        Image(initialPainter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    } else ViewerImageLoading()
+                },
+                success = {
+                    val loaded = it.painter
+                    SideEffect { onImageLoaded(loaded) }
+                    SubcomposeAsyncImageContent()
+                },
+                error = {
+                    if (initialPainter != null) Image(initialPainter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    ViewerImageError(initialPainter != null, this.painter::restart)
+                })
         }
+        return
+    }
+    if (url.isBlank()) {
+        Box(imageModifier) { ViewerImageLoading() }
         return
     }
     AlbumImage(url, if (active || opened) AlbumImageSize.Full else AlbumImageSize.Grid,
         contentScale = ContentScale.Fit, initialPainter = initialPainter, loadOriginal = active,
         modifier = imageModifier,
-        loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            SauceSkeleton(Modifier.fillMaxWidth(.65f).aspectRatio(1f))
-        } },
-        error = { hasPreview, retry -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(Modifier.padding(24.dp).clip(SauceShapes.card).background(colors.background.copy(alpha = .88f)).padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (hasPreview) "Не удалось загрузить фото в высоком качестве" else "Не удалось загрузить фото", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-                SauceButton("Повторить", retry, variant = SauceButtonVariant.Outlined, fillWidth = false)
-            }
-        } },
-        onPainter = {
-            onPainter(it)
-            zoom.setContentSize(it.intrinsicSize)
-        })
+        loading = { ViewerImageLoading() },
+        error = { hasPreview, retry -> ViewerImageError(hasPreview, retry) },
+        onPainter = onImageLoaded)
+}
+
+@Composable
+private fun ViewerImageLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        SauceSkeleton(Modifier.fillMaxWidth(.65f).aspectRatio(1f))
+    }
+}
+
+@Composable
+private fun ViewerImageError(hasPreview: Boolean, retry: () -> Unit) {
+    val colors = SauceTheme.colors
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(24.dp).clip(SauceShapes.card).background(colors.background.copy(alpha = .88f)).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(if (hasPreview) "Не удалось загрузить фото в высоком качестве" else "Не удалось загрузить фото",
+                style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+            SauceButton("Повторить", retry, variant = SauceButtonVariant.Outlined, fillWidth = false)
+        }
+    }
 }
 
 @Composable
 internal expect fun PhotoViewerSystemBars(controlsVisible: Boolean)
 
 @Composable
-internal expect fun PhotoViewerOverlay(onDismissRequest: () -> Unit, content: @Composable () -> Unit)
+internal expect fun PhotoViewerOverlay(
+    onDismissRequest: () -> Unit,
+    onBackProgress: (progress: Float, direction: Float) -> Unit,
+    onBackCancelled: () -> Unit,
+    content: @Composable () -> Unit,
+)
 
 internal object PhotoViewerPositionProvider : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) = IntOffset.Zero

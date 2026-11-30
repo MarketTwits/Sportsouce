@@ -35,6 +35,7 @@ import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStor
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -159,6 +160,7 @@ class StartScreenStoreFactory(
     ) : CoroutineExecutor<Intent, Unit, State, Msg, Label>(), LogTagProvider {
 
         override val tag: String = "StartScreenExecutorImpl"
+        private var detailsJob: Job? = null
         private var archiveJob: Job? = null
         private var refundRulesJob: Job? = null
         private var participantInfoJob: Job? = null
@@ -294,10 +296,16 @@ class StartScreenStoreFactory(
                 is StartScreenInput.Item -> startInput.item.id.toString()
                 is StartScreenInput.ReReg -> startInput.startId.toString()
             }
-            scope.launch {
+            val knownId = startIdString.toIntOrNull()
+            detailsJob?.cancel()
+            detailsJob = scope.launch {
                 dispatch(Msg.Loading)
-                service.start(startIdString, relaunch).fold(
+                if (knownId != null) launch { getRecommendedStarts(knownId) }
+                val details = service.start(startIdString, relaunch)
+                ensureActive()
+                details.fold(
                     onFailure = { exception ->
+                        if (exception is CancellationException) throw exception
                         if (!exception.isNetworkConnectionError()) {
                             exceptionTracker.setKey(Pair("startId", startInput.toString()))
                             exceptionTracker.reportException(exception, "StartScreenStore#launch")
@@ -309,6 +317,7 @@ class StartScreenStoreFactory(
                     onSuccess = { startItem ->
                         publish(OnApplyStartId(startItem.id))
                         dispatch(Msg.StartInfoSuccess(startItem))
+                        if (knownId == null) launch { getRecommendedStarts(startItem.id) }
                         getFavoriteStatus(startItem.id)
                         handleReRegistrationIfNeeded(startInput, startItem)
                         getSeriesStarts(startItem.startSeries)
@@ -318,7 +327,6 @@ class StartScreenStoreFactory(
                     }
                 )
             }
-            getRecommendedStarts(startIdString)
         }
 
         private fun onClickToFavorite() {
@@ -357,11 +365,10 @@ class StartScreenStoreFactory(
             }
         }
 
-        private fun getRecommendedStarts(startIdString: String) {
-            scope.launch {
-                service.startsRecommended(startIdString).onSuccess {
-                    dispatch(Msg.StartsRecommendedSuccess(it))
-                }
+        private suspend fun getRecommendedStarts(startId: Int) {
+            service.startsRecommended(startId).onSuccess {
+                currentCoroutineContext().ensureActive()
+                dispatch(Msg.StartsRecommendedSuccess(it))
             }
         }
 

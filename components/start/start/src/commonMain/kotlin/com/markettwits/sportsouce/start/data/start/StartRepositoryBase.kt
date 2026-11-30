@@ -10,24 +10,20 @@ import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core.log.LogTagProvider
 import com.markettwits.core.log.errorLog
 import com.markettwits.core.log.infoLog
-import com.markettwits.core_ui.items.extensions.fetchFifth
 import com.markettwits.core_ui.items.extensions.retryRunCatchingAsync
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
 import com.markettwits.sportsouce.start.cloud.api.start.SportSauceStartApi
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
-import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMemberResultV2
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemoteNew
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemoteOld
-import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbum
 import com.markettwits.sportsouce.start.data.start.mapper.members.StartMembersNewToUiMapper
 import com.markettwits.sportsouce.start.data.start.mapper.start.StartRemoteToUiMapper
 import com.markettwits.sportsouce.start.domain.*
 import com.markettwits.sportsouce.start.data.start.mapper.toDomain
-import kotlinx.coroutines.CancellationException
 import com.markettwits.sportsouce.start.domain.mapper.StartItemToStartsListItemMapper
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
@@ -36,8 +32,12 @@ import com.markettwits.sportsouce.starts.common.domain.SportSauceStartsApi
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import com.markettwits.sportsouce.starts.recent.domain.StartRecentRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote as CloudFiltersRemote
 
 internal class StartRepositoryBase(
@@ -118,6 +118,7 @@ internal class StartRepositoryBase(
             )
             startMapper.mapR2(response.rows)
         }.onFailure {
+            if (it is CancellationException) throw it
             errorLog { "Fail to fetch start members result ${it.message}" }
         }.onSuccess {
             if (it.isEmpty()) {
@@ -139,16 +140,12 @@ internal class StartRepositoryBase(
             comments
         }
 
-    override suspend fun startsRecommended(startId: String): Result<List<StartsListItem>> =
+    override suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>> =
         runCatching {
-            val numericStartId = startId.toIntOrNull() ?: run {
-                val startData = startService.start(startId)
-                startData.id
-            }
             startsService.fetchActualStarts()
-                .filter { it.id != numericStartId }
+                .filter { it.id != startId }
                 .shuffled()
-        }
+        }.onFailure { if (it is CancellationException) throw it }
 
     override suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>> = runCatching {
         startsService.fetchRelatedStarts(seriesId)
@@ -170,35 +167,19 @@ internal class StartRepositoryBase(
         startsService.fetchArchiveStarts(archiveId)
     }
 
-    private suspend fun launches(startId: String): Result<StartItem> {
-        val result = runCatching {
+    private suspend fun launches(startId: String): Result<StartItem> = runCatching {
+        val result = withContext(Dispatchers.Default) {
             val startData = startService.start(startId)
             val actualStartId = startData.id
-            
-            val cloud =
-                fetchFifth<StartRemote, List<StartMember>, List<StartAlbum>, List<Comment>, List<MemberResult>>(
-                    { startData }, // Use already fetched start data
-                    { safeCallStartMembers(actualStartId) },
-                    { startService.albums(actualStartId) },
-                    { startService.comments(actualStartId) },
-                    { startMembersResult(actualStartId, 10000) }
-                )
-            val result =
-                startMapper.map(
-                    cloud.first,
-                    cloud.second,
-                    cloud.fifth,
-                    cloud.third,
-                    cloud.fourth
-                )
-
-            errorLog { "StartItem mapped with ${result.membersResults.size} member results" }
-            infoLog { "Start Item :${result.membersResults}" }
-            cache.set(value = Result.success(result), key = actualStartId)
-            result
+            val members = async { safeCallStartMembers(actualStartId) }
+            val albums = async { startService.albums(actualStartId) }
+            val comments = async { startService.comments(actualStartId) }
+            val results = async { startMembersResult(actualStartId, 10000) }
+            startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
         }
-        return result
-    }
+        cache.set(key = result.id, value = Result.success(result))
+        result
+    }.onFailure { if (it is CancellationException) throw it }
 
     override suspend fun writeComment(
         startId: Int,

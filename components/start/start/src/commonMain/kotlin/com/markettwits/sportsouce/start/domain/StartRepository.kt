@@ -41,7 +41,7 @@ interface StartRepository {
 
     suspend fun startComments(startId: Int): Result<StartItem.Comments>
 
-    suspend fun startsRecommended(startId: String): Result<List<StartsListItem>>
+    suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>>
 
     suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>>
 

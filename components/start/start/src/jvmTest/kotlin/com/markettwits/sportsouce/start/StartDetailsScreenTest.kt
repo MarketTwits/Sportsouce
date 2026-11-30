@@ -608,7 +608,7 @@ class StartDetailsScreenTest {
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(start)
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
             override suspend fun startAddToFavorite(startItem: StartItem) = Result.failure<Boolean>(AuthException("No credentials"))
         }
@@ -640,7 +640,7 @@ class StartDetailsScreenTest {
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(start)
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String): Result<Boolean> {
                 assertEquals(start.id.toString(), startId)
                 initialFavorite.await()
@@ -694,7 +694,7 @@ class StartDetailsScreenTest {
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = response
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
         }
         val intent = object : IntentAction {
@@ -749,7 +749,7 @@ class StartDetailsScreenTest {
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = response.await()
-            override suspend fun startsRecommended(startId: String) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<com.markettwits.sportsouce.starts.common.domain.StartsListItem>())
             override suspend fun isStartInFavorite(startId: String) = Result.success(false)
         }
         val intent = object : IntentAction {

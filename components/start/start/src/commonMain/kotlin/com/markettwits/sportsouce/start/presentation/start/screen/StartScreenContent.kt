@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionTopPadding
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.screens.FullImageContent
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -94,6 +95,7 @@ internal fun StartScreenContent(
     donations: @Composable (Modifier) -> Unit,
     navigationOverlap: Dp = 0.dp,
     registrationCheck: StartDonationCheck? = null,
+    photoTransitionAnchor: PhotoTransitionAnchor? = null,
 ) {
     key(data.id) {
         PullToRefreshScreen(isRefreshing = isLoading, onRefresh = onClickRetry) {
@@ -128,6 +130,7 @@ internal fun StartScreenContent(
                                 backgroundColor = SauceTheme.colors.background,
                                 imageUrl = data.image,
                                 isPortrait = false,
+                                transitionAnchor = photoTransitionAnchor,
                             )
                         }
                     }
@@ -142,6 +145,7 @@ internal fun StartScreenContent(
                                         backgroundColor = SauceTheme.colors.background,
                                         imageUrl = data.image,
                                         backdropScrollOffset = { scrollState.value },
+                                        transitionAnchor = photoTransitionAnchor,
                                     )
                                 }
                             }

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.news.common.model.NewsItem
@@ -22,10 +23,11 @@ import com.markettwits.sportsouce.news.common.model.NewsItem
 internal fun NewsEventContent(modifier: Modifier = Modifier, news: NewsItem, goBack: () -> Unit) {
 
 
-    var isFullImage by remember { mutableStateOf(false) }
+    var isFullImage by remember(news.imageUrl) { mutableStateOf(false) }
+    val imageAnchor = remember(news.imageUrl) { PhotoTransitionAnchor() }
 
     if (isFullImage) {
-        FullImageScreen(image = news.imageUrl) {
+        FullImageScreen(image = news.imageUrl, transitionAnchor = imageAnchor) {
             isFullImage = false
         }
     }
@@ -66,6 +68,7 @@ internal fun NewsEventContent(modifier: Modifier = Modifier, news: NewsItem, goB
             NewsEventMainImage(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 imageUrl = news.imageUrl,
+                transitionAnchor = imageAnchor,
                 onClickImage = {
                     isFullImage = true
                 }

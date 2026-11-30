@@ -12,12 +12,14 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.extensions.noRippleClickable
 import com.markettwits.core_ui.items.image.DefaultImages
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
 internal fun NewsEventMainImage(
     modifier: Modifier = Modifier,
     imageUrl: String,
+    transitionAnchor: PhotoTransitionAnchor,
     onClickImage: () -> Unit
 ) {
     Card(
@@ -33,7 +35,9 @@ internal fun NewsEventMainImage(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .wrapContentSize()
-                .clip(Shapes.medium),
+                .clip(Shapes.medium)
+                .then(transitionAnchor.modifier(Shapes.medium)),
+            onSuccess = { transitionAnchor.updatePainter(it.painter) },
             error = {
                 SubcomposeAsyncImageContent(
                     painter = DefaultImages.EmptyImageStart()

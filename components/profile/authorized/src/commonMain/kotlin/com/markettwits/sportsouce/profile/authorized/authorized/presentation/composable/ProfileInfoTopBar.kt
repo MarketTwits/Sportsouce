@@ -38,6 +38,7 @@ import com.markettwits.core_ui.items.extensions.formatRussianPhone
 import com.markettwits.core_ui.items.image.dominantImageColor
 import com.markettwits.core_ui.items.image.enableImageColorSampling
 import com.markettwits.core_ui.items.image.social_networks.*
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
 
@@ -54,6 +55,7 @@ internal fun ProfileInfoTopBar(
     onAddSocialNetwork: () -> Unit,
     onAvatarColor: ((Color) -> Unit)? = null,
     headerTint: () -> Color = { Color.Unspecified },
+    avatarTransitionAnchor: PhotoTransitionAnchor? = null,
 ) {
     val colors = SauceTheme.colors
     val hasSocialLinks = with(socialNetwork) {
@@ -75,7 +77,7 @@ internal fun ProfileInfoTopBar(
                     if (stacked) {
                         Column(identityModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                ProfileAvatar(imageUrl, onClickImage, onAvatarColor)
+                                ProfileAvatar(imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor)
                                 Spacer(Modifier.weight(1f))
                                 Icon(Icons.Default.ChevronRight, null, Modifier.size(24.dp), tint = colors.textMuted)
                             }
@@ -83,7 +85,7 @@ internal fun ProfileInfoTopBar(
                         }
                     } else Row(identityModifier, verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ProfileAvatar(imageUrl, onClickImage, onAvatarColor)
+                        ProfileAvatar(imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor)
                         ProfileIdentity(userName, userPhoneNumber, Modifier.weight(1f))
                         Icon(Icons.Default.ChevronRight, null, Modifier.size(24.dp), tint = colors.textMuted)
                     }
@@ -125,7 +127,12 @@ private fun ProfileIdentity(name: String, phoneNumber: String, modifier: Modifie
 }
 
 @Composable
-private fun ProfileAvatar(imageUrl: String, onClick: (String) -> Unit, onAvatarColor: ((Color) -> Unit)?) {
+private fun ProfileAvatar(
+    imageUrl: String,
+    onClick: (String) -> Unit,
+    onAvatarColor: ((Color) -> Unit)?,
+    transitionAnchor: PhotoTransitionAnchor?,
+) {
     val context = LocalPlatformContext.current
     val sampleColor = onAvatarColor != null
     val model = remember(context, imageUrl, sampleColor) {
@@ -136,8 +143,10 @@ private fun ProfileAvatar(imageUrl: String, onClick: (String) -> Unit, onAvatarC
     SubcomposeAsyncImage(model = model, contentDescription = "Фото профиля",
         contentScale = ContentScale.Crop,
         modifier = Modifier.size(64.dp).clip(CircleShape)
+            .then(transitionAnchor?.modifier(CircleShape) ?: Modifier)
             .then(if (imageUrl.isNotBlank()) Modifier.clickable(role = Role.Button,
                 onClickLabel = "Открыть фото профиля") { onClick(imageUrl) } else Modifier),
+        onSuccess = { transitionAnchor?.updatePainter(it.painter) },
         loading = { SauceSkeleton(Modifier.fillMaxSize(), CircleShape) },
         success = { state ->
             if (onAvatarColor != null && state.result.request.data == imageUrl) {

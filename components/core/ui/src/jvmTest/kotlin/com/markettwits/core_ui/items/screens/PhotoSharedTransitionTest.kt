@@ -2,15 +2,20 @@ package com.markettwits.core_ui.items.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
@@ -43,6 +48,73 @@ class PhotoSharedTransitionTest {
                 val frame = photoTransitionGeometry(source, image, viewport, progress, 2f)
                 assertTrue(frame.image.left <= frame.clip.left + .01f && frame.image.right >= frame.clip.right - .01f)
                 assertTrue(frame.image.top <= frame.clip.top + .01f && frame.image.bottom >= frame.clip.bottom - .01f)
+            }
+        }
+    }
+
+    @Test fun transitionMatchesALetterboxedProductPhotoAndATopAlignedClubPhoto() {
+        val image = Size(400f, 600f)
+        val fit = photoTransitionGeometry(source, image, viewport, 0f, 0f, contentScale = ContentScale.Fit)
+        assertEquals(source.center, fit.image.center)
+        assertEquals(86f, fit.image.width, .001f)
+        assertEquals(source.height, fit.image.height, .001f)
+
+        val top = photoTransitionGeometry(source, image, viewport, 0f, 0f, alignment = Alignment.TopCenter)
+        assertEquals(source.topLeft, top.image.topLeft)
+        assertTrue(top.image.height > source.height)
+    }
+
+    @Test fun transitionAnchorTracksTheVisiblePreviewAndClearsWhenItLeavesComposition() {
+        val anchor = PhotoTransitionAnchor()
+        var attached by mutableStateOf(true)
+        var time = System.nanoTime()
+        ImageComposeScene(width = 390, height = 900, density = Density(1f)) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                if (attached) {
+                    Box(Modifier.offset(36.dp, 60.dp).size(64.dp)
+                        .then(anchor.modifier(CircleShape)).background(Color.White))
+                    SideEffect { anchor.updatePainter(painter) }
+                }
+            }
+        }.use { scene ->
+            scene.render(time).close()
+            val preview = assertNotNull(anchor.snapshot())
+            assertEquals(Rect(36f, 60f, 100f, 124f), preview.bounds)
+            assertEquals(32f, preview.cornerRadiusPx)
+            assertSame(painter, preview.painter)
+            val setDrawingInViewer = assertNotNull(preview.setDrawingInViewer)
+            setDrawingInViewer(true)
+            time += 16_000_000L
+            scene.render(time).use { assertEquals(Color.Black, it.toComposeImageBitmap().toPixelMap()[68, 92]) }
+            setDrawingInViewer(false)
+            time += 16_000_000L
+            scene.render(time).use { assertEquals(Color.White, it.toComposeImageBitmap().toPixelMap()[68, 92]) }
+            attached = false
+            Snapshot.sendApplyNotifications()
+            repeat(2) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            assertNull(anchor.snapshot())
+        }
+    }
+
+    @Test fun clippedPreviewRevealsTheHiddenPartOfTheImageDuringTheTransition() {
+        val bounds = Rect(120f, -60f, 260f, 80f)
+        val visibleBounds = Rect(120f, 0f, 260f, 80f)
+        val anchor = PhotoTransitionSource(bounds, painter, visibleBounds = visibleBounds)
+        val geometry = photoTransitionGeometry(bounds, painter.intrinsicSize, viewport, .5f, 0f)
+        val x = geometry.clip.center.x.toInt()
+        val y = geometry.clip.top.toInt()
+        ImageComposeScene(width = 390, height = 900) {
+            Box(Modifier.fillMaxSize().background(Color.Magenta)) {
+                PhotoSharedTransition(anchor, .5f, Offset.Zero, Modifier.fillMaxSize())
+            }
+        }.use { scene ->
+            scene.render(System.nanoTime()).use { frame ->
+                val pixels = frame.toComposeImageBitmap().toPixelMap()
+                assertEquals(Color.Magenta, pixels[x, y + 12])
+                assertEquals(Color(0xFFF1B64E), pixels[x, y + 42])
             }
         }
     }

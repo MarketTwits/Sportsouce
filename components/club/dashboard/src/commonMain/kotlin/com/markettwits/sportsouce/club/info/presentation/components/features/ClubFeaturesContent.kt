@@ -17,22 +17,30 @@ import com.markettwits.sportsouce.club.common.presentation.*
 import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
 import com.markettwits.sportsouce.club.info.domain.models.ClubFeature
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 
 @Composable
 internal fun ClubFeaturesContent(modifier: Modifier = Modifier, features: List<ClubFeature>) {
     var image by rememberSaveable { mutableStateOf("") }
+    var imageAnchor by remember { mutableStateOf<PhotoTransitionAnchor?>(null) }
     SauceLazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (features.isEmpty()) item { ClubNotice("Возможности клуба", "Подробности появятся здесь позже.") }
         items(features, key = { it.id }) { feature ->
             OnBackgroundCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (!feature.imageUrl.isNullOrBlank()) ClubPhoto(feature.imageUrl, feature.name, Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                        open = { image = feature.imageUrl })
+                        open = { anchor ->
+                            imageAnchor = anchor
+                            image = feature.imageUrl
+                        })
                     if (feature.name.isNotBlank()) Text(feature.name, style = MaterialTheme.typography.titleMedium, color = SubscriptionColor.PURPLE.clubColors().content)
                     HtmlText(text = feature.description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary, showImages = false)
                 }
             }
         }
     }
-    if (image.isNotBlank()) FullImageScreen(image) { image = "" }
+    if (image.isNotBlank()) FullImageScreen(image, transitionAnchor = imageAnchor) {
+        image = ""
+        imageAnchor = null
+    }
 }

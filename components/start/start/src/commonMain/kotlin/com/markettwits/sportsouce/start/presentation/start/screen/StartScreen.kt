@@ -13,6 +13,7 @@ import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverl
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.extensions.showLongMessageWithDismiss
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentsCompactPanel
 import com.markettwits.sportsouce.start.presentation.start.component.toCommentData
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
@@ -35,6 +36,7 @@ fun StartScreen(
     var fullImage by rememberSaveable(state.startItem?.id) {
         mutableStateOf(false)
     }
+    val coverAnchor = remember(state.startItem?.id, state.startItem?.image) { PhotoTransitionAnchor() }
     val snackBarHostState by remember {
         mutableStateOf(SnackbarHostState())
     }
@@ -108,9 +110,8 @@ fun StartScreen(
                         onClickPhone = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickPhone(it))
                         },
-                        onClickImage = {
-                            fullImage = !fullImage
-                        },
+                        onClickImage = { fullImage = true },
+                        photoTransitionAnchor = coverAnchor,
                         onClickFullAlbum = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickFullAlbum(it))
                         },
@@ -185,7 +186,7 @@ fun StartScreen(
                         }
                     )
                     if (fullImage) {
-                        FullImageScreen(image = data.image) { fullImage = !fullImage }
+                        FullImageScreen(image = data.image, transitionAnchor = coverAnchor) { fullImage = false }
                     }
                 }
             }

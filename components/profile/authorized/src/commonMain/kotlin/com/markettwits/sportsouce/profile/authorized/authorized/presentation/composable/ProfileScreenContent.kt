@@ -29,6 +29,7 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
@@ -65,6 +66,7 @@ internal fun ProfileScreenContent(
     onAddSocialNetwork: () -> Unit,
     refreshError: SauceError? = null,
 ) {
+    val avatarAnchor = remember(userImageUrl) { PhotoTransitionAnchor() }
     var isFullImage by rememberSaveable { mutableStateOf(false) }
     val intentAction = rememberIntentActionByPlatform()
     val scroll = rememberScrollState()
@@ -97,7 +99,8 @@ internal fun ProfileScreenContent(
                         imageUrl = userImageUrl, userName = userName, userPhoneNumber = userPhoneNumber,
                         socialNetwork = socialNetwork, onClickImage = { isFullImage = true }, onClickEditProfile = onClickEditProfile,
                         onSocialNetworkClick = onSocialNetworkClick, onAddSocialNetwork = onAddSocialNetwork,
-                        onAvatarColor = { avatarColor = it }, headerTint = { profileTint })
+                        onAvatarColor = { avatarColor = it }, headerTint = { profileTint },
+                        avatarTransitionAnchor = avatarAnchor)
                     if (refreshError != null) OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Не удалось обновить профиль", style = MaterialTheme.typography.titleSmall,
@@ -132,7 +135,7 @@ internal fun ProfileScreenContent(
             }
         }
     }
-    if (isFullImage) FullImageScreen(image = userImageUrl) { isFullImage = false }
+    if (isFullImage) FullImageScreen(image = userImageUrl, transitionAnchor = avatarAnchor) { isFullImage = false }
 }
 
 private const val SPORTSAUCE_TG_URL = "https://t.me/sportsoyuznsk"

@@ -79,12 +79,9 @@ internal class BaseAuthDataSource(
     }
 
     override suspend fun updateUser(request: ChangeProfileInfoRequest): Result<Unit> = runCatching {
-        updateToken().fold(onSuccess = {
-            remoteService.changeProfileInfo(request, it)
-            auth()
-        }) {
-            Result.failure<Unit>(it)
-        }
+        val token = updateToken().getOrThrow()
+        remoteService.changeProfileInfo(request, token)
+        userInfoCache.set(value = remoteService.auth(token))
     }
 
     private suspend fun validateToken(): Result<String> {

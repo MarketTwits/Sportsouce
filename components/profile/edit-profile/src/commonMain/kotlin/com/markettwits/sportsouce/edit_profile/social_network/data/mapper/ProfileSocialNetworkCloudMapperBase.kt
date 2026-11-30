@@ -18,6 +18,7 @@ class ProfileSocialNetworkCloudMapperBase : ProfileSocialNetworkCloudMapper {
             photoId = user.photoId,
             sex = user.sex,
             surname = user.surname,
+            patronymic = user.patronymic,
             team = user.team,
             telegram = socialNetwork.telegram,
             vk = socialNetwork.vk,

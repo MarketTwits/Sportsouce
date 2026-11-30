@@ -20,6 +20,7 @@ import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Distance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
@@ -34,6 +35,7 @@ import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStor
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 interface StartScreenStore : Store<Intent, State, Label> {
@@ -58,6 +60,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
 
         data object OnClickArchive : Intent
         data object OnRetryRefundRules : Intent
+        data object OnRetryParticipantInfo : Intent
         data object OnRetryArchive : Intent
         data object OnClickRelatedStarts : Intent
         data object OnClickFavorite : Intent
@@ -77,8 +80,15 @@ interface StartScreenStore : Store<Intent, State, Label> {
         val refundRules: StartRefundRules? = null,
         val refundRulesLoading: Boolean = false,
         val refundRulesError: Boolean = false,
+        val participantInfo: ParticipantInfoState = ParticipantInfoState(),
         val favoriteState: StartFavoriteState = StartFavoriteState.Loading(),
         val event: StateEventWithContent<EventContent> = consumed(),
+    )
+
+    data class ParticipantInfoState(
+        val data: StartParticipantInfo? = null,
+        val isLoading: Boolean = false,
+        val loadFailed: Boolean = false,
     )
 
     sealed interface Label {
@@ -132,6 +142,7 @@ class StartScreenStoreFactory(
         data class StartInfoFailed(val exception: Throwable) : Msg
         data class StartsRecommendedSuccess(val data: List<StartsListItem>) : Msg
         data class StartsSeriesSuccess(val data: List<StartsListItem>) : Msg
+        data class ParticipantInfoUpdated(val startId: Int, val state: ParticipantInfoState) : Msg
         data object RefundRulesLoading : Msg
         data class RefundRulesLoaded(val data: StartRefundRules) : Msg
         data class RefundRulesFailed(val startId: Int) : Msg
@@ -150,6 +161,7 @@ class StartScreenStoreFactory(
         override val tag: String = "StartScreenExecutorImpl"
         private var archiveJob: Job? = null
         private var refundRulesJob: Job? = null
+        private var participantInfoJob: Job? = null
         private var favoriteJob: Job? = null
 
         override fun executeIntent(intent: Intent) {
@@ -244,6 +256,9 @@ class StartScreenStoreFactory(
                 Intent.OnRetryRefundRules -> if (refundRulesJob?.isActive != true) {
                     state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getRefundRules)
                 }
+                Intent.OnRetryParticipantInfo -> if (participantInfoJob?.isActive != true) {
+                    state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getParticipantInfo)
+                }
                 Intent.OnRetryArchive -> if (!state().archiveLoading) getArchiveStarts(state().startItem?.startArchive)
 
                 is Intent.OnClickRelatedStarts -> {
@@ -299,6 +314,7 @@ class StartScreenStoreFactory(
                         getSeriesStarts(startItem.startSeries)
                         getArchiveStarts(startItem.startArchive)
                         getRefundRules(startItem.id)
+                        getParticipantInfo(startItem.id)
                     }
                 )
             }
@@ -346,6 +362,24 @@ class StartScreenStoreFactory(
                 service.startsRecommended(startIdString).onSuccess {
                     dispatch(Msg.StartsRecommendedSuccess(it))
                 }
+            }
+        }
+
+        private fun getParticipantInfo(startId: Int) {
+            participantInfoJob?.cancel()
+            val previous = state().participantInfo
+            dispatch(Msg.ParticipantInfoUpdated(startId, previous.copy(isLoading = true)))
+            participantInfoJob = scope.launch {
+                val result = service.participantInfo(startId)
+                ensureActive()
+                val infoState = result.fold(
+                    onSuccess = { ParticipantInfoState(data = it) },
+                    onFailure = {
+                        if (it is CancellationException) throw it
+                        previous.copy(isLoading = false, loadFailed = true)
+                    },
+                )
+                dispatch(Msg.ParticipantInfoUpdated(startId, infoState))
             }
         }
 
@@ -462,11 +496,16 @@ class StartScreenStoreFactory(
                 refundRules = refundRules?.takeIf { it.startId == msg.data.id },
                 refundRulesLoading = false,
                 refundRulesError = false,
+                participantInfo = if (startItem?.id == msg.data.id) participantInfo else ParticipantInfoState(),
             )
 
             is Msg.StartsRecommendedSuccess -> copy(
                 startsRecommended = msg.data
             )
+
+            is Msg.ParticipantInfoUpdated -> if (startItem?.id == msg.startId) copy(
+                participantInfo = msg.state,
+            ) else this
 
             Msg.RefundRulesLoading -> copy(refundRulesLoading = true, refundRulesError = false)
             is Msg.RefundRulesLoaded -> if (startItem?.id == msg.data.startId) copy(

@@ -39,4 +39,8 @@ data class DistinctDistance(
     val staticPrice: Int?,
     @SerialName("taken_slots")
     val takenSlots: Int? = null,
+    @SerialName("is_patronymic_required")
+    val isPatronymicRequired: Boolean? = null,
+    @SerialName("is_registration_closed")
+    val isRegistrationClosed: Boolean = false,
 )

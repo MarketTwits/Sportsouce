@@ -190,7 +190,7 @@ private fun DistanceItem(
                             color = if (enabled) SauceTheme.colors.textPrimary else SauceTheme.colors.textMuted)
                     }
                     SauceButton(
-                        title = if (enabled) "Выбрать" else "Мест нет",
+                        title = if (enabled) "Выбрать" else availability.label,
                         enabled = enabled,
                         fillWidth = false,
                         onClick = onClick,

@@ -55,6 +55,7 @@ fun EditProfileInfoFieldsContent(
     // Focus requesters for navigation between fields
     val nameFocusRequester = remember { FocusRequester() }
     val surnameFocusRequester = remember { FocusRequester() }
+    val patronymicFocusRequester = remember { FocusRequester() }
     val phoneNumberFocusRequester = remember { FocusRequester() }
 
     val snackBarHostState = remember { SnackbarHostState() }
@@ -155,9 +156,21 @@ fun EditProfileInfoFieldsContent(
                                 ),
                                 keyboardActions = KeyboardActions(
                                     onNext = {
-                                        focusManager.moveFocus(FocusDirection.Down)
+                                        patronymicFocusRequester.requestFocus()
                                     }
                                 )
+                            )
+
+                            OutlinedTextFieldBase(
+                                modifier = Modifier.padding(fieldPadding).focusRequester(patronymicFocusRequester),
+                                label = "Отчество (необязательно)",
+                                value = user.patronymic,
+                                onValueChange = { onUserChange(user.copy(patronymic = it)) },
+                                leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                keyboardActions = KeyboardActions(onNext = {
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                }),
                             )
 
                             // Birthday field (calendar picker)

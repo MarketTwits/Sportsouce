@@ -6,7 +6,6 @@ import com.markettwits.core_cloud.provider.requireServiceSuccess
 import com.markettwits.core_cloud.provider.serviceErrorMessage
 import com.markettwits.sportsouce.profile.cloud.model.members.ProfileMemberRequest
 import com.markettwits.sportsouce.profile.cloud.model.members.ProfileMembers
-import com.markettwits.sportsouce.profile.cloud.model.members.MemberMutationResponse
 import com.markettwits.sportsouce.profile.cloud.model.registrations.UserRegistration
 import com.markettwits.sportsouce.profile.cloud.model.registrations.UserRegistrationsRemote
 import com.markettwits.sportsouce.profile.cloud.model.start_price.StartPriceResponse
@@ -86,8 +85,7 @@ class SportSauceNetworkProfileApi(httpClient: HttpClientProvider) {
     private suspend fun readMemberMutation(response: io.ktor.client.statement.HttpResponse) {
         val body = response.body<String>()
         if (body.isBlank()) return // DELETE can also respond with 204 No Content.
-        val result = json.decodeFromString<MemberMutationResponse>(body)
-        check(result.success != false) { result.message ?: "Не удалось сохранить изменения участника" }
+        json.parseToJsonElement(body).requireServiceSuccess("Не удалось сохранить изменения участника")
     }
 
     suspend fun userRegistries(userId: Int, token: String): List<UserRegistration> {

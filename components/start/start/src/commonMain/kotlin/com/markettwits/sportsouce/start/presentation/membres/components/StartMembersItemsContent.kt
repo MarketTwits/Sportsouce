@@ -18,6 +18,7 @@ fun StartMembersItemsContent(
     modifier: Modifier = Modifier,
     totalCount: Int,
     items: LazyPagingItems<StartMembersUi>,
+    hasSearchCriteria: Boolean,
 ) {
     AdaptivePane {
         items.fold(onLoading = {
@@ -27,7 +28,7 @@ fun StartMembersItemsContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
-                onClickRetry = items::refresh
+                onClickRetry = items::retry
             )
         }, onSuccess = {
             StartMembersPagedList(
@@ -40,8 +41,9 @@ fun StartMembersItemsContent(
             )
         }, onEmpty = {
             StartEmptySearchResultCard(
-                title = "Участники не найдены",
-                message = "По текущим фильтрам и запросу нет подходящих участников. Измените критерии поиска или попробуйте снова позже."
+                title = if (hasSearchCriteria) "Участники не найдены" else "Участников пока нет",
+                message = if (hasSearchCriteria) "Измените запрос или сбросьте фильтры."
+                else "Подтверждённые регистрации появятся здесь.",
             )
         })
     }

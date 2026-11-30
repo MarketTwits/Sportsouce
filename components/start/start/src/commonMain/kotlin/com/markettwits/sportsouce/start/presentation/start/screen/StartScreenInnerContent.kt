@@ -14,6 +14,7 @@ import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 
 @Composable
 internal fun StartScreenInnerContent(
@@ -29,6 +30,8 @@ internal fun StartScreenInnerContent(
     refundRulesLoading: Boolean = false,
     refundRulesError: Boolean = false,
     onRetryRefundRules: () -> Unit = {},
+    participantInfo: StartScreenStore.ParticipantInfoState = StartScreenStore.ParticipantInfoState(),
+    onRetryParticipantInfo: () -> Unit = {},
     onClickArchive: () -> Unit = {},
     onRetryArchive: () -> Unit = {},
     isPartialData: Boolean = false,
@@ -66,7 +69,9 @@ internal fun StartScreenInnerContent(
                 place = data.startPlace,
                 organizers = data.organizers,
                 startDate = data.startTime,
-                isPartialData = isPartialData
+                isPartialData = isPartialData,
+                medicalNote = participantInfo.data?.medicalNote,
+                updatedDate = participantInfo.data?.updatedDate,
             )
         }
         if (error != null) {
@@ -90,6 +95,7 @@ internal fun StartScreenInnerContent(
             }
         }
         if (!isPartialData) {
+            StartParticipantInfoPanels(innerModifier, participantInfo, onRetryParticipantInfo)
             StartRefundRulesPanel(innerModifier, refundRules, refundRulesLoading, refundRulesError, onRetryRefundRules)
             StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile, onClickUrl)
             StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)

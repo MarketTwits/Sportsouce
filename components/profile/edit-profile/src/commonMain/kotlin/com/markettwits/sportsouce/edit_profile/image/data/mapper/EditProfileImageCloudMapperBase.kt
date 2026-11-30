@@ -18,6 +18,7 @@ internal class EditProfileImageCloudMapperBase : EditProfileImageCloudMapper {
             photoId = fileResponse.id,
             sex = user.sex,
             surname = user.surname,
+            patronymic = user.patronymic,
             team = user.team,
             telegram = user.telegram,
             vk = user.vk,

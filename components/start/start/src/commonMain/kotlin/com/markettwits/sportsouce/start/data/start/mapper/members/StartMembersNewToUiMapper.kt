@@ -5,37 +5,36 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 
 class StartMembersNewToUiMapper {
 
-    fun map(member: StartMember): StartMembersUi {
-        return if (member.members.size < 2) {
-            val member = member.members.first()
+    fun map(registration: StartMember): StartMembersUi? {
+        val members = registration.members.orEmpty()
+        val first = members.firstOrNull() ?: return null
+        return if (members.size == 1) {
             StartMembersUi.Single(
-                id = member.id,
-                name = member.name,
-                surname = member.surname,
-                distance = member.distanceRelation.name,
-                team = member.team,
-                group = member.ageGroup?.name ?: "",
-                city = member.city
+                id = first.id,
+                name = first.name,
+                surname = first.surname,
+                distance = first.distanceRelation?.name.orEmpty(),
+                team = first.team.orEmpty(),
+                group = first.ageGroup?.name.orEmpty(),
+                city = first.city.orEmpty()
             )
         } else {
             StartMembersUi.Team(
-                members = member.members.map { member ->
+                members = members.map { member ->
                     StartMembersUi.TeamMember(
                         memberId = member.id,
                         name = member.name,
                         surname = member.surname
                     )
                 },
-                distance = member.members.firstOrNull()?.distanceRelation?.name ?: "",
-                team = member.members.firstOrNull()?.team ?: "",
-                group = member.members.firstOrNull()?.ageGroup?.name ?: "",
-                city = member.members.firstOrNull()?.city ?: ""
+                distance = first.distanceRelation?.name.orEmpty(),
+                team = first.team.orEmpty(),
+                group = first.ageGroup?.name.orEmpty(),
+                city = first.city.orEmpty()
             )
         }
     }
 
     fun map(members: List<StartMember>): List<StartMembersUi> =
-        members.map { item ->
-            map(item)
-        }
+        members.mapNotNull(::map)
 }

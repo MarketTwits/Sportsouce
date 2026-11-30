@@ -6,6 +6,7 @@ import com.markettwits.sportsouce.start.cloud.model.start.fields.AdditionalField
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Stage
 import com.markettwits.sportsouce.start.register.domain.StartRegType
+import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.RegistrationMemberValidatorBase
 import com.markettwits.sportsouce.start.register.presentation.registration.common.data.mapper.StartRegisterPriceMapper
 import com.markettwits.sportsouce.start.register.presentation.registration.common.data.mapper.StartRegistrationPageMapper
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -102,6 +104,44 @@ class RegistrationAdditionalFieldsTest {
         }
     }
 
+    @Test
+    fun requiredPatronymicBlocksRegistrationUntilItCanBeSent() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val distance = distance(patronymicRequired = true)
+            val statement = distance.stages.single().statement
+            val messages = mutableListOf<String>()
+            val feature = StartDistanceFeature(page(distance), onMessage = { messages += it.message })
+
+            var completed: StartRegistrationStagePage.Registration? = null
+            feature.onClickGoNext { completed = it }
+            assertNull(completed)
+            assertEquals("Укажите отчество участника", messages.single())
+
+            feature.onChangeStartStatement(statement.copy(patronymic = " Иванович "))
+            runCurrent()
+            feature.onClickGoNext { completed = it }
+            val updatedDistance = assertNotNull(completed).distance
+            val request = StartRegisterPriceMapper(timeMapper)
+                .mapPrice(null, 353, "", StartRegType.Default, null, listOf(updatedDistance))
+            assertEquals("Иванович", request.distances.single().member.single().patronymic)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun optionalPatronymicMayBeBlankButAnyEnteredValueUsesWebsiteRules() {
+        val statement = distance().stages.single().statement
+        val validator = RegistrationMemberValidatorBase()
+        for (value in listOf(null, "  ", "Петрович", "Равшан угли", "Салих-оглы")) {
+            assertTrue(validator.validateFields(statement.copy(patronymic = value)).isSuccess)
+        }
+        for (value in listOf("П", "Ivanovich", "Петрович1", "П".repeat(26))) {
+            assertTrue(validator.validateFields(statement.copy(patronymic = value)).isFailure)
+        }
+    }
+
     private fun List<StartRegistrationStatementAnswer>.visibleIds() = visibleAdditionalFieldAnswers().map { it.field.id }
 
     private fun outgoingAnswers(distance: StartRegistrationDistance, withoutPayment: Boolean? = null) =
@@ -111,7 +151,11 @@ class RegistrationAdditionalFieldsTest {
     private fun page(distance: StartRegistrationDistance) =
         StartRegistrationStagePage.Registration(0, distance.title, "", false, true, distance = distance)
 
-    private fun distance(distanceFields: List<AdditionalField> = emptyList(), stageFields: List<AdditionalField> = emptyList()): StartRegistrationDistance {
+    private fun distance(
+        distanceFields: List<AdditionalField> = emptyList(),
+        stageFields: List<AdditionalField> = emptyList(),
+        patronymicRequired: Boolean = false,
+    ): StartRegistrationDistance {
         val runner = User(
             address = "Томск", age = null, birthday = "2000-01-01", commentForAddress = null, createdAt = "2026-01-01",
             email = "runner@example.test", id = 1, instagram = null, name = "Иван", number = "79000000000",
@@ -120,7 +164,8 @@ class RegistrationAdditionalFieldsTest {
         )
         val stage = Stage(stageFields, 487, 519, name = "Бег", sex = null, stageLength = null, uuid = "stage")
         val remote = DistinctDistance(distanceFields, null, null, null, format = null, id = 487, infiniteSlots = true,
-            name = "Тестовый старт", openSlots = null, orderNumber = 0, slots = null, stages = listOf(stage), staticPrice = 700000)
+            name = "Тестовый старт", openSlots = null, orderNumber = 0, slots = null, stages = listOf(stage),
+            staticPrice = 700000, isPatronymicRequired = patronymicRequired)
         return StartRegistrationPageMapper(timeMapper)
             .mapToStartRegistrationDistance(runner, listOf(remote), emptyList(), emptyList(), emptyList()).single()
     }

@@ -26,6 +26,7 @@ import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMe
 import com.markettwits.sportsouce.start.register.domain.StartStatement
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidEmail
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidPhone
+import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.patronymicError
 
 @Composable
 fun MemberScreenContent(
@@ -47,6 +48,7 @@ fun MemberScreenContent(
     }?.registrationLabel().orEmpty()
     val nameValidation = validateName(statement.name)
     val surnameValidation = validateSurname(statement.surname)
+    val patronymicError = statement.patronymicError()
     val birthdayValidation = validateBirthday(statement.birthday)
     val ageValidation = validateAge(statement.age)
     val sexValidation = validateSex(statement.sex)
@@ -203,6 +205,14 @@ fun MemberScreenContent(
                         onValueChange = {
                             onValueChanged(statement.copy(surname = it))
                         }
+                    )
+
+                    OutlinedTextFieldBase(
+                        label = if (statement.patronymicRequired) "Отчество *" else "Отчество",
+                        value = statement.patronymic.orEmpty(),
+                        errorMessage = patronymicError,
+                        leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
+                        onValueChange = { onValueChanged(statement.copy(patronymic = it)) },
                     )
 
                     CalendarTextFiled(
@@ -627,6 +637,7 @@ internal fun isMemberFormValid(
     statement: StartStatement,
     contactPerson: Boolean,
 ): Boolean {
+    if (statement.patronymicError() != null) return false
     return listOf(
         validateName(statement.name),
         validateSurname(statement.surname),

@@ -109,6 +109,12 @@ class ProfileEditorDesignTest {
                 val name = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() == listOf("Имя") && it.config.contains(SemanticsActions.SetText) }
                 name.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Анна"))
                 assertEquals(user.copy(name = "Анна"), changed)
+                val patronymic = scene.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Отчество (необязательно)") &&
+                        it.config.contains(SemanticsActions.SetText)
+                }
+                patronymic.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Ивановна"))
+                assertEquals(user.copy(patronymic = "Ивановна"), changed)
                 val scroll = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
                 scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
                 scene.settle()

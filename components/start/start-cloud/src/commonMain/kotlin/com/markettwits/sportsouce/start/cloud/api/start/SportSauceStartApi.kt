@@ -16,11 +16,14 @@ import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
 import com.markettwits.sportsouce.start.cloud.model.seasons.StartSeasonsRemote
+import com.markettwits.sportsouce.start.cloud.model.start.StartParticipantInfoRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemote
 import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbum
 
 
 interface SportSauceStartApi {
+
+    suspend fun participantInfo(startId: Int): StartParticipantInfoRemote
 
     suspend fun refundRules(startId: Int): StartRefundRulesRemote
 

@@ -36,6 +36,7 @@ data class ChangeProfileInfoRequest(
     @SerialName("vk")
     val vk: String?,
     @SerialName("whatsapp")
-    val whatsapp: String?
+    val whatsapp: String?,
+    @SerialName("patronymic")
+    val patronymic: String?,
 )
-

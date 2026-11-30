@@ -16,6 +16,7 @@ import com.markettwits.sportsouce.start.presentation.membres.component.StartMemb
 import com.markettwits.sportsouce.start.presentation.membres.components.StartMembersFilterDialog
 import com.markettwits.sportsouce.start.presentation.membres.components.StartMembersItemsContent
 import com.markettwits.sportsouce.start.presentation.membres.components.StartSearchMember
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterItem
 
 @Composable
 fun StartMembersScreen(component: StartMembersScreen) {
@@ -37,7 +38,9 @@ fun StartMembersScreen(component: StartMembersScreen) {
         StartMembersItemsContent(
             modifier = Modifier,
             totalCount = state.totalCount,
-            items = pagingItems
+            items = pagingItems,
+            hasSearchCriteria = state.queryState.isNotBlank() ||
+                state.selectedFiltersUi.any { group -> group.items.any { it is MembersFilterItem.Selected } },
         )
         // Filter Dialog
         if (component is StartMembersScreenComponent) {

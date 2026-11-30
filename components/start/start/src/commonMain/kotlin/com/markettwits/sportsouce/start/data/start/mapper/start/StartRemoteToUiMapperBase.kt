@@ -1,8 +1,6 @@
 package com.markettwits.sportsouce.start.data.start.mapper.start
 
 import com.markettwits.core.time.TimeMapper
-import com.markettwits.core.time.TimePattern
-import com.markettwits.core.time.mapDateRange
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.members.StartMemberItem
@@ -22,6 +20,7 @@ import com.markettwits.sportsouce.start.data.start.mapper.time.StartTimesMapper
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
+import com.markettwits.sportsouce.starts.common.domain.mapStartCalendarDate
 
 internal class StartRemoteToUiMapperBase(
     private val timeMapper: TimeMapper,
@@ -50,12 +49,9 @@ internal class StartRemoteToUiMapperBase(
                         code = startRemote.startStatus.code,
                         name = startRemote.startStatus.name
                     ),
-                    startTime = timeMapper.mapDateRange(startRemote.startDate, startRemote.endDate),
+                    startTime = timeMapper.mapStartCalendarDate(startRemote.startDate, startRemote.endDate),
                     slug = startRemote.slug ?: "",
-                    startData = timeMapper.mapTime(
-                        TimePattern.FullWithEmptySpace,
-                        startRemote.startDate
-                    ),
+                    startData = timeMapper.mapStartCalendarDate(startRemote.startDate),
                     description = startRemote.description ?: "",
                     paymentDisabled = startRemote.paymentDisabled ?: false,
                     organizers = startRemote.organizers,
@@ -146,11 +142,8 @@ internal class StartRemoteToUiMapperBase(
                         code = startRemote.startData.startStatus.code,
                         name = startRemote.startData.startStatus.name
                     ),
-                    startTime = timeMapper.mapDateRange(startRemote.startData.startDate, startRemote.startData.endDate),
-                    startData = timeMapper.mapTime(
-                        TimePattern.FullWithEmptySpace,
-                        startRemote.startData.startDate
-                    ),
+                    startTime = timeMapper.mapStartCalendarDate(startRemote.startData.startDate, startRemote.startData.endDate),
+                    startData = timeMapper.mapStartCalendarDate(startRemote.startData.startDate),
                     description = startRemote.startData.description ?: "",
                     paymentDisabled = startRemote.startData.paymentDisabled ?: false,
                     organizers = startRemote.startData.organizers,

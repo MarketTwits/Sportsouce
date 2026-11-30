@@ -13,16 +13,17 @@ class StartMembersPagingSource(
     private val startId: Int,
     private val startNetworkApi: SportSauceStartApi,
     private val params: StartMembersPagingParams,
-) : OffsetAndLimitPagingSourceNew<StartMember>(START_MEMBERS_ITEMS_PAGE_SIZE),
+) : OffsetAndLimitPagingSourceNew<Pair<StartMember, Int>>(START_MEMBERS_ITEMS_PAGE_SIZE),
     LogTagProvider {
 
     override val tag: String = "StartMembersPagingSource"
 
-    private var totalItemsCount = 0
+    private var totalItemsCount: Int? = null
 
-    override suspend fun getTotalCount(): Int = totalItemsCount
+    override suspend fun getTotalCount(): Int = totalItemsCount ?: 0
 
-    override suspend fun load(offset: Int, limit: Int): List<StartMember> {
+    override suspend fun load(offset: Int, limit: Int): List<Pair<StartMember, Int>> {
+        if (totalItemsCount?.let { offset >= it } == true) return emptyList()
         val items = startNetworkApi.membersFiltered(
             startId = startId,
             filterText = params.query,
@@ -33,6 +34,6 @@ class StartMembersPagingSource(
         )
         infoLog { "Start members load offset $offset limit $limit" }
         totalItemsCount = items.count
-        return items.rows
+        return items.rows.map { it to items.count }
     }
 }

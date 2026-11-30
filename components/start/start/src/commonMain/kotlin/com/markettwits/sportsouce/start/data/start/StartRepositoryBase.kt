@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start.data.start
 import app.cash.paging.Pager
 import app.cash.paging.PagingConfig
 import app.cash.paging.PagingData
+import app.cash.paging.flatMap
 import app.cash.paging.map
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
@@ -153,6 +154,12 @@ internal class StartRepositoryBase(
         startsService.fetchRelatedStarts(seriesId)
     }
 
+    override suspend fun participantInfo(startId: Int): Result<StartParticipantInfo> = runCatching {
+        val response = startService.participantInfo(startId)
+        require(response.startId == startId)
+        response.toDomain()
+    }.onFailure { if (it is CancellationException) throw it }
+
     override suspend fun refundRules(startId: Int): Result<StartRefundRules> = runCatching {
         val response = startService.refundRules(startId)
         require(response.startId == startId)
@@ -235,8 +242,8 @@ internal class StartRepositoryBase(
             startService.members(startId)
         }.fold(onSuccess = { it }
         ) {
+            if (it is CancellationException) throw it
             errorLog(it) { "Fail to launch startMembers start id $startId" }
-            errorLog { "Error ${it.message}" }
             emptyList()
         }
     }
@@ -259,18 +266,13 @@ internal class StartRepositoryBase(
             maxSize = Int.MAX_VALUE,
             jumpThreshold = Int.MIN_VALUE
         )
-        val pagingSource = StartMembersPagingSource(
-            startId = startId,
-            startNetworkApi = startService,
-            params = params
-        )
-        val pager: Pager<Int, StartMember> = run {
-            Pager(pagingConfig, null) { pagingSource }
+        val mapper = StartMembersNewToUiMapper()
+        val pager = Pager(pagingConfig) {
+            StartMembersPagingSource(startId, startService, params)
         }
         return pager.flow.map { pagingData ->
-            pagingData.map { item ->
-                val item = StartMembersNewToUiMapper().map(item)
-                Pair(item, pagingSource.getTotalCount())
+            pagingData.flatMap { (row, count) ->
+                listOfNotNull(mapper.map(row)?.let { it to count })
             }
         }
     }

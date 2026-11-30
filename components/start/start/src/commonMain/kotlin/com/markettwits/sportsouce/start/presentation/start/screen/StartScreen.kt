@@ -81,6 +81,8 @@ fun StartScreen(
                         refundRulesLoading = state.refundRulesLoading,
                         refundRulesError = state.refundRulesError,
                         onRetryRefundRules = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryRefundRules) },
+                        participantInfo = state.participantInfo,
+                        onRetryParticipantInfo = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryParticipantInfo) },
                         onClickArchive = { startComponent.obtainEvent(StartScreenStore.Intent.OnClickArchive) },
                         onRetryArchive = { startComponent.obtainEvent(StartScreenStore.Intent.OnRetryArchive) },
                         error = state.error,

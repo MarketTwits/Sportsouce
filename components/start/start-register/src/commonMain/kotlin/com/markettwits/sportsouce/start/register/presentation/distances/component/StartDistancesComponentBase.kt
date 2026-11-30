@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start.register.presentation.distances.compone
 import com.arkivanov.decompose.ComponentContext
 import com.markettwits.IntentAction
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
+import com.markettwits.sportsouce.start.register.presentation.distances.components.availability
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.component.StartRegistrationInput
 
 class StartDistancesComponentBase(
@@ -15,7 +16,9 @@ class StartDistancesComponentBase(
     override val state: StartDistancesInput = input
 
     override fun onClickDistance(distinctDistance: DistinctDistance) {
-        output.onClickDistance(getSelectedDistance(distinctDistance))
+        if (distinctDistance.availability().canSelect) {
+            output.onClickDistance(getSelectedDistance(distinctDistance))
+        }
     }
 
     override fun onClickGoBack() {
@@ -31,9 +34,10 @@ class StartDistancesComponentBase(
     ): StartRegistrationInput {
         input.let {
             val matchingDistance = it.mapDistance.find { it.id == distinctDistance.id }
-            val comboId = if (matchingDistance?.combo.isNullOrEmpty()) null else matchingDistance.id
-            val distances = if (matchingDistance?.combo != null) {
-                it.distance.filter { it.id in matchingDistance.combo!! }
+            val combo = matchingDistance?.combo.orEmpty()
+            val comboId = matchingDistance?.id?.takeIf { combo.isNotEmpty() }
+            val distances = if (combo.isNotEmpty()) {
+                it.distance.filter { it.id in combo }
             } else {
                 listOf(distinctDistance)
             }

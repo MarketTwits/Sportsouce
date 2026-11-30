@@ -55,6 +55,7 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
+import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 
 @Composable
 internal fun StartScreenContent(
@@ -69,6 +70,8 @@ internal fun StartScreenContent(
     refundRulesLoading: Boolean = false,
     refundRulesError: Boolean = false,
     onRetryRefundRules: () -> Unit = {},
+    participantInfo: StartScreenStore.ParticipantInfoState = StartScreenStore.ParticipantInfoState(),
+    onRetryParticipantInfo: () -> Unit = {},
     onClickArchive: () -> Unit = {},
     onRetryArchive: () -> Unit = {},
     error: Throwable? = null,
@@ -155,6 +158,8 @@ internal fun StartScreenContent(
                                 refundRulesLoading = refundRulesLoading,
                                 refundRulesError = refundRulesError,
                                 onRetryRefundRules = onRetryRefundRules,
+                                participantInfo = participantInfo,
+                                onRetryParticipantInfo = onRetryParticipantInfo,
                                 onClickArchive = onClickArchive,
                                 onRetryArchive = onRetryArchive,
                                 isPartialData = isPartialData,

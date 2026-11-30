@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.markettwits.IntentAction
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
@@ -41,6 +42,7 @@ class StartArchiveStoreTest {
         var failArchive = true
         val pending = CompletableDeferred<Unit>()
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean): Result<StartItem> { loads++; return Result.success(details) }
@@ -82,6 +84,7 @@ class StartArchiveStoreTest {
     @Test fun startWithoutArchiveDoesNotRequestItOrExposeArchiveNavigation() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
             override suspend fun refundRules(startId: Int) = Result.success(
                 StartRefundRules(startId, "", StartRefundRules.Source.Global, emptyList()))
             override suspend fun start(startId: String, relaunch: Boolean) = Result.success(details.copy(

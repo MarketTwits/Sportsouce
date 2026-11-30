@@ -81,8 +81,8 @@ class StartMembersStoreFactory(
         }
 
         private fun launchInitial() {
+            loadPagingFlow()
             scope.launch {
-                // load filters first if needed
                 repo.membersFilters(startId).onSuccess { remote ->
                     filtersRemote = remote
                     val uiGroups = buildUiGroups(remote)
@@ -92,8 +92,6 @@ class StartMembersStoreFactory(
                 }.onFailure { e ->
                     errorLog(e) { "Failed to load members filters" }
                 }
-                // initial paging flow
-                loadPagingFlow()
             }
         }
 

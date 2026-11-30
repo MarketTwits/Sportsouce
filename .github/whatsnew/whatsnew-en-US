@@ -1,10 +1,8 @@
 Sportsauce $APP_VERSION
 
-• Notifications with an unread count.
-• Search events by city, organizer, or dates. Dictate your search.
-• See entry refund rules, results, and event photos.
-• Browse the photo archive with filters and fast scrolling.
-• News cards in Overview advance automatically.
-• Updated event details, the club, profile, shop, and comments.
-
-If you installed the app from GitHub, install this update manually.
+• Event details now include the schedule, participant guide, FAQ, and update history.
+• Fixed dates for multi-day events and the display of participant lists.
+• In your profile, you can add a patronymic and open the details of a selected registration.
+• On Android, the back gesture previews the previous screen and closes smoothly.
+• Photos open with a smooth full-screen transition.
+• Event details open faster from links.

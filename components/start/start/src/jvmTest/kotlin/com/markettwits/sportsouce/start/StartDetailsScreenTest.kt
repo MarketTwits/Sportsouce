@@ -395,9 +395,12 @@ class StartDetailsScreenTest {
     }
 
     @Test
-    fun participantInfoDisplaysProgramByDayAndExpandsTheHtmlGuide() {
+    fun participantInfoShowsProgramAndKeepsGuideAccordionStateAcrossTabs() {
         val info = StartParticipantInfo(
-            guide = listOf(StartParticipantInfo.GuideSection("Возрастные группы", "<p>11–12 лет</p>")),
+            guide = listOf(
+                StartParticipantInfo.GuideSection("Возрастные группы", "<p>11–12 лет</p>"),
+                StartParticipantInfo.GuideSection("Парковка", "<p>За стадионом</p>"),
+            ),
             program = listOf(
                 StartParticipantInfo.ProgramDay("15 января 2027", listOf(
                     StartParticipantInfo.ProgramItem("20:00", "Установка велостанков", "ЛДС «Сибирь»"),
@@ -412,13 +415,20 @@ class StartDetailsScreenTest {
         }.use { scene ->
             scene.settle()
             scene.scrollBy(680f)
-            scene.click("Гид участника")
-            assertNotNull(scene.text("Возрастные группы"))
-            assertNotNull(scene.text("11–12 лет"))
             assertNotNull(scene.text("15 января 2027"))
+            assertNotNull(scene.text("20:00"))
             assertNotNull(scene.text("ЛДС «Сибирь»"))
             assertNotNull(scene.text("16 января 2027"))
             assertNotNull(scene.text("Награждение"))
+            scene.click("Гид")
+            assertNotNull(scene.text("Гид участника"))
+            assertNotNull(scene.text("11–12 лет"))
+            scene.click("Парковка")
+            assertNotNull(scene.text("За стадионом"))
+            scene.click("Программа")
+            assertNotNull(scene.text("Награждение"))
+            scene.click("Гид")
+            assertNotNull(scene.text("За стадионом"))
         }
     }
 
@@ -430,7 +440,10 @@ class StartDetailsScreenTest {
                 StartParticipantInfo.FaqEntry("Когда выдача номеров?", "C 9:00"),
                 StartParticipantInfo.FaqEntry("Есть ли парковка?", "У входа на стадион"),
             ),
-            updates = listOf(StartParticipantInfo.Update("25 ноября 2026", "Уточнено время старта", "Программа")),
+            updates = listOf(
+                StartParticipantInfo.Update("25 ноября 2026", "Уточнено время старта", "Программа"),
+                StartParticipantInfo.Update("25 ноября 2026", "Опубликована схема", null),
+            ),
             updatedDate = "25 ноября 2026",
         )
         ImageComposeScene(width = 390, height = 950) {
@@ -441,12 +454,15 @@ class StartDetailsScreenTest {
             assertNotNull(scene.text("Меддопуск"))
             assertNotNull(scene.text("Нужна справка"))
             assertNotNull(scene.text("Обновлено"))
-            scene.scrollBy(540f)
+            scene.click("Все изменения")
+            assertNotNull(scene.text("Обновления информации"))
+            assertNotNull(scene.text("Опубликована схема"))
+            scene.click("FAQ")
             assertNotNull(scene.text("Частые вопросы"))
             scene.click("Есть ли парковка?")
             assertNotNull(scene.text("У входа на стадион"))
-            scene.click("Обновления информации")
-            assertNotNull(scene.text("Уточнено время старта"))
+            scene.click("Обновления")
+            assertNotNull(scene.text("Опубликована схема"))
         }
     }
 

@@ -29,6 +29,7 @@ fun SauceScrollableTabs(
     enabled: Boolean = true,
     leadingContent: (@Composable (Int) -> Unit)? = null,
     trailingContent: (@Composable (Int) -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     require(labels.isNotEmpty() && selectedIndex in labels.indices) { "Selected tab must exist" }
     val colors = SauceTheme.colors
@@ -42,6 +43,7 @@ fun SauceScrollableTabs(
         modifier = modifier.heightIn(min = SauceSizes.touchTarget),
         selectedTabIndex = selectedIndex,
         edgePadding = 0.dp,
+        minTabWidth = if (compact) SauceSizes.touchTarget else TabRowDefaults.ScrollableTabRowMinTabWidth,
         divider = {},
         containerColor = Color.Transparent,
         contentColor = colors.textSecondary,
@@ -85,7 +87,8 @@ fun SauceScrollableTabs(
                         } else false
                     },
             ) {
-                Row(Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+                Row(Modifier.padding(horizontal = if (compact) SauceSpacing.medium else SauceSpacing.large,
+                    vertical = SauceSpacing.medium),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                     leadingContent?.invoke(index)

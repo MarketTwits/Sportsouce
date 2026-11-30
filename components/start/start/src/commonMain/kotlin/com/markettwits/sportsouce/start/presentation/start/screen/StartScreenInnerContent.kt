@@ -5,7 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -15,6 +23,7 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun StartScreenInnerContent(
@@ -48,6 +57,9 @@ internal fun StartScreenInnerContent(
     registration: @Composable () -> Unit = {},
 ) {
     val innerModifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    var selectedParticipantSection by rememberSaveable(data.id) { mutableStateOf<StartParticipantSection?>(null) }
+    val participantInfoRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
 
     Column(modifier = modifier) {
         Column(
@@ -74,6 +86,14 @@ internal fun StartScreenInnerContent(
                 updatedDate = participantInfo.data?.updatedDate,
             )
         }
+        if (!isPartialData) {
+            participantInfo.data?.updates?.firstOrNull()?.let { update ->
+                StartLatestUpdate(innerModifier, update) {
+                    selectedParticipantSection = StartParticipantSection.Updates
+                    scope.launch { participantInfoRequester.bringIntoView() }
+                }
+            }
+        }
         if (error != null) {
             StartDetailsLoadError(innerModifier, isPartialData = isPartialData, hasData = true, onClickRetry = onClickRetry)
         }
@@ -95,7 +115,15 @@ internal fun StartScreenInnerContent(
             }
         }
         if (!isPartialData) {
-            StartParticipantInfoPanels(innerModifier, participantInfo, onRetryParticipantInfo)
+            Column(Modifier.bringIntoViewRequester(participantInfoRequester)) {
+                StartParticipantInfoPanels(
+                    modifier = innerModifier,
+                    state = participantInfo,
+                    selectedSection = selectedParticipantSection,
+                    onSelect = { selectedParticipantSection = it },
+                    onRetry = onRetryParticipantInfo,
+                )
+            }
             StartRefundRulesPanel(innerModifier, refundRules, refundRulesLoading, refundRulesError, onRetryRefundRules)
             StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile, onClickUrl)
             StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)

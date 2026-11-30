@@ -7,8 +7,8 @@ import kotlin.time.Instant
 
 /** Formats an inclusive calendar range. Date-only inputs already represent calendar dates. */
 fun TimeMapper.mapDateRange(start: String, end: String? = null, timeZone: TimeZone = TimeZone.UTC): String {
-    val first = start.toLocalDateOrNull(timeZone) ?: return ""
-    val last = end?.toLocalDateOrNull(timeZone)?.takeIf { it > first } ?: first
+    val first = start.toCalendarDateOrNull(timeZone) ?: return ""
+    val last = end?.toCalendarDateOrNull(timeZone)?.takeIf { it > first } ?: first
     val firstLabel = mapTime(TimePattern.FullWithEmptySpace, first.toString())
     if (first == last) return firstLabel
 
@@ -20,7 +20,7 @@ fun TimeMapper.mapDateRange(start: String, end: String? = null, timeZone: TimeZo
     }
 }
 
-private fun String.toLocalDateOrNull(timeZone: TimeZone): LocalDate? = runCatching {
+fun String.toCalendarDateOrNull(timeZone: TimeZone): LocalDate? = runCatching {
     val value = trim()
     if (value.length == 10) LocalDate.parse(value)
     else Instant.parse(value).toLocalDateTime(timeZone).date

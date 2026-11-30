@@ -139,8 +139,10 @@ class SauceStackAnimationTest {
     }
 
     @Test
-    fun transparentScreensGetTheirOwnBackgroundDuringPredictiveBack() {
-        for (darkTheme in listOf(false, true)) {
+    fun transparentScreensRevealThePreviousRouteWithoutABlankFrame() {
+        val gestures = listOf(BackEvent.SwipeEdge.LEFT to .8f, BackEvent.SwipeEdge.RIGHT to .1f)
+        for ((darkTheme, gesture) in listOf(false, true).flatMap { theme -> gestures.map { theme to it } }) {
+            val (swipeEdge, progress) = gesture
             val dispatcher = BackDispatcher()
             val owner = object : BackHandlerOwner {
                 override val backHandler = dispatcher
@@ -174,33 +176,38 @@ class SauceStackAnimationTest {
                 }
 
                 render()
-                val start = BackEvent(swipeEdge = BackEvent.SwipeEdge.LEFT, touchY = 320f)
+                val swipeFromLeft = swipeEdge == BackEvent.SwipeEdge.LEFT
+                val start = BackEvent(swipeEdge = swipeEdge, touchY = 320f)
                 assertTrue(dispatcher.startPredictiveBack(start))
-                dispatcher.progressPredictiveBack(start.copy(progress = .8f))
+                dispatcher.progressPredictiveBack(start.copy(progress = progress))
                 render()
                 scene.render(time).use { frame ->
                     val pixels = frame.toComposeImageBitmap().toPixelMap()
                     // The green content on the previous route sits directly behind this point.
-                    assertEquals(background, pixels[100, 320])
+                    assertEquals(background, pixels[if (swipeFromLeft) 100 else 199, 320])
                     assertEquals(Color.Red, pixels[150, 320])
                     // This edge sits outside the transformed card and has the previous route's scrim.
-                    val edge = pixels[0, 320]
+                    val edge = pixels[if (swipeFromLeft) 0 else 299, 320]
                     assertEquals(1f, edge.alpha)
                     assertTrue(edge != background && edge != Color.Magenta)
                 }
 
                 assertTrue(dispatcher.back())
+                var previousCenter = Color.Red
+                var transitionedBetweenRoutes = false
                 repeat(30) {
                     time += 16_000_000L
                     scene.render(time).use { frame ->
                         val center = frame.toComposeImageBitmap().toPixelMap()[150, 320]
-                        // Remove the theme background's contribution before looking for mixed route colors.
-                        val backgroundWeight = center.blue / background.blue
-                        val red = center.red - background.red * backgroundWeight
-                        val green = center.green - background.green * backgroundWeight
-                        assertTrue(red < .04f || green < .04f, "Both screens are visible in the same pixel: $center")
+                        assertEquals(1f, center.alpha)
+                        assertTrue(center.blue < .03f && center.red + center.green > .78f, "Blank or dark frame: $center")
+                        assertTrue(center.red <= previousCenter.red + .02f && center.green >= previousCenter.green - .02f)
+                        transitionedBetweenRoutes = transitionedBetweenRoutes || (center.red > .1f && center.green > .1f)
+                        previousCenter = center
                     }
                 }
+                assertTrue(transitionedBetweenRoutes)
+                assertEquals(Color.Green, previousCenter)
                 assertEquals(home, stack.active)
             }
         }

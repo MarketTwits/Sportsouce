@@ -66,14 +66,13 @@ private class SauceBackGesture(
     private val progress = Animatable(start.progress)
     private val committed = Animatable(0f)
     private var event by mutableStateOf(start)
-    private val settleSpec = tween<Float>(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing)
 
     override val exitModifier: Modifier = Modifier.composed {
         var width by remember { mutableStateOf(0) }
         val density = LocalDensity.current
         val completion = committed.value
         // Finish from the displayed position, including when the system commits at low progress.
-        val amount = progress.value + (1f - progress.value) * completion * .35f
+        val amount = progress.value + (1f - progress.value) * completion * .25f
         val scale = 1f - SauceMotion.backGestureScaleReduction * amount
         val direction = when (event.swipeEdge) {
             BackEvent.SwipeEdge.LEFT -> 1f
@@ -82,9 +81,6 @@ private class SauceBackGesture(
         }
         val travel = with(density) { SauceMotion.backGestureTravel.toPx() }
         val verticalLimit = with(density) { 12.dp.toPx() }
-        // Fade the foreground into its own surface before revealing the route below it.
-        val contentFade = (completion / CONTENT_FADE_END).coerceIn(0f, 1f)
-        val surfaceFade = ((completion - CONTENT_FADE_END) / (1f - CONTENT_FADE_END)).coerceIn(0f, 1f)
         // Use the same layer overload as Decompose to avoid a flash when the preview mounts.
         onSizeChanged { width = it.width }.graphicsLayer(
             scaleX = scale,
@@ -94,15 +90,12 @@ private class SauceBackGesture(
             shape = RoundedCornerShape(SauceShapes.cardCornerRadius * amount),
             clip = amount > 0f,
             shadowElevation = with(density) { 8.dp.toPx() } * amount,
-            alpha = 1f - surfaceFade,
+            alpha = 1f - completion,
             compositingStrategy = CompositingStrategy.Offscreen,
         ).drawWithContent {
-            // Paint inside the transformed layer, so transparent screens travel as a solid card.
+            // Fade the content and its background together to reveal the previous route.
             drawRect(background)
-            if (contentFade < 1f) {
-                drawContent()
-                if (contentFade > 0f) drawRect(background.copy(alpha = contentFade))
-            }
+            drawContent()
         }
     }
 
@@ -119,15 +112,11 @@ private class SauceBackGesture(
     }
 
     override suspend fun finish() {
-        committed.animateTo(1f, settleSpec)
+        committed.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
     }
 
     override suspend fun cancel() {
-        progress.animateTo(0f, settleSpec)
-    }
-
-    private companion object {
-        const val CONTENT_FADE_END = .6f
+        progress.animateTo(0f, tween(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing))
     }
 }
 

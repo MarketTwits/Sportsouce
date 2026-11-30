@@ -31,14 +31,14 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation("junit:junit:4.13.2")
-            implementation("org.robolectric:robolectric:4.17")
+            implementation("org.robolectric:robolectric:4.18.1")
             implementation("androidx.test:core:1.7.0")
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
         getByName("androidDeviceTest").dependencies {
-            implementation("androidx.test:runner:1.6.2")
-            implementation("androidx.test.ext:junit:1.2.1")
+            implementation("androidx.test:runner:1.7.0")
+            implementation("androidx.test.ext:junit:1.3.0")
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.core)
         }

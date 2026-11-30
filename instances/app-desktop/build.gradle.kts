@@ -131,6 +131,7 @@ compose.desktop {
         }
 
         buildTypes.release.proguard {
+            version.set(libs.versions.desktopProguard)
             configurationFiles.from(project.file("compose-desktop.pro"))
         }
     }

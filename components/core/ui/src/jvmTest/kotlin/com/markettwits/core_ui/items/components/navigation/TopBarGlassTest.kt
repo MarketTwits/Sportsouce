@@ -24,6 +24,8 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.*
 import java.io.File
 import javax.imageio.ImageIO
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TopBarGlassTest {
@@ -130,12 +132,13 @@ class TopBarGlassTest {
             var backCount = 0
             ImageComposeScene(width = 390, height = 220) {
                 SauceTheme(darkTheme = dark) {
-                    SauceScaffold(topBar = { TopBarBase(title = "Панель", isStatusBarHandle = false, goBack = { backCount++ }) }) {
-                        LocalSauceTopBar.current!!.haze.blurEnabled = blur
-                        SauceTopBarBackdrop(Modifier.fillMaxSize()) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                repeat(195) { i -> drawRect(if (i % 2 == 0) Color.Black else Color.White,
-                                    topLeft = Offset(i * 2f, 0f), size = Size(2f, size.height)) }
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(blur) }) {
+                        SauceScaffold(topBar = { TopBarBase(title = "Панель", isStatusBarHandle = false, goBack = { backCount++ }) }) {
+                                SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    repeat(195) { i -> drawRect(if (i % 2 == 0) Color.Black else Color.White,
+                                        topLeft = Offset(i * 2f, 0f), size = Size(2f, size.height)) }
+                                }
                             }
                         }
                     }

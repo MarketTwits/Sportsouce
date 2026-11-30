@@ -8,5 +8,5 @@ object ApkConfig {
 
     const val TARGET_SDK_VERSION = 36
 
-    const val COMPILE_SDK_VERSION = 36
+    const val COMPILE_SDK_VERSION = 37
 }

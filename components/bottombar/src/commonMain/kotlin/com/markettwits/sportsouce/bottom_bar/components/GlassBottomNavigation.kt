@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,16 +24,14 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import com.markettwits.sportsouce.bottom_bar.model.BottomNavigationItem
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 /** Backdrop glass is restricted to root navigation; the foreground stays unblurred. */
 @Composable
-@OptIn(ExperimentalHazeApi::class)
 internal fun GlassBottomNavigation(
     hazeState: HazeState,
     items: List<BottomNavigationItem>,
@@ -47,17 +46,19 @@ internal fun GlassBottomNavigation(
     val dark = LocalDarkOrLightTheme.current
     val shape = SauceShapes.button
     val navigationInsets = WindowInsets.navigationBars
-    val style = HazeStyle(
-        backgroundColor = colors.background,
-        tint = HazeTint(Brush.verticalGradient(listOf(
+    val style = remember(colors, dark) {
+        val tint = Brush.verticalGradient(listOf(
             colors.surfaceRaised.copy(alpha = if (dark) 0.64f else 0.68f),
             colors.surface.copy(alpha = if (dark) 0.80f else 0.83f),
-        ))),
-        blurRadius = 22.dp,
-        noiseFactor = 0.018f,
-        // Do not opt older Android into the experimental CPU/RenderScript blur path.
-        fallbackTint = HazeTint(colors.surface.copy(alpha = 0.96f)),
-    )
+        ))
+        HazeBlurStyle {
+            backgroundColor(colors.background)
+            colorEffects(listOf(HazeColorEffect.tint(tint)))
+            blurRadius(22.dp)
+            noiseFactor(.018f)
+            fallbackColorEffect(HazeColorEffect.tint(colors.surface.copy(alpha = .96f)))
+        }
+    }
     Box(
         modifier = Modifier.fillMaxWidth()
             .drawNavigationScrim(navigationInsets, colors.background)
@@ -75,9 +76,7 @@ internal fun GlassBottomNavigation(
             modifier = Modifier.widthIn(max = 328.dp).fillMaxWidth()
                 .shadow(10.dp, shape, clip = false)
                 .clip(shape)
-                .hazeEffect(hazeState, style) {
-                    inputScale = HazeInputScale.Auto
-                }
+                .hazeBlur(HazeInput.Sources(hazeState), style)
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(listOf(

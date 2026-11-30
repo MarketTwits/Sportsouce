@@ -47,6 +47,7 @@ kotlin {
             api(libs.compose.components.ui.tooling.preview)
             api(libs.compose.ui)
             api(libs.haze)
+            api(libs.haze.blur)
             api(libs.coil.compose)
             api(libs.coil.network)
             api(libs.coil.mp)

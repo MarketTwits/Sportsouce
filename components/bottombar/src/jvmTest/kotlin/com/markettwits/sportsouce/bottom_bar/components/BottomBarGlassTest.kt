@@ -44,6 +44,8 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.*
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomBarGlassTest {
@@ -383,14 +385,16 @@ class BottomBarGlassTest {
             var enabled by mutableStateOf(true)
             ImageComposeScene(width = 390, height = 220) {
                 SauceTheme(darkTheme = dark) {
-                    val haze = remember { HazeState() }.apply { blurEnabled = enabled }
-                    Box(Modifier.fillMaxSize()) {
-                        Canvas(Modifier.fillMaxSize().hazeSource(haze)) {
-                            repeat(195) { i -> drawRect(if (i % 2 == 0) Color.Black else Color.White,
-                                topLeft = Offset(i * 2f, 0f), size = Size(2f, size.height)) }
-                        }
-                        Box(Modifier.align(Alignment.BottomCenter)) {
-                            GlassBottomNavigation(haze, defaultMenuItems(), BottomBarConfiguration.Review, true, {})
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(enabled) }) {
+                        val haze = remember { HazeState() }
+                        Box(Modifier.fillMaxSize()) {
+                            Canvas(Modifier.fillMaxSize().hazeSource(haze)) {
+                                repeat(195) { i -> drawRect(if (i % 2 == 0) Color.Black else Color.White,
+                                    topLeft = Offset(i * 2f, 0f), size = Size(2f, size.height)) }
+                            }
+                            Box(Modifier.align(Alignment.BottomCenter)) {
+                                GlassBottomNavigation(haze, defaultMenuItems(), BottomBarConfiguration.Review, true, {})
+                            }
                         }
                     }
                 }

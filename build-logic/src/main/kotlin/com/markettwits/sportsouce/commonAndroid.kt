@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.CompileSdkSpec
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.dsl.LibraryExtension
 import com.markettwits.sportsouce.extensions.PROJECT_VERSION_CODE
@@ -20,10 +21,17 @@ fun LibraryExtension.commonAndroid(project: Project) {
 }
 
 fun KotlinMultiplatformAndroidLibraryTarget.commonAndroid() {
-    compileSdk = ApkConfig.COMPILE_SDK_VERSION
+    compileSdk { configureCompileSdk() }
     minSdk = ApkConfig.MIN_SDK_VERSION
 
     packaging.resources.excludes.addAll(commonPackagingExcludes)
+}
+
+private fun CompileSdkSpec.configureCompileSdk() {
+    version = release(ApkConfig.COMPILE_SDK_VERSION) {
+        // The SDK Manager distributes API 37 under platforms/android-37.0.
+        minorApiLevel = 0
+    }
 }
 
 private val commonPackagingExcludes = listOf(
@@ -44,7 +52,7 @@ private fun LibraryExtension.configureBuildConfig() {
 }
 
 private fun ApplicationExtension.configureDefaultConfig(project: Project) {
-    compileSdk = ApkConfig.COMPILE_SDK_VERSION
+    compileSdk { configureCompileSdk() }
     defaultConfig {
         minSdk = ApkConfig.MIN_SDK_VERSION
         targetSdk = ApkConfig.TARGET_SDK_VERSION
@@ -58,7 +66,7 @@ private fun ApplicationExtension.configureDefaultConfig(project: Project) {
 }
 
 private fun LibraryExtension.configureDefaultConfig(project: Project) {
-    compileSdk = ApkConfig.COMPILE_SDK_VERSION
+    compileSdk { configureCompileSdk() }
     defaultConfig {
         minSdk = ApkConfig.MIN_SDK_VERSION
         val consumerRules = project.file("consumer-rules.pro")

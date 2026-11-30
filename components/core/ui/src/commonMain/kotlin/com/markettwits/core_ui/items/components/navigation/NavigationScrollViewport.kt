@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
-import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 
 private val LocalVerticalScrollOwner = modifierLocalOf { false }
@@ -74,10 +73,8 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
             // The parent slot stays safe for pinned siblings; only scrolling content draws under chrome.
             layout(child.width, (child.height - grow).coerceAtLeast(0)) { child.placeRelative(0, -growTop) }
         }
-    val sourceKey = remember { Any() }
     return NavigationScrollViewport(
-        modifier
-            .then(if (reachesTop) Modifier.hazeSource(topHost.haze, key = sourceKey) else Modifier),
+        modifier.then(if (reachesTop) topHost.sourceModifier() else Modifier),
         padding + if (!hasScrollParent) safeBottom else 0.dp, topPadding,
     )
 }

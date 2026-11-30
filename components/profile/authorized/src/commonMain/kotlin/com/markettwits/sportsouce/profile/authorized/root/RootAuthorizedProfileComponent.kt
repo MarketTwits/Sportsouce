@@ -10,6 +10,7 @@ import com.markettwits.sportsouce.edit_profile.root.RootEditProfileComponent
 import com.markettwits.sportsouce.edit_profile.social_network.presentation.component.EditProfileSocialNetworkComponent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponent
 import com.markettwits.sportsouce.profile.members.member_root.component.RootMembersComponentBase
+import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.presentation.root.RootRegistrationsComponent
 import com.markettwits.sportsouce.settings.root.RootSettingsComponent
 import com.markettwits.sportsouce.shop.orders.presentation.component.ShopUserOrdersComponent
@@ -51,6 +52,9 @@ interface RootAuthorizedProfileComponent {
 
         @Serializable
         data object MyRegistries : Config()
+
+        @Serializable
+        data class Registration(val order: StartOrderInfo) : Config()
 
         @Serializable
         data object Settings : Config()

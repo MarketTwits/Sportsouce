@@ -55,7 +55,7 @@ internal fun handleAuthorizedProfileEvent(
         )
 
         is AuthorizedProfileComponent.Output.StartOrder -> navigation.pushNew(
-            RootAuthorizedProfileComponent.Config.MyRegistries
+            RootAuthorizedProfileComponent.Config.Registration(outPut.startOrderInfo)
         )
 
         is AuthorizedProfileComponent.Output.Favorites -> navigation.pushNew(

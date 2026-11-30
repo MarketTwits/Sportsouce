@@ -60,9 +60,7 @@ fun AuthorizedProfileScreen(component: AuthorizedProfileComponent, unreadNotific
             },
             onClickRegistration = { registration ->
                 component.obtainOutput(
-                    AuthorizedProfileComponent.Output.Start(
-                        StartScreenInput.Id(registration.startId)
-                    )
+                    AuthorizedProfileComponent.Output.StartOrder(registration)
                 )
             },
             onClickRecentStart = { start ->

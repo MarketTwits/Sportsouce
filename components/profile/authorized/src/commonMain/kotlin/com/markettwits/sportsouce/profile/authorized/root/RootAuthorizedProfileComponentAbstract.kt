@@ -98,6 +98,14 @@ abstract class RootAuthorizedProfileComponentAbstract(
             )
         )
 
+        is RootAuthorizedProfileComponent.Config.Registration -> MyRegistries(
+            component = RootRegistrationsComponentBase(
+                context = componentContext,
+                pop = navigation::pop,
+                initialOrder = config.order,
+            )
+        )
+
         is RootAuthorizedProfileComponent.Config.EditProfileMenu -> EditProfileMenu(
             RootEditProfileComponentBase(
                 componentContext = componentContext,

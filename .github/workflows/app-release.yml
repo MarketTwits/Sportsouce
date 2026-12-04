@@ -11,14 +11,18 @@ on:
 permissions:
   contents: write
 
+env:
+  SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+  SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+
 jobs:
   prepare-release:
     runs-on: ubuntu-latest
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
-      tag_name: ${{ steps.version.outputs.tag_name }}
-      release_name: ${{ steps.version.outputs.release_name }}
+      tag_name: ${{ steps.version.outputs.release_id }}
+      release_name: ${{ format('Sportsauce App {0}', steps.version.outputs.version_name) }}
       release_notes: ${{ steps.release_notes.outputs.notes }}
     steps:
       - name: Checkout
@@ -26,13 +30,14 @@ jobs:
 
       - name: Extract version info
         id: version
-        run: |
-          VERSION_NAME=$(grep '^versionName = ' gradle/libs.versions.toml | sed 's/.*"\(.*\)".*/\1/')
-          VERSION_CODE=$(grep '^versionCode = ' gradle/libs.versions.toml | sed 's/.*"\(.*\)".*/\1/')
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag_name=$VERSION_NAME.$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "release_name=Sportsauce App $VERSION_NAME" >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/read_app_version.py >> "$GITHUB_OUTPUT"
+
+      - name: Check release version before building packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_id }}
+        run: python3 .github/scripts/publish_update_release.py --check-version
 
       - name: Prepare release notes
         id: release_notes
@@ -53,6 +58,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
 
       - name: Check Android release workflow
         run: |
@@ -73,27 +79,37 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          storePassword64=${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
-          keyAlias64=${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
-          keyPassword64=${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
-          EOF
+      - name: Install Android SDK used by Gradle
+        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
 
-      - name: Create keystore file
+      - name: Configure Android signing and Tracer
+        env:
+          TRACER_APPLICATION_TOKEN: ${{ secrets.TRACER_APPLICATION_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+          SPORTSAUCE_ANDROID_STORE_PASSWORD: ${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
+          SPORTSAUCE_ANDROID_KEY_ALIAS: ${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
+          SPORTSAUCE_ANDROID_KEY_PASSWORD: ${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
+          SPORTSAUCE_ANDROID_STORE_FILE: ${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}
         run: |
-          echo "${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}" | base64 --decode > key-store.jks
+          set -euo pipefail
+          for name in TRACER_APPLICATION_TOKEN TRACER_PLUGIN_TOKEN SPORTSAUCE_ANDROID_STORE_PASSWORD SPORTSAUCE_ANDROID_KEY_ALIAS SPORTSAUCE_ANDROID_KEY_PASSWORD SPORTSAUCE_ANDROID_STORE_FILE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Set the GitHub Actions secret $name for the Prod Android release"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s\n' \
+            'storeFile=key-store.jks' \
+            "tracer.application.token=$TRACER_APPLICATION_TOKEN" \
+            "tracer.plugin.token=$TRACER_PLUGIN_TOKEN" \
+            "storePassword64=$SPORTSAUCE_ANDROID_STORE_PASSWORD" \
+            "keyAlias64=$SPORTSAUCE_ANDROID_KEY_ALIAS" \
+            "keyPassword64=$SPORTSAUCE_ANDROID_KEY_PASSWORD" >> secrets.properties
+          printf '%s' "$SPORTSAUCE_ANDROID_STORE_FILE" | base64 --decode > key-store.jks
 
       - name: Build GitHub Release APK
-        run: ./gradlew instances:app-android:assembleGithubRelease --no-configuration-cache
-
-      - name: Verify GitHub distribution manifest
-        run: python3 .github/scripts/verify_android_manifest.py githubRelease
+        run: ./gradlew instances:app-android:assembleProdGithubRelease --no-configuration-cache
 
       - name: Verify GitHub APK package and version
         env:
@@ -102,9 +118,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s .github/scripts -p 'test_verify_github_apk.py'
-          aapt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
-          python3 .github/scripts/verify_github_apk.py --aapt "$aapt" \
-            --apk "instances/app-android/build/outputs/apk/github/release/Sportsauce-$VERSION_NAME-$VERSION_CODE.apk" \
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          apk="instances/app-android/build/outputs/apk/prodGithub/release/Sportsauce-$VERSION_NAME-$VERSION_CODE.apk"
+          python3 .github/scripts/verify_android_manifest.py prodGithubRelease --verify-tracer \
+            --apk "$apk" --aapt2 "$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          python3 .github/scripts/verify_github_apk.py --aapt "$aapt" --apk "$apk" \
             --version "$VERSION_NAME" --build "$VERSION_CODE"
 
       - name: Verify GitHub APK signing continuity
@@ -116,13 +134,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/previous-github-apk"
           gh release download --pattern '*.apk' --dir "$RUNNER_TEMP/previous-github-apk"
           mapfile -d '' -t previous < <(find "$RUNNER_TEMP/previous-github-apk" -type f -name '*.apk' -print0)
-          mapfile -d '' -t current < <(find instances/app-android/build/outputs/apk/github/release -type f -name '*.apk' -print0)
+          mapfile -d '' -t current < <(find instances/app-android/build/outputs/apk/prodGithub/release -type f -name '*.apk' -print0)
           if [ "${#previous[@]}" -ne 1 ] || [ "${#current[@]}" -ne 1 ]; then
             echo 'Expected exactly one APK in the latest release and current build' >&2
             exit 1
           fi
-          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
-          aapt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt"
           python3 -m unittest discover -s .github/scripts -p 'test_verify_apk_upgrade.py'
           python3 .github/scripts/verify_apk_upgrade.py --aapt "$aapt" --apksigner "$apksigner" \
             --previous "${previous[0]}" --current "${current[0]}"
@@ -131,13 +149,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: instances/app-android/build/outputs/apk/github/release/*.apk
+          path: instances/app-android/build/outputs/apk/prodGithub/release/*.apk
           if-no-files-found: error
           retention-days: 7
 
-      - name: Clean up keystore
+      - name: Clean up signing files
         if: always()
-        run: rm -f key-store.jks
+        run: rm -f key-store.jks secrets.properties
 
   build-android-google-play-release:
     if: ${{ !inputs.skip_google_play }}
@@ -146,6 +164,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
 
       - name: Check Android release workflow
         run: |
@@ -166,42 +185,55 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          storePassword64=${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
-          keyAlias64=${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
-          keyPassword64=${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
-          EOF
+      - name: Install Android SDK used by Gradle
+        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
 
-      - name: Create keystore file
+      - name: Configure Android signing and Tracer
+        env:
+          TRACER_APPLICATION_TOKEN: ${{ secrets.TRACER_APPLICATION_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+          SPORTSAUCE_ANDROID_STORE_PASSWORD: ${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
+          SPORTSAUCE_ANDROID_KEY_ALIAS: ${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
+          SPORTSAUCE_ANDROID_KEY_PASSWORD: ${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
+          SPORTSAUCE_ANDROID_STORE_FILE: ${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}
         run: |
-          echo "${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}" | base64 --decode > key-store.jks
+          set -euo pipefail
+          for name in TRACER_APPLICATION_TOKEN TRACER_PLUGIN_TOKEN SPORTSAUCE_ANDROID_STORE_PASSWORD SPORTSAUCE_ANDROID_KEY_ALIAS SPORTSAUCE_ANDROID_KEY_PASSWORD SPORTSAUCE_ANDROID_STORE_FILE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Set the GitHub Actions secret $name for the Prod Android release"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s\n' \
+            'storeFile=key-store.jks' \
+            "tracer.application.token=$TRACER_APPLICATION_TOKEN" \
+            "tracer.plugin.token=$TRACER_PLUGIN_TOKEN" \
+            "storePassword64=$SPORTSAUCE_ANDROID_STORE_PASSWORD" \
+            "keyAlias64=$SPORTSAUCE_ANDROID_KEY_ALIAS" \
+            "keyPassword64=$SPORTSAUCE_ANDROID_KEY_PASSWORD" >> secrets.properties
+          printf '%s' "$SPORTSAUCE_ANDROID_STORE_FILE" | base64 --decode > key-store.jks
 
       - name: Build Google Play Release AAB
-        run: ./gradlew instances:app-android:bundleGooglePlayRelease --no-configuration-cache
+        run: ./gradlew instances:app-android:bundleProdGooglePlayRelease --no-configuration-cache
 
       - name: Verify Google Play distribution manifest
         run: |
-          python3 .github/scripts/verify_android_manifest.py googlePlayRelease
+          python3 .github/scripts/verify_android_manifest.py prodGooglePlayRelease --verify-tracer
           python3 -m unittest discover -s .github/scripts -p 'test_play_updater_mapping.py'
-          python3 .github/scripts/verify_play_updater_mapping.py instances/app-android/build/outputs/mapping/googlePlayRelease/mapping.txt
+          python3 .github/scripts/verify_play_updater_mapping.py instances/app-android/build/outputs/mapping/prodGooglePlayRelease/mapping.txt
 
       - name: Upload AAB artifact for Google Play
         uses: actions/upload-artifact@v4
         with:
           name: android-aab
-          path: instances/app-android/build/outputs/bundle/googlePlayRelease/app-android-googlePlay-release.aab
+          path: instances/app-android/build/outputs/bundle/prodGooglePlayRelease/app-android-prod-googlePlay-release.aab
           if-no-files-found: error
           retention-days: 7
 
-      - name: Clean up keystore
+      - name: Clean up signing files
         if: always()
-        run: rm -f key-store.jks
+        run: rm -f key-store.jks secrets.properties
 
   build-desktop-macos-release:
     needs: prepare-release
@@ -216,6 +248,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
 
       - name: Setup Gradle Cache
         uses: actions/cache@v4
@@ -231,18 +264,26 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          EOF
-
       - name: Build Release DMG
         run: |
-          ./gradlew :instances:app-desktop:packageReleaseDmg --no-configuration-cache
+          python3 - <<'PY'
+          import os
+          settings = {
+              "mac.sign": "SPORTSAUCE_MAC_SIGN",
+              "mac.sign.identity": "SPORTSAUCE_MAC_SIGN_IDENTITY",
+              "mac.sign.keychain": "SPORTSAUCE_MAC_KEYCHAIN",
+              "mac.notary.appleId": "SPORTSAUCE_MAC_NOTARY_APPLE_ID",
+              "mac.notary.password": "SPORTSAUCE_MAC_NOTARY_PASSWORD",
+              "mac.notary.teamId": "SPORTSAUCE_MAC_NOTARY_TEAM_ID",
+          }
+          with open("secrets.properties", "a", encoding="ascii") as config:
+              for key, name in settings.items():
+                  if value := os.environ.get(name):
+                      utf16 = value.encode("utf-16-be")
+                      escaped = "".join(f"\\u{utf16[i:i + 2].hex()}" for i in range(0, len(utf16), 2))
+                      config.write(f"{key}={escaped}\n")
+          PY
+          ./gradlew :instances:app-desktop:packageReleaseDmg -Psportsauce.env=prod --no-configuration-cache
 
       - name: Prepare DMG artifact
         id: dmg
@@ -303,6 +344,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
 
       - name: Setup Gradle Cache
         uses: actions/cache@v4
@@ -333,20 +375,10 @@ jobs:
           $wixBin = Join-Path $wixDir.FullName 'bin'
           $wixBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-      - name: Create secrets file
-        shell: pwsh
-        run: |
-          @"
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          "@ | Set-Content -Path secrets.properties -Encoding utf8
-
       - name: Build Release EXE
         shell: pwsh
         run: |
-          .\gradlew.bat :instances:app-desktop:createReleaseDistributable :instances:app-desktop:packageReleaseExe :instances:app-desktop:packageReleaseMsi --no-configuration-cache
+          .\gradlew.bat :instances:app-desktop:createReleaseDistributable :instances:app-desktop:packageReleaseExe :instances:app-desktop:packageReleaseMsi "-Psportsauce.env=prod" --no-configuration-cache
 
       - name: Verify Windows package identity and version
         shell: pwsh
@@ -428,7 +460,7 @@ jobs:
     # Android publishing may proceed when a secondary desktop build fails.
     if: ${{ !cancelled() && needs.prepare-release.result == 'success' && needs.build-android-github-release.result == 'success' }}
     concurrency:
-      group: github-release-${{ github.repository }}-${{ needs.prepare-release.outputs.tag_name }}
+      group: publish-github-release
       cancel-in-progress: false
     needs:
       - prepare-release
@@ -569,7 +601,7 @@ jobs:
       - name: Find AAB file
         id: aab
         run: |
-          AAB_PATH=$(find . -name "app-android-googlePlay-release.aab" | head -1)
+          AAB_PATH=$(find . -name "app-android-prod-googlePlay-release.aab" | head -1)
           if [ -z "$AAB_PATH" ]; then
             echo "AAB file was not found" >&2
             exit 1
@@ -586,14 +618,14 @@ jobs:
           status: completed
           whatsNewDirectory: whatsnew/
           inAppUpdatePriority: 2
-          releaseName: ${{ needs.prepare-release.outputs.version_name }}.${{ needs.prepare-release.outputs.version_code }}
+          releaseName: ${{ needs.prepare-release.outputs.tag_name }}
 
       - name: Notify success
         run: |
           echo "Successfully uploaded to Google Play Internal Testing!"
           echo "Version: ${{ needs.prepare-release.outputs.version_name }}"
           echo "Version Code: ${{ needs.prepare-release.outputs.version_code }}"
-          echo "Release Name: ${{ needs.prepare-release.outputs.version_name }}.${{ needs.prepare-release.outputs.version_code }}"
+          echo "Release Name: ${{ needs.prepare-release.outputs.tag_name }}"
           echo "Check your Google Play Console: https://play.google.com/console/"
 
       - name: Clean up

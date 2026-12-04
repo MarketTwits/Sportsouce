@@ -33,7 +33,9 @@ internal fun ShopCartItem(modifier: Modifier = Modifier, shopCartItemCart: ShopI
                     }
                     ShopCartDropDownMenu(expanded = expanded, onClickDismiss = { expanded = false },
                         onClickDeleteItem = { expanded = false; onClickDelete(shopCartItemCart) },
-                        onClickShare = { expanded = false; intent.sharePlainText(item.fullPathUrl) },
+                        onClickShare = item.fullPathUrl.takeIf(String::isNotBlank)?.let { url ->
+                            { intent.sharePlainText(url) }
+                        },
                         onClickCopyArticul = { expanded = false; intent.copyToSystemBuffer(item.code) })
                 }
             }

@@ -12,6 +12,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.components.core.buildConfig)
             implementation(projects.components.shop.cloud)
         }
     }

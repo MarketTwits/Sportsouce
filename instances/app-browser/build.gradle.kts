@@ -30,8 +30,13 @@ abstract class GenerateWebDeploymentMetadata : DefaultTask() {
     }
 }
 
+val isDevWeb = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
+val webPort = if (isDevWeb) 8081 else 8080
+
 val generateWebDeploymentMetadata = tasks.register<GenerateWebDeploymentMetadata>("generateWebDeploymentMetadata") {
-    sequence.set(providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").map(String::toLong))
+    val deploymentSequence = if (isDevWeb) providers.provider { 0L }
+        else providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").map(String::toLong)
+    sequence.set(deploymentSequence)
     versionName.set(libs.versions.versionName)
     buildNumber.set(libs.versions.versionCode.map(String::toLong))
     notesDirectory.set(rootProject.layout.projectDirectory.dir(".github/whatsnew"))
@@ -62,12 +67,17 @@ kotlin {
         implementation(libs.bundles.decompose.compose)
         implementation(libs.koin.core)
         implementation(projects.components.core.koin)
+        implementation(projects.components.core.buildConfig)
         implementation(project.dependencies.enforcedPlatform(libs.jetbrains.kotlinWrappers.kotlinWrappersBom))
         implementation(libs.kotlin.browser)
     }
 }
 
 tasks.withType<KotlinWebpack>().configureEach {
+    if (name == "jsBrowserDevelopmentRun") {
+        devServerProperty.set((devServerProperty.orNull ?: KotlinWebpackConfig.DevServer()).copy(port = webPort))
+    }
+
     mode = when {
         name.contains("development", ignoreCase = true) -> KotlinWebpackConfig.Mode.DEVELOPMENT
         name.contains("production", ignoreCase = true) ||

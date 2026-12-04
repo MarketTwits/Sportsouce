@@ -22,6 +22,7 @@ kotlin {
         implementation(projects.components.analytics.crashlytics)
 
         implementation(projects.components.core.cache)
+        implementation(projects.components.core.buildConfig)
         implementation(projects.components.core.errors)
         implementation(projects.components.core.koin)
         implementation(projects.components.core.time)

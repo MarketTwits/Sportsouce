@@ -13,6 +13,60 @@ class AndroidReleaseWorkflowTest < Minitest::Test
     Array(@jobs.fetch(job)['needs'])
   end
 
+  def test_gradle_jobs_create_the_same_config_files_as_local_builds
+    %w[app-release build-dev js-browser-deploy].each do |name|
+      workflow = YAML.load_file(File.join(__dir__, "../workflows/#{name}.yml"))
+      workflow.fetch('jobs').each_value do |job|
+        steps = job.fetch('steps')
+        gradle = steps.index { |step| step.fetch('run', '').include?('gradlew') }
+        next unless gradle
+
+        config = steps.index { |step| step['uses'] == './.github/actions/configure-sportsauce' }
+        refute_nil config
+        assert_operator config, :<, gradle
+
+        env = workflow.fetch('env', {}).merge(job.fetch('env', {})).merge(steps[config].fetch('env', {}))
+        %w[SPORTSAUCE_PROD_CONFIG SPORTSAUCE_DEV_CONFIG].each do |secret|
+          assert_equal "${{ secrets.#{secret} }}", env[secret]
+        end
+      end
+    end
+
+    action = YAML.load_file(File.join(__dir__, '../actions/configure-sportsauce/action.yml'))
+    script = action.fetch('runs').fetch('steps').first.fetch('run')
+    Dir.mktmpdir do |dir|
+      env = { 'SPORTSAUCE_PROD_CONFIG' => 'com.sportsauce.api.path=https://prod.example',
+              'SPORTSAUCE_DEV_CONFIG' => "com.sportsauce.api.path=https://dev.example\ncom.sportsauce.website=https://web.example" }
+      _, stderr, status = Open3.capture3(env, 'bash', '-c', script, chdir: dir)
+      assert status.success?, stderr
+      assert_equal env.fetch('SPORTSAUCE_PROD_CONFIG') + "\n", File.read(File.join(dir, 'secrets.properties'))
+      assert_equal env.fetch('SPORTSAUCE_DEV_CONFIG') + "\n", File.read(File.join(dir, 'secrets.dev.properties'))
+    end
+  end
+
+  def test_dev_and_prod_workflows_read_the_same_catalog_version
+    dev_jobs = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml')).fetch('jobs')
+    Dir.mktmpdir do |dir|
+      scripts = File.join(dir, '.github/scripts')
+      FileUtils.mkdir_p(scripts)
+      FileUtils.cp(File.join(__dir__, 'read_app_version.py'), scripts)
+      FileUtils.mkdir_p(File.join(dir, 'gradle'))
+      File.write(File.join(dir, 'gradle/libs.versions.toml'), <<~TOML)
+        [versions]
+        versionCode = "27431"
+        versionName = "3.4.5" # shared app version
+      TOML
+      [@jobs.fetch('prepare-release'), dev_jobs.fetch('prepare')].each do |job|
+        script = job.fetch('steps').find { |step| step['id'] == 'version' }.fetch('run')
+        output = File.join(dir, 'output')
+        File.write(output, '')
+        _, stderr, status = Open3.capture3({ 'GITHUB_OUTPUT' => output }, 'bash', '-e', '-c', script, chdir: dir)
+        assert status.success?, stderr
+        assert_equal "version_name=3.4.5\nversion_code=27431\nrelease_id=3.4.5.27431\n", File.read(output)
+      end
+    end
+  end
+
   def test_public_github_body_stays_english_while_app_snapshots_are_separate
     script = @jobs.fetch('prepare-release').fetch('steps')
                   .find { |step| step['name'] == 'Prepare release notes' }.fetch('run')
@@ -54,8 +108,8 @@ class AndroidReleaseWorkflowTest < Minitest::Test
 
   def test_each_channel_builds_and_validates_its_own_artifact
     {
-      'build-android-google-play-release' => ['bundleGooglePlayRelease', 'googlePlayRelease', 'android-aab'],
-      'build-android-github-release' => ['assembleGithubRelease', 'githubRelease', 'android-apk'],
+      'build-android-google-play-release' => ['bundleProdGooglePlayRelease', 'prodGooglePlayRelease', 'android-aab'],
+      'build-android-github-release' => ['assembleProdGithubRelease', 'prodGithubRelease', 'android-apk'],
     }.each do |job, (task, variant, artifact)|
       steps = @jobs.fetch(job).fetch('steps')
       assert steps.any? { |step| step.fetch('run', '').include?(task) }

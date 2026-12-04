@@ -8,12 +8,9 @@ import com.markettwits.sportsouce.news.common.model.NewsHashtag
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
 class NetworkNewsMapper(
-    private val timeMapper: TimeMapper
+    private val timeMapper: TimeMapper,
+    private val apiBaseUrl: String,
 ) {
-
-    private companion object {
-        const val NewsApiBaseUrl = "https://api.sportsauce.ru"
-    }
 
     private fun normalizeImageUrl(rawUrl: String?): String {
         val url = rawUrl?.trim().orEmpty()
@@ -21,8 +18,8 @@ class NetworkNewsMapper(
 
         val normalized = when {
             url.startsWith("http://") || url.startsWith("https://") -> url
-            url.startsWith("/") -> "$NewsApiBaseUrl$url"
-            else -> "$NewsApiBaseUrl/$url"
+            url.startsWith("/") -> "${apiBaseUrl.trimEnd('/')}$url"
+            else -> "${apiBaseUrl.trimEnd('/')}/$url"
         }
         return normalized.replace(" ", "%20")
     }

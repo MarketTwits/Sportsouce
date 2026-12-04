@@ -1,5 +1,7 @@
 package com.markettwits.selfupdater.thirdparty.api
 
+import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -7,6 +9,9 @@ import org.koin.dsl.module
 actual val selfUpdaterThirdPartyModule: Module = module {
 
     single<SelfUpdaterSourceApi> {
-        SelfUpdaterDesktop(parser = get(), notifications = get())
+        val isDev = SportsauceRuntime.environment.isDev
+        val localFeed = if (isDev && BuildKonfig.DEV_UPDATE_PORT > 0) LocalDevUpdateFeed(BuildKonfig.DEV_UPDATE_PORT) else null
+        if (isDev && localFeed == null) DevUpdatesDisabled
+        else SelfUpdaterDesktop(parser = localFeed ?: get(), notifications = get())
     }
 }

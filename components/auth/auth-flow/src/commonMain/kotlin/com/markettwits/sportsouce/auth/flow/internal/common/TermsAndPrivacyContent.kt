@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.theme.FontNunito
 
 @Composable
@@ -18,7 +19,7 @@ fun TermsAndPrivacyContent(
     modifier: Modifier = Modifier,
     value: String = "Войти",
 ) {
-    val defaultPrivacyUrl = "https://sportsauce.ru/confidentiality"
+    val privacyUrl = SportsauceRuntime.environment.websiteUrl("confidentiality")
     val localUriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
 
@@ -76,12 +77,12 @@ fun TermsAndPrivacyContent(
         onClick = { offset ->
             annotatedText.getStringAnnotations(tag = "terms", start = offset, end = offset)
                 .firstOrNull()?.let {
-                    runCatching { localUriHandler.openUri(defaultPrivacyUrl) }
+                    runCatching { localUriHandler.openUri(privacyUrl) }
                 }
 
             annotatedText.getStringAnnotations(tag = "privacy", start = offset, end = offset)
                 .firstOrNull()?.let {
-                    runCatching { localUriHandler.openUri(defaultPrivacyUrl) }
+                    runCatching { localUriHandler.openUri(privacyUrl) }
                 }
         }
     )

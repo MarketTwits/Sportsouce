@@ -12,7 +12,7 @@
             android:dataExtractionRules="@xml/data_extraction_rules"
             android:fullBackupContent="@xml/backup_rules"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="${sportsauceAppLabel}"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@style/Theme.Sportsouce.Splash"
@@ -36,7 +36,7 @@
                 <!-- /starts и /starts/... -->
                 <data
                         android:scheme="https"
-                        android:host="sportsauce.ru"
+                        android:host="${sportsauceWebsiteHost}"
                         android:pathPrefix="/starts"/>
             </intent-filter>
 
@@ -48,7 +48,7 @@
                 <!-- /news/... -->
                 <data
                         android:scheme="https"
-                        android:host="sportsauce.ru"
+                        android:host="${sportsauceWebsiteHost}"
                         android:pathPrefix="/news"/>
             </intent-filter>
 
@@ -60,33 +60,16 @@
                 <!-- /clubs -->
                 <data
                         android:scheme="https"
-                        android:host="sportsauce.ru"
+                        android:host="${sportsauceWebsiteHost}"
                         android:pathPrefix="/clubs"/>
             </intent-filter>
 
 
-            <!-- Deeplinks для shop.sportsauce.ru -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-
-                <!-- Корень / (shop root), например https://shop.sportsauce.ru -->
-                <data
-                        android:scheme="https"
-                        android:host="shop.sportsauce.ru"/>
-            </intent-filter>
-
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-
-                <!-- /product/... -->
-                <data
-                        android:scheme="https"
-                        android:host="shop.sportsauce.ru"
-                        android:pathPrefix="/product"/>
+                <data android:scheme="https" android:host="${sportsauceShopHost}"/>
             </intent-filter>
         </activity>
     </application>

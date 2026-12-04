@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.app.desktop
 
+import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceEnvironment
+import com.markettwits.buildkonfig.SportsauceRuntime
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,8 +28,6 @@ import com.arkivanov.decompose.extensions.compose.lifecycle.LifecycleController
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.badoo.reaktive.coroutinesinterop.asScheduler
 import com.badoo.reaktive.scheduler.overrideSchedulers
-import com.markettwits.cahce.InStorageCacheDirectory
-import com.markettwits.cahce.InStorageFileDirectory
 import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -37,10 +38,11 @@ import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
 import kotlinx.coroutines.Dispatchers
-import java.io.File
 import java.util.*
 
 fun main(args: Array<String>) {
+    val environment = SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT)
+    SportsauceRuntime.initialize(environment)
     if (args.contentEquals(arrayOf("--verify-packaged-updater"))) {
         verifyPackagedUpdater()
         return
@@ -49,8 +51,7 @@ fun main(args: Array<String>) {
 
     overrideSchedulers(main = Dispatchers.Main::asScheduler)
 
-    InStorageCacheDirectory.path = File(System.getProperty("java.io.tmpdir")).absolutePath
-    InStorageFileDirectory.path = File(System.getProperty("java.io.tmpdir")).absolutePath
+    initializeDesktopStorage(environment)
 
     val lifecycle = LifecycleRegistry()
     val context = DefaultComponentContext(lifecycle)
@@ -79,7 +80,7 @@ fun main(args: Array<String>) {
 
         Window(
             state = windowState,
-            title = "Спорт Союз",
+            title = if (environment.isDev) "SportSauce Dev" else "Спорт Союз",
             icon = DefaultImages.SportSauceLightLogo(),
             onCloseRequest = { exitApplication() }
         ) {

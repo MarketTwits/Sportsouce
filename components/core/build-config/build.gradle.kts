@@ -1,10 +1,10 @@
 import com.markettwits.sportsouce.extensions.PROJECT_VERSION_CODE
 import com.markettwits.sportsouce.extensions.PROJECT_VERSION_NAME
-import java.util.*
+import com.markettwits.sportsouce.extensions.SPORTSAUCE_DEV_VERSION_SUFFIX
+import com.markettwits.sportsouce.extensions.sportsauceDevUpdatePort
+import com.markettwits.sportsouce.extensions.sportsauceConfig
+import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
 
-private val apiPathPropertiesProd = "com.sportsauce.api.path.prod"
-private val apiPathPropertiesDev = "com.sportsauce.api.path.dev"
-private val apiPathPropertiesIsDev = "com.sportsauce.api.isdev"
 private val androidNamespace = "com.markettwits.buildkonfig"
 
 plugins {
@@ -17,6 +17,11 @@ kotlin {
         namespace = androidNamespace
     }
     sourceSets {
+        commonMain.dependencies {
+            implementation(libs.koin.core)
+            implementation(libs.ktor.http)
+        }
+        commonTest.dependencies { implementation(libs.kotlin.test) }
         androidMain.dependencies {
             implementation(projects.components.core.activityholder)
         }
@@ -30,26 +35,25 @@ buildConfig {
 
     useKotlinOutput { internalVisibility = false }
 
-    val versionName = project.PROJECT_VERSION_NAME
-    val versionCode = project.PROJECT_VERSION_CODE
-
-    val secretKeyProperties by lazy {
-        val secretKeyPropertiesFile = rootProject.file("secrets.properties")
-        Properties().apply { secretKeyPropertiesFile.inputStream().use { secret -> load(secret) } }
+    val environment = project.sportsauceEnvironmentName
+    val versionName = project.PROJECT_VERSION_NAME + if (environment == "dev") SPORTSAUCE_DEV_VERSION_SUFFIX else ""
+    val webDeploymentSequence = if (environment == "dev") 0L else {
+        providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").get().toLong()
     }
 
-    val isDev = providers.gradleProperty(apiPathPropertiesIsDev).get().toBoolean()
-
-    val apiPath = if (isDev)
-        secretKeyProperties[apiPathPropertiesDev]?.toString()
-    else
-        secretKeyProperties[apiPathPropertiesProd]?.toString()
-    ?: throw IllegalStateException("No api path found")
     generateAtSync = false
     buildConfigField("APP_VERSION", versionName)
-    buildConfigField("APP_VERSION_NUMBER", versionCode)
-    buildConfigField("WEB_DEPLOYMENT_SEQUENCE", providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").get().toLong())
-    buildConfigField("BUILD_TIME", System.currentTimeMillis())
-    buildConfigField("SPORTSAUCE_API_PATH", apiPath)
-    buildConfigField("GUEST_PROFILE_CONFIG_URL", providers.gradleProperty("com.sportsauce.guest.config.url").orElse("").get())
+    buildConfigField("APP_VERSION_NUMBER", project.PROJECT_VERSION_CODE)
+    buildConfigField("WEB_DEPLOYMENT_SEQUENCE", webDeploymentSequence)
+    buildConfigField("ENVIRONMENT", environment)
+    val devConfig = project.sportsauceConfig("dev")
+    val prodConfig = project.sportsauceConfig("prod")
+    buildConfigField("DEV_UPDATE_PORT", if (environment == "dev") devConfig.sportsauceDevUpdatePort else 0)
+    for (name in listOf("prod", "dev")) {
+        val prefix = name.uppercase()
+        val config = if (name == "dev") devConfig else prodConfig
+        buildConfigField("${prefix}_API_URL", config.getProperty("com.sportsauce.api.path"))
+        buildConfigField("${prefix}_WEBSITE_URL", config.getProperty("com.sportsauce.website"))
+        buildConfigField("${prefix}_GUEST_PROFILE_URL", config.getProperty("com.sportsauce.guest.profile"))
+    }
 }

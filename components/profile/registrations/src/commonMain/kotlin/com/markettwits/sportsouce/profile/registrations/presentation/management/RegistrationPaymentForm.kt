@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionDivider
@@ -53,7 +54,7 @@ internal fun RegistrationPaymentForm(sheet: Sheet.Pay, state: State, component: 
         consent = it
     }
     SauceButton("Политика конфиденциальности", variant = SauceButtonVariant.Text, onClick = {
-        component.accept(Intent.OpenUrl("https://sportsauce.ru/confidentiality"))
+        component.accept(Intent.OpenUrl(SportsauceRuntime.environment.websiteUrl("confidentiality")))
     })
     SauceButton(
         title = if (total > 0 && price.isPaymentRequired) "Оплатить ${registrationMoney(total.toLong())}" else "Подтвердить регистрацию",

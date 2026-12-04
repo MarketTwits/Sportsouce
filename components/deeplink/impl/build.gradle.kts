@@ -19,6 +19,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.appcompat)
+            implementation(projects.components.core.buildConfig)
         }
     }
 }

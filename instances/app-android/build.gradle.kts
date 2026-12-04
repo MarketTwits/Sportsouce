@@ -1,13 +1,51 @@
+import com.markettwits.sportsouce.extensions.SPORTSAUCE_DEV_VERSION_SUFFIX
+import com.markettwits.sportsouce.extensions.sportsauceDevUpdatePort
+import com.markettwits.sportsouce.extensions.sportsauceConfig
+import java.net.URI
+
 plugins {
     id("android.application.convention")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val localDevSigning = android.signingConfigs.findByName("dev") ?: android.signingConfigs.getByName("debug")
+val devConfig = sportsauceConfig("dev")
+val devWebsiteHost = URI(devConfig.getProperty("com.sportsauce.website")).host.lowercase()
+val prodWebsiteHost = URI(sportsauceConfig("prod").getProperty("com.sportsauce.website")).host.lowercase()
+
 android {
-    flavorDimensions += "distribution"
+    buildFeatures.buildConfig = true
+    flavorDimensions += listOf("environment", "distribution")
+
     productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = SPORTSAUCE_DEV_VERSION_SUFFIX
+            manifestPlaceholders["sportsauceDevUpdatePort"] = devConfig.sportsauceDevUpdatePort.toString()
+            signingConfig = localDevSigning
+            manifestPlaceholders["sportsauceWebsiteHost"] = devWebsiteHost
+            manifestPlaceholders["sportsauceShopHost"] = "shop.$devWebsiteHost"
+            manifestPlaceholders["sportsauceAppLabel"] = "SportSauce Dev"
+        }
+        create("prod") {
+            dimension = "environment"
+            signingConfig = signingConfigs.findByName("release")
+            manifestPlaceholders["sportsauceWebsiteHost"] = prodWebsiteHost
+            manifestPlaceholders["sportsauceShopHost"] = "shop.$prodWebsiteHost"
+            manifestPlaceholders["sportsauceAppLabel"] = "@string/app_name"
+        }
         create("googlePlay") { dimension = "distribution" }
         create("github") { dimension = "distribution" }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withFlavor("environment" to "dev").withFlavor("distribution" to "googlePlay")) {
+        it.enable = false
+    }
+    onVariants(selector().withFlavor("environment" to "dev")) {
+        it.signingConfig?.from(localDevSigning)
     }
 }
 
@@ -27,6 +65,7 @@ dependencies {
     implementation(libs.tracer.crash.report)
     implementation(libs.koin.android)
     implementation(projects.components.core.koin)
+    implementation(projects.components.core.buildConfig)
     implementation(projects.components.selfupdater.thirdparty.api)
     add("githubImplementation", projects.components.selfupdater.api)
     add("githubImplementation", projects.components.inappnotification.api)

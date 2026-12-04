@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.store
 
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
@@ -239,7 +240,7 @@ class StartScreenStoreFactory(
                     val path = state().startItem?.let { startItem ->
                         startItem.slug.ifEmpty { startItem.id.toString() }
                     }
-                    intentAction.sharePlainText("https://sportsauce.ru/starts/$path")
+                    intentAction.sharePlainText(SportsauceRuntime.environment.websiteUrl("starts/$path"))
                 }
 
                 is Intent.OpenStartCommentsScreen -> {

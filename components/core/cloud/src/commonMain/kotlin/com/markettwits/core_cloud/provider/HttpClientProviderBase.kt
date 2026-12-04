@@ -1,6 +1,6 @@
 package com.markettwits.core_cloud.provider
 
-import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceRuntime
 import io.ktor.client.*
 import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.*
@@ -56,5 +56,4 @@ fun SportSauceHttpClientProvider(
     )
 }
 
-val SportSauceBaseUrl: String =
-    BuildKonfig.SPORTSAUCE_API_PATH ?: throw IllegalStateException("SportSauceBaseUrl property is missing")
+val SportSauceBaseUrl: String get() = SportsauceRuntime.environment.apiBaseUrl

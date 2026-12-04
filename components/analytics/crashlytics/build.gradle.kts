@@ -19,7 +19,6 @@ kotlin {
             implementation(libs.koin.core)
         }
         androidMain.dependencies {
-            implementation(projects.components.core.buildConfig)
             implementation(libs.tracer.crash.report.native)
             implementation(libs.tracer.crash.report)
             implementation(libs.tracer.heap.dump)

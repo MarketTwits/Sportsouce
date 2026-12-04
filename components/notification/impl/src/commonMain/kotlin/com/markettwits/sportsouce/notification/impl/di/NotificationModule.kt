@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.notification.impl.di
 
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core_cloud.provider.SportSauceHttpClientProvider
 import com.markettwits.sportsouce.auth.service.api.authDataSourceModule
@@ -13,7 +14,7 @@ import org.koin.dsl.module
 /** Installed once at the application root; every tab receives the same notification service. */
 val userNotificationModule = module {
     includes(authDataSourceModule)
-    single { NotificationRemoteApi(SportSauceHttpClientProvider()) }
+    single { NotificationRemoteApi(SportSauceHttpClientProvider(baseUrl = sportsauceEnvironment.apiBaseUrl)) }
     single<NotificationRepository> { NotificationRepositoryBase(get(), get()) }
     factory { NotificationStoreFactory(DefaultStoreFactory(), get()) }
     single<NotificationApi> { NotificationApiImpl(get(), get()) }

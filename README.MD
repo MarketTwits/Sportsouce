@@ -7,6 +7,8 @@
 
 Welcome to the **Sportsauce App** – an application designed for working with the website **sportsauce.ru**. This app helps users easily interact with various sports data and events provided on the platform.
 
+[Development environments and local updates](DEVELOPMENT.md)
+
 ## Screenshots
 
 Below are some screenshots of the app:

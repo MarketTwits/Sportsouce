@@ -16,6 +16,7 @@ kotlin {
     }
 
     sourceSets.commonMain.dependencies {
+            implementation(projects.components.core.buildConfig)
         api(projects.components.starts.startsCommon)
         api(projects.components.starts.startsFavorites)
         api(projects.components.starts.startsRecent)

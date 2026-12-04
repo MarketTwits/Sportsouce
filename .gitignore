@@ -28,7 +28,9 @@ __pycache__/
 !/.idea/icon.png
 # Project secrets config
 /secrets.properties
+/secrets.dev.properties
 /key-store.jks
+/key-store-dev.jks
 /service-account.json
 
 # Release workflow outputs

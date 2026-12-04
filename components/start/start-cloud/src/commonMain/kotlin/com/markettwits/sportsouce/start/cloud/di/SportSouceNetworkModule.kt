@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.cloud.di
 
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.markettwits.core_cloud.provider.HttpClientProvider
 import com.markettwits.core_cloud.provider.SportSauceHttpClientProvider
 import com.markettwits.sportsouce.start.cloud.api.register.SportSauceStartRegisterApi
@@ -17,7 +18,7 @@ val sportSauceStartNetworkModule = module {
         SportSauceStartApiBase(get(named(HTTP_CLIENT_PROVIDER_SCOPE_ID)))
     }
     single<HttpClientProvider>(named(HTTP_CLIENT_PROVIDER_SCOPE_ID)) {
-        SportSauceHttpClientProvider()
+        SportSauceHttpClientProvider(baseUrl = sportsauceEnvironment.apiBaseUrl)
     }
 }
 

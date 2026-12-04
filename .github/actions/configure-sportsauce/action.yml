@@ -1,0 +1,17 @@
+name: Configure SportSauce
+description: Write both build configuration files from repository settings
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        for name in SPORTSAUCE_PROD_CONFIG SPORTSAUCE_DEV_CONFIG; do
+          if [[ -z "${!name:-}" ]]; then
+            echo "::error::Set the GitHub Actions repository secret $name. See DEVELOPMENT.md."
+            exit 1
+          fi
+        done
+        umask 077
+        printf '%s\n' "$SPORTSAUCE_PROD_CONFIG" > secrets.properties
+        printf '%s\n' "$SPORTSAUCE_DEV_CONFIG" > secrets.dev.properties

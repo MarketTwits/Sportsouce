@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
@@ -52,7 +53,7 @@ internal fun RegistrationOptionsForm(sheet: Sheet.Options, state: State, compone
         busy = busy,
         member = ::member,
         onPay = { component.submit(Command.PayOptions(sheet.order.id, it)) },
-        onPrivacy = { component.accept(Intent.OpenUrl("https://sportsauce.ru/confidentiality")) },
+        onPrivacy = { component.accept(Intent.OpenUrl(SportsauceRuntime.environment.websiteUrl("confidentiality"))) },
     )
 
     if (data.paidOptions.isNotEmpty()) OrderSectionHeading("Оплаченные опции")

@@ -20,6 +20,9 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.components.selfupdater.api)
+            implementation(projects.components.core.cloud)
+            implementation(projects.components.core.buildConfig)
+            implementation(libs.kotlinx.serialization.json)
             implementation(projects.components.inappnotification.api)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
@@ -42,12 +45,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.core)
         }
-        jvmMain.dependencies {
-            implementation(projects.components.core.buildConfig)
-        }
         jsMain.dependencies {
-            implementation(projects.components.core.buildConfig)
-            implementation(libs.kotlinx.serialization.json)
             implementation(project.dependencies.enforcedPlatform(libs.jetbrains.kotlinWrappers.kotlinWrappersBom))
             implementation(libs.kotlin.browser)
         }

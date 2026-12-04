@@ -19,17 +19,17 @@ internal fun ShopCartDropDownMenu(
     expanded : Boolean,
     onClickDismiss : () -> Unit,
     onClickDeleteItem : () -> Unit,
-    onClickShare : () -> Unit,
+    onClickShare: (() -> Unit)?,
     onClickCopyArticul : () -> Unit,
 ) {
     ShopItemsOptionMenu(
         modifier = modifier,
         isShow = expanded,
-        items = shopCartDropDownItems(object : ShopCartDropDownMenuAction {
-            override fun onClickCopyArticul() = onClickCopyArticul()
-            override fun onClickShare() = onClickShare()
-            override fun onClickDelete() = onClickDeleteItem()
-        },),
+        items = buildList {
+            onClickShare?.let { add(ShopCartDropDownMenuItem(it, "Поделиться", true)) }
+            add(ShopCartDropDownMenuItem(onClickCopyArticul, "Скопировать артикул", true))
+            add(ShopCartDropDownMenuItem(onClickDeleteItem, "Удалить", false))
+        },
         onDismiss = onClickDismiss
     )
 }
@@ -69,33 +69,9 @@ private fun ShopItemsOptionMenu(
 
 
 
-private fun shopCartDropDownItems(action: ShopCartDropDownMenuAction) = listOf(
-    ShopCartDropDownMenuItem(
-        title = "Поделиться",
-        isBase = true,
-        action = action::onClickShare
-    ),
-    ShopCartDropDownMenuItem(
-        title = "Скопировать артикул",
-        isBase = true,
-        action = action::onClickCopyArticul
-    ),
-    ShopCartDropDownMenuItem(
-        title = "Удалить",
-        isBase = false,
-        action = action::onClickDelete
-    )
-)
-
 @Immutable
 private data class ShopCartDropDownMenuItem(
     val action : () -> Unit,
     val title : String,
     val isBase : Boolean
 )
-
-private interface ShopCartDropDownMenuAction{
-    fun onClickCopyArticul()
-    fun onClickShare()
-    fun onClickDelete()
-}

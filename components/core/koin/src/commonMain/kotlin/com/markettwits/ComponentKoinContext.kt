@@ -1,5 +1,8 @@
 package com.markettwits
 
+import com.markettwits.buildkonfig.SportsauceEnvironment
+import com.markettwits.buildkonfig.SportsauceRuntime
+import com.markettwits.buildkonfig.sportsauceEnvironmentModule
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.instancekeeper.InstanceKeeper
 import com.arkivanov.essenty.instancekeeper.getOrCreate
@@ -9,14 +12,17 @@ import org.koin.core.module.Module
 import org.koin.core.scope.Scope
 import org.koin.dsl.koinApplication
 
-class ComponentKoinContext(private val retain: Boolean = true) : InstanceKeeper.Instance {
+class ComponentKoinContext(
+    private val retain: Boolean = true,
+    private val environment: SportsauceEnvironment = SportsauceRuntime.environment,
+) : InstanceKeeper.Instance {
     private var koinApp: KoinApplication? = null
     private val loadedModules = linkedSetOf<Module>()
 
     @OptIn(KoinInternalApi::class)
     fun getOrCreateKoinScope(modules: List<Module>): Scope {
         if (koinApp == null) {
-            koinApp = koinApplication { modules(modules) }
+            koinApp = koinApplication { modules(listOf(sportsauceEnvironmentModule(environment)) + modules) }
             loadedModules += modules
         } else {
             val newModules = modules.filterNot(loadedModules::contains)

@@ -13,16 +13,13 @@
 3. Размеры и качество в JSON задавать не нужно: приложение использует тот же компонент загрузки,
    что и альбомы. Допустимы также ссылки `https://img.sportsauce.ru/.../plain/https://cdn.sportsauce.ru/...`:
    компонент извлечёт оригинальный адрес и построит нужные варианты без вложенного проксирования.
-4. В `gradle.properties` приложения добавить:
+4. Укажите адрес в `secrets.dev.properties` для Dev или в `secrets.properties` для Prod.
 
    ```properties
-   com.sportsauce.guest.config.url=https://raw.githubusercontent.com/MarketTwits/Sportsouce/dev/.github/content/guest-profile.json
+   com.sportsauce.guest.profile=https://raw.githubusercontent.com/MarketTwits/Sportsouce/dev/.github/content/guest-profile.json
    ```
 
-   Или передать этот же параметр сборке через `-Pcom.sportsauce.guest.config.url=...`.
-   Адрес по умолчанию пустой: сетевых запросов и изменений текущего экрана нет.
-5. Выпустить приложение один раз с этим адресом. Затем менять тексты, добавлять/выключать варианты
-   и ссылки на фотографии можно коммитами в `.github/content/guest-profile.json` без нового APK.
+5. Сборка с URL ветки получает изменения JSON после обновления этой ветки. Для Prod можно закрепить адрес на конкретном коммите. Смена закреплённого адреса требует новой сборки.
 
 Это именно raw-URL, а не страница `github.com/.../blob/...`. GitHub-токен в приложении не нужен.
 JSON станет доступен по указанному URL после попадания файла в ветку `dev` на GitHub.

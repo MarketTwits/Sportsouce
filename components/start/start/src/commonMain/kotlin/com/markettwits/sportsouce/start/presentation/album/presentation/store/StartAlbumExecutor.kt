@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.store
 
+import com.markettwits.buildkonfig.SportsauceRuntime
 import app.cash.paging.*
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.start.presentation.album.domain.*
@@ -40,7 +41,7 @@ class StartAlbumExecutor(private val albumId: Int?, private val repository: Star
             is Intent.SelectPhotos -> if (state().exportProgress == null) dispatch(Message.Selection(intent.photos.associateBy { it.id }))
             Intent.ClearSelection -> if (state().exportProgress == null) dispatch(Message.Selection(emptyMap()))
             Intent.ShareAlbum -> albumId?.takeIf { it > 0 }?.let {
-                intentAction?.sharePlainText("https://sportsauce.ru/starts/photo/$it")
+                intentAction?.sharePlainText(SportsauceRuntime.environment.websiteUrl("starts/photo/$it"))
             }
             Intent.ShareSelection -> export(state().selectedPhotos.values.toList(), ExportAction.Share)
             is Intent.SharePhotos -> export(intent.photos, ExportAction.Share)

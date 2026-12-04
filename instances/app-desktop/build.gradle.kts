@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Properties
 
 plugins {
     kotlin("multiplatform")
@@ -8,14 +9,15 @@ plugins {
 }
 
 val desktopMainClass = "com.markettwits.sportsouce.app.desktop.MainKt"
-val desktopPackageName = "SportSauce"
+val isDevDesktop = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
+val desktopPackageName = if (isDevDesktop) "SportSauce Dev" else "SportSauce"
 val desktopPackageVersion = libs.versions.versionName
-val desktopBuildNumber = libs.versions.versionCode
+val desktopBuildNumber = libs.versions.versionCode.get()
 val windowsPackageVersion = providers.provider {
     val version = desktopPackageVersion.get().split('.')
     require(version.size == 3 && version.all { it.toIntOrNull() != null }) { "Desktop version must be major.minor.patch" }
     val (major, minor, patch) = version.map { it.toInt() }
-    val build = desktopBuildNumber.get().toIntOrNull()
+    val build = desktopBuildNumber.toIntOrNull()
     require(major in 0..255 && minor in 0..255 && patch >= 0 && build != null && build in 1..65535 && build > patch) {
         "Desktop Windows version exceeds MSI limits or would not upgrade the previous package"
     }
@@ -23,10 +25,14 @@ val windowsPackageVersion = providers.provider {
 }
 val desktopVendor = "MarketTwits"
 val desktopDescription = "SportSauce Desktop Application"
-val desktopWindowsMenuGroup = "SportSauce"
-val desktopWindowsUpgradeUuid = "9ec0a591-801b-4bf9-92ad-97d887e046dd"
-val desktopMacBundleId = "com.markettwits.sportsouce.desktop"
-fun env(name: String) = providers.environmentVariable(name)
+val desktopWindowsMenuGroup = desktopPackageName
+val desktopWindowsUpgradeUuid = if (isDevDesktop) "3d216a99-8ce9-49e9-8eac-a154778caf96" else "9ec0a591-801b-4bf9-92ad-97d887e046dd"
+val desktopMacBundleId = "com.markettwits.sportsouce.desktop" + if (isDevDesktop) ".dev" else ""
+val desktopConfigFile = if (isDevDesktop) "secrets.dev.properties" else "secrets.properties"
+val desktopConfig = providers.fileContents(rootProject.layout.projectDirectory.file(desktopConfigFile)).asBytes.map { contents ->
+    Properties().apply { contents.inputStream().use(::load) }
+}
+fun packagingProperty(name: String) = desktopConfig.map { it.getProperty(name, "") }.filter(String::isNotBlank)
 
 tasks {
     withType<Jar> {
@@ -47,11 +53,16 @@ kotlin {
     jvm()
     jvmToolchain(21)
 
+    sourceSets.jvmTest.dependencies {
+        implementation(libs.kotlin.test)
+    }
+
     sourceSets.jvmMain.dependencies {
         implementation(compose.desktop.currentOs)
         implementation(projects.components.core.ui)
         implementation(libs.koin.core)
         implementation(projects.components.core.koin)
+        implementation(projects.components.core.buildConfig)
         implementation(projects.components.deeplink.api)
         implementation(projects.components.root)
         implementation(projects.components.selfupdater.components)
@@ -96,6 +107,8 @@ compose.desktop {
             vendor = desktopVendor
 
             linux {
+                if (isDevDesktop) packageName = "sportsauce-dev"
+                packageVersion = "${desktopPackageVersion.get()}.$desktopBuildNumber"
                 iconFile.set(project.file("desktopAppIcons/LinuxSportSauceIcon.png"))
             }
             windows {
@@ -112,19 +125,19 @@ compose.desktop {
                 packageName = desktopPackageName
                 dockName = desktopPackageName
                 bundleID = desktopMacBundleId
-                packageBuildVersion = desktopBuildNumber.get()
-                dmgPackageBuildVersion = desktopBuildNumber.get()
+                packageBuildVersion = desktopBuildNumber
+                dmgPackageBuildVersion = desktopBuildNumber
 
                 signing {
-                    sign.set(env("SPORTSAUCE_MAC_SIGN").map(String::toBoolean).orElse(false))
-                    identity.set(env("SPORTSAUCE_MAC_SIGN_IDENTITY"))
-                    keychain.set(env("SPORTSAUCE_MAC_KEYCHAIN"))
+                    sign.set(packagingProperty("mac.sign").map(String::toBoolean).orElse(false))
+                    identity.set(packagingProperty("mac.sign.identity"))
+                    keychain.set(packagingProperty("mac.sign.keychain"))
                 }
 
                 notarization {
-                    appleID.set(env("SPORTSAUCE_MAC_NOTARY_APPLE_ID"))
-                    password.set(env("SPORTSAUCE_MAC_NOTARY_PASSWORD"))
-                    teamID.set(env("SPORTSAUCE_MAC_NOTARY_TEAM_ID"))
+                    appleID.set(packagingProperty("mac.notary.appleId"))
+                    password.set(packagingProperty("mac.notary.password"))
+                    teamID.set(packagingProperty("mac.notary.teamId"))
                 }
             }
             appResourcesRootDir.set(project.layout.projectDirectory.dir("src/jvmMain/resources"))

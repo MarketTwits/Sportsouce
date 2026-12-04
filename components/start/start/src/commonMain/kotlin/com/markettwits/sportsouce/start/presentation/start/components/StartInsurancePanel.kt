@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.markettwits.buildkonfig.SportsauceRuntime
 
 @Composable
 internal fun StartInsurancePanel(
@@ -16,6 +17,6 @@ internal fun StartInsurancePanel(
         description = "Полис для соревнований и сборов. От 1 дня до 1 года.",
         action = "Оформить страховку",
         icon = Icons.Outlined.VerifiedUser,
-        onClick = { onClickUrl("https://sportsauce.ru/insurance") },
+        onClick = { onClickUrl(SportsauceRuntime.environment.websiteUrl("insurance")) },
     )
 }

@@ -25,6 +25,7 @@ kotlin {
         }
         jsMain.dependencies {
             api(libs.kstore.storage)
+            implementation(projects.components.core.buildConfig)
         }
     }
 }

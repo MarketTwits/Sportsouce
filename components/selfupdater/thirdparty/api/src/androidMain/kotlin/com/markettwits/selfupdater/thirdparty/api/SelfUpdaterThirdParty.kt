@@ -68,7 +68,7 @@ class SelfUpdaterThirdParty(
         val version = ReleaseVersion.fromTag(release.version)
             ?: return SelfUpdateResult.Error(IllegalArgumentException("Invalid release version"))
         if (context.getPackageInfo().buildNumber() >= version.buildNumber) return SelfUpdateResult.NoUpdates
-        if (release.androidDownloadMetadata() == null) {
+        if (downloadMetadata(release) == null) {
             return SelfUpdateResult.Error(IllegalArgumentException("Invalid APK metadata"))
         }
         if (!manual) return SelfUpdateResult.SelfUpdateReady(release.version, release.description, releaseId = release.version)
@@ -88,10 +88,16 @@ class SelfUpdaterThirdParty(
         return install(pending)
     }
 
+    private fun downloadMetadata(release: SelfUpdate): ApkDownloadMetadata? {
+        val localFeed = updateParser as? LocalDevUpdateFeed
+        return if (localFeed == null) release.androidDownloadMetadata()
+        else release.androidDownloadMetadata(localFeed::packageUrl)
+    }
+
     private suspend fun startDownload(release: SelfUpdate): SelfUpdateResult = withContext(Dispatchers.Main.immediate) {
         mutex.withLock {
             if (readPending() != null) return@withLock SelfUpdateResult.DownloadInProgress
-            val metadata = release.androidDownloadMetadata()
+            val metadata = downloadMetadata(release)
                 ?: return@withLock SelfUpdateResult.Error(IllegalArgumentException("Invalid APK metadata"))
             val expectedName = metadata.fileName
 

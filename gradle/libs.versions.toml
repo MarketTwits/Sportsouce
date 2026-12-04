@@ -1,7 +1,9 @@
 [versions]
-#plugins
+# Shared by Dev and Prod in local builds and CI.
 versionName = "2.1.0"
 versionCode = "10425"
+
+#plugins
 jvm = "11"
 kotlin = "2.4.21" # https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html#version-compatibility
 agp = "9.5.3" # https://developer.android.com/studio/releases#android_gradle_plugin_and_android_studio_compatibility
@@ -88,6 +90,7 @@ kstore-file = { module = "io.github.xxfast:kstore-file", version.ref = "kstore" 
 kstore-storage = { module = "io.github.xxfast:kstore-storage", version.ref = "kstore" }
 
 ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-http = { module = "io.ktor:ktor-http", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }

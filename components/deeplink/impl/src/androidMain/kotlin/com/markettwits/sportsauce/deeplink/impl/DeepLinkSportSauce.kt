@@ -2,11 +2,11 @@ package com.markettwits.sportsauce.deeplink.impl
 
 import android.content.Context
 import android.content.Intent
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.sportsauce.deeplink.api.DeepLinkParserDelegate
 import com.markettwits.sportsauce.deeplink.model.DeepLinkParserDelegatePriority
 import com.markettwits.sportsauce.deeplink.model.Deeplink
 
-private val SUPPORTED_HOSTS = listOf("sportsauce.ru", "shop.sportsauce.ru")
 private const val STARTS_PATH = "starts"
 private const val NEWS_PATH = "news"
 private const val CLUBS_PATH = "clubs"
@@ -22,21 +22,19 @@ class DeepLinkSportSauce : DeepLinkParserDelegate {
             return null
         }
 
-        if (!SUPPORTED_HOSTS.contains(intent.data?.host)) {
+        if (!isSupportedHost(intent)) {
             return null
         }
 
-        val host = intent.data?.host
+        val host = intent.data?.host?.lowercase()
 
-        // For shop.sportsauce.ru, always return HIGH priority
-        if (host == "shop.sportsauce.ru") {
+        if (host == SportsauceRuntime.environment.shopHost) {
             return DeepLinkParserDelegatePriority.HIGH
         }
 
         val pathSegments = intent.data?.pathSegments
             ?: return null
 
-        // Check if path starts with "starts", "news", or "clubs" for sportsauce.ru
         if (pathSegments.isNotEmpty()) {
             val firstPath = pathSegments.first()
             if (firstPath == STARTS_PATH || firstPath == NEWS_PATH || firstPath == CLUBS_PATH) {
@@ -48,14 +46,13 @@ class DeepLinkSportSauce : DeepLinkParserDelegate {
     }
 
     override suspend fun fromIntent(context: Context, intent: Intent): Deeplink? {
-        if (!SUPPORTED_HOSTS.contains(intent.data?.host)) {
+        if (!isSupportedHost(intent)) {
             return null
         }
 
-        val host = intent.data?.host
+        val host = intent.data?.host?.lowercase()
 
-        // Handle shop.sportsauce.ru URLs
-        if (host == "shop.sportsauce.ru") {
+        if (host == SportsauceRuntime.environment.shopHost) {
             return handleShopUrls(intent.data?.pathSegments)
         }
 
@@ -73,6 +70,12 @@ class DeepLinkSportSauce : DeepLinkParserDelegate {
             CLUBS_PATH -> handleClubsPath(pathSegments)
             else -> null
         }
+    }
+
+    private fun isSupportedHost(intent: Intent): Boolean {
+        val host = intent.data?.host?.lowercase() ?: return false
+        val environment = SportsauceRuntime.environment
+        return host == environment.websiteHost || host == environment.shopHost
     }
 
     private fun handleStartsPath(pathSegments: List<String>): Deeplink? {

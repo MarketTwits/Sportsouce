@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.app.desktop
 
+import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.selfupdater.api.SelfUpdaterApi
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.components.selft_update.di.selfUpdateComponentModule
@@ -23,7 +25,11 @@ internal fun verifyPackagedUpdater() {
     val app = koinApplication { modules(selfUpdateComponentModule) }
     try {
         val source = app.koin.get<SelfUpdaterSourceApi>()
-        check(source is SelfUpdaterDesktop && source.isSelfUpdateCanManualCheck())
+        val isDev = SportsauceRuntime.environment.isDev
+        val expectsUpdates = !isDev || BuildKonfig.DEV_UPDATE_PORT > 0
+        check(source.getInstallSourceName() == if (isDev) "Dev" else "GitHub")
+        check(source.isSelfUpdateCanManualCheck() == expectsUpdates)
+        if (expectsUpdates) check(source is SelfUpdaterDesktop)
         app.koin.get<SelfUpdaterApi>()
         val digest = "a".repeat(64)
         val name = "Sportsauce-1.6.1-10422.dmg"

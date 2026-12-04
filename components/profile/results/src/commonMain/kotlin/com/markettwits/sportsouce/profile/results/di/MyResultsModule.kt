@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.results.di
 
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core_cloud.provider.*
@@ -15,8 +16,8 @@ import org.koin.dsl.module
 
 internal val myResultsModule = module {
     includes(authDataSourceModule)
-    single { MyResultsApi(HttpClientProviderBase(JsonProviderBase().provide(), SportSauceBaseUrl)) }
-    single { ResultsActionsApi(HttpClientProviderBase(JsonProviderBase().provide(), SportSauceBaseUrl)) }
+    single { MyResultsApi(HttpClientProviderBase(JsonProviderBase().provide(), sportsauceEnvironment.apiBaseUrl)) }
+    single { ResultsActionsApi(HttpClientProviderBase(JsonProviderBase().provide(), sportsauceEnvironment.apiBaseUrl)) }
     single<ResultsActionsRepository> { ResultsActionsRepositoryBase(get(), get<AuthDataSource>()) }
     singleOf(::MyResultsRepositoryBase) bind MyResultsRepository::class
     singleOf(::DefaultStoreFactory) bind StoreFactory::class

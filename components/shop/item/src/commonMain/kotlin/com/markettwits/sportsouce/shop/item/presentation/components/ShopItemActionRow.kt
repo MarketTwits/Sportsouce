@@ -17,7 +17,7 @@ internal fun ShopItemActionRow(
     galleryBackdrop: HazeState,
     galleryBottom: () -> Int,
     onClickGoBack: () -> Unit,
-    onClickShare: () -> Unit,
+    onClickShare: (() -> Unit)?,
 ) {
     // Product photography can be much lighter or darker than the surrounding theme.
     val glass = rememberSauceFloatingActionGlass(
@@ -31,6 +31,6 @@ internal fun ShopItemActionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BackFloatingActionButton(glass = glass, back = onClickGoBack)
-        ShareFloatingActionButton(glass = glass, onClick = onClickShare)
+        if (onClickShare != null) ShareFloatingActionButton(glass = glass, onClick = onClickShare)
     }
 }

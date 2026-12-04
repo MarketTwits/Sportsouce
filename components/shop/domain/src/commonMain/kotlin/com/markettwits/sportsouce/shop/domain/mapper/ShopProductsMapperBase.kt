@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.shop.domain.mapper
 
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.sportsouce.shop.cloud.model.product.Product
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 
@@ -21,7 +22,7 @@ class ShopProductsMapperBase : ShopProductsMapper {
             visual = calculateVisual(productsRemoteRow),
             options = calculateOptions(productsRemoteRow),
             quantity = productsRemoteRow.quantity,
-            fullPathUrl = "$DEFAULT_SHOP_PRODUCT_PATH${productsRemoteRow.id}",
+            fullPathUrl = SportsauceRuntime.environment.shopProductUrl(productsRemoteRow.id),
             categories = productsRemoteRow.categories.map {
                 ShopItem.Category(id = it.id, title = it.title)
             }
@@ -68,7 +69,4 @@ class ShopProductsMapperBase : ShopProductsMapper {
         }
     }
 
-    private companion object{
-        private const val DEFAULT_SHOP_PRODUCT_PATH = "https://shop.sportsauce.ru/product/"
-    }
 }

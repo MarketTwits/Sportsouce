@@ -1,0 +1,182 @@
+name: Build Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Packages to build for the selected branch or tag
+        type: choice
+        options:
+          - android
+          - desktop
+          - both
+        default: android
+
+permissions:
+  contents: read
+
+env:
+  SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+  SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.version.outputs.version_name }}
+      version_code: ${{ steps.version.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4.2.1
+      - name: Extract version info
+        id: version
+        run: python3 .github/scripts/read_app_version.py >> "$GITHUB_OUTPUT"
+
+  android:
+    if: inputs.platform == 'android' || inputs.platform == 'both'
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK used by Gradle
+        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Build signed Dev APK
+        env:
+          SPORTSAUCE_DEV_KEYSTORE_BASE64: ${{ secrets.SPORTSAUCE_DEV_KEYSTORE_BASE64 }}
+          SPORTSAUCE_DEV_STORE_PASSWORD: ${{ secrets.SPORTSAUCE_DEV_STORE_PASSWORD }}
+          SPORTSAUCE_DEV_KEY_ALIAS: ${{ secrets.SPORTSAUCE_DEV_KEY_ALIAS }}
+          SPORTSAUCE_DEV_KEY_PASSWORD: ${{ secrets.SPORTSAUCE_DEV_KEY_PASSWORD }}
+          SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN: ${{ secrets.SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN }}
+          SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN: ${{ secrets.SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in SPORTSAUCE_DEV_KEYSTORE_BASE64 SPORTSAUCE_DEV_STORE_PASSWORD SPORTSAUCE_DEV_KEY_ALIAS SPORTSAUCE_DEV_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Set the GitHub Actions secret $name before building the Dev APK in CI"
+              exit 1
+            fi
+          done
+          umask 077
+          dev_keystore="$RUNNER_TEMP/sportsauce-dev.jks"
+          trap 'rm -f "$dev_keystore" secrets.dev.properties' EXIT
+          printf '%s' "$SPORTSAUCE_DEV_KEYSTORE_BASE64" | base64 --decode > "$dev_keystore"
+          printf '%s\n' \
+            "storeFile=$dev_keystore" \
+            "storePassword64=$(printf '%s' "$SPORTSAUCE_DEV_STORE_PASSWORD" | base64 -w0)" \
+            "keyAlias64=$(printf '%s' "$SPORTSAUCE_DEV_KEY_ALIAS" | base64 -w0)" \
+            "keyPassword64=$(printf '%s' "$SPORTSAUCE_DEV_KEY_PASSWORD" | base64 -w0)" \
+            "tracer.application.token=$SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN" \
+            "tracer.plugin.token=$SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN" >> secrets.dev.properties
+          ./gradlew :instances:app-android:assembleDevGithubRelease --no-configuration-cache
+          apk="instances/app-android/build/outputs/apk/devGithub/release/Sportsauce-$VERSION_NAME-dev-$VERSION_CODE.apk"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
+          python3 .github/scripts/verify_android_manifest.py devGithubRelease --verify-tracer \
+            --apk "$apk" --aapt2 "$build_tools/aapt2"
+          "$build_tools/apksigner" verify "$apk"
+          python3 .github/scripts/verify_github_apk.py --dev --aapt "$build_tools/aapt" --apk "$apk" \
+            --version "$VERSION_NAME" --build "$VERSION_CODE"
+          printf 'Android %s-dev · build %s · `%s`\n' "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ env.VERSION_NAME }}-dev-${{ env.VERSION_CODE }}-${{ github.sha }}
+          path: instances/app-android/build/outputs/apk/devGithub/release/Sportsauce-${{ env.VERSION_NAME }}-dev-${{ env.VERSION_CODE }}.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    if: inputs.platform == 'desktop' || inputs.platform == 'both'
+    needs: prepare
+    env:
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Package macOS Dev
+        if: matrix.platform == 'macos'
+        run: |
+          ./gradlew :instances:app-desktop:packageReleaseDmg -Psportsauce.env=dev --no-configuration-cache
+          dmg=$(find instances/app-desktop/build/compose/binaries/main-release/dmg -name '*.dmg' -print)
+          mount_dir=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$dmg" >/dev/null
+          trap 'hdiutil detach "$mount_dir" >/dev/null' EXIT
+          plist="$mount_dir/SportSauce Dev.app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.markettwits.sportsouce.desktop.dev
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$VERSION_NAME"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$VERSION_CODE"
+          "$mount_dir/SportSauce Dev.app/Contents/MacOS/SportSauce Dev" --verify-packaged-updater | grep -Fx SELF_UPDATER_SMOKE_OK
+      - name: Package Windows Dev
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'WiX installation failed' }
+            $wixDir = Get-ChildItem 'C:\Program Files (x86)' -Directory -Filter 'WiX Toolset*' |
+              Sort-Object Name -Descending | Select-Object -First 1
+            $env:PATH = (Join-Path $wixDir.FullName 'bin') + ';' + $env:PATH
+          }
+          .\gradlew.bat :instances:app-desktop:packageReleaseExe :instances:app-desktop:packageReleaseMsi "-Psportsauce.env=dev" --no-configuration-cache
+      - name: Verify Windows Dev identity
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem 'instances/app-desktop/build/compose/binaries/main-release/msi' -Filter *.msi -File)
+          if ($packages.Count -ne 1) { throw 'Expected one Dev MSI' }
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($packages[0].FullName, 0))
+          $tableFile = 'sportsauce-dev-msi-properties.idt'
+          $database.GetType().InvokeMember('Export', 'InvokeMethod', $null, $database, @('Property', $env:RUNNER_TEMP, $tableFile))
+          $properties = @{}
+          foreach ($line in (Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP $tableFile) | Select-Object -Skip 3)) {
+            $key, $value = $line -split "`t", 2
+            $properties[$key] = $value
+          }
+          if ($properties['UpgradeCode'] -ine '{3d216a99-8ce9-49e9-8eac-a154778caf96}') { throw 'Incorrect Dev MSI UpgradeCode' }
+          $parts = $env:VERSION_NAME.Split('.')
+          $expectedVersion = "$($parts[0]).$($parts[1]).$env:VERSION_CODE"
+          if ($properties['ProductVersion'] -ne $expectedVersion) { throw 'Incorrect Dev MSI ProductVersion' }
+      - name: Package Linux Dev
+        if: matrix.platform == 'linux'
+        run: |
+          ./gradlew :instances:app-desktop:packageReleaseDeb -Psportsauce.env=dev --no-configuration-cache
+          deb=$(find instances/app-desktop/build/compose/binaries/main-release/deb -name '*.deb' -print)
+          test "$(dpkg-deb --field "$deb" Package)" = sportsauce-dev
+          deb_version=$(dpkg-deb --field "$deb" Version)
+          test "${deb_version%-*}" = "$VERSION_NAME.$VERSION_CODE"
+      - name: Record source and build
+        shell: bash
+        run: printf '%s %s-dev · build %s · `%s`\n' "${{ matrix.platform }}" "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}-${{ env.VERSION_NAME }}-dev-${{ env.VERSION_CODE }}-${{ github.sha }}
+          path: |
+            instances/app-desktop/build/compose/binaries/main-release/*/*.dmg
+            instances/app-desktop/build/compose/binaries/main-release/*/*.exe
+            instances/app-desktop/build/compose/binaries/main-release/*/*.msi
+            instances/app-desktop/build/compose/binaries/main-release/*/*.deb
+          if-no-files-found: error
+          retention-days: 7

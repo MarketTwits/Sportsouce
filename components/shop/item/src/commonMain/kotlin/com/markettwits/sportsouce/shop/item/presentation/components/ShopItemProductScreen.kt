@@ -150,7 +150,7 @@ internal fun ShopItemProductScreen(
                     galleryBackdrop = galleryBackdrop,
                     galleryBottom = galleryBottom,
                     onClickGoBack = onClickGoBack,
-                    onClickShare = onClickShare
+                    onClickShare = onClickShare.takeIf { item.fullPathUrl.isNotBlank() }
                 )
             }
         }

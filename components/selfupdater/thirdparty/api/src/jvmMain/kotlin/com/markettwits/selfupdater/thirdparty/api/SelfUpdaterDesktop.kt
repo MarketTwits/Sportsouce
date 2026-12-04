@@ -1,6 +1,7 @@
 package com.markettwits.selfupdater.thirdparty.api
 
 import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.models.UpdateTarget
 import com.markettwits.selfupdater.models.ReleaseVersion
@@ -80,13 +81,20 @@ class SelfUpdaterDesktop internal constructor(
         },
         download = { release, progress ->
             val request = DesktopDownloadRequest(release.name, requireNotNull(release.sizeBytes), requireNotNull(release.sha256))
-            val directory = Paths.get(System.getProperty("user.home"), ".sportsauce", "updates")
-            DesktopUpdateDownloader(directory).download(request, GithubDesktopDownloadSource(release.downloadUrl), progress)
+            val directory = desktopUpdateDirectory()
+            val source = if (parser is LocalDevUpdateFeed) {
+                val url = parser.packageUrl(request.fileName)
+                require(release.downloadUrl == url) { "Unexpected local package URL" }
+                LocalDesktopDownloadSource(url)
+            } else {
+                GithubDesktopDownloadSource(release.downloadUrl)
+            }
+            DesktopUpdateDownloader(directory).download(request, source, progress)
         },
         openInstaller = { path -> Desktop.getDesktop().open(path.toFile()) },
         findDownloaded = { release ->
             val request = DesktopDownloadRequest(release.name, requireNotNull(release.sizeBytes), requireNotNull(release.sha256))
-            val directory = Paths.get(System.getProperty("user.home"), ".sportsauce", "updates")
+            val directory = desktopUpdateDirectory()
             DesktopUpdateDownloader(directory).findVerified(request)
         },
     )
@@ -102,7 +110,7 @@ class SelfUpdaterDesktop internal constructor(
         return open(offer)
     }
 
-    override fun getInstallSourceName(): String = "GitHub"
+    override fun getInstallSourceName(): String = if (parser is LocalDevUpdateFeed) "Dev" else "GitHub"
     override fun isSelfUpdateCanManualCheck(): Boolean = environment() != null
     override fun downloadProgress() = transferProgress.asStateFlow()
 
@@ -236,4 +244,10 @@ class SelfUpdaterDesktop internal constructor(
     }
 
     private companion object { val mutex = Mutex() }
+}
+
+
+private fun desktopUpdateDirectory(): Path {
+    val directory = if (SportsauceRuntime.environment.isDev) ".sportsauce-dev" else ".sportsauce"
+    return Paths.get(System.getProperty("user.home"), directory, "updates")
 }

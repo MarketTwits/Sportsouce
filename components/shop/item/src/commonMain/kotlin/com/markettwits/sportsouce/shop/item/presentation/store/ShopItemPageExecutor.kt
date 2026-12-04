@@ -24,9 +24,7 @@ class ShopItemPageExecutor(
             is Intent.OnClickGoBack -> publish(Label.GoBack)
             is Intent.OnClickRetry -> launch(requestedItemId)
             is Intent.OnClickAddToFavorite -> TODO()
-            is Intent.OnClickShare -> state().shopItem?.let {
-                intentAction.sharePlainText(it.fullPathUrl)
-            }
+            is Intent.OnClickShare -> state().shopItem?.fullPathUrl?.takeIf(String::isNotBlank)?.let(intentAction::sharePlainText)
             is Intent.OnClickProduct -> publish(Label.PushProduct(intent.item))
         }
     }

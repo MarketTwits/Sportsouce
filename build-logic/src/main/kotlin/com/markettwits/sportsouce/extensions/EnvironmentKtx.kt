@@ -8,12 +8,12 @@ fun Project.sportsauceConfig(environment: String): Properties {
     val directory = rootProject.layout.projectDirectory
     val localFile = if (environment == "dev") "secrets.dev.properties" else "secrets.properties"
     val contents = requireNotNull(providers.fileContents(directory.file(localFile)).asBytes.orNull) {
-        "Create $localFile in the project root. See the configuration examples in DEVELOPMENT.md."
+        "Create $localFile in the project root with com.sportsauce.api.path, com.sportsauce.website, and com.sportsauce.guest.profile."
     }
     return Properties().apply { contents.inputStream().use(::load) }.also { config ->
         val keys = listOf("com.sportsauce.api.path", "com.sportsauce.website", "com.sportsauce.guest.profile")
         val missing = keys.filter { config.getProperty(it).isNullOrBlank() }
-        require(missing.isEmpty()) { "Fill in ${missing.joinToString()} in $localFile. See DEVELOPMENT.md." }
+        require(missing.isEmpty()) { "Fill in ${missing.joinToString()} in $localFile." }
         for (key in keys) {
             val url = runCatching { URI(config.getProperty(key)) }.getOrNull()
             require(url?.host != null && url.scheme in setOf("http", "https") && url.userInfo == null) {

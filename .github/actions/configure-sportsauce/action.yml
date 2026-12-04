@@ -8,7 +8,7 @@ runs:
         set -euo pipefail
         for name in SPORTSAUCE_PROD_CONFIG SPORTSAUCE_DEV_CONFIG; do
           if [[ -z "${!name:-}" ]]; then
-            echo "::error::Set the GitHub Actions repository secret $name. See DEVELOPMENT.md."
+            echo "::error::Set the GitHub Actions repository secret $name with com.sportsauce.api.path, com.sportsauce.website, and com.sportsauce.guest.profile on separate lines."
             exit 1
           fi
         done

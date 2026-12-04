@@ -4,8 +4,6 @@ import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,9 +26,7 @@ fun ShopItemsContent(
 
     }, onException = {
         it.mapToSauceError().SauceErrorScreen(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+            modifier = modifier.fillMaxSize(),
             onClickRetry = items::refresh
         )
     }, onSuccess = { isRefreshing ->

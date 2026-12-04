@@ -1,8 +1,5 @@
 package com.markettwits.sportsouce.shop.orders.presentation.components.states
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
@@ -15,10 +12,7 @@ internal fun ShopUserOrdersErrorContent(
     onClickRetry : () -> Unit,
 ) {
     error?.SauceErrorScreen(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .fillMaxSize()
-        ,
+        modifier = modifier,
         onClickRetry = onClickRetry
     )
 }

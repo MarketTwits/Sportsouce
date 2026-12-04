@@ -41,7 +41,7 @@ class ShopProductsMapperBase : ShopProductsMapper {
     private fun calculateVisual(product: Product): ShopItem.Visual =
         ShopItem.Visual(
             imageUrl = product.images?.map { it.file?.fullPath ?: "" } ?: emptyList(),
-            description = product.description,
+            description = product.description.orEmpty(),
             displayName = product.shopDisplayName ?: product.name
         )
 

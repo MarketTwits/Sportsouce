@@ -13,7 +13,7 @@ data class Product(
     val categories: List<Category>,
     val code: String,
     val codeList: List<Code>? = null,
-    val description: String,
+    val description: String? = null,
     val discountPrice: Int?,
     val id: String,
     val images: List<Image>? = null,

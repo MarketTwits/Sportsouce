@@ -10,6 +10,7 @@ internal class ClubInfoExecutor : CoroutineExecutor<Intent, Unit, State, Message
             is Intent.Dismiss -> publish(Label.Dismiss)
 
             is Intent.OnTrainerRegister -> {
+                if (!intent.trainer.isAcceptingRequests) return
                 publish(
                     Label.OpenRegistration(
                         RegistrationType.Trainer(
@@ -21,6 +22,7 @@ internal class ClubInfoExecutor : CoroutineExecutor<Intent, Unit, State, Message
             }
 
             is Intent.OnTrainingRegister -> {
+                if (!intent.training.canRegister) return
                 publish(
                     Label.OpenRegistration(
                         RegistrationType.Workout(

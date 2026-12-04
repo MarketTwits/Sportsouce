@@ -62,6 +62,11 @@ internal fun SubscriptionCard(subscription: Subscription, calculation: Subscript
     val count = calculation?.monthCount ?: 1
     val busy = refreshing || calculation?.isLoading == true
     val price = calculation?.workoutPrice?.totalPrice ?: subscription.price
+    val priceLabel = subscription.publicPriceInKopecks?.let { kopecks ->
+        val rubles = (kopecks / 100).toString().reversed().chunked(3).joinToString(" ").reversed()
+        val fraction = kopecks % 100
+        if (fraction == 0L) rubles else "$rubles,${fraction.toString().padStart(2, '0')}"
+    } ?: price.formatRubles()
     OnBackgroundCard {
         ClubAccentStripe(subscription.color)
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -72,7 +77,7 @@ internal fun SubscriptionCard(subscription: Subscription, calculation: Subscript
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text("${price.formatRubles()} ₽", style = MaterialTheme.typography.headlineSmall, color = SauceTheme.colors.textPrimary)
+                    Text("$priceLabel ₽", style = MaterialTheme.typography.headlineSmall, color = SauceTheme.colors.textPrimary)
                     calculation?.workoutPrice?.priceWithoutDiscounts?.takeIf { it > price }?.let { previous ->
                         Text("${previous.formatRubles()} ₽", style = MaterialTheme.typography.bodySmall,
                             textDecoration = TextDecoration.LineThrough, color = SauceTheme.colors.textMuted)
@@ -90,9 +95,14 @@ internal fun SubscriptionCard(subscription: Subscription, calculation: Subscript
                 SauceButton("Повторить расчёт", { event(SubscriptionPricingStore.Intent.UpdateMonthCount(subscription.id, count)) },
                     variant = SauceButtonVariant.Text, enabled = !busy)
             }
-            SauceButton("Записаться", { event(SubscriptionPricingStore.Intent.OnClickSubscribe(subscription.id, subscription.name)) },
-                modifier = Modifier.fillMaxWidth(), variant = SauceButtonVariant.Outlined, enabled = !busy && calculation?.error == null,
-                loading = calculation?.isLoading == true)
+            if (subscription.priceNote.isNotBlank()) {
+                Text(subscription.priceNote, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
+            }
+            if (subscription.canRegister) {
+                SauceButton("Записаться", { event(SubscriptionPricingStore.Intent.OnClickSubscribe(subscription.id, subscription.name)) },
+                    modifier = Modifier.fillMaxWidth(), variant = SauceButtonVariant.Outlined, enabled = !busy && calculation?.error == null,
+                    loading = calculation?.isLoading == true)
+            }
         }
     }
 }

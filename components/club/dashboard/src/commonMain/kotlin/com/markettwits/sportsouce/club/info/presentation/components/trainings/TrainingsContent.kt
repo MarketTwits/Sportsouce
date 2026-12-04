@@ -42,7 +42,9 @@ internal fun TrainingsContent(modifier: Modifier = Modifier, trainings: List<Tra
                     Text(training.type, style = MaterialTheme.typography.titleMedium, color = accent.clubColors().content)
                     if (training.htmlDescription.isNotBlank()) HtmlText(text = training.htmlDescription,
                         style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary, showImages = false)
-                    SauceButton("Записаться", { onRegisterClick(training) }, modifier = Modifier.fillMaxWidth(), variant = SauceButtonVariant.Outlined)
+                    if (training.canRegister) {
+                        SauceButton("Записаться", { onRegisterClick(training) }, modifier = Modifier.fillMaxWidth(), variant = SauceButtonVariant.Outlined)
+                    }
                 }
             }
         }

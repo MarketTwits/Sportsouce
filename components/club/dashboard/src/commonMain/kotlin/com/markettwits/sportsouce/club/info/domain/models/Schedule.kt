@@ -15,4 +15,7 @@ data class Schedule(
     val workoutTitle: String,
     val note: String = "",
     val isTempDisabled: Boolean = false,
+    val date: String? = null,
+    val publicGroupId: String? = null,
+    val canRegister: Boolean = true,
 )

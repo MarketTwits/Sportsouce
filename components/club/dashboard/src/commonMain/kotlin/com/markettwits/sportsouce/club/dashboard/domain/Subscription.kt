@@ -14,4 +14,7 @@ data class Subscription(
     val maxAmount : Int,
     val type: String,
     val color: SubscriptionColor,
+    val canRegister: Boolean = true,
+    val publicPriceInKopecks: Long? = null,
+    val priceNote: String = "",
 )

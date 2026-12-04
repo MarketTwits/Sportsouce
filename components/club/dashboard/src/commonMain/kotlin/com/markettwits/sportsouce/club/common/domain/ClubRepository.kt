@@ -7,10 +7,15 @@ import com.markettwits.sportsouce.club.registration.domain.WorkoutPrice
 import com.markettwits.sportsouce.club.registration.domain.WorkoutPriceForm
 import com.markettwits.sportsouce.club.registration.domain.WorkoutRegistrationForm
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 interface ClubRepository {
 
+    val hasDatedSchedule: Boolean get() = false
+
     suspend fun schedule(workoutId: Int? = null): Result<List<Schedule>>
+
+    suspend fun scheduleForPeriod(from: LocalDate, to: LocalDate): Result<List<Schedule>> = schedule()
 
     suspend fun subscriptions(): Flow<List<SubscriptionItems>>
 

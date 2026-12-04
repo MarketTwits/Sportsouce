@@ -7,5 +7,6 @@ data class Training(
     val id: Int,
     val type: String,
     val htmlDescription: String,
-    val imageUrl: String
+    val imageUrl: String,
+    val canRegister: Boolean = true,
 )

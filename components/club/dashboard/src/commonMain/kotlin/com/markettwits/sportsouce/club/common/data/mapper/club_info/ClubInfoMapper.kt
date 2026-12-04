@@ -9,7 +9,7 @@ import com.markettwits.sportsouce.club.info.domain.models.*
 
 interface ClubInfoMapper {
 
-    fun mapTrainers(trainersRemoteRow: List<TrainersRemoteRow>): List<Trainer>
+    fun mapTrainers(trainersRemoteRow: List<TrainersRemoteRow>, canRegister: Boolean = true): List<Trainer>
 
     fun mapQuestions(questionRemote: List<QuestionRemoteRow>): List<Question>
 

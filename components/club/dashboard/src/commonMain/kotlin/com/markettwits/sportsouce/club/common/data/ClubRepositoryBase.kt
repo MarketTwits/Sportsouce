@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.club.common.data
 
 import com.markettwits.core_ui.items.extensions.fetchFifth
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
+import com.markettwits.sportsouce.club.cloud.api.ClubPublicApi
 import com.markettwits.sportsouce.club.cloud.api.SportSauceClubsNetworkApi
 import com.markettwits.sportsouce.club.common.data.mapper.club_info.ClubInfoMapper
 import com.markettwits.sportsouce.club.common.data.mapper.subscription.SubscriptionMapper
@@ -13,20 +14,29 @@ import com.markettwits.sportsouce.club.registration.domain.WorkoutPriceForm
 import com.markettwits.sportsouce.club.registration.domain.WorkoutRegistrationForm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.datetime.LocalDate
 
 class ClubRepositoryBase(
     private val clubService: SportSauceClubsNetworkApi,
     private val subscriptionMapper: SubscriptionMapper,
     private val clubInfoMapper: ClubInfoMapper,
     private val authDataSource: AuthDataSource,
+    publicApi: ClubPublicApi? = null,
 ) : ClubRepository {
+    private val publicContent = publicApi?.let(::PublicClubContent)
+
+    override val hasDatedSchedule: Boolean get() = publicContent != null
 
     override suspend fun schedule(workoutId: Int?): Result<List<Schedule>> = runCatching {
-        clubInfoMapper.mapSchedule(clubService.schedule(workoutId))
+        publicContent?.schedule()?.filter { workoutId == null || it.workoutId == workoutId }
+            ?: clubInfoMapper.mapSchedule(clubService.schedule(workoutId))
     }
 
+    override suspend fun scheduleForPeriod(from: LocalDate, to: LocalDate): Result<List<Schedule>> =
+        publicContent?.let { runCatching { it.schedule(from, to) } } ?: schedule()
+
     override suspend fun subscriptions(): Flow<List<SubscriptionItems>> = flow {
-        val subscriptions = subscriptionMapper.map(clubService.subscription())
+        val subscriptions = publicContent?.subscriptions() ?: subscriptionMapper.map(clubService.subscription())
         emit(subscriptions)
     }
 
@@ -35,12 +45,14 @@ class ClubRepositoryBase(
 
     override suspend fun workoutRegistration(workoutRegistrationForm: WorkoutRegistrationForm): Result<Unit> =
         runCatching {
+            check(publicContent == null) { "Запись на тренировки в Dev пока недоступна" }
             clubService.workoutRequest(subscriptionMapper.map(workoutRegistrationForm))
         }
 
     override suspend fun workoutRegistrationPrice(
         workoutPriceForm: WorkoutPriceForm
     ): Result<WorkoutPrice> = runCatching {
+        check(publicContent == null) { "Расчёт стоимости в Dev пока недоступен" }
         val result = clubService.workoutRequestPrice(subscriptionMapper.map(workoutPriceForm))
         subscriptionMapper.map(result)
     }
@@ -49,11 +61,11 @@ class ClubRepositoryBase(
         val clubSettings = clubService.clubSettings()
         val cloud =
             fetchFifth<List<Trainer>, List<Question>, List<Statistic>, List<Training>, List<Schedule>>(
-                { clubInfoMapper.mapTrainers(clubService.trainers()) },
+                { clubInfoMapper.mapTrainers(clubService.trainers(), canRegister = publicContent == null) },
                 { clubInfoMapper.mapQuestions(clubService.questions()) },
                 { clubInfoMapper.mapStatistics(clubSettings) },
-                { clubInfoMapper.mapTraining(clubService.workout()) },
-                { clubInfoMapper.mapSchedule(clubService.schedule()) }
+                { publicContent?.trainings() ?: clubInfoMapper.mapTraining(clubService.workout()) },
+                { schedule().getOrThrow() }
             )
 
         val result = mutableListOf<ClubInfo>()

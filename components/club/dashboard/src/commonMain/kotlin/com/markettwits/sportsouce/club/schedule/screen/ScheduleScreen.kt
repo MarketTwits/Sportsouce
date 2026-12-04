@@ -45,11 +45,19 @@ fun ScheduleScreen(component: ScheduleComponent) {
 
 @Composable
 internal fun ScheduleContent(state: ScheduleStore.State, event: (ScheduleStore.Intent) -> Unit,
-    today: LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) {
+    today: LocalDate = Clock.System.now().toLocalDateTime(
+        if (state.hasDatedSchedule) TimeZone.of("Asia/Novosibirsk") else TimeZone.currentSystemDefault()
+    ).date) {
     var dateString by rememberSaveable { mutableStateOf(today.toString()) }
     var view by rememberSaveable { mutableStateOf(ClubCalendarView.Week) }
     val date = LocalDate.parse(dateString)
     val week = date.clubWeek()
+    val visiblePeriod = if (view == ClubCalendarView.Month) date.clubMonthGrid() else week
+    if (state.hasDatedSchedule) {
+        val from = visiblePeriod.first()
+        val to = visiblePeriod.last()
+        LaunchedEffect(from, to) { event(ScheduleStore.Intent.ShowPeriod(from, to)) }
+    }
     val dates = if (view == ClubCalendarView.List) week else listOf(date)
     SauceLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "intro") {
@@ -93,10 +101,9 @@ internal fun ScheduleContent(state: ScheduleStore.State, event: (ScheduleStore.I
                     }
                 }
                 if (view != ClubCalendarView.List) {
-                    val grid = if (view == ClubCalendarView.Month) date.clubMonthGrid() else week
                     Row(Modifier.fillMaxWidth()) { clubShortDays.forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall, color = SauceTheme.colors.textMuted) } }
-                    grid.chunked(7).forEach { row ->
+                    visiblePeriod.chunked(7).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { day ->
                                 CalendarDay(day, selected = day == date, today = day == today, inMonth = day.month == date.month,
@@ -182,7 +189,7 @@ private fun ScheduleSessionCard(schedule: Schedule, onRegister: () -> Unit) {
             }
             if (schedule.note.isNotBlank()) HtmlText(text = schedule.note, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary, showImages = false)
             if (schedule.isTempDisabled) SauceStatusBadge("Временно недоступно", tone = SauceStatusTone.Neutral, showIndicator = false)
-            else SauceButton("Записаться", onRegister, variant = SauceButtonVariant.Outlined, modifier = Modifier.fillMaxWidth())
+            else if (schedule.canRegister) SauceButton("Записаться", onRegister, variant = SauceButtonVariant.Outlined, modifier = Modifier.fillMaxWidth())
         }
     }
 }

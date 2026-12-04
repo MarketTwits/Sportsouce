@@ -9,7 +9,7 @@ import com.markettwits.sportsouce.club.info.domain.models.*
 
 internal class ClubInfoMapperBase : ClubInfoMapper {
 
-    override fun mapTrainers(trainersRemoteRow: List<TrainersRemoteRow>): List<Trainer> =
+    override fun mapTrainers(trainersRemoteRow: List<TrainersRemoteRow>, canRegister: Boolean): List<Trainer> =
         trainersRemoteRow.sortedBy { it.order }.map {
             Trainer(
                 id = it.id,
@@ -18,7 +18,7 @@ internal class ClubInfoMapperBase : ClubInfoMapper {
                 description = it.description,
                 imageUrl = it.photo?.url.orEmpty(),
                 kindOfSports = it.kindOfSports.map { it.name },
-                isAcceptingRequests = it.isAcceptingRequests,
+                isAcceptingRequests = canRegister && it.isAcceptingRequests,
             )
         }
 

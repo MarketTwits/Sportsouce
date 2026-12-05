@@ -1,6 +1,7 @@
 package com.markettwits.core.paging
 
 import app.cash.paging.*
+import kotlinx.coroutines.CancellationException
 
 private const val INITIAL_LOAD_SIZE = 0
 
@@ -37,7 +38,9 @@ abstract class OffsetAndLimitPagingSourceNew<Value : Any>(
                 ) as PagingSourceLoadResult<Int, Value>
             }
 
-        } catch (exception: Throwable) {
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
             PagingSourceLoadResultError<Int, Value>(
                 exception
             ) as PagingSourceLoadResult<Int, Value>

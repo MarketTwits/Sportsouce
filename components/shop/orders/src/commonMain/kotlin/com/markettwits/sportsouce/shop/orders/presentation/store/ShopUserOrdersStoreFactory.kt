@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.shop.orders.presentation.store
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
-import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.shop.orders.domain.ShopUserOrdersRepository
 import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersStore.Intent
 import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersStore.Label
@@ -12,7 +11,6 @@ import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersS
 class ShopUserOrdersStoreFactory(
     private val storeFactory: StoreFactory,
     private val repository: ShopUserOrdersRepository,
-    private val exceptionTracker: ExceptionTracker
 ) {
 
     fun create(): ShopUserOrdersStore {
@@ -25,7 +23,7 @@ class ShopUserOrdersStoreFactory(
             name = "ShopUserOrdersStore",
             initialState = ShopUserOrdersStore.State(),
             bootstrapper = SimpleBootstrapper(Unit),
-            executorFactory = { ShopUserOrdersExecutor(repository,exceptionTracker) },
+            executorFactory = { ShopUserOrdersExecutor(repository) },
             reducer = ShopUserOrdersReducer
         )
 }

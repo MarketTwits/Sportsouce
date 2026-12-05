@@ -12,11 +12,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import app.cash.paging.PagingData
 import app.cash.paging.LoadStates
+import app.cash.paging.LoadStateError
 import app.cash.paging.LoadStateNotLoading
 import app.cash.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.commerce.*
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.shop.orders.presentation.components.ShopUserOrdersContent
+import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersReducer
+import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersStore
 import com.markettwits.sportsouce.shop.orders.domain.models.ShopUserOrder
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
@@ -114,6 +117,24 @@ class ShopDesignSystemTest {
                 assertNotNull(scene.text("12 999 ₽"))
                 scene.assertTextFits()
                 scene.save("shop-catalog-$width-${(scale*100).toInt()}")
+            }
+        }
+    }
+
+    @Test fun catalogueShowsRefreshAndAppendErrorsAlongsideLoadedProducts() {
+        val failure = LoadStateError(IllegalStateException("Request failed"))
+        val idle = LoadStateNotLoading(false)
+        val loadFailures = listOf(LoadStates(failure, idle, idle), LoadStates(idle, idle, failure))
+
+        for (states in loadFailures) {
+            val flow = flowOf(PagingData.from(listOf(product), sourceLoadStates = states))
+            ImageComposeScene(width = 360, height = 900) {
+                Palette(false) { ShopItemsContent(items = flow.collectAsLazyPagingItems(), onClickItem = {}) }
+            }.use { scene ->
+                scene.settle()
+                assertNotNull(scene.text(product.visual.displayName))
+                assertNotNull(scene.text("Произошла ошибка. Попробуйте ещё раз."))
+                assertNotNull(scene.text("Повторить"))
             }
         }
     }
@@ -294,7 +315,14 @@ class ShopDesignSystemTest {
                 scene.settle(); assertNotNull(scene.text("Завершён")); assertNull(scene.text("В ожидании"))
                 loading.value = true; scene.settle()
                 assertNull(scene.label("Загрузка заказов")); assertNotNull(scene.text("№ 42"))
-                loading.value = false; error.value = SauceError.Connection(Exception("offline")); scene.settle()
+                val failedRefresh = with(ShopUserOrdersReducer) {
+                    ShopUserOrdersStore.State(isLoading = true, items = orders.value)
+                        .reduce(ShopUserOrdersStore.Message.Error(SauceError.Connection(Exception("offline"))))
+                }
+                loading.value = failedRefresh.isLoading
+                orders.value = failedRefresh.items
+                error.value = failedRefresh.sauceError
+                scene.settle()
                 assertNotNull(scene.text("№ 42")); scene.click("Повторить попытку"); assertEquals(1, retries)
                 scene.assertTextFits()
                 scene.save("shop-orders-${if(dark) "dark" else "light"}-${(scale*100).toInt()}")

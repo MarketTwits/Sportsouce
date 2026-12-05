@@ -1,5 +1,10 @@
 package com.markettwits.crashlitics.api.di
 
-import org.koin.core.module.Module
+import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import org.koin.dsl.module
 
-expect val crashlyticsModule: Module
+expect val platformExceptionTracker: ExceptionTracker
+
+val crashlyticsModule = module {
+    single { platformExceptionTracker }
+}

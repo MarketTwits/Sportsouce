@@ -23,12 +23,16 @@ inline fun <T : Any> LazyPagingItems<T>.fold(
     onException: (Throwable) -> Unit,
     onSuccess: (isRefresh: Boolean) -> Unit,
     onEmpty: () -> Unit,
+    keepLoadedItemsOnRefreshError: Boolean = false,
 ) {
-    if (this.itemCount > 0) onSuccess(this.loadState.refresh is LoadStateLoading)
-    if (this.loadState.refresh is LoadStateLoading && itemCount == 0) onLoading()
-    if (this.loadState.refresh is LoadStateError)
-        onException((this.loadState.refresh as LoadStateError).error)
-    if (this.loadState.refresh is LoadStateNotLoading && itemCount == 0) onEmpty()
+    val refresh = loadState.refresh
+    val hasItems = itemCount > 0
+    when {
+        refresh is LoadStateError && (!hasItems || !keepLoadedItemsOnRefreshError) -> onException(refresh.error)
+        hasItems -> onSuccess(refresh is LoadStateLoading)
+        refresh is LoadStateLoading -> onLoading()
+        refresh is LoadStateNotLoading -> onEmpty()
+    }
 }
 
 

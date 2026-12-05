@@ -11,6 +11,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.components.analytics.crashlytics)
             implementation(projects.components.core.ui)
             implementation(projects.components.core.cloud)
             implementation(projects.components.core.log)

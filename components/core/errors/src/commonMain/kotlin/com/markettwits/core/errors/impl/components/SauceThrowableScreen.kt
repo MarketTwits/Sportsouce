@@ -1,6 +1,6 @@
 package com.markettwits.core.errors.impl.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,17 +24,23 @@ internal fun SauceThrowableScreen(
     onClickRetry: (() -> Unit)? = null,
     onClickGoBack: (() -> Unit)? = null,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val topPadding = if (onClickGoBack != null) {
             WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp
         } else {
             24.dp
         }
+        // A scrolling parent measures its children without a height limit.
+        val scrollModifier = if (constraints.hasBoundedHeight) {
+            Modifier.sauceVerticalScroll(rememberScrollState())
+        } else {
+            Modifier
+        }
         SauceThrowableContent(
             modifier = Modifier.align(Alignment.Center)
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .sauceVerticalScroll(rememberScrollState())
+                .then(scrollModifier)
                 .padding(top = topPadding, bottom = 24.dp),
             sauceError = sauceError,
             onClickRetry = onClickRetry,

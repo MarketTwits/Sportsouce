@@ -1,13 +1,11 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.cash.paging.compose.LazyPagingItems
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
-import com.markettwits.core.errors.api.throwable.mapToSauceError
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.paging.fold
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.sportsouce.start.presentation.common.components.StartEmptySearchResultCard
@@ -26,10 +24,8 @@ fun StartMemberResultsItemsContentPaging(
                 StartMemberResultsShimmer(modifier = modifier)
             },
             onException = {
-                it.mapToSauceError().SauceErrorScreen(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                it.rememberSauceError().SauceErrorScreen(
+                    modifier = modifier.fillMaxSize(),
                     onClickRetry = items::refresh
                 )
             },

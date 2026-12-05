@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import app.cash.paging.LoadStateError
 import app.cash.paging.LoadStateLoading
 import app.cash.paging.compose.LazyPagingItems
-import com.markettwits.core.errors.api.throwable.mapToSauceError
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
@@ -143,7 +143,7 @@ fun NewsHashtagsBottomSheet(
                         Text(
                             text = refreshState
                                 .error
-                                .mapToSauceError()
+                                .rememberSauceError()
                                 .mapToString(),
                             color = MaterialTheme.colorScheme.error,
                             fontFamily = FontNunito.medium(),

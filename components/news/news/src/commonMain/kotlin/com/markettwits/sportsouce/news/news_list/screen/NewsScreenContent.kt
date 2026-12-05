@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import app.cash.paging.LoadStateLoading
 import app.cash.paging.compose.LazyPagingItems
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
-import com.markettwits.core.errors.api.throwable.mapToSauceError
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.paging.fold
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
@@ -152,7 +152,7 @@ fun NewsScreenContent(
                                 }
 
                                 NewsUiState.Error -> {
-                                    (uiState.error ?: state.error)?.mapToSauceError()?.SauceErrorScreen(
+                                    (uiState.error ?: state.error)?.rememberSauceError()?.SauceErrorScreen(
                                         modifier = Modifier.fillMaxSize(),
                                         onClickRetry = {
                                             onIntent(NewsStore.Intent.OnRefresh)

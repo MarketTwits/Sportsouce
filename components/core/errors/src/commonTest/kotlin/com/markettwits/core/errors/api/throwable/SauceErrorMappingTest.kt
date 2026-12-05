@@ -12,8 +12,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class SauceErrorMappingTest {
     @Test
@@ -41,5 +44,40 @@ class SauceErrorMappingTest {
         assertIs<SauceError.Connection>(HttpRequestTimeoutException("https://api.example.test/", 1000).mapToSauceError())
         assertIs<SauceError.JsonConverter>(SerializationException("Invalid JSON").mapToSauceError())
         assertFailsWith<CancellationException> { CancellationException().mapToSauceError() }
+    }
+
+    @Test
+    fun reportsDecoderFailuresWithoutIncludingResponseDataOrReplacingTheUiError() {
+        val source = SerializationException("Private response content")
+        val reports = mutableListOf<Throwable>()
+        val mapped = assertIs<SauceError.JsonConverter>(source.mapToSauceError {
+            reports.add(it)
+            error("Tracker unavailable")
+        })
+
+        assertSame(source, mapped.exception)
+        assertEquals("Could not decode the service response", reports.single().message)
+        assertNull(reports.single().cause)
+        assertSame(mapped, mapped.mapToSauceError { reports.add(it) })
+        assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun defaultReportingRecordsServerFailuresAndSkipsExpectedRequestFailures() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            val status = HttpStatusCode.fromValue(request.url.encodedPath.substring(1).toInt())
+            respond("Private response content", status)
+        }) { expectSuccess = true }
+        val reports = mutableListOf<Throwable>()
+        try {
+            for (status in listOf(401, 404, 408, 429, 503)) {
+                val error = assertFailsWith<ResponseException> { client.get("https://api.example.test/$status") }
+                reportMappedError(error.toSauceError(), report = { reports.add(it) })
+            }
+            assertEquals("Service returned HTTP 503", reports.single().message)
+            assertNull(reports.single().cause)
+        } finally {
+            client.close()
+        }
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -38,6 +40,7 @@ import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
 import kotlinx.coroutines.Dispatchers
+import org.jetbrains.skia.Image as SkiaImage
 import java.util.*
 
 fun main(args: Array<String>) {
@@ -52,6 +55,11 @@ fun main(args: Array<String>) {
     overrideSchedulers(main = Dispatchers.Main::asScheduler)
 
     initializeDesktopStorage(environment)
+    val devWindowIcon = if (environment.isDev) {
+        Thread.currentThread().contextClassLoader.getResourceAsStream("sportsauce-dev.png")?.use { resource ->
+            SkiaImage.makeFromEncoded(resource.readBytes()).use { BitmapPainter(it.toComposeImageBitmap()) }
+        }
+    } else null
 
     val lifecycle = LifecycleRegistry()
     val context = DefaultComponentContext(lifecycle)
@@ -81,7 +89,7 @@ fun main(args: Array<String>) {
         Window(
             state = windowState,
             title = if (environment.isDev) "SportSauce Dev" else "Спорт Союз",
-            icon = DefaultImages.SportSauceLightLogo(),
+            icon = devWindowIcon ?: DefaultImages.SportSauceLightLogo(),
             onCloseRequest = { exitApplication() }
         ) {
             when {

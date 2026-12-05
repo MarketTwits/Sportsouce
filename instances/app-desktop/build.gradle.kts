@@ -10,6 +10,7 @@ plugins {
 
 val desktopMainClass = "com.markettwits.sportsouce.app.desktop.MainKt"
 val isDevDesktop = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
+val devDesktopIcons = layout.projectDirectory.dir("desktopAppIcons/dev")
 val desktopPackageName = if (isDevDesktop) "SportSauce Dev" else "SportSauce"
 val desktopPackageVersion = libs.versions.versionName
 val desktopBuildNumber = libs.versions.versionCode.get()
@@ -80,6 +81,12 @@ kotlin {
     }
 }
 
+if (isDevDesktop) {
+    tasks.named<Copy>("jvmProcessResources") {
+        from(devDesktopIcons.file("sportsauce-dev.png"))
+    }
+}
+
 compose.desktop {
     application {
 
@@ -109,19 +116,28 @@ compose.desktop {
             linux {
                 if (isDevDesktop) packageName = "sportsauce-dev"
                 packageVersion = "${desktopPackageVersion.get()}.$desktopBuildNumber"
-                iconFile.set(project.file("desktopAppIcons/LinuxSportSauceIcon.png"))
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.png")
+                    else layout.projectDirectory.file("desktopAppIcons/LinuxSportSauceIcon.png")
+                )
             }
             windows {
                 // MSI compares only three fields; the release build must participate in ordering.
                 packageVersion = windowsPackageVersion.get()
-                iconFile.set(project.file("desktopAppIcons/WindowsSportSauceIcon.ico"))
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.ico")
+                    else layout.projectDirectory.file("desktopAppIcons/WindowsSportSauceIcon.ico")
+                )
                 shortcut = true
                 menuGroup = desktopWindowsMenuGroup
                 upgradeUuid = desktopWindowsUpgradeUuid
                 perUserInstall = true
             }
             macOS {
-                iconFile.set(project.file("desktopAppIcons/MacSportSauceIcon.icns"))
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.icns")
+                    else layout.projectDirectory.file("desktopAppIcons/MacSportSauceIcon.icns")
+                )
                 packageName = desktopPackageName
                 dockName = desktopPackageName
                 bundleID = desktopMacBundleId

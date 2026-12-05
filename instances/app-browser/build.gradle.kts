@@ -32,6 +32,8 @@ abstract class GenerateWebDeploymentMetadata : DefaultTask() {
 
 val isDevWeb = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
 val webPort = if (isDevWeb) 8081 else 8080
+val faviconName = if (isDevWeb) "sportsauce-dev.svg" else "favicon.png"
+val faviconType = if (isDevWeb) "image/svg+xml" else "image/png"
 
 val generateWebDeploymentMetadata = tasks.register<GenerateWebDeploymentMetadata>("generateWebDeploymentMetadata") {
     val deploymentSequence = if (isDevWeb) providers.provider { 0L }
@@ -71,6 +73,15 @@ kotlin {
         implementation(project.dependencies.enforcedPlatform(libs.jetbrains.kotlinWrappers.kotlinWrappersBom))
         implementation(libs.kotlin.browser)
     }
+}
+
+tasks.named<Copy>("jsProcessResources") {
+    if (isDevWeb) {
+        exclude("favicon.png")
+        from(layout.projectDirectory.file("src/dev/resources/sportsauce-dev.svg"))
+    }
+    val faviconParameters = mapOf("faviconName" to faviconName, "faviconType" to faviconType)
+    filesMatching("index.html") { expand(faviconParameters) }
 }
 
 tasks.withType<KotlinWebpack>().configureEach {

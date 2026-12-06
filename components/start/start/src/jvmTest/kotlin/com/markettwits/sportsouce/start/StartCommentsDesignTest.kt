@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
+import com.markettwits.sportsouce.start.domain.StartReviewCriterion
+import com.markettwits.sportsouce.start.presentation.comments.store.StartReviewDraft
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.*
@@ -37,6 +40,73 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCommentsDesignTest {
+    @Test fun nativeReviewEditorKeepsItsTenScoresReachableAndPreselectsTheSavedRating() {
+        val criteria = listOf(StartReviewCriterion("Трасса и разметка", "Качество разметки"))
+        val review = StartCommentsStoreTest.row(2, review = true).copy(personId = "42")
+        val state = StartCommentsStore.State(
+            startId = 315, comments = StartItem.Comments(315, listOf(review), reviewCriteria = criteria),
+            reviewAuthorId = 42, reviewDraft = StartReviewDraft(42, 2, "Хорошая трасса и организация.", criteria, listOf(8)),
+        )
+        val intents = mutableListOf<StartCommentsStore.Intent>()
+        for (scale in listOf(1f, 2f)) {
+            ImageComposeScene(width = 320, height = 1000, density = Density(1f, scale)) {
+                SauceTheme { StartCommentsContent(state, intents::add) }
+            }.use { scene ->
+                scene.settle()
+                val options = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
+                assertEquals(10, options.size)
+                assertTrue(options.all { it.size.width >= 48 && it.size.height >= 48 })
+                assertTrue(options[7].config[SemanticsProperties.Selected])
+                assertTrue("Средняя оценка 8 из 10" in scene.texts())
+                assertTrue(options[9].config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(StartCommentsStore.Intent.RateReviewCriterion(0, 10), intents.last())
+                assertTrue("Сохранить отзыв" in scene.texts())
+                if (scale == 1f) scene.save("start-edit-review")
+            }
+        }
+    }
+
+    @Test fun aReadOnlyDiscussionShowsReviewsAndHidesWriteActions() {
+        val review = StartCommentsStoreTest.row(2, review = true).copy(
+            comment = "Сохранённый отзыв", personId = "42", averageScore = 7.0, reviewScale = 10,
+        )
+        val state = StartCommentsStore.State(
+            comments = StartItem.Comments(315, listOf(review), postingAvailable = false,
+                reviewCriteria = listOf(StartReviewCriterion("Трасса"))),
+            reviewAuthorId = 42,
+        )
+        ImageComposeScene(width = 320, height = 600) {
+            SauceTheme { StartCommentsContent(state) {} }
+        }.use { scene ->
+            scene.settle()
+            assertTrue("Сохранённый отзыв" in scene.texts())
+            assertTrue(scene.texts().none { it in listOf("Оставить отзыв", "Редактировать отзыв", "Ответить") })
+            assertFalse(scene.nodes().any { it.config.contains(SemanticsProperties.EditableText) })
+        }
+    }
+
+    @Test fun reviewShowsItsOriginalScaleAndCanExpandCriterionScores() {
+        ImageComposeScene(width = 320, height = 500) {
+            SauceTheme {
+                StartCommentCard(userImageUrl = "", userName = "Иван", commentCreateDate = "Сегодня",
+                    message = "Впечатление о старте", isReview = true, averageScore = 6.29, reviewScale = 10,
+                    reviewCriteria = listOf(ReviewCriterionScore("Стартовый пакет", 8.0)), onClickReply = {})
+            }
+        }.use { scene ->
+            scene.settle()
+            assertTrue("★ 6,29/10" in scene.texts())
+            assertFalse("Стартовый пакет" in scene.texts())
+            var details = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text)?.any { text ->
+                text.text == "Оценки по критериям"
+            } == true }
+            while (!details.config.contains(SemanticsActions.OnClick)) details = checkNotNull(details.parent)
+            assertTrue(details.config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
+            assertTrue("Стартовый пакет" in scene.texts())
+            assertTrue("8/10" in scene.texts())
+        }
+    }
+
     @Test fun editorKeepsItsPositionWhileTheRootDockLeavesAndReturns() {
         val viewport = NavigationViewport()
         var viewportCoordinates: LayoutCoordinates? = null
@@ -132,7 +202,7 @@ class StartCommentsDesignTest {
                 }
                 assertTrue(scene.texts().any { it == "Ждёт ответа" })
                 assertTrue(scene.texts().any { it == "Администратор" })
-                assertTrue(scene.texts().any { it == "★ 4.5" })
+                assertTrue(scene.texts().any { it == "★ 4,5/5" })
                 if (width == 390 && scale == 1f) scene.save("start-comments-${if (dark) "dark" else "light"}")
             }
         }

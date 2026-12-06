@@ -189,6 +189,7 @@ class RootStartScreenComponentBase(
                     startId = config.startId,
                     mode = config.mode,
                     onBack = navigation::pop,
+                    onSignIn = { navigation.pushNew(RootStartScreenComponent.Config.SupportAuth) },
                     onNavigateToReplies = { mode ->
                         navigation.pushNew(RootStartScreenComponent.Config.StartComments(config.startId, mode))
                     }

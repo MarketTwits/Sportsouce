@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,10 +21,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -46,9 +47,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -223,10 +228,47 @@ private fun StartParticipantTabs(
 
 @Composable
 internal fun StartLatestUpdate(modifier: Modifier, update: StartParticipantInfo.Update, onClick: () -> Unit) {
-    StartContentBasePanel(modifier, "Последнее изменение", Icons.Outlined.History) {
-        Text(update.text, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textPrimary,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
-        SauceButton("Все изменения", onClick, variant = SauceButtonVariant.Soft, fillWidth = false)
+    val colors = SauceTheme.colors
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.success.container,
+        contentColor = colors.textPrimary,
+        shape = SauceShapes.card,
+        border = BorderStroke(1.dp, colors.success.content.copy(alpha = .25f)),
+    ) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+        ) {
+            val message = buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append("Обновлено:") }
+                append(" ")
+                append(update.text)
+            }
+            val action: @Composable () -> Unit = {
+                SauceButton("Все изменения", onClick, variant = SauceButtonVariant.Soft, fillWidth = false)
+            }
+            if (maxWidth >= 420.dp * LocalDensity.current.fontScale) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                ) {
+                    Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    action()
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                ) {
+                    Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                        maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    action()
+                }
+            }
+        }
     }
 }
 

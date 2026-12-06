@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.start.component
 
+import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
+import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
@@ -50,6 +52,8 @@ data class CommentData(
     val isAnswered: Boolean = false,
     val isReview: Boolean = false,
     val averageScore: Double? = null,
+    val reviewScale: Int = LEGACY_REVIEW_SCALE,
+    val reviewCriteria: List<ReviewCriterionScore> = emptyList(),
 )
 
 @Serializable
@@ -72,6 +76,8 @@ internal fun com.markettwits.sportsouce.start.domain.StartItem.Comments.Row.toCo
     isAnswered = isAnswered,
     isReview = isReview,
     averageScore = averageScore,
+    reviewScale = reviewScale,
+    reviewCriteria = reviewCriteria,
     replies = replies.map { reply ->
         ReplyData(
             id = reply.id,

@@ -14,7 +14,9 @@ import com.markettwits.core_ui.items.extensions.retryRunCatchingAsync
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
 import com.markettwits.sportsouce.start.cloud.api.start.SportSauceStartApi
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMemberResultV2
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemote
@@ -35,9 +37,12 @@ import com.markettwits.sportsouce.starts.recent.domain.StartRecentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote as CloudFiltersRemote
 
 internal class StartRepositoryBase(
@@ -132,10 +137,15 @@ internal class StartRepositoryBase(
 
     override suspend fun startComments(startId: Int): Result<StartItem.Comments> =
         retryRunCatchingAsync {
-            val value = startService.comments(startId)
-            val comments = startMapper.map(value)
+            val comments = coroutineScope {
+                val start = async { startService.start(startId.toString()) }
+                val rows = async { discussionComments(startId) }
+                startMapper.mapComments(start.await(), rows.await())
+            }
             cache.get(startId)?.getOrNull()?.let { cached ->
-                cache.set(key = startId, value = Result.success(cached.copy(commentsRemote = comments)))
+                cache.set(key = startId, value = Result.success(cached.copy(
+                    commentsRemote = comments, reviewState = comments.reviewSummary ?: cached.reviewState,
+                )))
             }
             comments
         }
@@ -173,13 +183,55 @@ internal class StartRepositoryBase(
             val actualStartId = startData.id
             val members = async { safeCallStartMembers(actualStartId) }
             val albums = async { startService.albums(actualStartId) }
-            val comments = async { startService.comments(actualStartId) }
+            val comments = async { discussionComments(actualStartId) }
             val results = async { startMembersResult(actualStartId, 10000) }
             startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
         }
         cache.set(key = result.id, value = Result.success(result))
         result
     }.onFailure { if (it is CancellationException) throw it }
+
+    private suspend fun discussionComments(startId: Int): List<Comment>? =
+        try {
+            startService.comments(startId)
+        } catch (e: ClientRequestException) {
+            when (e.response.status) {
+                HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.Gone -> null
+                else -> throw e
+            }
+        }
+
+    override suspend fun currentReviewAuthorId(): Int? =
+        authService.cachedUserId().onFailure { if (it is CancellationException) throw it }
+            .getOrNull()?.takeIf { it > 0 }
+
+    override suspend fun saveReview(
+        startId: Int,
+        authorId: Int,
+        comment: String,
+        scores: List<StartReviewGrade>,
+    ): CommentUiState = try {
+        if (currentReviewAuthorId() != authorId) {
+            CommentUiState.AuthorizationRequired
+        } else {
+            val token = authService.updateToken().getOrThrow()
+            if (currentReviewAuthorId() != authorId) {
+                CommentUiState.AuthorizationRequired
+            } else {
+                startService.saveReview(StartReviewRequest(
+                    comment = comment,
+                    startId = startId.toString(),
+                    criteria = scores.map { StartReviewRequest.Criterion(it.title, it.score) },
+                ), token)
+                CommentUiState.Success
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (e.requiresStartSignIn()) CommentUiState.AuthorizationRequired
+        else CommentUiState.Error(e.mapToSauceError().mapToString())
+    }
 
     override suspend fun writeComment(
         startId: Int,

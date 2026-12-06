@@ -18,6 +18,7 @@ import com.markettwits.sportsouce.start.data.start.mapper.result.StartMembersRes
 import com.markettwits.sportsouce.start.data.start.mapper.review.StartReviewToUiMapper
 import com.markettwits.sportsouce.start.data.start.mapper.time.StartTimesMapper
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartReviewCriterion
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.starts.common.domain.mapStartCalendarDate
@@ -36,8 +37,9 @@ internal class StartRemoteToUiMapperBase(
         startMembers: List<StartMember>,
         startMemberResults: List<MemberResult>,
         startAlbum: List<StartAlbum>,
-        commentsRemote: List<Comment>,
+        commentsRemote: List<Comment>?,
     ): StartItem {
+        val comments = mapComments(startRemote, commentsRemote)
         return when (startRemote) {
             is StartRemoteNew -> {
                 StartItem(
@@ -55,7 +57,7 @@ internal class StartRemoteToUiMapperBase(
                     description = startRemote.description ?: "",
                     paymentDisabled = startRemote.paymentDisabled ?: false,
                     organizers = startRemote.organizers,
-                    commentsRemote = commentsMapper.map(commentsRemote),
+                    commentsRemote = comments,
                     conditionFile = if (startRemote.conditionFile != null) {
                         StartItem.ConditionFile.Base(startRemote.conditionFile?.fullPath ?: "")
                     } else {
@@ -114,12 +116,7 @@ internal class StartRemoteToUiMapperBase(
                     distanceMapNew = startRemote.distances,
                     membersResults = startMemberResults,
                     startMembersUi = StartMembersNewToUiMapper().map(startMembers),
-                    reviewState = reviewMapper.map(
-                        averageLocationScore = startRemote.averageLocationScore,
-                        averageReviewScore = startRemote.averageReviewScore,
-                        averageRoadScore = startRemote.averageRoadScore,
-                        averageTeamScore = startRemote.averageTeamScore,
-                    ),
+                    reviewState = comments.reviewSummary ?: StartItem.ReviewState.NoReviews,
                     regOnSite = startRemote.regOnSite ?: false,
                     conditionDetails = buildList {
                         val regulation = startRemote.regulation
@@ -147,7 +144,7 @@ internal class StartRemoteToUiMapperBase(
                     description = startRemote.startData.description ?: "",
                     paymentDisabled = startRemote.startData.paymentDisabled ?: false,
                     organizers = startRemote.startData.organizers,
-                    commentsRemote = commentsMapper.map(commentsRemote),
+                    commentsRemote = comments,
                     conditionFile = if (startRemote.startData.conditionFile != null) {
                         StartItem.ConditionFile.Base(
                             startRemote.startData.conditionFile?.fullPath ?: ""
@@ -212,8 +209,16 @@ internal class StartRemoteToUiMapperBase(
 
     override fun map(e: Exception): String = e.message.toString()
 
-    override fun map(commentsRemote: List<Comment>): StartItem.Comments =
-        commentsMapper.map(commentsRemote)
+    override fun mapComments(startRemote: StartRemote, commentsRemote: List<Comment>?): StartItem.Comments {
+        val current = startRemote as? StartRemoteNew
+        return commentsMapper.map(commentsRemote.orEmpty()).copy(
+            postingAvailable = current != null && commentsRemote != null,
+            reviewCriteria = current?.reviewCriteria.orEmpty().filter { it.title.isNotBlank() }.map {
+                StartReviewCriterion(it.title, it.description?.trim()?.takeIf(String::isNotEmpty))
+            },
+            reviewSummary = current?.let(reviewMapper::map),
+        )
+    }
 
     override fun map(
         startMember: List<StartMemberItem>,

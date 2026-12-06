@@ -60,7 +60,8 @@ object StartsListItemToStartItemMapper {
             conditionFile = StartItem.ConditionFile.Empty, // Not available in StartsListItem
             commentsRemote = StartItem.Comments(
                 id = 0,
-                rows = emptyList()
+                rows = emptyList(),
+                postingAvailable = false,
             ), // Not available in StartsListItem
             result = emptyList(), // Not available in StartsListItem
             usefulLinks = emptyList(), // Not available in StartsListItem,

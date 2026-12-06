@@ -13,5 +13,5 @@ data class Reply(
     val id: Int,
     val isAdminAnswer: Boolean? = false,
     @SerialName("user")
-    val user: UserComment,
+    val user: UserComment? = null,
 )

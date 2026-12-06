@@ -49,6 +49,15 @@ interface StartRepository {
 
     suspend fun writeComment(startId: Int, comment: String, id: Int, subComment: Boolean, isQuestion: Boolean = false): CommentUiState
 
+    suspend fun currentReviewAuthorId(): Int?
+
+    suspend fun saveReview(
+        startId: Int,
+        authorId: Int,
+        comment: String,
+        scores: List<StartReviewGrade>,
+    ): CommentUiState
+
     suspend fun membersFilters(startId: Int): Result<FiltersRemote>
 
     fun pagingMembers(

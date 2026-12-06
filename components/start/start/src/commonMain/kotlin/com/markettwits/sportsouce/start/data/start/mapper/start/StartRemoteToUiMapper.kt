@@ -18,7 +18,7 @@ interface StartRemoteToUiMapper {
         startMembers: List<StartMember>,
         startMemberResults: List<MemberResult>,
         startAlbum: List<StartAlbum>,
-        commentsRemote: List<Comment>,
+        commentsRemote: List<Comment>?,
     ): StartItem
 
     fun mapR1(startMemberResultsV1: List<StartMemberResultV1>): List<MemberResult>
@@ -27,7 +27,7 @@ interface StartRemoteToUiMapper {
 
     fun map(e: Exception): String
 
-    fun map(commentsRemote: List<Comment>): StartItem.Comments
+    fun mapComments(startRemote: StartRemote, commentsRemote: List<Comment>?): StartItem.Comments
 
     fun map(startMember: List<StartMemberItem>, paymentDisabled: Boolean): List<StartMembersUi>
 }

@@ -1,8 +1,10 @@
 package com.markettwits.sportsouce.start.cloud.api.start
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
+import com.markettwits.core_cloud.provider.requireServiceSuccess
 import com.markettwits.sportsouce.start.cloud.model.refund.StartRefundRulesRemote
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Reply
@@ -25,6 +27,7 @@ import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbu
 import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbumRemote
 import io.ktor.client.call.*
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 
 internal class SportSauceStartApiBase(
@@ -175,6 +178,18 @@ internal class SportSauceStartApiBase(
             setBody(startCommentRequest)
         }
         return json.decodeFromString(response.body())
+    }
+
+    override suspend fun saveReview(review: StartReviewRequest, token: String) {
+        val response = client.post("comment") {
+            contentType(ContentType.Application.Json)
+            bearerAuth(token)
+            setBody(review)
+        }
+        val body = response.bodyAsText()
+        if (body.isNotBlank()) {
+            json.parseToJsonElement(body).requireServiceSuccess("Не удалось сохранить отзыв.")
+        }
     }
 
     override suspend fun writeSubComment(

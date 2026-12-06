@@ -17,6 +17,7 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.cloud.model.start.fields.*
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.StartParticipantInfo
+import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.start.components.*
@@ -47,8 +48,71 @@ class StartDetailsDesignTest {
         orderNumber = id, slots = null, stages = emptyList(), staticPrice = null)
     private val distances = listOf(distance(1, "Трейл 12 км"), distance(2, "Трейл 21 км"),
         distance(3, "Эстафета 4 × 5 км"), distance(4, "Детский старт 1 км"))
-    private val rating = StartItem.ReviewState.Rated(StartItem.ReviewScores(4.25f, 4, 5, 3))
+    private val rating = StartItem.ReviewState.Rated(StartItem.ReviewScores(4.25, 5, null, listOf(
+        ReviewCriterionScore("Локация", 4.0),
+        ReviewCriterionScore("Трасса", 5.0),
+        ReviewCriterionScore("Организация", 3.0),
+    )))
     private val files = (1..4).map { StartItem.Result(it, "Документ $it: информация для участников", "https://example.com/$it.pdf") }
+
+    @Test
+    fun latestUpdateCentersContentAndKeepsTheActionVisibleAtDifferentWidths() {
+        val message = "Обновлено: Уточнено время старта и место выдачи номеров"
+        for ((width, scale) in listOf(320 to 1f, 320 to 2f, 768 to 1f)) {
+            var clicks = 0
+            ImageComposeScene(width = width, height = 300, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = scale == 2f) {
+                    Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(16.dp)) {
+                        StartLatestUpdate(Modifier, StartParticipantInfo.Update("30 ноября 2026",
+                            "Уточнено время старта и место выдачи номеров", null)) { clicks++ }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun bounds(text: String) = scene.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { label -> label.text == text } == true
+                }.boundsInRoot
+                val label = bounds(message)
+                val button = bounds("Все изменения")
+                if (width <= 320) {
+                    assertEquals(width / 2f, label.center.x, 1f)
+                    assertEquals(width / 2f, button.center.x, 1f)
+                    assertTrue(label.bottom <= button.top)
+                } else {
+                    assertEquals(label.center.y, button.center.y, 1f)
+                    assertTrue(label.right < button.left)
+                }
+                scene.click("Все изменения")
+                assertEquals(1, clicks)
+                scene.save("start-latest-update-$width-${scale.toInt()}")
+            }
+        }
+    }
+
+    @Test
+    fun ratingPanelShowsTenPointScaleAndAllParticipantCriteria() {
+        val criteria = listOf(
+            ReviewCriterionScore("Трасса и разметка", 6.0), ReviewCriterionScore("Площадка старта", 5.25),
+            ReviewCriterionScore("Работа команды, волонтёров", 8.0), ReviewCriterionScore("Удобства и комфорт", 5.0),
+            ReviewCriterionScore("Стартовый пакет", 8.0), ReviewCriterionScore("Награждение", 4.0),
+            ReviewCriterionScore("Вероятность рекомендации друзьям", 8.0),
+        )
+        val state = StartItem.ReviewState.Rated(StartItem.ReviewScores(6.29, 10, 1, criteria))
+        for (scale in listOf(1f, 2f)) {
+            ImageComposeScene(width = 320, height = 1250, density = Density(1f, scale)) {
+                SauceTheme { StartReviewPanel(reviewState = state) }
+            }.use { scene ->
+                scene.settle()
+                assertTrue("6,29 из 10" in scene.texts())
+                assertTrue("1 отзыв" in scene.texts())
+                val bars = scene.nodes().filter { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertEquals(7, bars.size)
+                assertEquals(0.525f, bars[1].config[SemanticsProperties.ProgressBarRangeInfo].current)
+                assertEquals("5,25/10", bars[1].config[SemanticsProperties.StateDescription])
+                if (scale == 1f) scene.save("start-ten-point-review")
+            }
+        }
+    }
 
     @Test
     fun participantTabsFillTheMobileWidthEvenlyAndKeepLabelsReadable() {

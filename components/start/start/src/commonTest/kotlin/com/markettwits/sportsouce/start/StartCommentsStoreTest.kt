@@ -166,7 +166,139 @@ class StartCommentsStoreTest {
         } finally { lifecycle.destroy(); runCurrent() }
     }
 
+    @Test fun createsReviewWithAllExplicitScoresAndPrefillsOnlyTheAuthorsReviewForEditing() = runTest {
+        val repo = FakeComments().apply {
+            authorId = 42
+            criteria = listOf(StartReviewCriterion("Трасса"), StartReviewCriterion("Организация"))
+            rows += row(9, review = true).copy(personId = "7")
+        }
+        val store = StartCommentsStoreFactory(DefaultStoreFactory(), repo).create()
+        try {
+            store.accept(Intent.ApplyStartId(315))
+            store.accept(Intent.OnCommentChanged("Черновик обычного комментария"))
+            store.accept(Intent.OpenReview)
+            assertFalse(store.state.reviewDraft!!.isEditing)
+            assertEquals(listOf(null, null), store.state.reviewDraft!!.scores)
+            store.accept(Intent.RateReviewCriterion(0, 6))
+            store.accept(Intent.RateReviewCriterion(1, 0))
+            store.accept(Intent.ChangeReviewText("Развёрнутый отзыв участника"))
+            store.accept(Intent.SaveReview)
+            assertTrue(repo.savedReviews.isEmpty())
+            store.accept(Intent.RateReviewCriterion(1, 8))
+            store.accept(Intent.ChangeReviewText(" коротко "))
+            store.accept(Intent.SaveReview)
+            assertTrue(repo.savedReviews.isEmpty())
+            store.accept(Intent.ChangeReviewText("  Развёрнутый отзыв участника  "))
+            store.accept(Intent.SaveReview)
+            store.accept(Intent.SaveReview)
+            store.accept(Intent.OnClickGoBack)
+            assertTrue(store.state.isSavingReview)
+            val saved = repo.savedReviews.single()
+            assertEquals(ReviewPost(315, 42, "Развёрнутый отзыв участника",
+                listOf(StartReviewGrade("Трасса", 6), StartReviewGrade("Организация", 8))), saved)
+
+            repo.rows += row(10, review = true).copy(personId = "42", comment = saved.text,
+                reviewCriteria = saved.scores.map { ReviewCriterionScore(it.title, it.score.toDouble()) })
+            repo.reviewResponse.complete(CommentUiState.Success); runCurrent()
+            assertNull(store.state.reviewDraft)
+            assertEquals(StartCommentsFilter.Reviews, store.state.filter)
+            assertEquals("Черновик обычного комментария", store.state.comment)
+
+            repo.reviewResponse = CompletableDeferred()
+            store.accept(Intent.OpenReview)
+            val edit = assertNotNull(store.state.reviewDraft)
+            assertEquals(10, edit.reviewId)
+            assertEquals(saved.text, edit.text)
+            assertEquals(listOf(6, 8), edit.scores)
+            store.accept(Intent.RateReviewCriterion(0, 7))
+            store.accept(Intent.SaveReview)
+            assertEquals(listOf(StartReviewGrade("Трасса", 7), StartReviewGrade("Организация", 8)), repo.savedReviews.last().scores)
+            repo.reviewResponse.complete(CommentUiState.Success); runCurrent()
+            assertEquals(EventContent(true, "Отзыв обновлён"),
+                assertIs<StateEventWithContentTriggered<*>>(store.state.event).content)
+        } finally { store.dispose() }
+    }
+
+    @Test fun changedCriteriaAndServerRejectionDoNotLoseAnEditedDraft() = runTest {
+        val repo = FakeComments().apply {
+            authorId = 1
+            criteria = listOf(StartReviewCriterion("Трасса"), StartReviewCriterion("Место"))
+            rows += row(3, review = true).copy(
+                reviewCriteria = listOf(ReviewCriterionScore("Трасса", 6.0), ReviewCriterionScore("Место", 5.0)),
+            )
+        }
+        val store = StartCommentsStoreFactory(DefaultStoreFactory(), repo).create()
+        try {
+            store.accept(Intent.ApplyStartId(315))
+            store.accept(Intent.OpenReview)
+            store.accept(Intent.ChangeReviewText("Описание впечатлений от старта"))
+            store.accept(Intent.ChangeReviewText("а".repeat(MAX_REVIEW_TEXT_LENGTH + 1)))
+            repo.criteria = listOf(StartReviewCriterion("Команда"), StartReviewCriterion("Трасса"))
+            store.accept(Intent.OnRefresh); runCurrent()
+            val draft = assertNotNull(store.state.reviewDraft)
+            assertEquals("Описание впечатлений от старта", draft.text)
+            assertEquals(listOf(null, 6), draft.scores)
+            assertFalse(store.state.canSaveReview)
+            store.accept(Intent.RateReviewCriterion(0, 9))
+            store.accept(Intent.SaveReview)
+            repo.reviewResponse.complete(CommentUiState.Error("Организатор закрыл отзывы")); runCurrent()
+            assertEquals("Организатор закрыл отзывы", store.state.reviewError)
+            assertEquals(draft.text, store.state.reviewDraft?.text)
+            assertEquals(listOf(9, 6), store.state.reviewDraft?.scores)
+            repo.authorId = 2
+            store.accept(Intent.OnRefresh); runCurrent()
+            assertFalse(store.state.canSaveReview)
+            store.accept(Intent.SaveReview)
+            assertEquals(1, repo.savedReviews.size)
+        } finally { store.dispose() }
+    }
+
+    @Test fun readOnlyStartsAndStartsWithoutCriteriaAreHandledIndependently() = runTest {
+        val repo = FakeComments().apply {
+            authorId = 1
+            postingAvailable = false
+            criteria = listOf(StartReviewCriterion("Трасса"))
+        }
+        val store = StartCommentsStoreFactory(DefaultStoreFactory(), repo).create()
+        try {
+            store.accept(Intent.ApplyStartId(315))
+            store.accept(Intent.OpenReview)
+            store.accept(Intent.OnClickSendComment("Текст комментария"))
+            assertNull(store.state.reviewDraft)
+            assertTrue(repo.posts.isEmpty())
+            assertTrue(repo.rows.isNotEmpty())
+
+            repo.postingAvailable = true
+            repo.criteria = emptyList()
+            store.accept(Intent.OnRefresh); runCurrent()
+            store.accept(Intent.OpenReview)
+            store.accept(Intent.OnClickSendComment("Текст комментария"))
+            assertNull(store.state.reviewDraft)
+            assertEquals(1, repo.posts.size)
+        } finally { store.dispose() }
+    }
+
+    @Test fun guestsGoThroughTheExistingSignInFlowBeforeCreatingAReview() = runTest {
+        val lifecycle = LifecycleRegistry()
+        val repo = FakeComments().apply { criteria = listOf(StartReviewCriterion("Трасса")) }
+        var signIns = 0
+        val component = StartCommentsComponentBase(DefaultComponentContext(lifecycle),
+            StartCommentsStoreFactory(DefaultStoreFactory(), repo), startId = 315, onSignIn = { signIns++ })
+        try {
+            lifecycle.resume(); runCurrent()
+            component.obtainEvent(Intent.OpenReview); runCurrent()
+            assertEquals(1, signIns)
+            assertNull(component.state.value.reviewDraft)
+            assertTrue(repo.savedReviews.isEmpty())
+
+            repo.authorId = 42
+            component.obtainEvent(Intent.OnRefresh); runCurrent()
+            assertEquals(42, component.state.value.reviewDraft?.authorId)
+        } finally { lifecycle.destroy(); runCurrent() }
+    }
+
     private data class Post(val start: Int, val text: String, val parent: Int, val reply: Boolean, val question: Boolean)
+    private data class ReviewPost(val start: Int, val author: Int, val text: String, val scores: List<StartReviewGrade>)
     private class FakeComments : StartRepository {
         override suspend fun participantInfo(startId: Int) = Result.success(StartParticipantInfo())
         override suspend fun refundRules(startId: Int): Result<StartRefundRules> = error("unused")
@@ -175,9 +307,21 @@ class StartCommentsStoreTest {
         val rows = mutableListOf(row(1, question = true))
         var loads = 0
         var failRead = false
+        var postingAvailable = true
+        var authorId: Int? = null
+        var criteria = emptyList<StartReviewCriterion>()
+        var reviewResponse = CompletableDeferred<CommentUiState>()
+        val savedReviews = mutableListOf<ReviewPost>()
         override suspend fun startComments(startId: Int): Result<StartItem.Comments> {
             loads++
-            return if (failRead) Result.failure(IllegalStateException("offline")) else Result.success(StartItem.Comments(rows.size, rows.toList()))
+            return if (failRead) Result.failure(IllegalStateException("offline")) else Result.success(
+                StartItem.Comments(rows.size, rows.toList(), postingAvailable = postingAvailable, reviewCriteria = criteria)
+            )
+        }
+        override suspend fun currentReviewAuthorId(): Int? = authorId
+        override suspend fun saveReview(startId: Int, authorId: Int, comment: String, scores: List<StartReviewGrade>): CommentUiState {
+            savedReviews += ReviewPost(startId, authorId, comment, scores)
+            return reviewResponse.await()
         }
         override suspend fun writeComment(startId: Int, comment: String, id: Int, subComment: Boolean, isQuestion: Boolean): CommentUiState {
             posts += Post(startId, comment, id, subComment, isQuestion)

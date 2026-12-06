@@ -106,20 +106,22 @@ data class StartItem(
 
     sealed class ReviewState {
         data object NoReviews : ReviewState()
-        data object LowRating : ReviewState()
         data class Rated(val scores: ReviewScores) : ReviewState()
     }
 
     data class ReviewScores(
-        val review: Float,
-        val location: Int,
-        val road: Int,
-        val team: Int,
+        val review: Double?,
+        val scale: Int,
+        val count: Int?,
+        val criteria: List<ReviewCriterionScore>,
     )
 
     data class Comments(
         val id: Int,
         val rows: List<Row>,
+        val postingAvailable: Boolean = true,
+        val reviewCriteria: List<StartReviewCriterion> = emptyList(),
+        val reviewSummary: ReviewState? = null,
     ) {
         data class Row(
             val comment: String,
@@ -134,6 +136,8 @@ data class StartItem(
             val isAnswered: Boolean = false,
             val isReview: Boolean = false,
             val averageScore: Double? = null,
+            val reviewScale: Int = LEGACY_REVIEW_SCALE,
+            val reviewCriteria: List<ReviewCriterionScore> = emptyList(),
         )
 
         data class User(

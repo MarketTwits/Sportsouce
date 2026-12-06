@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.start.cloud.api.start
 
 import com.markettwits.sportsouce.start.cloud.model.refund.StartRefundRulesRemote
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Reply
@@ -80,6 +81,9 @@ interface SportSauceStartApi {
     suspend fun comments(startId: Int): List<Comment>
 
     suspend fun writeComment(startCommentRequest: StartCommentRequest, token: String): Comment
+
+    /** Creates or updates the signed-in author's review for the given start. */
+    suspend fun saveReview(review: StartReviewRequest, token: String)
 
     suspend fun writeSubComment(subComment: StartSubCommentRequest, token: String): Reply
 }

@@ -42,6 +42,10 @@ import com.markettwits.core_ui.items.text.ClickableText
 import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
+import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
+import com.markettwits.sportsouce.start.presentation.start.components.StartSectionHeading
+import com.markettwits.sportsouce.start.presentation.start.components.asRatingText
 
 
 @Composable
@@ -54,6 +58,7 @@ fun StartCommentsCompactPanel(
     onClickShowReplies: (Int) -> Unit,
     onClickTextField: () -> Unit,
 ) {
+    if (!comments.postingAvailable && comments.rows.isEmpty()) return
     Column(modifier = modifier) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -82,6 +87,9 @@ fun StartCommentsCompactPanel(
                         isAnswered = it.isAnswered,
                         isReview = it.isReview,
                         averageScore = it.averageScore,
+                        reviewScale = it.reviewScale,
+                        reviewCriteria = it.reviewCriteria,
+                        replyAvailable = comments.postingAvailable,
                         onClickReply = {
                             onClickReply(it.user.name, it.id)
                         },
@@ -103,15 +111,17 @@ fun StartCommentsCompactPanel(
                 )
             }
         }
-        StartCommentTextField(
-            modifier = Modifier.padding(top = 8.dp),
-            isLoading = false,
-            mode = com.markettwits.sportsouce.start.presentation.start.component.CommentMode.Base,
-            readOnly = true,
-            onClickTextField = onClickTextField,
-            onClickCloseReply = {},
-            sendComment = {}
-        )
+        if (comments.postingAvailable) {
+            StartCommentTextField(
+                modifier = Modifier.padding(top = 8.dp),
+                isLoading = false,
+                mode = com.markettwits.sportsouce.start.presentation.start.component.CommentMode.Base,
+                readOnly = true,
+                onClickTextField = onClickTextField,
+                onClickCloseReply = {},
+                sendComment = {}
+            )
+        }
     }
 }
 
@@ -131,11 +141,15 @@ internal fun StartCommentCard(
     isAnswered: Boolean = false,
     isReview: Boolean = false,
     averageScore: Double? = null,
+    reviewScale: Int = LEGACY_REVIEW_SCALE,
+    reviewCriteria: List<ReviewCriterionScore> = emptyList(),
+    replyAvailable: Boolean = true,
     isAdminAnswer: Boolean = false,
     actionsEnabled: Boolean = true,
 ) {
     var showReply by rememberSaveable { mutableStateOf(false) }
     var showAvatar by rememberSaveable { mutableStateOf(false) }
+    var showCriteria by rememberSaveable { mutableStateOf(false) }
     val colors = SauceTheme.colors
     val avatarAnchor = remember(userImageUrl) { PhotoTransitionAnchor() }
     if (showAvatar && userImageUrl.isNotBlank()) {
@@ -201,8 +215,8 @@ internal fun StartCommentCard(
                             if (isAdminAnswer) SauceStatusBadge("Администратор", tone = SauceStatusTone.Success, showIndicator = false)
                             if (isReview) {
                                 SauceStatusBadge("Отзыв", showIndicator = false)
-                                averageScore?.takeIf { it.isFinite() && it > 0 }?.let {
-                                    SauceStatusBadge("★ ${((it.coerceAtMost(5.0) * 10).roundToInt() / 10.0)}", tone = SauceStatusTone.Warning, showIndicator = false)
+                                averageScore?.takeIf { it in 1.0..reviewScale.toDouble() }?.let {
+                                    SauceStatusBadge("★ ${it.asRatingText()}/$reviewScale", tone = SauceStatusTone.Warning, showIndicator = false)
                                 }
                             }
                         }
@@ -211,6 +225,26 @@ internal fun StartCommentCard(
                         SelectionContainer {
                             ClickableText(text = message, fontSize = 14.sp, lineHeight = 21.sp,
                                 fontFamily = FontNunito.regular(), color = colors.textPrimary)
+                        }
+                    }
+                    if (isReview && reviewCriteria.isNotEmpty()) {
+                        StartSectionHeading(
+                            title = "Оценки по критериям",
+                            titleStyle = MaterialTheme.typography.bodyMedium,
+                            expanded = showCriteria,
+                            onClick = { showCriteria = !showCriteria },
+                        )
+                        AnimatedVisibility(showCriteria) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                reviewCriteria.forEach { criterion ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(criterion.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.textSecondary)
+                                        Text("${criterion.score.asRatingText()}/$reviewScale",
+                                            style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                                    }
+                                }
+                            }
                         }
                     }
                     if (!isReply) {
@@ -230,7 +264,9 @@ internal fun StartCommentCard(
                                     },
                                 )
                             }
-                            SauceButton("Ответить", onClickReply, variant = SauceButtonVariant.Text, enabled = actionsEnabled, fillWidth = false)
+                            if (replyAvailable) {
+                                SauceButton("Ответить", onClickReply, variant = SauceButtonVariant.Text, enabled = actionsEnabled, fillWidth = false)
+                            }
                         }
                     }
                 }

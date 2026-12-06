@@ -477,7 +477,9 @@ class StartScreenStoreFactory(
 
     private object ReducerImpl : Reducer<State, Msg> {
         override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.CommentsUpdated -> copy(startItem = startItem?.copy(commentsRemote = msg.comments))
+            is Msg.CommentsUpdated -> copy(startItem = startItem?.let {
+                it.copy(commentsRemote = msg.comments, reviewState = msg.comments.reviewSummary ?: it.reviewState)
+            })
             is Msg.Loading -> copy(
                 isLoading = true,
                 error = null

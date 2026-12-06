@@ -9,6 +9,7 @@ import com.markettwits.sportsouce.start.data.start.mapper.members.StartMembersTo
 import com.markettwits.sportsouce.start.data.start.mapper.result.StartMembersResultsToUiMapperBase
 import com.markettwits.sportsouce.start.data.start.mapper.review.StartReviewToUiMapperBase
 import com.markettwits.sportsouce.start.data.start.mapper.time.StartTimesMapperBase
+import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.mapper.StartItemToStartsListItemMapper
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
 import kotlinx.serialization.json.*
@@ -66,6 +67,50 @@ class StartDateMappingTest {
             val fields = payload(old) - "end_date" + if (end == null) emptyMap() else mapOf("end_date" to end)
             assertEquals("17 октября 2026", map(JsonObject(fields), old).startTime)
         }
+    }
+
+    @Test fun ratingsUseTheActualScaleAndKeepDecimalCriterionAverages() {
+        val fields = json.parseToJsonElement("""{
+            "averageReviewScore":"6.29","reviewsCount":1,"averageLocationScore":"0.00",
+            "averageRoadScore":"0.00","averageTeamScore":"0.00",
+            "criteria_list":[{"title":"Трасса и разметка","description":"Качество разметки"},{"title":"Площадка старта"}],
+            "averageCriteriaScores":[{"title":"Трасса и разметка","averageScore":6},
+                {"title":"Площадка старта","averageScore":"5.25"},{"title":"Без оценки","averageScore":null}]
+        }""").jsonObject
+        val start = map(JsonObject(payload(false) + fields))
+        val ratings = assertIs<StartItem.ReviewState.Rated>(start.reviewState).scores
+        assertEquals(6.29, ratings.review)
+        assertEquals(10, ratings.scale)
+        assertEquals(1, ratings.count)
+        assertEquals(listOf("Трасса и разметка", "Площадка старта"), ratings.criteria.map { it.title })
+        assertEquals(listOf(6.0, 5.25), ratings.criteria.map { it.score })
+        assertTrue(start.commentsRemote.postingAvailable)
+        assertEquals("Качество разметки", start.commentsRemote.reviewCriteria.first().description)
+
+        val low = map(JsonObject(payload(false) + fields + ("averageReviewScore" to JsonPrimitive("1.29"))))
+        assertEquals(1.29, assertIs<StartItem.ReviewState.Rated>(low.reviewState).scores.review)
+    }
+
+    @Test fun legacyRatingsKeepFivePointScaleAndOmitMissingScores() {
+        val fields = json.parseToJsonElement("""{
+            "averageReviewScore":"4.90","reviewsCount":2,"averageLocationScore":"0.00",
+            "averageRoadScore":"4.25","averageTeamScore":"5.00","criteria_list":[],"averageCriteriaScores":[]
+        }""").jsonObject
+        val ratings = assertIs<StartItem.ReviewState.Rated>(map(JsonObject(payload(false) + fields)).reviewState).scores
+        assertEquals(4.9, ratings.review)
+        assertEquals(5, ratings.scale)
+        assertEquals(listOf(4.25, 5.0), ratings.criteria.map { it.score })
+        assertEquals(StartItem.ReviewState.NoReviews, map(payload(false)).reviewState)
+    }
+
+    @Test fun archivedProtocolAndUnavailableCommentEndpointDoNotEnablePosting() {
+        assertFalse(map(payload(true)).commentsRemote.postingAvailable)
+        val withoutComments = mapper.map(json.decodeFromJsonElement<StartRemote>(payload(false)),
+            emptyList(), emptyList(), emptyList(), null)
+        assertFalse(withoutComments.commentsRemote.postingAvailable)
+        assertTrue(withoutComments.commentsRemote.rows.isEmpty())
+        assertTrue(map(payload(false)).commentsRemote.postingAvailable)
+        assertTrue(map(payload(false)).commentsRemote.reviewCriteria.isEmpty())
     }
 
     private fun payload(old: Boolean) = JsonObject(json.parseToJsonElement(current).jsonObject +

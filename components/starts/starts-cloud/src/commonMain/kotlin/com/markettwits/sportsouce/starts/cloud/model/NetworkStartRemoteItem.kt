@@ -62,4 +62,5 @@ data class NetworkStartRemoteItem(
     val viewsCount: Int,
     val is_has_albums: Boolean? = false,
     val has_infinite_slots: Boolean? = null,
+    val short_description: String? = null,
 )

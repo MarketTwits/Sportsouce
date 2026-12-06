@@ -12,6 +12,7 @@ import com.markettwits.core.log.errorLog
 import com.markettwits.core.log.infoLog
 import com.markettwits.core_ui.items.extensions.retryRunCatchingAsync
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
+import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.start.cloud.api.start.SportSauceStartApi
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
@@ -229,7 +230,7 @@ internal class StartRepositoryBase(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        if (e.requiresStartSignIn()) CommentUiState.AuthorizationRequired
+        if (e.requiresSignIn()) CommentUiState.AuthorizationRequired
         else CommentUiState.Error(e.mapToSauceError().mapToString())
     }
 
@@ -265,7 +266,7 @@ internal class StartRepositoryBase(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (e.requiresStartSignIn()) CommentUiState.AuthorizationRequired
+            if (e.requiresSignIn()) CommentUiState.AuthorizationRequired
             else CommentUiState.Error(e.mapToSauceError().mapToString())
         }
     }

@@ -39,6 +39,7 @@ internal abstract class StartsCloudToListMapperAbstract(private val timeMapper: 
                 hasResults = it.results.isNotEmpty() || !it.results_link.isNullOrBlank(),
                 views = it.viewsCount,
                 description = it.description ?: "",
+                shortDescription = it.short_description?.takeUnless(String::isBlank),
                 slug = it.slug ?: ""
             )
         }

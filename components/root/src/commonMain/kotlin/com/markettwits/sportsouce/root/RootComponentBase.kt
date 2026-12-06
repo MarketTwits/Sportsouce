@@ -25,6 +25,8 @@ import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsComponent
 import com.markettwits.sportsouce.review.root.RootReviewComponentBase
 import com.markettwits.sportsouce.root_profile.RootProfileComponentBase
 import com.markettwits.sportsouce.starts.root.RootStartsComponentBase
+import com.markettwits.sportsouce.starts.favorites.di.startsFavoritesModule
+import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import com.markettwits.selfupdater.components.notification.component.InAppNotificationComponentBase
 import com.markettwits.selfupdater.components.notification.di.notificationModule
 import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
@@ -36,9 +38,12 @@ class RootComponentBase(
 
     private val scope = instanceKeeper.getOrCreate {
         ComponentKoinContext()
-    }.getOrCreateKoinScope(listOf(bottomBarModule, notificationModule, userNotificationModule, authDataSourceModule))
+    }.getOrCreateKoinScope(
+        listOf(bottomBarModule, notificationModule, userNotificationModule, authDataSourceModule, startsFavoritesModule)
+    )
 
     override val profilePhotoUrl = scope.get<CachedProfilePhoto>().url
+    override val startFavoritesRepository: StartFavoritesRepository by lazy { scope.get() }
 
     private val notifications: NotificationApi = scope.get()
     private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

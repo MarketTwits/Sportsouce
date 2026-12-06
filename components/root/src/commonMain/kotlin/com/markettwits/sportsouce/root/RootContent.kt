@@ -29,6 +29,7 @@ import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsScreen
 import com.markettwits.sportsouce.review.root.RootReviewScreen
 import com.markettwits.sportsouce.root_profile.RootProfileScreen
 import com.markettwits.sportsouce.starts.root.RootStartsScreen
+import com.markettwits.sportsouce.starts.favorites.presentation.components.StartCardDetailsHost
 
 @Composable
 fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
@@ -69,7 +70,9 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                         }
                     },
                 ) {
-                    NestedContent(component, rootStack, modifier.fillMaxSize())
+                    StartCardDetailsHost(component.startFavoritesRepository) {
+                        NestedContent(component, rootStack, modifier.fillMaxSize())
+                    }
                 }
             }
         }

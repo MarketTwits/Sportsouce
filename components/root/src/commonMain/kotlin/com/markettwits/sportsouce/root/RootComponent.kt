@@ -9,6 +9,7 @@ import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsComponent
 import com.markettwits.sportsouce.review.root.RootReviewComponent
 import com.markettwits.sportsouce.root_profile.RootProfileComponent
 import com.markettwits.sportsouce.starts.root.RootStartsComponentBase
+import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.flow.Flow
 import com.markettwits.selfupdater.components.notification.component.InAppNotificationComponent
@@ -21,6 +22,7 @@ interface RootComponent : BackHandlerOwner {
     val updateNotification: InAppNotificationComponent
     val updateNotificationRenderer: InAppNotificationRenderer
     val profilePhotoUrl: Flow<String?>
+    val startFavoritesRepository: StartFavoritesRepository
 
     val childStack: Value<ChildStack<*, Child>>
 

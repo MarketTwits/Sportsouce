@@ -4,27 +4,37 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
+import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+
+val LocalOpenStartCardDetails = staticCompositionLocalOf<((StartsListItem) -> Unit)?> { null }
 
 @Composable
 fun StartCardV2(
@@ -32,7 +42,10 @@ fun StartCardV2(
     start: StartsListItem,
     onItemClick: (StartsListItem) -> Unit,
 ) {
-    Box(
+    val openDetails = LocalOpenStartCardDetails.current
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val onMoreClick = openDetails?.let { { it(start) } }
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .height(height = 190.dp)
@@ -42,107 +55,148 @@ fun StartCardV2(
                 onItemClick(start)
             }
     ) {
-        Row {
-            ImageCard(
-                image = start.image,
-                status = start.statusCode
-            )
-            ImageCardInfo(
-                modifier = Modifier.fillMaxWidth(),
-                title = start.name,
-                date = start.displayDate,
-                distance = start.distance
-            )
+        StartPoster(
+            image = start.image,
+            statusCode = start.statusCode.id,
+            largeText = largeText,
+            onMoreClick = onMoreClick.takeIf { largeText },
+        )
+        StartCardInfo(
+            modifier = Modifier.weight(1f),
+            start = start,
+            largeText = largeText,
+            onMoreClick = onMoreClick.takeUnless { largeText },
+        )
+    }
+}
+
+@Composable
+private fun StartPoster(
+    image: String,
+    statusCode: Int,
+    largeText: Boolean,
+    onMoreClick: (() -> Unit)?,
+) {
+    val colors = SauceTheme.colors
+    val fallback = DefaultImages.EmptyImageStart()
+    Box(
+        modifier = Modifier.width(130.dp).fillMaxHeight()
+            .clip(Shapes.large)
+            .border(1.dp, colors.border, Shapes.large),
+    ) {
+        AsyncImage(
+            model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Medium,
+            placeholder = ColorPainter(colors.surfaceRaised),
+            fallback = fallback,
+            error = fallback,
+        )
+        StartStatusBadge(
+            statusCode = statusCode,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall).heightIn(min = 32.dp),
+            compact = true,
+            singleLine = largeText,
+        )
+        if (onMoreClick != null) {
+            StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd), overPoster = true)
         }
     }
 }
 
 @Composable
-private fun ImageCard(
+private fun StartCardMoreButton(onClick: () -> Unit, modifier: Modifier, overPoster: Boolean = false) {
+    val colors = SauceTheme.colors
+    IconButton(onClick = onClick, modifier = modifier.size(SauceSizes.touchTarget)) {
+        Box(
+            modifier = Modifier.size(32.dp)
+                .background(if (overPoster) colors.surface else Color.Transparent, SauceShapes.button),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = "Подробнее о старте", tint = colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun StartCardInfo(
     modifier: Modifier = Modifier,
-    image: String,
-    status: StartsListItem.StatusCode,
+    start: StartsListItem,
+    largeText: Boolean,
+    onMoreClick: (() -> Unit)?,
 ) {
-    Box(
-        modifier = modifier
-            .size(width = 130.dp, height = 190.dp)
-            .clip(Shapes.large)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), Shapes.large)
+    val colors = SauceTheme.colors
+    val typography = MaterialTheme.typography
+    Column(
+        modifier = modifier.padding(start = SauceSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
-        Box(modifier = modifier.fillMaxSize()) {
-            SubcomposeAsyncImage(
-                model = imageRequestCrossfade(image),
-                filterQuality = FilterQuality.Medium,
-                contentDescription = "",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                error = {
-                    if (image.isEmpty())
-                        SubcomposeAsyncImageContent(
-                            modifier = modifier,
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    else
-                        Box(modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer))
-                },
-                loading = {
-                    Box(modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer))
-                },
-                success = {
-                    SubcomposeAsyncImageContent(modifier = modifier)
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(end = if (onMoreClick != null) SauceSizes.touchTarget else SauceSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+            ) {
+                Text(
+                    text = start.name,
+                    style = typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = colors.textPrimary,
+                )
+                if (start.displayDate.isNotBlank()) {
+                    Text(
+                        text = start.displayDate,
+                        modifier = Modifier.background(colors.surfaceSubtle, SauceShapes.badge)
+                            .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
+                        style = typography.labelMedium,
+                        color = colors.textSecondary,
+                        maxLines = if (largeText) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-            )
-            Column(modifier = Modifier.align(Alignment.BottomCenter)) {
-                ImageCardInfoStatus(status)
+            }
+            if (onMoreClick != null) {
+                StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
             }
         }
-    }
-}
-
-@Composable
-private fun ImageCardInfoStatus(status: StartsListItem.StatusCode) {
-    StartStatusBadge(
-        statusCode = status.id,
-        modifier = Modifier.padding(4.dp).heightIn(min = 32.dp),
-        compact = true,
-    )
-}
-
-@Composable
-private fun ImageCardInfo(
-    modifier: Modifier = Modifier,
-    title: String,
-    date: String,
-    distance: String,
-) {
-    Column(modifier = modifier.padding(start = 10.dp, end = 10.dp)) {
-        Text(
-            text = title,
-            fontSize = 16.sp,
-            fontFamily = FontNunito.bold(),
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.tertiary
-        )
-        Spacer(modifier = Modifier.padding(2.dp))
-        Text(
-            color = MaterialTheme.colorScheme.outline,
-            text = date,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 2,
-            lineHeight = 14.sp,
-            fontFamily = FontNunito.medium(),
-            fontSize = 12.sp
-        )
-        Spacer(modifier = Modifier.padding(2.dp))
-        HtmlText(
-            text = distance,
-            fontSize = 12.sp,
-            lineHeight = 14.sp,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            fontFamily = FontNunito.medium(),
-            color = MaterialTheme.colorScheme.outline
-        )
+        Column(
+            modifier = Modifier.padding(end = SauceSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+        ) {
+            if (start.place.isNotBlank()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = colors.textMuted,
+                    )
+                    Text(
+                        text = start.place,
+                        style = typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (start.distance.isNotBlank() && (!largeText || start.place.isBlank())) {
+                HtmlText(
+                    text = start.distance,
+                    style = typography.bodySmall,
+                    maxLines = if (largeText) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = colors.textSecondary,
+                    showImages = false,
+                    showLinks = false,
+                )
+            }
+        }
     }
 }

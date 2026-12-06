@@ -18,6 +18,7 @@ import com.markettwits.core_ui.items.event.consumed
 import com.markettwits.core_ui.items.event.triggered
 import com.markettwits.core_ui.items.extensions.isLooseUrl
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Distance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -25,7 +26,6 @@ import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
-import com.markettwits.sportsouce.start.domain.requiresStartSignIn
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
@@ -341,7 +341,7 @@ class StartScreenStoreFactory(
                     dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(it)))
                 }.onFailure {
                     if (it is CancellationException) throw it
-                    val needsSignIn = it.requiresStartSignIn()
+                    val needsSignIn = it.requiresSignIn()
                     dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(favorite.isFavorite && !needsSignIn)))
                     val message = when {
                         !needsSignIn -> it.mapToSauceError().mapToString()
@@ -360,7 +360,7 @@ class StartScreenStoreFactory(
             favoriteJob = scope.launch {
                 val actual = service.isStartInFavorite(startId.toString()).getOrElse {
                     if (it is CancellationException) throw it
-                    previous && !it.requiresStartSignIn()
+                    previous && !it.requiresSignIn()
                 }
                 dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(actual)))
             }

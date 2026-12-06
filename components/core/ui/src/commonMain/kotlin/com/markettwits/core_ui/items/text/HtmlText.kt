@@ -70,13 +70,16 @@ fun HtmlText(
     overflow: TextOverflow = TextOverflow.Visible,
     showImages: Boolean = maxLines == Int.MAX_VALUE,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
+    showLinks: Boolean = true,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val normalizedText = remember(text) { normalizeHtml(text) }
     val cleanedText = remember(normalizedText) {
         removeColorStylesFromHtml(removeImgTagsFromHtml(normalizedText))
     }
-    val images = remember(normalizedText) { extractImageUrlsFromHtml(normalizedText) }
+    val images = remember(normalizedText, showImages) {
+        if (showImages) extractImageUrlsFromHtml(normalizedText) else emptyList()
+    }
     val imageAnchors = remember(images) { List(images.size) { PhotoTransitionAnchor() } }
     var selectedImageIndex by remember(images) { mutableStateOf<Int?>(null) }
 
@@ -85,7 +88,7 @@ fun HtmlText(
     val document = rememberHtmlDocument(cleanedText, linkColor, style.merge(TextStyle(
         fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
         letterSpacing = letterSpacing, lineHeight = lineHeight,
-    )))
+    )), showLinks)
     var accessibilityLayout by remember(document) { mutableStateOf<TextLayoutResult?>(null) }
     val textModifier = Modifier.fillMaxWidth().semantics {
         getTextLayoutResult { results ->

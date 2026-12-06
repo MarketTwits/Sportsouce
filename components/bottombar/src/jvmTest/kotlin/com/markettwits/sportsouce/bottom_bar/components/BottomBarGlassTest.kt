@@ -20,6 +20,7 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import androidx.compose.material3.Text
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,6 +50,63 @@ import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomBarGlassTest {
+    @Test
+    fun labelsTransitionWithSelectionWithoutChangingTabBounds() {
+        val items = defaultMenuItems()
+        val from = items.first()
+        val to = items.last()
+        var selected by mutableStateOf(from.bottomBarConfiguration)
+        ImageComposeScene(width = 390, height = 100, density = Density(1f, 2f)) {
+            SauceTheme(darkTheme = false) {
+                BottomNavigation(items = items, selectedTab = selected, showLabels = true, onSelect = { selected = it })
+            }
+        }.use { scene ->
+            scene.settle()
+            val bounds = scene.tabs().map { it.boundsInRoot }
+            val labelBounds = listOf(from, to).map { scene.text(it.title).boundsInRoot }
+            fun labelPixels(): List<List<Int>> {
+                val image = scene.render(time).use { frame ->
+                    frame.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
+                }
+                return labelBounds.map { rect ->
+                    (rect.top.toInt() until rect.bottom.toInt()).flatMap { y ->
+                        (rect.left.toInt() until rect.right.toInt()).map { x -> image.getRGB(x, y) }
+                    }
+                }
+            }
+
+            val start = labelPixels()
+            selected = to.bottomBarConfiguration
+            Snapshot.sendApplyNotifications()
+            val initial = labelPixels()
+            assertTrue(start == initial,
+                "Selecting a tab must begin from the previous appearance of both labels")
+
+            repeat(2) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            time += 64_000_000L
+            val middle = labelPixels()
+            scene.settle()
+            val end = labelPixels()
+            assertTrue(middle.indices.all { middle[it] != start[it] && middle[it] != end[it] },
+                "The old and new labels must both animate through an intermediate appearance")
+            assertEquals(bounds, scene.tabs().map { it.boundsInRoot })
+            assertEquals(labelBounds, listOf(from, to).map { scene.text(it.title).boundsInRoot })
+            val active = scene.tabs().last()
+            assertTrue(active.config[SemanticsProperties.Selected])
+            assertTrue(active.config[SemanticsActions.OnClick].action!!.invoke())
+            repeat(4) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            assertNotEquals(end.last().hashCode(), labelPixels().last().hashCode(), "Retapping should pulse the active label")
+            scene.settle()
+            assertTrue(end == labelPixels(), "The pulse must return to the same selected appearance")
+        }
+    }
+
     @Test
     fun desktopRailSpacesAndRoundsTheTabs() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {

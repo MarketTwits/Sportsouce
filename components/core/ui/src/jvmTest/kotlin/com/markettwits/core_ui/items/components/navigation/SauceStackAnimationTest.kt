@@ -181,7 +181,7 @@ class SauceStackAnimationTest {
                 assertTrue(dispatcher.startPredictiveBack(start))
                 dispatcher.progressPredictiveBack(start.copy(progress = progress))
                 render()
-                scene.render(time).use { frame ->
+                val redStart = scene.render(time).use { frame ->
                     val pixels = frame.toComposeImageBitmap().toPixelMap()
                     // The green content on the previous route sits directly behind this point.
                     assertEquals(background, pixels[if (swipeFromLeft) 100 else 199, 320])
@@ -190,24 +190,32 @@ class SauceStackAnimationTest {
                     val edge = pixels[if (swipeFromLeft) 0 else 299, 320]
                     assertEquals(1f, edge.alpha)
                     assertTrue(edge != background && edge != Color.Magenta)
+                    (0 until 300).filter { pixels[it, 320] == Color.Red }.average()
                 }
 
                 assertTrue(dispatcher.back())
-                var previousCenter = Color.Red
-                var transitionedBetweenRoutes = false
-                repeat(30) {
+                var furthestTravel = 0.0
+                var finalCenter = Color.Red
+                repeat(30) { index ->
                     time += 16_000_000L
                     scene.render(time).use { frame ->
-                        val center = frame.toComposeImageBitmap().toPixelMap()[150, 320]
-                        assertEquals(1f, center.alpha)
-                        assertTrue(center.blue < .03f && center.red + center.green > .78f, "Blank or dark frame: $center")
-                        assertTrue(center.red <= previousCenter.red + .02f && center.green >= previousCenter.green - .02f)
-                        transitionedBetweenRoutes = transitionedBetweenRoutes || (center.red > .1f && center.green > .1f)
-                        previousCenter = center
+                        val pixels = frame.toComposeImageBitmap().toPixelMap()
+                        val row = (0 until 300).map { pixels[it, 320] }
+                        if (stack.active == detail) {
+                            assertTrue(row.none { it.alpha < 1f || it == Color.Magenta }, "Blank frame $index")
+                        }
+                        assertTrue(row.any { it.blue < .05f && (it.red > .5f || it.green > .5f) }, "Missing content at frame $index")
+                        val red = row.indices.filter { row[it] == Color.Red }
+                        if (red.isNotEmpty()) {
+                            val distance = red.average() - redStart
+                            furthestTravel = maxOf(furthestTravel, if (swipeFromLeft) distance else -distance)
+                        }
+                        finalCenter = row[150]
                     }
+                    if (index == 12) assertEquals(detail, stack.active, "The finish must continue past the old 180ms fade")
                 }
-                assertTrue(transitionedBetweenRoutes)
-                assertEquals(Color.Green, previousCenter)
+                assertTrue(furthestTravel > 60.0, "The outgoing route must slide in the swipe direction")
+                assertEquals(Color.Green, finalCenter)
                 assertEquals(home, stack.active)
             }
         }

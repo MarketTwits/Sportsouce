@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.decompose.extensions.compose.stack.animation.StackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.StackAnimator
@@ -71,8 +73,7 @@ private class SauceBackGesture(
         var width by remember { mutableStateOf(0) }
         val density = LocalDensity.current
         val completion = committed.value
-        // Finish from the displayed position, including when the system commits at low progress.
-        val amount = progress.value + (1f - progress.value) * completion * .25f
+        val amount = progress.value
         val scale = 1f - SauceMotion.backGestureScaleReduction * amount
         val direction = when (event.swipeEdge) {
             BackEvent.SwipeEdge.LEFT -> 1f
@@ -80,20 +81,21 @@ private class SauceBackGesture(
             BackEvent.SwipeEdge.UNKNOWN -> 0f
         }
         val travel = with(density) { SauceMotion.backGestureTravel.toPx() }
+        val draggedDistance = minOf(travel, width * .09f) * amount
         val verticalLimit = with(density) { 12.dp.toPx() }
         // Use the same layer overload as Decompose to avoid a flash when the preview mounts.
-        onSizeChanged { width = it.width }.graphicsLayer(
+        clipToBounds().onSizeChanged { width = it.width }.graphicsLayer(
             scaleX = scale,
             scaleY = scale,
-            translationX = minOf(travel, width * .09f) * direction * amount,
+            translationX = lerp(draggedDistance, width.toFloat(), completion) * direction,
             translationY = ((event.touchY - start.touchY) * .12f).coerceIn(-verticalLimit, verticalLimit) * amount,
             shape = RoundedCornerShape(SauceShapes.cardCornerRadius * amount),
             clip = amount > 0f,
-            shadowElevation = with(density) { 8.dp.toPx() } * amount,
-            alpha = 1f - completion,
+            shadowElevation = with(density) { 8.dp.toPx() } * amount * (1f - completion),
+            alpha = if (direction == 0f) 1f - completion else 1f,
             compositingStrategy = CompositingStrategy.Offscreen,
         ).drawWithContent {
-            // Fade the content and its background together to reveal the previous route.
+            // Keep transparent content on a solid surface during the slide.
             drawRect(background)
             drawContent()
         }
@@ -112,7 +114,7 @@ private class SauceBackGesture(
     }
 
     override suspend fun finish() {
-        committed.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
+        committed.animateTo(1f, tween(SauceMotion.backGestureFinishMillis, easing = SauceMotion.backGestureFinishEasing))
     }
 
     override suspend fun cancel() {

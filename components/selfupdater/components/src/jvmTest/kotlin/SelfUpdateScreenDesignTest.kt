@@ -1,14 +1,84 @@
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.*
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
+import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.selfupdater.components.selft_update.component.SelfUpdateComponent
 import com.markettwits.selfupdater.components.selft_update.components.SelfUpdateContent
+import com.markettwits.selfupdater.components.selft_update.screen.SelfUpdateScreen
+import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SelfUpdateScreenDesignTest {
+    @Test
+    fun primaryActionKeepsItsPositionWhileTheRootDockLeavesAndReturns() {
+        val viewport = NavigationViewport()
+        var viewportCoordinates: LayoutCoordinates? = null
+        var dockOverlap by mutableIntStateOf(104)
+        var showUpdateScreen by mutableStateOf(false)
+        val component = object : SelfUpdateComponent {
+            override val state = MutableStateFlow(SelfUpdateStore.State(newAppInfo = null))
+            override fun obtainEvent(intent: SelfUpdateStore.Intent) = Unit
+        }
+
+        ImageComposeScene(width = 390, height = 844, density = Density(1f)) {
+            SauceTheme(darkTheme = false) {
+                Box(Modifier.fillMaxSize().onGloballyPositioned { viewportCoordinates = it }) {
+                    CompositionLocalProvider(LocalNavigationViewport provides viewport) {
+                        Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = dockOverlap.dp))) {
+                            if (showUpdateScreen) SelfUpdateScreen(component)
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            var frame = System.nanoTime()
+            fun render() = repeat(4) {
+                scene.render(frame).close()
+                frame += 16_000_000L
+            }
+            fun updateDock(overlap: Int) {
+                dockOverlap = overlap
+                viewport.update(checkNotNull(viewportCoordinates), overlap)
+            }
+            fun retryButtonBottom(): Float = scene.semanticsOwners
+                .flatMap { walk(it.unmergedRootSemanticsNode) }
+                .single { it.textContains("Проверить ещё раз") }
+                .boundsInRoot.bottom
+
+            render()
+            updateDock(104)
+            showUpdateScreen = true
+            render()
+            val entering = retryButtonBottom()
+
+            updateDock(0)
+            render()
+            assertEquals(entering, retryButtonBottom(), "The button must stay anchored as the dock finishes hiding")
+
+            updateDock(104)
+            render()
+            assertEquals(entering, retryButtonBottom(), "The outgoing screen must keep its footer when the dock returns")
+        }
+    }
+
     @Test
     fun floatingBackButtonIsVisibleAndReturnsWithoutStartingUpdate() {
         var backs = 0

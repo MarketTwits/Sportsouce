@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.bottom_bar.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -25,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -32,8 +32,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -210,29 +208,25 @@ internal fun BottomNavigation(
     Row(modifier.padding(6.dp).fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
         items.forEach { item ->
             val selected = item.bottomBarConfiguration == selectedTab
-            val foreground by animateColorAsState(
-                if (selected) colors.action else colors.textSecondary,
-                tween(SauceMotion.feedbackMillis),
-                label = "Navigation foreground",
-            )
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)
-                    .navigationTab(item, selected, shape, highlightInset = 2.dp) { onSelect(item.bottomBarConfiguration) }
-                    .padding(horizontal = SauceSpacing.extraSmall, vertical = SauceSpacing.extraSmall),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            ) {
-                CompositionLocalProvider(LocalContentColor provides foreground) {
-                    NavigationIcon(item, selected, showLabels, profilePhotoUrl)
-                    if (showLabels) {
-                        Text(
-                            item.title,
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = foreground,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                        )
+            NavigationTab(
+                item = item,
+                selected = selected,
+                shape = shape,
+                onClick = { onSelect(item.bottomBarConfiguration) },
+                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
+                highlightInset = 2.dp,
+            ) { progress ->
+                val foreground = lerp(colors.textSecondary, colors.action, progress.value)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(SauceSpacing.extraSmall),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides foreground) {
+                        NavigationIcon(item, selected, showLabels, profilePhotoUrl)
+                        if (showLabels) {
+                            NavigationTabLabel(item.title, MaterialTheme.typography.labelMedium, foreground, progress)
+                        }
                     }
                 }
             }

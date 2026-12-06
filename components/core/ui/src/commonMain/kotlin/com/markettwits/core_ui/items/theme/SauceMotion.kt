@@ -12,5 +12,7 @@ object SauceMotion {
 
     internal val backGestureTravel = 36.dp
     internal const val backGestureScaleReduction = .12f
+    internal const val backGestureFinishMillis = 380
+    internal val backGestureFinishEasing = CubicBezierEasing(.23f, 1f, .32f, 1f)
     internal const val backGestureSettleMillis = 240
 }

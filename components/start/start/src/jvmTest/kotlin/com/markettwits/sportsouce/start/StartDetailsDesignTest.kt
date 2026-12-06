@@ -16,10 +16,12 @@ import androidx.compose.ui.unit.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.cloud.model.start.fields.*
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.start.presentation.start.screen.StartScreenInnerContent
+import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
@@ -47,6 +49,98 @@ class StartDetailsDesignTest {
         distance(3, "Эстафета 4 × 5 км"), distance(4, "Детский старт 1 км"))
     private val rating = StartItem.ReviewState.Rated(StartItem.ReviewScores(4.25f, 4, 5, 3))
     private val files = (1..4).map { StartItem.Result(it, "Документ $it: информация для участников", "https://example.com/$it.pdf") }
+
+    @Test
+    fun participantTabsFillTheMobileWidthEvenlyAndKeepLabelsReadable() {
+        val info = StartParticipantInfo(
+            guide = listOf(
+                StartParticipantInfo.GuideSection("Получение стартовых пакетов",
+                    "<p>Возьмите паспорт и медицинскую справку. Пакеты выдают в зоне регистрации.</p>"),
+                StartParticipantInfo.GuideSection("Как добраться", "<p>Вход со стороны стадиона.</p>"),
+            ),
+            program = listOf(
+                StartParticipantInfo.ProgramDay("20 сентября 2026", listOf(
+                    StartParticipantInfo.ProgramItem("08:00", "Выдача стартовых пакетов", "ЛДС «Сибирь»"),
+                    StartParticipantInfo.ProgramItem("10:30", "Старт на дистанцию 12 км", "Стартовый городок"),
+                    StartParticipantInfo.ProgramItem("В течение дня", "Награждение победителей", null),
+                )),
+            ),
+            faq = listOf(
+                StartParticipantInfo.FaqEntry("Можно ли забрать пакет за другого участника?", "Да, по доверенности."),
+                StartParticipantInfo.FaqEntry("Где оставить вещи?", "Камера хранения открыта в стартовом городке."),
+            ),
+            updates = listOf(
+                StartParticipantInfo.Update("18 сентября 2026", "Время старта на 12 км перенесено на 10:30.", "Программа"),
+                StartParticipantInfo.Update("18 сентября 2026", "Опубликована схема стартового городка.", null),
+                StartParticipantInfo.Update("15 сентября 2026", "Добавили информацию о парковке.", "Гид"),
+            ),
+        )
+        for ((width, scale) in listOf(320 to 1f, 390 to 1f, 320 to 2f, 768 to 1f)) {
+            var selected by mutableStateOf(StartParticipantSection.Program)
+            ImageComposeScene(width = width, height = 720, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = scale == 2f) {
+                    Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(horizontal = 16.dp)) {
+                        StartParticipantInfoPanels(
+                            state = StartScreenStore.ParticipantInfoState(data = info),
+                            selectedSection = selected,
+                            onSelect = { selected = it },
+                            onRetry = {},
+                        )
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val tabs = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                assertEquals(4, tabs.size)
+                assertTrue(tabs.all { it.size.width >= 48 && it.size.height >= 48 })
+                assertTrue(tabs.maxOf { it.size.width } - tabs.minOf { it.size.width } <= 1)
+                val rows = tabs.groupBy { it.boundsInRoot.top }
+                assertEquals(if (scale == 2f) 2 else 1, rows.size)
+                rows.values.forEach { row ->
+                    assertEquals(16f, row.first().boundsInRoot.left, 1f)
+                    assertEquals(width - 16f, row.last().boundsInRoot.right, 1f)
+                }
+                fun textBounds(value: String) = scene.nodes(unmerged = true).single { node ->
+                    node.config.contains(SemanticsActions.GetTextLayoutResult) &&
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == value } == true
+                }.boundsInRoot
+
+                for (section in StartParticipantSection.entries) {
+                    scene.click(section.tab)
+                    assertEquals(section, selected)
+                    if (section == StartParticipantSection.Program) {
+                        val time = textBounds("08:00")
+                        val title = textBounds("Выдача стартовых пакетов")
+                        if (scale == 2f) assertTrue(time.bottom <= title.top)
+                        else assertTrue(time.right <= title.left)
+                    }
+                    if (section == StartParticipantSection.Faq) {
+                        val (first, next) = info.faq
+                        val answer = textBounds(first.answer)
+                        val gapAbove = answer.top - textBounds(first.question).bottom
+                        val gapBelow = textBounds(next.question).top - answer.bottom
+                        assertTrue(gapAbove >= 24f, "Question to answer: $gapAbove, width=$width scale=$scale")
+                        assertTrue(gapBelow >= 32f, "Answer to next question: $gapBelow, width=$width scale=$scale")
+                    }
+                    if (width <= 390) scene.save("start-participant-${section.name.lowercase()}-$width-${scale.toInt()}")
+                    scene.nodes(unmerged = true).forEach { node ->
+                        val layouts = mutableListOf<TextLayoutResult>()
+                        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                        layouts.forEach { layout ->
+                            val label = layout.layoutInput.text.text
+                            if (StartParticipantSection.entries.any { it.tab == label }) {
+                                assertEquals(1, layout.lineCount, label)
+                            }
+                            val inkWidth = (0 until layout.lineCount).maxOfOrNull {
+                                layout.getLineRight(it) - layout.getLineLeft(it)
+                            } ?: 0f
+                            assertTrue(inkWidth <= layout.size.width + 1f, "Clipped text: $label")
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun sectionsKeepLongTextReadableInBothThemesAndAtLargeFontSizes() {

@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.theme.*
@@ -27,12 +28,13 @@ internal fun StartContentBasePanel(modifier: Modifier = Modifier, label: String,
 
 @Composable
 internal fun StartSectionHeading(title: String, icon: ImageVector? = null, modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null, expanded: Boolean = false) {
+    onClick: (() -> Unit)? = null, expanded: Boolean = false,
+    titleStyle: TextStyle = MaterialTheme.typography.titleMedium) {
     val row: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
             if (icon != null) Icon(icon, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textSecondary)
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
+            Text(title, Modifier.weight(1f), style = titleStyle, color = SauceTheme.colors.textPrimary)
             if (onClick != null) Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
         }

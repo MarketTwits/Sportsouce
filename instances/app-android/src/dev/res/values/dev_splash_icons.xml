@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <item name="ic_launcher_light_foreground" type="drawable">@drawable/ic_dev_logo</item>
-    <item name="ic_launcher_black_foreground" type="drawable">@drawable/ic_dev_logo</item>
-</resources>

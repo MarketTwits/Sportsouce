@@ -5,26 +5,78 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.markettwits.sportsouce.start.domain.StartItem
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.*
+import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
+import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentCard
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsContent
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsStore
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsFilters
+import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsScreen
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsFilter
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCommentsDesignTest {
+    @Test fun editorKeepsItsPositionWhileTheRootDockLeavesAndReturns() {
+        val viewport = NavigationViewport()
+        var viewportCoordinates: LayoutCoordinates? = null
+        var dockOverlap by mutableIntStateOf(104)
+        var showComments by mutableStateOf(false)
+        val component = object : StartCommentsComponent {
+            override val state = MutableStateFlow(StartCommentsStore.State())
+            override fun obtainEvent(intent: StartCommentsStore.Intent) = Unit
+        }
+
+        ImageComposeScene(width = 390, height = 844, density = Density(1f)) {
+            SauceTheme {
+                Box(Modifier.fillMaxSize().onGloballyPositioned { viewportCoordinates = it }) {
+                    CompositionLocalProvider(LocalNavigationViewport provides viewport) {
+                        Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = dockOverlap.dp))) {
+                            if (showComments) StartCommentsScreen(component)
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            fun updateDock(overlap: Int) {
+                dockOverlap = overlap
+                viewport.update(checkNotNull(viewportCoordinates), overlap)
+                scene.settle()
+            }
+            fun editorBounds() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }.boundsInRoot
+
+            scene.settle()
+            updateDock(104)
+            showComments = true
+            scene.settle()
+            val entering = editorBounds()
+            updateDock(0)
+            assertEquals(entering, editorBounds())
+            updateDock(104)
+            assertEquals(entering, editorBounds())
+        }
+    }
+
     @Test fun commentAndReplyBodiesKeepNumbersSymbolsAndLineBreaksAsWritten() {
         val message = "12345\n10 20 30\n3 < 5 > 2 & 100%\n<b>42</b> &amp; #123\nЦена 1 234,50 ₽; 01.02.2026; +7 913 000 00 00"
         for (isReply in listOf(false, true)) {

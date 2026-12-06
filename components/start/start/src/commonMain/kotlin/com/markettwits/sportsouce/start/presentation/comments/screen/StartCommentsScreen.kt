@@ -19,6 +19,8 @@ import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
+import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
@@ -40,7 +42,15 @@ import com.markettwits.sportsouce.start.presentation.start.component.toCommentDa
 @Composable
 fun StartCommentsScreen(component: StartCommentsComponent) {
     val state by component.state.collectAsState()
-    StartCommentsContent(state, component::obtainEvent)
+    // The previous screen's dock can still be visible during the route transition.
+    CompositionLocalProvider(
+        LocalNavigationViewport provides null,
+        LocalScrollContentBottomPadding provides 0.dp,
+    ) {
+        Box(Modifier.fillMaxSize().recalculateWindowInsets()) {
+            StartCommentsContent(state, component::obtainEvent)
+        }
+    }
 }
 
 @Composable

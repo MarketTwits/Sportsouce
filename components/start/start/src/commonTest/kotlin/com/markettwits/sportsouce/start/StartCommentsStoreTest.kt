@@ -125,15 +125,21 @@ class StartCommentsStoreTest {
         } finally { store.dispose() }
     }
 
-    @Test fun blankDraftIsNotPostedAndRefreshFailureAfterSendDoesNotRestoreAlreadySentDraft() = runTest {
+    @Test fun shortDraftIsNotPostedAndRefreshFailureAfterSendDoesNotRestoreAlreadySentDraft() = runTest {
         val repo = FakeComments()
         val store = StartCommentsStoreFactory(DefaultStoreFactory(), repo).create()
         try {
             store.accept(Intent.ApplyStartId(318))
-            store.accept(Intent.OnClickSendComment(" \n "))
+            for (draft in listOf(" \n ", " я ", " да ", "🙂🙂")) {
+                store.accept(Intent.OnCommentChanged(draft))
+                store.accept(Intent.OnClickSendComment(draft))
+                assertEquals(draft, store.state.comment)
+                assertFalse(store.state.isLoadingSendComment)
+            }
             assertTrue(repo.posts.isEmpty())
-            store.accept(Intent.OnCommentChanged("Комментарий"))
-            store.accept(Intent.OnClickSendComment("Комментарий"))
+            store.accept(Intent.OnCommentChanged("  Да!  "))
+            store.accept(Intent.OnClickSendComment(store.state.comment))
+            assertEquals(Post(318, "Да!", 318, false, false), repo.posts.single())
             repo.failRead = true
             repo.response.complete(CommentUiState.Success); runCurrent()
             assertEquals("", store.state.comment)

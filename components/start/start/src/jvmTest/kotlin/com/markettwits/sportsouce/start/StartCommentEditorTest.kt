@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -21,6 +23,48 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class StartCommentEditorTest {
+    @Test fun sendButtonFadesBothWaysAtTheMinimumLengthWithoutMoving() {
+        var text by mutableStateOf(" да ")
+        val sent = mutableListOf<String>()
+        ImageComposeScene(width = 390, height = 300, density = Density(1f)) {
+            SauceTheme(darkTheme = false) {
+                Box(Modifier.fillMaxSize().background(SauceTheme.colors.surface)) {
+                    StartCommentTextField(isLoading = false, comment = text,
+                        mode = CommentMode.Base, onClickCloseReply = {}, sendComment = sent::add)
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            val bounds = scene.sendButton().boundsInRoot
+            fun frameColor() = scene.render(time.also { time += 32_000_000L }).use { image ->
+                image.toComposeImageBitmap().toPixelMap()[bounds.center.x.toInt(), bounds.top.toInt() + 8]
+            }
+            val inactive = frameColor()
+            assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+            scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(sent.isEmpty())
+
+            text = "Да!"
+            val fadeIn = List(5) { frameColor() }
+            scene.settle()
+            val active = frameColor()
+            assertNotEquals(inactive, active)
+            assertTrue(fadeIn.any { it != inactive && it != active })
+            assertEquals(bounds, scene.sendButton().boundsInRoot)
+            assertFalse(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+            scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+            assertEquals(listOf("Да!"), sent)
+
+            text = "Да"
+            val fadeOut = List(5) { frameColor() }
+            assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+            scene.settle()
+            assertEquals(inactive, frameColor())
+            assertTrue(fadeOut.any { it != inactive && it != active })
+            assertEquals(bounds, scene.sendButton().boundsInRoot)
+        }
+    }
+
     @Test fun multilineDraftSurvivesSendingAndTheSendButtonDoesNotJump() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             var text by mutableStateOf("")

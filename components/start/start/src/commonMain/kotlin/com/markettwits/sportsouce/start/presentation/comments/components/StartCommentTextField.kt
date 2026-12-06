@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.comments.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -27,10 +28,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.start.presentation.comments.MIN_START_COMMENT_LENGTH
+import com.markettwits.sportsouce.start.presentation.comments.hasMinimumCommentLength
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 
 @Composable
@@ -50,7 +54,7 @@ internal fun StartCommentTextField(
     val keyboard = LocalSoftwareKeyboardController.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var editorFocused by remember { mutableStateOf(false) }
-    val canSend = !readOnly && !isLoading && comment.isNotBlank()
+    val canSend = !readOnly && !isLoading && comment.trim().hasMinimumCommentLength()
     val submit = { if (canSend) sendComment(comment) }
 
     LaunchedEffect(mode, readOnly, windowFocused) {
@@ -126,16 +130,30 @@ internal fun StartCommentTextField(
             },
             trailingIcon = if (readOnly) null else {
                 {
+                    val showActiveBackground = canSend || isLoading
+                    val containerColor by animateColorAsState(
+                        colors.actionSoft.copy(alpha = if (showActiveBackground) colors.actionSoft.alpha else 0f),
+                        tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                    )
+                    val contentColor by animateColorAsState(
+                        if (canSend) colors.action else colors.disabledContent,
+                        tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                    )
                     IconButton(
                         onClick = submit,
                         enabled = canSend,
                         modifier = Modifier.padding(4.dp).size(SauceSizes.touchTarget).clip(SauceShapes.button)
-                            .semantics { contentDescription = "Отправить комментарий" },
+                            .semantics {
+                                contentDescription = "Отправить комментарий"
+                                if (!canSend && !isLoading) {
+                                    stateDescription = "Минимум ${MIN_START_COMMENT_LENGTH} символа"
+                                }
+                            },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = colors.actionSoft,
-                            contentColor = colors.action,
-                            disabledContainerColor = if (isLoading) colors.actionSoft else Color.Transparent,
-                            disabledContentColor = colors.disabledContent,
+                            containerColor = containerColor,
+                            contentColor = contentColor,
+                            disabledContainerColor = containerColor,
+                            disabledContentColor = contentColor,
                         ),
                     ) {
                         if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = colors.action, strokeWidth = 2.dp)

@@ -12,6 +12,7 @@ import com.markettwits.core_ui.items.event.consumed
 import com.markettwits.core_ui.items.event.triggered
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.StartRepository
+import com.markettwits.sportsouce.start.presentation.comments.hasMinimumCommentLength
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 import com.markettwits.sportsouce.start.presentation.start.component.CommentUiState
 import kotlinx.coroutines.CancellationException
@@ -113,7 +114,8 @@ class StartCommentsStoreFactory(
                     }
                 }
                 is StartCommentsStore.Intent.OnClickSendComment -> state().startId?.let {
-                    if (!state().isLoadingSendComment && intent.value.isNotBlank()) send(it, intent.value.trim())
+                    val comment = intent.value.trim()
+                    if (!state().isLoadingSendComment && comment.hasMinimumCommentLength()) send(it, comment)
                 }
                 is StartCommentsStore.Intent.OnConsumedEvent -> dispatch(Msg.Consumed)
                 is StartCommentsStore.Intent.OnClickGoBack -> publish(StartCommentsStore.Label.OnGoBack)

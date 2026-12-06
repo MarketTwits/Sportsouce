@@ -98,7 +98,12 @@ internal fun StartScreenContent(
     photoTransitionAnchor: PhotoTransitionAnchor? = null,
 ) {
     key(data.id) {
-        PullToRefreshScreen(isRefreshing = isLoading, onRefresh = onClickRetry) {
+        val topControlsPadding = sauceFloatingActionTopPadding()
+        PullToRefreshScreen(
+            isRefreshing = isLoading,
+            onRefresh = onClickRetry,
+            indicatorCenterY = topControlsPadding + SauceSizes.touchTarget / 2,
+        ) {
             BoxWithConstraints(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
                 val wide = maxWidth >= 840.dp && maxHeight >= 600.dp
                 val scrollState = rememberScrollState()
@@ -107,7 +112,7 @@ internal fun StartScreenContent(
                 val density = LocalDensity.current
                 val hasRegistration = data.startStatus.code == 3
                 val registration = registrationCheck?.takeIf { it.hasRegistration }
-                val topControlsHeight = with(density) { (sauceFloatingActionTopPadding() + SauceSizes.touchTarget).toPx() }
+                val topControlsHeight = with(density) { (topControlsPadding + SauceSizes.touchTarget).toPx() }
                 val minimumRegistrationSpace = SauceSizes.touchTarget + SauceSpacing.small * 2
                 var registrationHeight by remember(hasRegistration) { mutableIntStateOf(0) }
                 var inlineBounds by remember(hasRegistration) { mutableStateOf<Rect?>(null) }

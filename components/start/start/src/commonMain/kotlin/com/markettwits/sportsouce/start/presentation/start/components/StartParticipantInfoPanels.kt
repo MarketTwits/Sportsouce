@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,39 +11,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -54,16 +37,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.selection.SauceScrollableTabs
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
-import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.StartParticipantInfo
@@ -99,7 +80,13 @@ internal fun StartParticipantInfoPanels(
         val stateHolder = rememberSaveableStateHolder()
         OnBackgroundCard(modifier) {
             if (sections.size > 1) {
-                StartParticipantTabs(sections, selected, onSelect)
+                SauceScrollableTabs(
+                    labels = sections.map { it.tab },
+                    selectedIndex = sections.indexOf(selected),
+                    onSelected = { onSelect(sections[it]) },
+                    compact = true,
+                    equalWidth = true,
+                )
                 HorizontalDivider(color = SauceTheme.colors.border)
             }
             AnimatedContent(
@@ -144,84 +131,6 @@ internal fun StartParticipantInfoPanels(
             )
             SauceButton("Повторить", onRetry, loading = state.isLoading,
                 variant = SauceButtonVariant.Outlined, fillWidth = false)
-        }
-    }
-}
-
-@Composable
-private fun StartParticipantTabs(
-    sections: List<StartParticipantSection>,
-    selected: StartParticipantSection,
-    onSelect: (StartParticipantSection) -> Unit,
-) {
-    val colors = SauceTheme.colors
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val measureText = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
-    val focus = remember(sections) { List(sections.size) { FocusRequester() } }
-    val minimumTabWidth = with(density) {
-        maxOf(SauceSizes.touchTarget, sections.maxOf {
-            measureText.measure(it.tab, labelStyle, softWrap = false).size.width.toDp()
-        } + 2.dp)
-    }
-
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = when {
-            minimumTabWidth * sections.size <= maxWidth -> sections.size
-            sections.size == 4 && minimumTabWidth * 2 <= maxWidth -> 2
-            else -> 1
-        }
-        Column(
-            Modifier.fillMaxWidth().clip(SauceShapes.field).background(colors.surfaceSubtle)
-                .padding(vertical = SauceSpacing.extraSmall).selectableGroup(),
-        ) {
-            sections.indices.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    row.forEach { index ->
-                        val section = sections[index]
-                        val isSelected = section == selected
-                        val background by animateColorAsState(
-                            if (isSelected) colors.actionSoft else colors.surfaceSubtle,
-                            tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-                        )
-                        Tab(
-                            selected = isSelected,
-                            onClick = { if (!isSelected) onSelect(section) },
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = SauceSizes.touchTarget)
-                                .clip(SauceShapes.field).background(background)
-                                .focusRequester(focus[index])
-                                .onPreviewKeyEvent { event ->
-                                    val step = when (event.key) {
-                                        Key.DirectionLeft -> if (rtl) 1 else -1
-                                        Key.DirectionRight -> if (rtl) -1 else 1
-                                        Key.DirectionUp -> -columns
-                                        Key.DirectionDown -> columns
-                                        else -> 0
-                                    }
-                                    val next = (index + step + sections.size) % sections.size
-                                    if (step == 0 || next == index) false
-                                    else {
-                                        if (event.type == KeyEventType.KeyDown) {
-                                            focus[next].requestFocus()
-                                            onSelect(sections[next])
-                                        }
-                                        true
-                                    }
-                                },
-                            selectedContentColor = colors.onActionSoft,
-                            unselectedContentColor = colors.textSecondary,
-                        ) {
-                            Text(
-                                section.tab,
-                                modifier = Modifier.padding(horizontal = 1.dp, vertical = SauceSpacing.small),
-                                style = labelStyle,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

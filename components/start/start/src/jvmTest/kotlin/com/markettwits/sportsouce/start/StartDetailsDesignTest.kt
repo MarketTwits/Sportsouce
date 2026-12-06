@@ -162,7 +162,8 @@ class StartDetailsDesignTest {
                 assertEquals(if (scale == 2f) 2 else 1, rows.size)
                 rows.values.forEach { row ->
                     assertEquals(16f, row.first().boundsInRoot.left, 1f)
-                    assertEquals(width - 16f, row.last().boundsInRoot.right, 1f)
+                    // Material gives each tab the same integer width, leaving at most one row's rounding remainder.
+                    assertEquals(width - 16f, row.last().boundsInRoot.right, (row.size - 1).toFloat())
                 }
                 fun textBounds(value: String) = scene.nodes(unmerged = true).single { node ->
                     node.config.contains(SemanticsActions.GetTextLayoutResult) &&

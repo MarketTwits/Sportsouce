@@ -11,7 +11,7 @@ kotlin {
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.components.core.cloud)
         implementation(projects.components.core.cache)
-        implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+        implementation(libs.ktor.client.mock)
     }
 
     android {

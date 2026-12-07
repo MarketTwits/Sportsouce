@@ -10,7 +10,7 @@ kotlin {
         implementation(libs.kotlin.test)
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.components.core.cloud)
-        implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+        implementation(libs.ktor.client.mock)
     }
 
 

@@ -34,7 +34,6 @@ kotlin {
         }
 
         androidMain.dependencies {
-            implementation(libs.compose.ui.tooling.preview)
             api(libs.ktor.client.okhttp)
             implementation(libs.compose.activity)
         }
@@ -44,7 +43,7 @@ kotlin {
             api(libs.compose.foundation)
             api(libs.compose.material3)
             api(libs.compose.material.icons.extended)
-            api(libs.compose.components.ui.tooling.preview)
+            api(libs.compose.ui.tooling.preview)
             api(libs.compose.ui)
             api(libs.haze)
             api(libs.haze.blur)
@@ -52,7 +51,6 @@ kotlin {
             api(libs.coil.network)
             api(libs.coil.mp)
             api(libs.richeditor)
-            api(libs.composeMaterial3WindowSize)
             api(libs.composeMaterial3Adaptive)
             implementation(libs.bundles.decompose.compose)
             implementation(libs.compose.components.resources)

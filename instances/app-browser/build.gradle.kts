@@ -46,7 +46,7 @@ val generateWebDeploymentMetadata = tasks.register<GenerateWebDeploymentMetadata
 }
 
 kotlin {
-    js(IR) {
+    js {
         useEsModules()
         browser {
             commonWebpackConfig {

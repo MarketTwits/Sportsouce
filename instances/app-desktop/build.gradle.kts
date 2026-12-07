@@ -59,7 +59,9 @@ kotlin {
     }
 
     sourceSets.jvmMain.dependencies {
-        implementation(compose.desktop.currentOs)
+        implementation(libs.compose.ui)
+        implementation(libs.compose.foundation)
+        implementation(libs.compose.material3)
         implementation(projects.components.core.ui)
         implementation(libs.koin.core)
         implementation(projects.components.core.koin)

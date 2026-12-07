@@ -7,7 +7,6 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,7 +29,7 @@ fun DefaultModalBottomSheet(
     val dismiss = { if (canDismiss) onDismissRequest() }
     SauceModalBottomSheet(
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded) { value ->
+        sheetState = rememberSauceModalBottomSheetState(skipPartiallyExpanded) { value ->
             value != SheetValue.Hidden || canDismiss
         },
         containerColor = SauceTheme.colors.surface,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +19,7 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.markettwits.core_ui.items.components.bottom_sheet.rememberSauceModalBottomSheetState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
@@ -43,11 +43,8 @@ fun <C : Any, T : Any> rememberSlotModalBottomSheetState(
 ): SlotModalBottomSheetState {
     val slotState by slot.subscribeAsState()
     val child: Child.Created<C, T>? = slotState.child
-    val sheetState = rememberModalBottomSheetState(
+    val sheetState = rememberSauceModalBottomSheetState(
         skipPartiallyExpanded = skipHalfExpanded,
-        confirmValueChange = {
-            true
-        }
     )
     LaunchedEffect(sheetState) {
         snapshotFlow { sheetState.isVisible }

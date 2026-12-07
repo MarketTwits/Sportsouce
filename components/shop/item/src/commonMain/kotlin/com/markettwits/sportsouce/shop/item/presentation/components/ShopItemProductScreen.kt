@@ -7,7 +7,6 @@ import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as La
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -26,7 +25,7 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.window.calculateWindowSizeClass
+import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
 import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
@@ -39,7 +38,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.math.min
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 internal fun ShopItemProductScreen(
     item: ShopItem,
@@ -56,7 +54,7 @@ internal fun ShopItemProductScreen(
     cartContent: @Composable (Modifier) -> Unit,
 ) {
 
-    val isLarge = calculateWindowSizeClass().isLarge
+    val isLarge = currentWindowSizeClass().isLarge
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(error) {
         if (error != null) {

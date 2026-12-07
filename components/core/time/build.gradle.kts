@@ -5,6 +5,7 @@ kotlin {
 
     android {
         namespace = "com.markettwits.core.time"
+        withHostTest {}
     }
 
     sourceSets {

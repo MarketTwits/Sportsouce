@@ -27,7 +27,7 @@ import com.markettwits.core_ui.items.components.timer.screens.TimerDialog
 import com.markettwits.core_ui.items.components.timer.screens.rememberTimerPage
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
 import com.markettwits.core_ui.items.theme.*
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 
 /** A real Compose catalog for reviewing shared components without network or feature state. */
 @Composable

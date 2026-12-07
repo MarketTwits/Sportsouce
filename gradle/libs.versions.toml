@@ -4,44 +4,46 @@ versionName = "2.1.0"
 versionCode = "10425"
 
 #plugins
-jvm = "11"
-kotlin = "2.4.21" # https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html#version-compatibility
-agp = "9.5.3" # https://developer.android.com/studio/releases#android_gradle_plugin_and_android_studio_compatibility
+kotlin = "2.5.0" # https://github.com/JetBrains/kotlin/releases | https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html#version-compatibility
+agp = "9.5.3" # https://developer.android.com/build/releases/gradle-plugin
 gradle = "9.9.3" # https://gradle.org/releases/
-compose = "1.12.2" # https://github.com/JetBrains/compose-multiplatform
-haze = "2.1.0" # https://github.com/chrisbanes/haze
-kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization
-kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines
-kotlinx-datetime = "0.8.0" # https://github.com/Kotlin/kotlinx-datetime
-kstore = "1.1.0" # https://github.com/xxfast/KStore
-kermit = "2.2.0" # https://kermit.touchlab.co/docs/
-koin = "4.2.2" # https://github.com/InsertKoinIO/koin
-ktor = "3.6.2" # https://github.com/ktorio/ktor
-coil = "3.6.3" # https://github.com/coil-kt/coil
+compose = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
+haze = "2.2.0" # https://github.com/chrisbanes/haze/releases
+kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization/releases
+kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
+kotlinx-datetime = "0.8.0" # https://github.com/Kotlin/kotlinx-datetime/releases
+kstore = "1.1.0" # https://github.com/xxfast/KStore/releases
+kermit = "2.2.0" # https://github.com/touchlab/Kermit/releases
+koin = "4.2.2" # https://github.com/InsertKoinIO/koin/releases
+ktor = "3.6.2" # https://github.com/ktorio/ktor/releases
+playAppUpdate = "2.1.0" # https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_updates
+junit4 = "4.13.2" # https://github.com/junit-team/junit4/releases
+robolectric = "4.18.1" # https://github.com/robolectric/robolectric/releases
+androidxTestCore = "1.7.0" # https://developer.android.com/jetpack/androidx/releases/test
+androidxTestRunner = "1.7.0" # https://developer.android.com/jetpack/androidx/releases/test
+androidxTestExtJunit = "1.3.0" # https://developer.android.com/jetpack/androidx/releases/test
+coil = "3.6.3" # https://github.com/coil-kt/coil/releases
 krop = "0.3.0-alpha01" # https://github.com/tamimattafi/krop/releases
-jetbrainsKotlinWrappers = "2026.11.5" #https://github.com/JetBrains/kotlin-wrappers
-compottie = "2.3.3" # https://github.com/alexzhirkevich/compottie
-androidxCore = "1.19.1" #https://developer.android.com/jetpack/androidx/releases/core
-coreSplashscreen = "1.2.0" # https://developer.android.com/reference/kotlin/androidx/core/splashscreen/SplashScreen
+jetbrainsKotlinWrappers = "2026.11.5" # https://github.com/JetBrains/kotlin-wrappers/releases
+compottie = "2.4.0" # https://github.com/alexzhirkevich/compottie/releases
+androidxCore = "1.19.1" # https://developer.android.com/jetpack/androidx/releases/core
+coreSplashscreen = "1.2.0" # https://developer.android.com/jetpack/androidx/releases/core#core-splashscreen
 pagingCommon = "3.3.0-alpha02-0.5.1" # https://github.com/cashapp/multiplatform-paging
-richeditor = "1.2.1" # https://github.com/MohamedRejeb/compose-rich-editor
-multiplatformMarkdownRendererM3 = "0.46.0" # https://github.com/mikepenz/multiplatform-markdown-renderer
-composeMaterial3 = "1.12.0-alpha03" # https://github.com/JetBrains/compose-multiplatform/releases
-composeMaterialIconsExtended = "1.7.3" # https://github.com/JetBrains/compose-multiplatform/releases
+richeditor = "1.2.1" # https://github.com/MohamedRejeb/compose-rich-editor/releases
+multiplatformMarkdownRendererM3 = "0.46.0" # https://github.com/mikepenz/multiplatform-markdown-renderer/releases
+composeMaterial3 = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
+composeMaterialIconsExtended = "1.7.3" # https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.7.3
 composeMaterial3Adaptive = "1.3.0" # https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive
-composeMaterial3WindowSizeClass = "1.9.0" # https://mvnrepository.com/artifact/org.jetbrains.compose.material3/material3-window-size-class
-composeMaterial3AdaptiveNavigationSuite = "1.9.0" #https://mvnrepository.com/artifact/org.jetbrains.compose.material3/material3-adaptive-navigation-suite
-composeHotReload = "1.3.0" # https://github.com/JetBrains/compose-hot-reload
-desktopProguard = "7.10.0" # https://github.com/Guardsquare/proguard
-buildConfigPlugin = "6.1.2" # https://github.com/gmazzo/gradle-buildconfig-plugin
+composeHotReload = "1.3.0" # https://github.com/JetBrains/compose-hot-reload/releases
+desktopProguard = "7.10.0" # https://github.com/Guardsquare/proguard/releases
+buildConfigPlugin = "6.1.2" # https://github.com/gmazzo/gradle-buildconfig-plugin/releases
 compose-activity = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
-compose-preview = "1.12.1" # https://mvnrepository.com/artifact/androidx.compose.ui/ui-tooling-preview
 appcompat = "1.8.0" # https://developer.android.com/jetpack/androidx/releases/appcompat
 androidxCredentials = "1.6.0" # https://developer.android.com/jetpack/androidx/releases/credentials
-decompose = "3.6.2" # https://github.com/arkivanov/Decompose
-reaktive = "2.4.0" # https://github.com/badoo/Reaktive
-mvikotlin = "4.4.0" # https://github.com/arkivanov/MVIKotlin
-tracer = "1.6.1" # https://apptracer.ru/
+decompose = "3.6.2" # https://github.com/arkivanov/Decompose/releases
+reaktive = "2.4.0" # https://github.com/badoo/Reaktive/releases
+mvikotlin = "4.4.0" # https://github.com/arkivanov/MVIKotlin/releases
+tracer = "1.6.1" # https://repo.maven.apache.org/maven2/ru/ok/tracer/tracer-crash-report/maven-metadata.xml | https://apptracer.ru/
 
 [libraries]
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
@@ -54,16 +56,13 @@ androidx-credentials-play-services-auth = { module = "androidx.credentials:crede
 compose-activity = { group = "androidx.activity", name = "activity-compose", version.ref = "compose-activity" }
 compose-animation = { group = "org.jetbrains.compose.animation", name = "animation", version.ref = "compose" }
 compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "compose" }
-compose-components-ui-tooling-preview = { group = "org.jetbrains.compose.components", name = "components-ui-tooling-preview", version.ref = "compose" }
 compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose" }
 compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMaterialIconsExtended" }
 compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "compose" }
 compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "compose" }
-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "compose-preview" }
-composeMaterial3WindowSize = { group = "org.jetbrains.compose.material3", name = "material3-window-size-class", version.ref = "composeMaterial3WindowSizeClass" }
+compose-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "compose" }
 composeMaterial3Adaptive = { group = "org.jetbrains.compose.material3.adaptive", name = "adaptive", version.ref = "composeMaterial3Adaptive" }
-composeMaterial3AdaptiveNavigationSuite = {group = "org.jetbrains.compose.material3", name = "material3-adaptive-navigation-suite", version.ref = "composeMaterial3AdaptiveNavigationSuite"}
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 coroutines-interop = { module = "com.badoo.reaktive:coroutines-interop", version.ref = "reaktive" }
 kotlin-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser" }
@@ -96,6 +95,14 @@ ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
+
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
 
 #Coil
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
@@ -112,10 +119,10 @@ koin-android = { group = "io.insert-koin", name = "koin-android", version.ref = 
 #Krop
 krop-ui = { group = "com.attafitamim.krop", name = "ui", version.ref = "krop" }
 
-#Tracer
 paging-common = { module = "app.cash.paging:paging-common", version.ref = "pagingCommon" }
 paging-compose-common = { module = "app.cash.paging:paging-compose-common", version.ref = "pagingCommon" }
 reaktive = { module = "com.badoo.reaktive:reaktive", version.ref = "reaktive" }
+#Tracer
 tracer-crash-report = { group = "ru.ok.tracer", name = "tracer-crash-report", version.ref = "tracer" }
 tracer-crash-report-native = { group = "ru.ok.tracer", name = "tracer-crash-report-native", version.ref = "tracer" }
 tracer-heap-dump = { group = "ru.ok.tracer", name = "tracer-heap-dumps", version.ref = "tracer" }

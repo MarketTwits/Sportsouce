@@ -11,12 +11,13 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,10 @@ import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.jetbrains.skia.Image as SkiaImage
-import java.util.*
+import java.awt.datatransfer.StringSelection
+import java.util.Locale
 
 fun main(args: Array<String>) {
     val environment = SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT)
@@ -50,7 +53,7 @@ fun main(args: Array<String>) {
         verifyPackagedUpdater()
         return
     }
-    Locale.setDefault(Locale("ru", "RUS"))
+    Locale.setDefault(Locale.forLanguageTag("ru-RU"))
 
     overrideSchedulers(main = Dispatchers.Main::asScheduler)
 
@@ -117,12 +120,14 @@ private fun StartupLoadingContent() {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun StartupErrorContent(
     throwable: Throwable,
     themeReady: Boolean,
 ) {
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val stackTrace = remember(throwable) { throwable.stackTraceToString() }
     val errorText = remember(stackTrace) {
         buildString {
@@ -182,7 +187,9 @@ private fun StartupErrorContent(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     FilledTonalButton(
-                        onClick = { clipboardManager.setText(AnnotatedString(errorText)) }
+                        onClick = {
+                            scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(errorText))) }
+                        }
                     ) {
                         Text(
                             text = "Скопировать ошибку",

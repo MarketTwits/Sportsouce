@@ -13,7 +13,11 @@ abstract class AnalyticsConfigurationAbstract(private val enabled: Boolean) : An
             CoreTracerConfiguration.build {
             },
             CrashReportConfiguration.build {
-                setEnabled(enabled)
+                if (!enabled) {
+                    // This SDK still needs its legacy switch to disable JVM crash reporting.
+                    @Suppress("DEPRECATION")
+                    setEnabled(false)
+                }
                 setSendAnr(enabled)
                 setNativeEnabled(enabled)
             },

@@ -13,13 +13,28 @@ import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewpo
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberSauceModalBottomSheetState(
+    skipPartiallyExpanded: Boolean = false,
+    confirmValueChange: (SheetValue) -> Boolean = { true },
+): SheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = if (skipPartiallyExpanded) {
+        setOf(SheetValue.Hidden, SheetValue.Expanded)
+    } else {
+        setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+    },
+    confirmValueChange = confirmValueChange,
+)
+
 /** Shared modal host, including sheets with a feature-specific header or SheetState. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SauceModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetState: SheetState = rememberSauceModalBottomSheetState(),
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentColor: Color = contentColorFor(containerColor),

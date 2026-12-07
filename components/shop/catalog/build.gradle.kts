@@ -18,7 +18,7 @@ kotlin {
             implementation(libs.bundles.decompose.compose)
             implementation(libs.koin.core)
             implementation(libs.bundles.mviKotlin)
-            implementation(projects.components.bottombar)
+            api(projects.components.bottombar)
             implementation(projects.components.auth.authFlow)
             implementation(projects.components.core.errors)
             implementation(projects.components.shop.filter)

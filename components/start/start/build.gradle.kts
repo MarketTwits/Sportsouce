@@ -16,7 +16,8 @@ kotlin {
     }
 
     sourceSets.commonMain.dependencies {
-            implementation(projects.components.core.buildConfig)
+        implementation(projects.components.core.buildConfig)
+        api(projects.components.core.log)
         api(projects.components.starts.startsCommon)
         api(projects.components.starts.startsFavorites)
         api(projects.components.starts.startsRecent)
@@ -35,7 +36,7 @@ kotlin {
         implementation(projects.components.core.decompose)
         implementation(projects.components.core.errors)
         implementation(projects.components.core.paging)
-        implementation(projects.components.bottombar)
+        api(projects.components.bottombar)
         implementation(projects.components.deeplink.api)
         implementation(libs.bundles.mviKotlin)
         implementation(libs.bundles.decompose.compose)

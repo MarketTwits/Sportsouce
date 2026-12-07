@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -42,14 +41,13 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
-import com.markettwits.core_ui.items.window.calculateWindowSizeClass
+import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import com.markettwits.sportsouce.bottom_bar.model.BottomNavigationItem
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 internal fun BottomBarContent(
     modifier: Modifier = Modifier,
@@ -63,7 +61,7 @@ internal fun BottomBarContent(
     systemBottomInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout),
     content: @Composable () -> Unit,
 ) {
-    val isLarge = calculateWindowSizeClass().isLarge
+    val isLarge = currentWindowSizeClass().isLarge
     val colors = SauceTheme.colors
     val haptics = LocalHapticFeedback.current
     val hazeState = rememberHazeState()

@@ -68,7 +68,7 @@ class SnackbarDesignTest {
                     it.config.contains(SemanticsActions.OnClick) &&
                         it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Повторить" }
                 }
-                retry.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(retry.config[SemanticsActions.OnClick].action!!.invoke())
                 scene.render(++time).close()
                 assertEquals(SnackbarResult.ActionPerformed, retryResult)
                 assertNull(state.currentSnackbarData)
@@ -95,16 +95,17 @@ class SnackbarDesignTest {
                 assertTrue(nodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text.contains("Проверьте подключение") } })
                 val dismiss = nodes.first { it.config.contains(SemanticsActions.OnClick) }
                 assertTrue(dismiss.size.width >= 48 && dismiss.size.height >= 48)
-                nodes.forEach { node ->
+                for (node in nodes) {
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped snackbar at scale=$scale") }
                 }
                 scene.render(System.nanoTime() + 2_000_000_000L).use { image -> image.encodeToData()!!.use { data ->
                     File("build/design-system/snackbar-${tone.name.lowercase()}-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}.png")
                         .apply { parentFile.mkdirs(); writeBytes(data.bytes) }
                 } }
-                dismiss.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(dismiss.config[SemanticsActions.OnClick].action!!.invoke())
                 assertNull(state.currentSnackbarData)
             }
         }

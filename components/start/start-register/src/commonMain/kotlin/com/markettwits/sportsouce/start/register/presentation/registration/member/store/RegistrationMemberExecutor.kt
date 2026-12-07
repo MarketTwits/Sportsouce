@@ -183,7 +183,7 @@ class RegistrationMemberExecutor(
                     dispatch(Message.ChangeAddMemberLoading(false))
                     dispatch(
                         Message.ChangeAddMemberDialogErrorMessage(
-                            it.mapToSauceError().mapToString() ?: "Не удалось добавить участника"
+                            it.mapToSauceError().mapToString()
                         )
                     )
                 }

@@ -3,7 +3,6 @@ package com.markettwits.core_ui.items.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -51,7 +50,7 @@ class UnifiedControlsTest {
             scene.click(Offset(bounds.left + 20f, bounds.center.y))
             assertFalse(checked)
             assertEquals(2, changes)
-            scene.targets().single().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.targets().single().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.press(Key.Spacebar)
             scene.settle()
@@ -104,22 +103,21 @@ class UnifiedControlsTest {
     @Test
     fun borderlessSearchKeepsEditingAndImeSearchCallbacks() {
         var query by mutableStateOf("")
-        var applies = 0
+        val appliedQueries = mutableListOf<String>()
         ImageComposeScene(width = 320, height = 100) {
             SauceTheme {
                 BoundlessTextFieldBase(value = query, onValueChange = { query = it },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { applies++ }))
+                    onKeyboardAction = { appliedQueries += query })
             }
         }.use { scene ->
             scene.settle()
             val editor = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
             assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Трейл")))
+            assertTrue(editor.config[SemanticsActions.OnImeAction].action!!.invoke())
             scene.settle()
             assertEquals("Трейл", query)
-            assertTrue(scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
-                .config[SemanticsActions.OnImeAction].action!!.invoke())
-            assertEquals(1, applies)
+            assertEquals(listOf("Трейл"), appliedQueries)
         }
     }
 
@@ -138,12 +136,12 @@ class UnifiedControlsTest {
             assertFalse(field.config.contains(SemanticsProperties.Disabled))
             assertFalse(field.config.contains(SemanticsActions.SetText))
             val unfocused = scene.frame()
-            field.config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(field.config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             assertFalse(unfocused.contentEquals(scene.frame()), "Read-only preview has no visible keyboard focus")
             scene.click(field.boundsInRoot.center)
             assertEquals(1, opens)
-            scene.targets().single().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.targets().single().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.press(Key.Enter)
             assertEquals(2, opens)
@@ -169,7 +167,7 @@ class UnifiedControlsTest {
                 scene.settle()
                 fun active() = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Selected) == true }
                 assertTrue(active().config[SemanticsProperties.Text].any { it.text == "Есть результаты" })
-                active().config[SemanticsActions.RequestFocus].action!!.invoke()
+                assertTrue(active().config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()
                 scene.press(Key.DirectionRight)
                 scene.settle()
@@ -207,7 +205,8 @@ class UnifiedControlsTest {
                 for (node in scene.nodes()) {
                     if (node.config.contains(SemanticsProperties.EditableText)) continue
                     val result = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(result)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    if (!getTextLayout(result)) continue
                     result.forEach { assertFalse(it.hasVisualOverflow, "Clipped ${it.layoutInput.text} at $scale: size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, paragraph=${it.multiParagraph.width}, intrinsic=${it.multiParagraph.intrinsics.maxIntrinsicWidth}, font=${it.layoutInput.style.fontSize}") }
                 }
                 selected = 3
@@ -235,7 +234,7 @@ class UnifiedControlsTest {
                 for (target in scene.targets()) {
                     val before = scene.frame()
                     val bounds = target.boundsInRoot
-                    target.config[SemanticsActions.RequestFocus].action!!.invoke()
+                    assertTrue(target.config[SemanticsActions.RequestFocus].action!!.invoke())
                     scene.settle()
                     assertEquals(bounds, scene.nodes().single { it.id == target.id }.boundsInRoot)
                     assertFalse(before.contentEquals(scene.frame()), "Focus is invisible in dark=$dark")

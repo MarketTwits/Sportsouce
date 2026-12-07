@@ -31,13 +31,7 @@ internal fun ShopFilterSelectedParams(
     onClickCategory: (ShopCategoryItem) -> Unit,
     onClickOptionValue: (ShopOptionInfo.Value) -> Unit,
 ) {
-    val selectedCategory =
-        if (selectedCategoriesPath.isNotEmpty()) {
-            selectedCategoriesPath.filter { it.children.isNotEmpty() }
-            selectedCategoriesPath.last()
-        } else {
-            null
-        }
+    val selectedCategory = selectedCategoriesPath.lastOrNull()
 
     val isShow = selectedCategoriesPath.isNotEmpty() || selectedOptions.isNotEmpty()
 

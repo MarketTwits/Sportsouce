@@ -48,10 +48,10 @@ internal fun StartSeriesContent(
                                 StartSeriesConnector(item.id == currentStartId, Modifier.matchParentSize())
                                 Column(Modifier.fillMaxWidth()) {
                                     Spacer(Modifier.height(40.dp))
-                                    if (showYear) ArchiveYearLabel(year!!)
+                                    if (showYear) ArchiveYearLabel(year)
                                 }
                             }
-                        } else if (showYear) ArchiveYearLabel(year!!)
+                        } else if (showYear) ArchiveYearLabel(year)
                         SeriesStartCard(
                             item = item,
                             isCurrentStart = item.id == currentStartId,

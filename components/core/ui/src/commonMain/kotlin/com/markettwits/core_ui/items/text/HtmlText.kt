@@ -173,6 +173,7 @@ private fun TextLayoutResult.withRenderedCharacterBounds(): TextLayoutResult {
         density = input.density,
         layoutDirection = input.layoutDirection,
         fontFamilyResolver = input.fontFamilyResolver,
+        defaultLocaleList = input.defaultLocaleList,
         constraints = input.constraints,
     ))
 }

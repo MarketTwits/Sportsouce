@@ -29,8 +29,18 @@ fun SauceLazyColumn(
     content: LazyListScope.() -> Unit,
 ) {
     val viewport = rememberNavigationScrollViewport()
-    LazyColumn(modifier.then(viewport.modifier), state, contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
-        reverseLayout, verticalArrangement, horizontalAlignment, flingBehavior, userScrollEnabled, overscrollEffect, content)
+    LazyColumn(
+        modifier = modifier.then(viewport.modifier),
+        state = state,
+        contentPadding = contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
+        reverseLayout = reverseLayout,
+        verticalArrangement = verticalArrangement,
+        horizontalAlignment = horizontalAlignment,
+        flingBehavior = flingBehavior,
+        userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
+        content = content,
+    )
 }
 
 @Composable
@@ -48,8 +58,19 @@ fun SauceLazyVerticalGrid(
     content: LazyGridScope.() -> Unit,
 ) {
     val viewport = rememberNavigationScrollViewport()
-    LazyVerticalGrid(columns, modifier.then(viewport.modifier), state, contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
-        reverseLayout, verticalArrangement, horizontalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, content)
+    LazyVerticalGrid(
+        columns = columns,
+        modifier = modifier.then(viewport.modifier),
+        state = state,
+        contentPadding = contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
+        reverseLayout = reverseLayout,
+        verticalArrangement = verticalArrangement,
+        horizontalArrangement = horizontalArrangement,
+        flingBehavior = flingBehavior,
+        userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
+        content = content,
+    )
 }
 
 @Composable
@@ -67,6 +88,17 @@ fun SauceLazyVerticalStaggeredGrid(
     content: LazyStaggeredGridScope.() -> Unit,
 ) {
     val viewport = rememberNavigationScrollViewport()
-    LazyVerticalStaggeredGrid(columns, modifier.then(viewport.modifier), state, contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
-        reverseLayout, verticalItemSpacing, horizontalArrangement, flingBehavior, userScrollEnabled, overscrollEffect, content)
+    LazyVerticalStaggeredGrid(
+        columns = columns,
+        modifier = modifier.then(viewport.modifier),
+        state = state,
+        contentPadding = contentPadding.withNavigationPadding(viewport.bottomPadding, viewport.topPadding),
+        reverseLayout = reverseLayout,
+        verticalItemSpacing = verticalItemSpacing,
+        horizontalArrangement = horizontalArrangement,
+        flingBehavior = flingBehavior,
+        userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
+        content = content,
+    )
 }

@@ -207,7 +207,9 @@ class PinnedTopBarGlassTest {
         it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true
     }
     private fun ImageComposeScene.scrollNode() = nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-    private fun ImageComposeScene.scroll(y: Float) { scrollNode().config[SemanticsActions.ScrollBy].action!!.invoke(0f, y) }
+    private fun ImageComposeScene.scroll(y: Float) {
+        assertTrue(scrollNode().config[SemanticsActions.ScrollBy].action!!.invoke(0f, y))
+    }
     private fun ImageComposeScene.tap(label: String) {
         val center = text(label).boundsInRoot.center
         sendPointerEvent(PointerEventType.Press, center); sendPointerEvent(PointerEventType.Release, center)

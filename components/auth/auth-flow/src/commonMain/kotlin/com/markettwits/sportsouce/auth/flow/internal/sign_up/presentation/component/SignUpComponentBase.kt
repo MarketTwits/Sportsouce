@@ -7,6 +7,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.RegisteredCredentialSaver
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStore
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStoreFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,7 +47,7 @@ internal class SignUpComponentBase(
                                 phone = it.phone,
                                 password = it.password
                             )
-                        }
+                        }.onFailure { if (it is CancellationException) throw it }
                         profile()
                     }
                     SignUpStore.Label.OpenSignIn -> signIn()

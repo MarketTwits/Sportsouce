@@ -55,14 +55,14 @@ class TopBarGlassTest {
                 val before = scene.renderImage().getRGB(370, 28)
                 val scroll = scene.scrolls().single()
                 // Ancestor clipping still bounds touch/semantics; glass samples the retained underlay.
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f))
                 scene.settle()
                 val after = scene.renderImage().getRGB(370, 28)
                 assertTrue(rgbDifference(before, after) > 15, "Glass must sample scrolling content even with ancestor clipping: kind=$kind dark=$dark before=$before after=$after")
                 assertEquals(toolbar, scene.text("Панель").boundsInRoot)
                 val destination = File("build/reports/topbar-glass/${if (dark) "dark" else "light"}-$kind.png")
                 destination.parentFile.mkdirs(); ImageIO.write(scene.renderImage(), "png", destination)
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 assertTrue(scene.text("Item 39").boundsInRoot.bottom <= 700f)
             }
@@ -86,7 +86,8 @@ class TopBarGlassTest {
                 scene.settle()
                 val scroll = scene.scrolls().single()
                 assertTrue(scroll.boundsInRoot.top >= 0f)
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f); scene.settle()
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f))
+                scene.settle()
                 val a = scene.renderImage().getRGB(370, 28)
                 val position = scroll.config[SemanticsProperties.VerticalScrollAxisRange].value()
                 color = Color(0xFF3080FF); scene.settle()
@@ -114,7 +115,7 @@ class TopBarGlassTest {
             val pinned = scene.text("PINNED").boundsInRoot
             val footer = scene.text("FOOTER").boundsInRoot
             val before = scene.renderImage().getRGB(370, 28)
-            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f)
+            assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f))
             scene.settle()
             val image = scene.renderImage()
             assertEquals(Color.Blue.toArgb(), image.getRGB(370, 80), "Expanded content must not draw over filters")

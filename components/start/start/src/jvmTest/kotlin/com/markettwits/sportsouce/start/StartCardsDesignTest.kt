@@ -55,7 +55,7 @@ class StartCardsDesignTest {
                 if (scale == 1f && width == 390) {
                     assertTrue(cards[1].size.height <= 330, "Review card should be more compact than the original 349 dp fixture")
                 }
-                cards.forEach { it.config[SemanticsActions.OnClick].action!!.invoke() }
+                cards.forEach { assertTrue(it.config[SemanticsActions.OnClick].action!!.invoke()) }
                 assertEquals(listOf(event, event), opened, "Both cards must return the unchanged event")
                 if (code == 3) scene.save("start-cards-${if (dark) "dark" else "light"}-${width}-${(scale * 100).toInt()}")
             }

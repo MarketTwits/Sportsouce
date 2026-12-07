@@ -13,20 +13,42 @@ import coil3.*
 import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import coil3.request.ImageRequest
 import coil3.request.Options
+import coil3.request.SuccessResult
 import coil3.memory.MemoryCache
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
+import javax.imageio.ImageIO
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class AlbumImageLoadingTest {
     private val source = "https://cdn.sportsauce.ru/live/photo.jpg"
+
+    @Test
+    fun coilDecodesPngThroughTheRuntimeSkikoVersion() = runBlocking {
+        val context = PlatformContext.INSTANCE
+        val loader = ImageLoader.Builder(context).build()
+        try {
+            val png = ByteArrayOutputStream().use { output ->
+                assertTrue(ImageIO.write(BufferedImage(9, 6, BufferedImage.TYPE_INT_ARGB), "png", output))
+                output.toByteArray()
+            }
+            val result = assertIs<SuccessResult>(loader.execute(ImageRequest.Builder(context).data(png).build()))
+            assertEquals(9, result.image.width)
+            assertEquals(6, result.image.height)
+        } finally {
+            loader.shutdown()
+        }
+    }
 
     @Test fun tinyPreviewAppearsBeforeTheGridImageAndRefinesWithoutBlankFrames() = runBlocking<Unit> {
         val high = CompletableDeferred<Image>()

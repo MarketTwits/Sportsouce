@@ -50,7 +50,7 @@ class ModalComponentsTest {
                 assertTrue(keys.all { it.size.width >= 48 && it.size.height >= 48 })
                 for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
                     val results = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                    assertEquals(true, node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results))
                     for (layout in results) assertTrue(!layout.hasVisualOverflow,
                         "Timer scale=$scale: ${layout.layoutInput.text}, size=${layout.size}, paragraphWidth=${layout.multiParagraph.width}, lineRight=${layout.getLineRight(layout.lineCount - 1)}, overflowHeight=${layout.didOverflowHeight}")
                 }

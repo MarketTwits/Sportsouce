@@ -53,7 +53,7 @@ class TrainerTextClippingTest {
                 bounds = text.boundsInRoot
                 val actual = pixels()
                 val layouts = mutableListOf<TextLayoutResult>()
-                text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                assertTrue(text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                 reference = layouts.single()
                 settle()
                 val expected = pixels()

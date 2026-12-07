@@ -33,7 +33,7 @@ class SauceScrollbarInteractionTest {
             content = 930f; frames()
             val short = assertNotNull(thumb())
             assertEquals(48f, short.boundsInRoot.height)
-            short.config[SemanticsActions.SetProgress].action!!.invoke(.5f)
+            assertTrue(short.config[SemanticsActions.SetProgress].action!!.invoke(.5f))
             frames()
             assertEquals(15f, offset)
         }

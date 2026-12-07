@@ -157,7 +157,7 @@ private fun ResultTimingPanel(result: MyResult) {
                 measurer.measure(placeLabel, placeStyle).size.width + with(density) { 24.dp.roundToPx() } <= constraints.maxWidth
             if (inline) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TimingValue("Результат", time, timeStyle, colors.action)
-                TimingValue("Место", placeLabel!!, placeStyle, colors.textPrimary, Alignment.End)
+                TimingValue("Место", placeLabel, placeStyle, colors.textPrimary, Alignment.End)
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimingValue("Результат", time, timeStyle, colors.action)
                 placeLabel?.let { TimingValue("Место", it, placeStyle, colors.textPrimary) }

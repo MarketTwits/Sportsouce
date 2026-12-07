@@ -12,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Timer
@@ -65,7 +65,7 @@ internal fun OrderOverviewTab(
                 RegistrationPaymentActions(price, onManageOptions != null, onPay, onUpdatePrice)
             }) else null,
         )
-        if (showOptionsPayment && onManageOptions != null) RegistrationOptionsDueBanner(order, options, onManageOptions)
+        if (showOptionsPayment) RegistrationOptionsDueBanner(order, options, onManageOptions)
         RegistrationOverviewActions(
             options = options,
             optionsError = optionsError.takeUnless { showOptionsPayment },
@@ -213,7 +213,7 @@ private fun RegistrationOverviewActions(
                             contentPadding = padding, titleStyle = titleStyle)
                         HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
                     }
-                    SauceActionRow("Помощь с регистрацией", onHelp, icon = Icons.Outlined.HelpOutline.takeIf { showIcons },
+                    SauceActionRow("Помощь с регистрацией", onHelp, icon = Icons.AutoMirrored.Outlined.HelpOutline.takeIf { showIcons },
                         contentPadding = padding, titleStyle = titleStyle)
                 }
             }

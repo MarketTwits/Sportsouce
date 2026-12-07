@@ -93,7 +93,8 @@ class WebPatternsLayoutTest {
                     // Editors intentionally support scrolling; labels and explanations must fit their layout.
                     if (node.config.contains(SemanticsProperties.EditableText)) continue
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped ${it.layoutInput.text} at scale=$scale") }
                 }
                 scene.save("web-patterns-stress-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
@@ -117,7 +118,7 @@ class WebPatternsLayoutTest {
             fun active() = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Selected) == true }
             assertTrue(active().boundsInRoot.width >= 48, "External selection is outside the scroll viewport")
             assertTrue(active().boundsInRoot.left >= 0 && active().boundsInRoot.right <= 320)
-            active().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(active().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.sendKeyEvent(KeyEvent(Key.DirectionRight, KeyEventType.KeyDown))
             scene.sendKeyEvent(KeyEvent(Key.DirectionRight, KeyEventType.KeyUp))

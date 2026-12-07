@@ -49,7 +49,7 @@ class FocusAndLoadingTest {
             ImageComposeScene(width = 320, height = 100) {
                 SauceTheme(darkTheme = dark) {
                     Column {
-                        ButtonContentBase(title = "Продолжить", onClick = { clicks++; Unit },
+                        ButtonContentBase(title = "Продолжить", onClick = { clicks++ },
                             containerColor = colors.action, textColor = colors.onAction,
                             interactionSource = interactions)
                     }

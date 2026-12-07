@@ -47,7 +47,7 @@ class BottomNavigationTest {
                 val labels = scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
                 for (label in labels) {
                     val result = mutableListOf<TextLayoutResult>()
-                    label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
+                    assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
                     val layout = result.single()
                     assertEquals(if (layout.layoutInput.text.text == "Обзор") colors.action else colors.textSecondary,
                         layout.layoutInput.style.color)
@@ -103,7 +103,7 @@ class BottomNavigationTest {
             scene.saveFrame("large-text")
             for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
                 val result = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
+                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
                 val layout = result.single()
                 assertTrue(!layout.hasVisualOverflow, "${layout.layoutInput.text.text}: size=${layout.size}, constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, right=${layout.getLineRight(layout.lineCount - 1)}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")
                 if (layout.layoutInput.text.text == "Слоты") assertEquals(1, layout.lineCount)
@@ -145,7 +145,7 @@ class BottomNavigationTest {
                 val full = pixels(time)
                 assertTrue(full.first != surface && full.second != surface)
                 repeat(2) {
-                    tab.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(tab.config[SemanticsActions.OnClick].action!!.invoke())
                     val frames = List(20) { pixels(time.also { time += 16_000_000L }) }
                     assertTrue(frames.any { (center, edge) -> center != surface && edge == surface },
                         "The center must fill before the edge, wide=$wide")

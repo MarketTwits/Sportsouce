@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.starts.favorites.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -23,6 +22,7 @@ import com.markettwits.core_ui.items.components.bottom_sheet.SauceModalBottomShe
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -77,7 +77,7 @@ private fun StartCardDetailsSheet(
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
             Column(
-                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().sauceVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             ) {
                 Text(

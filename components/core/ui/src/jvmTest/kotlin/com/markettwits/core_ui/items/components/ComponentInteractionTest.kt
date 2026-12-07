@@ -59,7 +59,7 @@ class ComponentInteractionTest {
                     SauceButton("Обычная", onClick = { clicks++ })
                     SauceButton("Недоступна", onClick = { clicks++ }, enabled = false)
                     SauceButton("Загрузка", onClick = { clicks++ }, loading = true)
-                    ButtonContentBase(title = "Сохранение", onClick = { clicks++; Unit }, isEnabled = false, isLoading = true)
+                    ButtonContentBase(title = "Сохранение", onClick = { clicks++ }, isEnabled = false, isLoading = true)
                 }
             }
         }.use { scene ->

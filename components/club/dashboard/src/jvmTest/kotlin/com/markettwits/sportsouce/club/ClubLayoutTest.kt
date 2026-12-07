@@ -86,16 +86,16 @@ class ClubLayoutTest {
             }
             val glass = buttonColor()
             val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-            scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 3000f)
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 3000f))
             scene.settle()
             assertEquals(bounds, backButton().boundsInRoot)
             val opaque = buttonColor()
             assertNotEquals(glass, opaque)
-            scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, -3000f)
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, -3000f))
             scene.settle()
             assertEquals(bounds, backButton().boundsInRoot)
             assertNotEquals(opaque, buttonColor())
-            backButton().config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(backButton().config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, backClicks)
         }
     }
@@ -155,11 +155,11 @@ class ClubLayoutTest {
                     repeat(20) {
                         val node = scene.text(title)
                         if (node != null) {
-                            vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, node.positionInRoot.y - 20f)
+                            assertTrue(vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, node.positionInRoot.y - 20f))
                             scene.settle()
                             return
                         }
-                        vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 500f)
+                        assertTrue(vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 500f))
                         scene.settle()
                     }
                     fail("Section not reachable: $title")
@@ -182,14 +182,14 @@ class ClubLayoutTest {
                     assertEquals(width.toFloat(), row.boundsInRoot.right, .5f)
                     assertEquals(20f, scene.text(heading)!!.positionInRoot.x, .5f)
                     assertEquals(20f, card(first).boundsInRoot.left, .5f)
-                    row.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f)
+                    assertTrue(row.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
                     scene.settle()
                     assertEquals(10f, card(first).boundsInRoot.left, .5f, "Cards must remain visible inside the page gutter")
-                    row.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
+                    assertTrue(row.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
                     scene.settle()
                     assertEquals(width - 20f, card(last).boundsInRoot.right, .5f)
                     assertEquals(20f, scene.text(heading)!!.positionInRoot.x, .5f)
-                    card(last).config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(card(last).config[SemanticsActions.OnClick].action!!.invoke())
                     val intent = events.last() as ClubDashboardStore.Intent.OpenClubInfoDetail
                     assertEquals(if (index == 0) MenuBottomSheetType.TrainingDetails(trainings.last().id)
                         else MenuBottomSheetType.TrainerDetails(trainers.last().id), intent.selectedTab)
@@ -330,7 +330,7 @@ class ClubLayoutTest {
         var target = node
         while (!target.config.contains(SemanticsActions.OnClick)) target = checkNotNull(target.parent)
         assertTrue(target.size.height >= 48)
-        target.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(target.config[SemanticsActions.OnClick].action!!.invoke())
     }
     private fun ImageComposeScene.click(text: String) { click(checkNotNull(text(text)) { "Missing $text" }); settle() }
     private fun ImageComposeScene.clickRegistrationAfter(title: String) {
@@ -344,7 +344,8 @@ class ClubLayoutTest {
     private fun ImageComposeScene.assertTextFits() {
         nodes().forEach { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+            if (!getTextLayout(results)) return@forEach
             results.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
                 assertFalse(layout.didOverflowHeight, "Clipped: ${layout.layoutInput.text}")
                 for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + .5f, "Clipped: ${layout.layoutInput.text}")

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -125,7 +125,7 @@ private fun OrderPaymentBreakdown(order: StartOrderInfo) {
     OrderSectionCard {
         SauceActionRow("Состав стоимости", { expanded = !expanded },
             modifier = Modifier.semantics { stateDescription = if (expanded) "Развёрнуто" else "Свёрнуто" },
-            icon = Icons.Outlined.ReceiptLong, contentPadding = PaddingValues(SauceSpacing.large),
+            icon = Icons.AutoMirrored.Outlined.ReceiptLong, contentPadding = PaddingValues(SauceSpacing.large),
             trailingIcon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
         AnimatedVisibility(expanded) {
             Column {

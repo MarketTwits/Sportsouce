@@ -236,7 +236,6 @@ class RegistrationManagementComponent internal constructor(
                                     optionPreviewErrors = optionPreviewErrors - sheet.order.id)
                             }
                         }
-                        else -> Unit
                     }
                     update { copy(loading = false) }
                 } catch (ex: CancellationException) {

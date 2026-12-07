@@ -44,7 +44,8 @@ class NavigationViewportTest {
                 scene.settle()
                 val scroll = scene.scrolls().single()
                 assertEquals(844f, scroll.boundsInRoot.bottom, "kind=$kind font=$scale")
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f); scene.settle()
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+                scene.settle()
                 val last = scene.text("Item ${if (kind < 2) 29 else 59}")
                 assertTrue(last.boundsInRoot.height > 0f)
                 assertTrue(last.boundsInRoot.bottom <= 740f, "Last item hidden: kind=$kind bounds=${last.boundsInRoot}")
@@ -97,7 +98,8 @@ class NavigationViewportTest {
                 scene.settle()
                 assertEquals(684f, scene.scrolls().single().boundsInRoot.bottom)
                 assertEquals(740f, scene.text("FOOTER").boundsInRoot.bottom)
-                scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f); scene.settle()
+                assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+                scene.settle()
                 assertTrue(scene.text("LAST").boundsInRoot.bottom <= 684f)
             }
         }
@@ -114,7 +116,8 @@ class NavigationViewportTest {
             }
         }.use { scene ->
             scene.settle()
-            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 600f); scene.settle()
+            assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 600f))
+            scene.settle()
             val before = scene.scrolls().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
             overlap = 0; scene.settle()
             assertEquals(844f, scene.scrolls().single().boundsInRoot.bottom)

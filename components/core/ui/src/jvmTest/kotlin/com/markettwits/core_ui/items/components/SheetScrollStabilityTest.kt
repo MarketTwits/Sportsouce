@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
+import com.markettwits.core_ui.items.components.bottom_sheet.rememberSauceModalBottomSheetState
 import com.markettwits.core_ui.items.components.bottom_sheet.SauceModalBottomSheet
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
@@ -32,7 +33,7 @@ class SheetScrollStabilityTest {
                 SauceTheme(darkTheme = dark) {
                     SauceModalBottomSheet(
                         onDismissRequest = { dismissals++ },
-                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        sheetState = rememberSauceModalBottomSheetState(skipPartiallyExpanded = true),
                         windowInsets = WindowInsets(top = 32.dp, bottom = 24.dp),
                         edgeToEdgeContent = edgeToEdge,
                     ) {

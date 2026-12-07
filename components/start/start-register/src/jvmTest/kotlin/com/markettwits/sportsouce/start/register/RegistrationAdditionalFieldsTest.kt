@@ -28,10 +28,12 @@ import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+private val fieldJson = Json { explicitNulls = false }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistrationAdditionalFieldsTest {
     private val timeMapper = BaseTimeMapper()
-    private val fields = Json { explicitNulls = false }.decodeFromString<List<AdditionalField>>(
+    private val fields = fieldJson.decodeFromString<List<AdditionalField>>(
         """[
            {"id":284,"uuid":"plan","name":"План на гонку","type":"Текст","description":"Пример: 24 круга или 100 км",
             "is_optional":false,"is_public":false,"options":[]},

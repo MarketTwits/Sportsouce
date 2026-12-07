@@ -70,7 +70,7 @@ class ClickableTextTest {
         val layouts = mutableListOf<TextLayoutResult>()
         semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }.forEach { node ->
             if (node.config.contains(SemanticsActions.GetTextLayoutResult)) {
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                assertEquals(true, node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts))
             }
         }
         return layouts.single().layoutInput.text

@@ -60,7 +60,8 @@ class DistanceAvailabilityDesignTest {
                 } }
                 nodes.forEach { node ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+                    if (!getTextLayout(layouts)) return@forEach
                     // The existing toolbar intentionally ellipsizes its single-line event title.
                     layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                         assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text} at scale=$scale")
@@ -69,7 +70,7 @@ class DistanceAvailabilityDesignTest {
                 val buttons = nodes.filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
                 val choices = buttons.filter { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Выбрать" } }
                 assertEquals(3, choices.size)
-                choices.forEach { it.config[SemanticsActions.OnClick].action!!.invoke() }
+                choices.forEach { assertTrue(it.config[SemanticsActions.OnClick].action!!.invoke()) }
                 assertEquals(listOf(1, 3, 4), selected)
                 assertTrue(buttons.single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Мест нет" } }
                     .config.contains(SemanticsProperties.Disabled))

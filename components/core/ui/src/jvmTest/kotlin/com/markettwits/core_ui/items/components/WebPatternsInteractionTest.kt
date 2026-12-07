@@ -97,7 +97,7 @@ class WebPatternsInteractionTest {
                 assertFalse(checked)
                 assertEquals(2, changes)
                 targets = scene.nodes().filter { it.config.contains(SemanticsActions.OnClick) }
-                targets.single().config[SemanticsActions.RequestFocus].action!!.invoke()
+                assertTrue(targets.single().config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()
                 scene.press(Key.Spacebar)
                 scene.settle()
@@ -151,7 +151,7 @@ class WebPatternsInteractionTest {
             scene.click(tabs()[1].boundsInRoot.center)
             scene.click(tabs()[3].boundsInRoot.center)
             assertEquals(1, changes)
-            tabs()[0].config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(tabs()[0].config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.press(Key.Enter)
             scene.settle()
@@ -173,8 +173,8 @@ class WebPatternsInteractionTest {
                 }
             }.use { scene ->
                 scene.settle()
-                scene.nodes().single { it.config.getOrNull(SemanticsProperties.Selected) == true }
-                    .config[SemanticsActions.RequestFocus].action!!.invoke()
+                assertTrue(scene.nodes().single { it.config.getOrNull(SemanticsProperties.Selected) == true }
+                    .config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()
                 scene.press(Key.DirectionRight)
                 scene.settle()

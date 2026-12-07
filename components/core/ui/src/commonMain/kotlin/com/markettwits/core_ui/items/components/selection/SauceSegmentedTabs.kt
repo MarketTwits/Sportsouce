@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -90,21 +89,7 @@ fun SauceSegmentedTabs(
                         .sauceFocusOutline(interactions, SauceShapes.button, colors.action, enabled)
                         .bringIntoViewRequester(visibility[index])
                         .focusRequester(focus[index])
-                        .onPreviewKeyEvent { event ->
-                            val direction = when (event.key) {
-                                Key.DirectionRight -> if (rtl) -1 else 1
-                                Key.DirectionLeft -> if (rtl) 1 else -1
-                                else -> 0
-                            }
-                            if (enabled && direction != 0) {
-                                if (event.type == KeyEventType.KeyDown) {
-                                    val next = (index + direction + labels.size) % labels.size
-                                    focus[next].requestFocus()
-                                    onSelected(next)
-                                }
-                                true
-                            } else false
-                        }
+                        .tabArrowNavigation(index, focus, enabled, rtl, onSelected = onSelected)
                         .selectable(selected, enabled = enabled, role = Role.Tab,
                             interactionSource = interactions, indication = androidx.compose.material3.ripple(),
                             onClick = { if (!selected) onSelected(index) })

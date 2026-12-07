@@ -1,32 +1,17 @@
 package com.markettwits.core_ui.items.font
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import com.markettwits.core_ui.items.screens.LoadingFullScreen
 import org.jetbrains.compose.resources.preloadFont
-import sportsouce.components.core.ui.generated.resources.*
+import sportsouce.components.core.ui.generated.resources.Res
+import sportsouce.components.core.ui.generated.resources.roboto_regular
 
 @Composable
-fun PreloadFontResources(onFontReady: @Composable () ->  Unit ) {
-    var areFontsReady by remember { mutableStateOf(false) }
-
-    val font1 by preloadFont(Res.font.roboto_light)
-    val font2 by preloadFont(Res.font.roboto_black)
-    val font3 by preloadFont(Res.font.roboto_regular)
-    val font4 by preloadFont(Res.font.roboto_medium)
-    val font5 by preloadFont(Res.font.roboto_bold)
-    val font6 by preloadFont(Res.font.roboto_semibold)
-    val font7 by preloadFont(Res.font.roboto_extrabold)
-
-    LaunchedEffect(font1, font2, font3, font4, font5, font6, font7) {
-        if (font1 != null && font2 != null && font3
-            != null && font4 != null && font5
-            != null && font6 != null && font7 != null
-        ) {
-            areFontsReady = true
-        }
-    }
-
-    if (!areFontsReady) {
+fun PreloadFontResources(onFontReady: @Composable () -> Unit) {
+    // Keep Cyrillic body text available at startup. Other weights load through the theme.
+    val regular by preloadFont(Res.font.roboto_regular)
+    if (regular == null) {
         LoadingFullScreen()
     } else {
         onFontReady()

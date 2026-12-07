@@ -42,7 +42,19 @@ jobs:
 
       - name: Build
         run: |
-          ./gradlew instances:app-browser:jsBrowserDistribution -Psportsauce.env=prod --no-configuration-cache
+          python3 .github/scripts/measure_web_build.py --build --output "$RUNNER_TEMP/web-build.json"
+
+      - name: Verify the production distribution in Chrome
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          node .github/scripts/verify_web_distribution.mjs --output "$RUNNER_TEMP/web-browser.json"
+          {
+            printf '### Web production package\n```json\n'
+            cat "$RUNNER_TEMP/web-build.json"
+            printf '```\n\n### Web browser smoke check\n```json\n'
+            cat "$RUNNER_TEMP/web-browser.json"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check published deployment order
         env:

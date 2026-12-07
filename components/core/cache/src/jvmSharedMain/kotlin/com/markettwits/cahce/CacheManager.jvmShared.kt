@@ -6,9 +6,11 @@ import java.io.File
 import kotlin.math.log10
 import kotlin.math.pow
 
-actual class CacheManagerImpl : CacheManager {
+actual fun createCacheManager(): CacheManager = CacheManagerImpl()
 
-    actual override suspend fun getCacheSize(): Long = withContext(Dispatchers.IO) {
+private class CacheManagerImpl : CacheManager {
+
+    override suspend fun getCacheSize(): Long = withContext(Dispatchers.IO) {
         try {
             val cacheDir = File(InStorageCacheDirectory.path)
             if (cacheDir.exists() && cacheDir.isDirectory) {
@@ -21,7 +23,7 @@ actual class CacheManagerImpl : CacheManager {
         }
     }
 
-    actual override suspend fun clearCache(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun clearCache(): Boolean = withContext(Dispatchers.IO) {
         try {
             val cacheDir = File(InStorageCacheDirectory.path)
             if (cacheDir.exists() && cacheDir.isDirectory) {
@@ -34,7 +36,7 @@ actual class CacheManagerImpl : CacheManager {
         }
     }
 
-    actual override fun formatCacheSize(sizeInBytes: Long): String {
+    override fun formatCacheSize(sizeInBytes: Long): String {
         if (sizeInBytes <= 0) return "0 B"
 
         val units = arrayOf("B", "KB", "MB", "GB", "TB")

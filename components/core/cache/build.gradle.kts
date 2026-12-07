@@ -8,7 +8,9 @@ kotlin {
         namespace = "com.markettwits.cache"
     }
 
-    sourceSets{
+    applyDefaultHierarchyTemplate()
+
+    sourceSets {
         commonMain.dependencies {
             api(libs.kstore)
             api(libs.kotlinx.serialization.json)
@@ -17,11 +19,17 @@ kotlin {
             implementation(projects.components.core.koin)
             implementation(libs.koin.core)
         }
-        jvmMain.dependencies {
-            api(libs.kstore.file)
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                api(libs.kstore.file)
+            }
         }
-        androidMain.dependencies {
-            api(libs.kstore.file)
+        androidMain.get().dependsOn(jvmSharedMain)
+        jvmMain.get().dependsOn(jvmSharedMain)
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         jsMain.dependencies {
             api(libs.kstore.storage)

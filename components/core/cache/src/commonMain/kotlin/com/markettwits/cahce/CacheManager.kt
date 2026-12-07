@@ -6,8 +6,4 @@ interface CacheManager {
     fun formatCacheSize(sizeInBytes: Long): String
 }
 
-expect class CacheManagerImpl() : CacheManager {
-    override suspend fun getCacheSize(): Long
-    override suspend fun clearCache(): Boolean
-    override fun formatCacheSize(sizeInBytes: Long): String
-}
+expect fun createCacheManager(): CacheManager

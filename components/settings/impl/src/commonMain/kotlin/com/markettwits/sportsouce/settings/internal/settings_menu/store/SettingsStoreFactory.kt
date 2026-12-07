@@ -4,7 +4,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.markettwits.IntentAction
-import com.markettwits.cahce.CacheManagerImpl
+import com.markettwits.cahce.createCacheManager
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore.*
 import com.markettwits.version.ApplicationVersionManager
 
@@ -25,7 +25,7 @@ class SettingsStoreFactory(
             name = "SettingsStore",
             initialState = State(null),
             bootstrapper = SimpleBootstrapper(Unit),
-            executorFactory = { SettingsExecutor(intentAction, versionManager, CacheManagerImpl()) },
+            executorFactory = { SettingsExecutor(intentAction, versionManager, createCacheManager()) },
             reducer = SettingsReducer
         )
 }

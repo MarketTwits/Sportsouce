@@ -36,7 +36,7 @@ class RootComponentBase(
     componentContext: ComponentContext,
 ) : ComponentContext by componentContext, RootComponent {
 
-    private val scope = instanceKeeper.getOrCreate {
+    private val scope = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }.getOrCreateKoinScope(
         listOf(bottomBarModule, notificationModule, userNotificationModule, authDataSourceModule, startsFavoritesModule)

@@ -32,7 +32,7 @@ class RootEditProfileComponentBase(
     openSocialNetworkOnStart: Boolean = false,
 ) : RootEditProfileComponent,
     EditProfileMenuOutputProvide, ComponentContext by componentContext {
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

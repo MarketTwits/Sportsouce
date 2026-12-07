@@ -37,7 +37,7 @@ class RootStartScreenComponentBase(
 
     override val tag: String = "RootStartScreenComponentBase"
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext(false)
     }
 

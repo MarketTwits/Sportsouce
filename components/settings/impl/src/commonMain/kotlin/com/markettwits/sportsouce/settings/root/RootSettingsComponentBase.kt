@@ -29,7 +29,7 @@ class RootSettingsComponentBase(
 ) : RootSettingsComponent, HandleSettingsMenu,
     ComponentContext by componentContext {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

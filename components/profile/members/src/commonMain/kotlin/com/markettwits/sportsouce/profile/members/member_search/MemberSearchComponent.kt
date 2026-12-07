@@ -34,7 +34,7 @@ class MemberSearchComponent(
     val back: () -> Unit,
     val addManually: () -> Unit,
 ) : ComponentContext by componentContext {
-    private val controller = instanceKeeper.getOrCreate { MemberSearchController(repository) }
+    private val controller = instanceKeeper.getOrCreate(MemberSearchController::class) { MemberSearchController(repository) }
     val state: StateFlow<MemberSearchState> get() = controller.state
     fun updateName(value: String) = controller.update { copy(name = value) }
     fun updateSurname(value: String) = controller.update { copy(surname = value) }

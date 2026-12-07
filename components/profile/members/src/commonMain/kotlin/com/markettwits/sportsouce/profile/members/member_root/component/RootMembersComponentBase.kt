@@ -18,7 +18,7 @@ class RootMembersComponentBase(
     private val pop: () -> Unit
 ) : ComponentContext by componentContext, RootMembersComponent {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

@@ -26,7 +26,7 @@ class RootProfileComponentBase(
     private val onSignedOut: () -> Unit = {},
 ) : ComponentContext by componentContext, RootProfileComponent {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

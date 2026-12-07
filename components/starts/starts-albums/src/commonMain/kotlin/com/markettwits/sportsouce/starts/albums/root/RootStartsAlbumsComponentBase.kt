@@ -19,7 +19,7 @@ class RootStartsAlbumsComponentBase(context: ComponentContext, private val pop: 
         navigation.pop()
     }
     private val slotNavigation = SlotNavigation<RootStartsAlbumsComponent.ConfigSlot>()
-    private val koinContext = instanceKeeper.getOrCreate { ComponentKoinContext() }
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) { ComponentKoinContext() }
     private val scope = koinContext.getOrCreateKoinScope(listOf(startsAlbumsModule))
     override val childStack = childStack(source = navigation, serializer = RootStartsAlbumsComponent.Config.serializer(),
         initialConfiguration = RootStartsAlbumsComponent.Config.Albums, handleBackButton = true, childFactory = ::child)

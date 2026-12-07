@@ -33,7 +33,7 @@ class RootStartRegisterBase(
     private val input: StartDistancesInput,
 ) : ComponentContext by componentContext, RootStartRegister {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext(false)
     }
     private val scope = koinContext.getOrCreateKoinScope(

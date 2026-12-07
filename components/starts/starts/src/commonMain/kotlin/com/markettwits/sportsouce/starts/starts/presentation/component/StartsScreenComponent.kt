@@ -16,7 +16,7 @@ class StartsScreenComponent(
 ) : ComponentContext by componentContext, StartsScreen {
 
     private val someLogic =
-        instanceKeeper.getOrCreate { StartsInstanceKeeper(dataSource) }
+        instanceKeeper.getOrCreate(StartsInstanceKeeper::class) { StartsInstanceKeeper(dataSource) }
 
     init {
         lifecycle.doOnResume { someLogic.onResume() }

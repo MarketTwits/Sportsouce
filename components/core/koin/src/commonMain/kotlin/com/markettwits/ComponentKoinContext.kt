@@ -42,7 +42,7 @@ class ComponentKoinContext(
 }
 
 fun ComponentContext.getOrCreateKoinScope(modules: List<Module>): Scope {
-    instanceKeeper.getOrCreate {
+    instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }.also {
         return it.getOrCreateKoinScope(modules)

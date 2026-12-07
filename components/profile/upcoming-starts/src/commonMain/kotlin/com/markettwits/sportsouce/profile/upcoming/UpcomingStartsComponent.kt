@@ -50,7 +50,7 @@ class UpcomingStartsComponent(
     private val updateStoreFactory: SelfUpdateStoreFactory,
     private val openStarts: () -> Unit,
 ) : ComponentContext by context {
-    private val dependencies = instanceKeeper.getOrCreate { ComponentKoinContext() }
+    private val dependencies = instanceKeeper.getOrCreate(ComponentKoinContext::class) { ComponentKoinContext() }
         .getOrCreateKoinScope(listOf(userStartRegistrationModule, sportSauceStartsCloudModule))
     private val navigation = StackNavigation<Config>()
 

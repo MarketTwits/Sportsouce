@@ -9,7 +9,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 
 internal sealed interface GuestWelcomeRemoteResult {
@@ -59,7 +59,7 @@ internal class GuestWelcomeRemoteSourceBase(
             error("Welcome config request failed: ${response.status.value}")
         }
         val channel = response.bodyAsChannel()
-        val bytes = try { channel.readRemaining(65_537).readByteArray() } finally { channel.cancel(null) }
+        val bytes = try { channel.readBuffer(65_537L).readByteArray() } finally { channel.cancel(null) }
         require(bytes.size <= 65_536) { "Welcome config is too large" }
         return GuestWelcomeRemoteResult.Updated(parseGuestWelcomeConfig(bytes.decodeToString()), newEtag, newModified)
     }

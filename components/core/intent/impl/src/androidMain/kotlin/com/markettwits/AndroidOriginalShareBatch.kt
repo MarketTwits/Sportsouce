@@ -130,7 +130,9 @@ internal class AndroidOriginalShareBatch(private val context: Context) : Origina
                 } else MediaScannerConnection.scanFile(context, legacyFiles.map { it.absolutePath }.toTypedArray(), files.map { it.mimeType }.toTypedArray(), null)
                 "Галерея · Sportsauce"
             } catch (e: Throwable) {
-                created.forEach { uri -> runCatching { resolver.delete(uri, null, null) } }
+                created.forEach { uri ->
+                    runCatching { resolver.delete(uri, null, null) }.onFailure { e.addSuppressed(it) }
+                }
                 legacyFiles.forEach { it.delete() }
                 throw e
             }

@@ -38,7 +38,9 @@ internal class StartFilterRepositoryBase(
             if (page.rows.isEmpty()) break
             page.rows.forEach { row ->
                 val name = row.name?.trim().orEmpty()
-                if (name.isNotEmpty()) names.getOrPut(name.lowercase()) { name }
+                if (name.isNotEmpty()) {
+                    val _ = names.getOrPut(name.lowercase()) { name }
+                }
             }
             offset += page.rows.size
         } while (offset < page.count)

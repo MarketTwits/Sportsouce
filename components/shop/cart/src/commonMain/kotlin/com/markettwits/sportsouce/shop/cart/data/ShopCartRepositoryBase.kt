@@ -13,7 +13,7 @@ internal class ShopCartRepositoryBase(
 ) : ShopCartRepository {
 
     override suspend fun createOrderAvailable(): Result<Unit> = runCatching {
-        authDataSource.sharedUser().getOrThrow()
+        val _ = authDataSource.sharedUser().getOrThrow()
     }
 
     override suspend fun add(shopItemCart: ShopItemCart) {

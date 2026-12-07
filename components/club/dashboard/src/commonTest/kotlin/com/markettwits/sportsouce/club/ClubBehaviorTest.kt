@@ -209,8 +209,8 @@ private class FakeClubRepository : ClubRepository {
     override suspend fun schedule(workoutId: Int?): Result<List<Schedule>> { scheduleRequests++; return Result.success(sessions) }
     override suspend fun subscriptions() = flowOf(listOf(SubscriptionItems("Бег", listOf(subscriptionFixture))))
     override suspend fun workoutRegistrationUserData() = WorkoutRegistrationForm.EMPTY
-    override suspend fun workoutRegistration(form: WorkoutRegistrationForm): Result<Unit> {
-        registrationRequests++; submittedForm = form; return Result.success(Unit)
+    override suspend fun workoutRegistration(workoutRegistrationForm: WorkoutRegistrationForm): Result<Unit> {
+        registrationRequests++; submittedForm = workoutRegistrationForm; return Result.success(Unit)
     }
-    override suspend fun workoutRegistrationPrice(form: WorkoutPriceForm): Result<WorkoutPrice> { priceRequests++; return price.await() }
+    override suspend fun workoutRegistrationPrice(workoutPriceForm: WorkoutPriceForm): Result<WorkoutPrice> { priceRequests++; return price.await() }
 }

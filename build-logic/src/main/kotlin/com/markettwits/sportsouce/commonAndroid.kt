@@ -29,8 +29,7 @@ fun KotlinMultiplatformAndroidLibraryTarget.commonAndroid() {
 
 private fun CompileSdkSpec.configureCompileSdk() {
     version = release(ApkConfig.COMPILE_SDK_VERSION) {
-        // The SDK Manager distributes API 37 under platforms/android-37.0.
-        minorApiLevel = 0
+        minorApiLevel = ApkConfig.COMPILE_SDK_MINOR_VERSION
     }
 }
 

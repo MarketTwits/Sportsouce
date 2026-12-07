@@ -80,7 +80,7 @@ jobs:
           java-version: '17'
 
       - name: Install Android SDK used by Gradle
-        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+        run: sdkmanager --install 'platforms;android-37.1' 'build-tools;37.0.0'
 
       - name: Configure Android signing and Tracer
         env:
@@ -186,7 +186,7 @@ jobs:
           java-version: '17'
 
       - name: Install Android SDK used by Gradle
-        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+        run: sdkmanager --install 'platforms;android-37.1' 'build-tools;37.0.0'
 
       - name: Configure Android signing and Tracer
         env:

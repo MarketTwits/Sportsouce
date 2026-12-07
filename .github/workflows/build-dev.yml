@@ -47,7 +47,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK used by Gradle
-        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+        run: sdkmanager --install 'platforms;android-37.1' 'build-tools;37.0.0'
       - name: Build signed Dev APK
         env:
           SPORTSAUCE_DEV_KEYSTORE_BASE64: ${{ secrets.SPORTSAUCE_DEV_KEYSTORE_BASE64 }}

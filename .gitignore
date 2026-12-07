@@ -11,7 +11,8 @@
 /prototypes
 /META-INF
 .gradle-local
-/kotlin-js-store
+/kotlin-js-store/*
+!/kotlin-js-store/yarn.lock
 local.properties
 
 # Project exclude paths

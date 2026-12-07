@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
@@ -22,11 +23,14 @@ import kotlinx.coroutines.launch
 
 private const val UPDATE_CODE = 228
 
-class SelfUpdaterGooglePlay(
-    context: Context,
+class SelfUpdaterGooglePlay internal constructor(
     private val inAppNotificationStorage: InAppNotificationStorage,
-    private val appUpdateManager: AppUpdateManager = AppUpdateManagerFactory.create(context),
+    private val appUpdateManager: AppUpdateManager,
 ) : SelfUpdaterSourceApi {
+    constructor(context: Context, inAppNotificationStorage: InAppNotificationStorage) :
+        this(inAppNotificationStorage, AppUpdateManagerFactory.create(context))
+
+    private val immediateUpdate = AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE)
     private var downloadedNotificationSent = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -41,7 +45,7 @@ class SelfUpdaterGooglePlay(
                     UpdateAvailability.UPDATE_NOT_AVAILABLE -> PlayAvailability.NotAvailable
                     else -> PlayAvailability.Unknown
                 },
-                immediateAllowed = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE),
+                immediateAllowed = info.isUpdateTypeAllowed(immediateUpdate),
                 downloaded = info.installStatus() == InstallStatus.DOWNLOADED,
             )
         }
@@ -50,7 +54,7 @@ class SelfUpdaterGooglePlay(
             val activity = CurrentActivityHolder.getCurrentActivity()
                 ?.takeUnless { it.isFinishing || it.isDestroyed }
                 ?: error("A resumed activity is required to start the Google Play update")
-            return appUpdateManager.startUpdateFlowForResult(handle, AppUpdateType.IMMEDIATE, activity, UPDATE_CODE)
+            return appUpdateManager.startUpdateFlowForResult(handle, activity, immediateUpdate, UPDATE_CODE)
         }
     })
 

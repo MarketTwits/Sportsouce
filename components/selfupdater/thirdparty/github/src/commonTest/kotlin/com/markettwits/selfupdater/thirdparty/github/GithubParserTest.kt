@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +46,7 @@ class GithubParserTest {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun slowReleaseNotesDoNotHoldUpAnAvailableAndroidUpdate() = runTest {
         val client = HttpClient(testEngine { request ->
             if (request.url.host == "api.github.com") respond(
@@ -59,7 +61,7 @@ class GithubParserTest {
             val update = assertNotNull(GithubParser(client) { "ru" }.getLastUpdate())
             assertEquals(ReleaseNotesLocale.unavailable(), update.description)
             assertEquals(apk.browserDownloadUrl, update.downloadUrl)
-            assertEquals(5_000, testScheduler.currentTime)
+            assertEquals(5_000L, testScheduler.currentTime)
         } finally { client.close() }
     }
     @Test

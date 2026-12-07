@@ -31,7 +31,8 @@ class AndroidApkVerifier(private val context: Context) {
                 PackageManager.GET_SIGNATURES
             }
             val installed = manager.installedPackage(context.packageName, flags)
-            val archive = manager.archivePackage(file.absolutePath, flags) ?: return@withContext ApkFileVerification.Unreadable()
+            val archive = manager.getPackageArchiveInfo(file.absolutePath, flags)
+                ?: return@withContext ApkFileVerification.Unreadable()
             if (!file.isFile) return@withContext ApkFileVerification.Unreadable()
             val failure = ApkTrustPolicy.verify(
                 expected = expected,
@@ -57,16 +58,6 @@ class AndroidApkVerifier(private val context: Context) {
     }
 }
 
-@Suppress("DEPRECATION")
-private fun PackageManager.installedPackage(name: String, flags: Int): PackageInfo =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getPackageInfo(name, PackageManager.PackageInfoFlags.of(flags.toLong()))
-    else getPackageInfo(name, flags)
-
-@Suppress("DEPRECATION")
-private fun PackageManager.archivePackage(path: String, flags: Int): PackageInfo? =
-    getPackageArchiveInfo(path, flags)
-
-@Suppress("DEPRECATION")
 private fun PackageInfo.identity(): ApkPackageIdentity {
     val signing = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         val info = signingInfo
@@ -76,6 +67,7 @@ private fun PackageInfo.identity(): ApkPackageIdentity {
             multipleSigners = info?.hasMultipleSigners() == true,
         )
     } else {
+        @Suppress("DEPRECATION")
         val signers = signatures?.map(Signature::fingerprint)?.toSet().orEmpty()
         ApkSigningIdentity(currentSigners = signers, multipleSigners = signers.size > 1)
     }

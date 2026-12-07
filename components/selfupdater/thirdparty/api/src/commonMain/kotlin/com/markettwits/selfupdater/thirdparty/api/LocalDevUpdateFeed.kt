@@ -9,7 +9,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -61,7 +61,7 @@ internal class LocalDevUpdateFeed(port: Int) : SelfUpdateParserApi, DesktopRelea
         try {
             if (response.status == HttpStatusCode.NotFound) return@use null
             check(response.status == HttpStatusCode.OK) { "Dev update metadata is unavailable" }
-            channel.readRemaining(65_537).readByteArray()
+            channel.readBuffer(65_537L).readByteArray()
         } finally {
             channel.cancel(null)
         }

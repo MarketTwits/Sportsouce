@@ -15,15 +15,15 @@ internal actual fun ReceiptDocument(html: String, modifier: Modifier) {
     val document = remember(html, colors) { receiptDisplayHtml(html, colors) }
     val background = java.awt.Color(colors.background.toArgb(), true)
     SwingPanel(
-        background = colors.background,
         modifier = modifier,
         factory = { JScrollPane(JEditorPane().apply {
             isEditable = false
             editorKit = HTMLEditorKit()
             putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true)
-        }).apply { border = null; viewport.background = background } },
+        }).apply { border = null; this.background = background; viewport.background = background } },
         update = { scroll ->
             val editor = scroll.viewport.view as JEditorPane
+            scroll.background = background
             scroll.viewport.background = background
             editor.background = background
             editor.foreground = java.awt.Color(colors.text.toArgb(), true)

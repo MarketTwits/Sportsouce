@@ -15,7 +15,7 @@ class ReceiptsComponent(
     val back: () -> Unit,
     val open: (PaidReceipt) -> Unit,
 ) : ComponentContext by context {
-    private val controller = instanceKeeper.getOrCreate { ReceiptLoadController(load = repository::receipts) }
+    private val controller = instanceKeeper.getOrCreate(ReceiptsComponent::class) { ReceiptLoadController(load = repository::receipts) }
     val state get() = controller.state
     fun reload() = controller.reload()
 }
@@ -26,7 +26,7 @@ class ReceiptDocumentComponent(
     receiptId: Int,
     val back: () -> Unit,
 ) : ComponentContext by context {
-    private val controller = instanceKeeper.getOrCreate { ReceiptLoadController { repository.document(receiptId) } }
+    private val controller = instanceKeeper.getOrCreate(ReceiptDocumentComponent::class) { ReceiptLoadController { repository.document(receiptId) } }
     val state get() = controller.state
     fun reload() = controller.reload()
 }

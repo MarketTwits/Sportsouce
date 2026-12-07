@@ -178,7 +178,7 @@ class ProfileDesignTest {
                 for (label in listOf("Instagram", "Telegram", "ВКонтакте", "WhatsApp", "Изменить социальные сети")) {
                     val node = clickable(checkNotNull(scene.label(label)))
                     assertTrue(node.size.height >= 48 && node.size.width >= 48)
-                    node.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
                 }
                 assertEquals(listOf("insta", "telegram", "vk", "https://wa.me/79991234567"), links)
                 payments.forEach { assertNotNull(scene.text(it.title)) }
@@ -212,12 +212,12 @@ class ProfileDesignTest {
                     assertEquals(width, scroll.size.width)
                     assertEquals(16f, checkNotNull(scene.text(header)).positionInRoot.x, 0.5f)
                     assertEquals(16f, clickable(checkNotNull(scene.text(first))).positionInRoot.x, 0.5f)
-                    scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f)
+                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
                     scene.settle()
                     val card = clickable(checkNotNull(scene.text(first)))
                     assertEquals(6f, card.positionInRoot.x, 0.5f)
                     assertEquals(6f, card.boundsInRoot.left, 0.5f, "The card must remain visible inside the gutter")
-                    scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
+                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
                     scene.settle()
                     val lastCard = clickable(checkNotNull(scene.text(last)))
                     assertEquals(width - 16f, lastCard.positionInRoot.x + lastCard.size.width, 0.5f)
@@ -248,18 +248,29 @@ class ProfileDesignTest {
     private fun ImageComposeScene.text(s: String) = nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == s } }
     private fun ImageComposeScene.label(s: String) = nodes().firstOrNull { s in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
     private fun clickable(n: SemanticsNode): SemanticsNode = if (n.config.contains(SemanticsActions.OnClick)) n else clickable(checkNotNull(n.parent))
-    private fun ImageComposeScene.click(s: String) { clickable(checkNotNull(text(s), { "Missing $s" })).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
-    private fun ImageComposeScene.clickLabel(s: String) { clickable(checkNotNull(label(s))).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
+    private fun ImageComposeScene.click(s: String) {
+        val node = clickable(checkNotNull(text(s)) { "Missing $s" })
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
+
+    private fun ImageComposeScene.clickLabel(s: String) {
+        val node = clickable(checkNotNull(label(s)))
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
     private fun ImageComposeScene.scrollTo(s: String) {
         val target = checkNotNull(text(s), { "Missing $s" })
         var ancestor = target.parent
         while (ancestor != null && !ancestor.config.contains(SemanticsProperties.VerticalScrollAxisRange)) ancestor = ancestor.parent
-        checkNotNull(ancestor).config[SemanticsActions.ScrollBy].action!!.invoke(0f, target.positionInRoot.y - 60f)
+        val scroll = checkNotNull(ancestor).config[SemanticsActions.ScrollBy].action!!
+        assertTrue(scroll(0f, target.positionInRoot.y - 60f))
         settle()
     }
     private fun ImageComposeScene.assertTextFits() {
         nodes().forEach { n -> val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val getLayout = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            if (getLayout != null) assertTrue(getLayout(layouts))
             layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                 assertFalse(it.didOverflowHeight, "Clipped vertically: ${it.layoutInput.text}")
                 for (line in 0 until it.lineCount) assertTrue(it.getLineRight(line) <= it.size.width + 0.5f,

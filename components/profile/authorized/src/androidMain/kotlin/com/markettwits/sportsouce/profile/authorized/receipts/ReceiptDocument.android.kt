@@ -50,8 +50,6 @@ internal actual fun ReceiptDocument(html: String, modifier: Modifier) {
                         })
                     }
                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
-                    @Deprecated("Legacy WebView callback")
-                    override fun shouldOverrideUrlLoading(view: WebView?, url: String?) = true
                 }
             } },
             update = { view ->

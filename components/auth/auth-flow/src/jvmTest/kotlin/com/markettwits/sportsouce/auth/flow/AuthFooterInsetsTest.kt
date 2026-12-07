@@ -54,7 +54,7 @@ class AuthFooterInsetsTest {
                 assertTrue(action().boundsInRoot.bottom <= 976f)
                 var target = action()
                 while (!target.config.contains(SemanticsActions.OnClick)) target = target.parent!!
-                target.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(target.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, clicks)
                 navigationBottom = 0
                 settle()

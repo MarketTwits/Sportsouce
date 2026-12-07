@@ -286,7 +286,7 @@ class StartCommentsDesignTest {
             scene.settle()
             val last = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Отвеченные" } == true }
             assertTrue(last.boundsInRoot.width > 0f && last.boundsInRoot.right <= 320f, "The last filter is reachable by scrolling")
-            actions.forEach { it.config[SemanticsActions.OnClick].action!!.invoke() }
+            actions.forEach { assertTrue(it.config[SemanticsActions.OnClick].action!!.invoke()) }
             assertEquals(StartCommentsFilter.entries.toList(), selected)
         }
     }

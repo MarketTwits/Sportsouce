@@ -27,6 +27,7 @@ import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.cloud.model.registrations.*
@@ -128,6 +129,8 @@ private fun FindRegistrationsForm(state: State, component: RegistrationManagemen
         onClick = { component.submit(Command.Attach(selected)) })
 }
 
+private val correctionYearInput = digitsOnlyInput(4)
+
 @Composable
 private fun CorrectionForm(member: com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember, busy: Boolean, submit: (Command) -> Unit) {
     var name by rememberSaveable { mutableStateOf(member.name) }
@@ -146,7 +149,9 @@ private fun CorrectionForm(member: com.markettwits.sportsouce.profile.registrati
         Modifier.fillMaxWidth(), "Год рождения", year, isEnabled = !busy, isError = !validYear,
         errorMessage = if (!validYear) "Укажите год четырьмя цифрами" else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-    ) { year = it.filter(Char::isDigit).take(4) }
+        inputTransformation = correctionYearInput,
+        onValueChange = { year = it },
+    )
     OutlinedTextFieldBase(Modifier.fillMaxWidth(), "Причина (необязательно)", reason, isEnabled = !busy,
         singleLine = false, maxLines = 4) { reason = it }
     SauceButton("Отправить запрос", enabled = name.isNotBlank() && surname.isNotBlank() && validYear && changed,

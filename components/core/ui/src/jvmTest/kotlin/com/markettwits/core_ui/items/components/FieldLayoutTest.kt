@@ -45,7 +45,7 @@ class FieldLayoutTest {
             val fields = scene.nodes().filter { it.config.contains(SemanticsProperties.EditableText) }
             val widths = fields.map { node ->
                 val result = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
+                assertEquals(true, node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result))
                 result.single().size.width
             }
             assertEquals(2, widths.size)

@@ -4,11 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -26,7 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -42,6 +47,7 @@ import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlinx.datetime.*
 import kotlin.time.Clock
@@ -63,16 +69,21 @@ internal fun CalendarDateDialog(
     val keyboard = LocalSoftwareKeyboardController.current
     val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
     val initial = initialSelectedDateMillis?.let(::calendarDate) ?: today
-    var selected by rememberSaveable { mutableStateOf(initialSelectedDateMillis) }
-    var raw by rememberSaveable { mutableStateOf(initialSelectedDateMillis?.let(::calendarDateText)?.filter(Char::isDigit).orEmpty()) }
-    var cleared by rememberSaveable { mutableStateOf(false) }
+    val input = rememberTextFieldState(initialSelectedDateMillis?.let(::calendarDateText)?.filter(Char::isDigit).orEmpty())
+    val raw = input.text.toString()
+    val formatted = calendarInputText(raw)
+    val selected = calendarDateMillis(formatted, yearRange)
     var year by rememberSaveable { mutableIntStateOf(initial.year.coerceIn(yearRange)) }
     var month by rememberSaveable { mutableIntStateOf(initial.month.number) }
     var yearPage by rememberSaveable { mutableIntStateOf(year / 12 * 12) }
+    LaunchedEffect(selected) {
+        selected?.let(::calendarDate)?.let { date ->
+            year = date.year
+            month = date.month.number
+        }
+    }
     fun select(date: LocalDate) {
-        selected = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-        raw = calendarDateText(selected!!).filter(Char::isDigit)
-        cleared = false
+        input.setTextAndPlaceCursorAtEnd(calendarDateText(date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()).filter(Char::isDigit))
     }
     fun dismiss() { keyboard?.hide(); onDismiss() }
 
@@ -147,23 +158,44 @@ internal fun CalendarDateDialog(
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (mode == "input") {
-                            val formatted = calendarInputText(raw)
-                            val error = if (raw.length < 8) null else if (calendarDateMillis(formatted, 1..9999) == null)
-                                "Введите существующую дату" else if (calendarDateMillis(formatted, yearRange) == null)
-                                "Выберите год с ${yearRange.first} по ${yearRange.last}" else null
-                            OutlinedTextFieldBase(modifier = Modifier.padding(horizontal = 8.dp), label = "Дата", value = raw,
-                                isError = error != null,
-                                visualTransformation = CalendarInputTransformation,
-                                placeholder = { Text("ДД.ММ.ГГГГ") },
-                                supportingText = { Text(error ?: "ДД.ММ.ГГГГ", style = MaterialTheme.typography.bodySmall) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
-                                onValueChange = {
-                                    raw = it.filter { char -> char in '0'..'9' }.take(8)
-                                    selected = calendarDateMillis(calendarInputText(raw), yearRange)
-                                    cleared = clearable && raw.isEmpty()
-                                    selected?.let { millis -> calendarDate(millis).let { date -> year = date.year; month = date.month.number } }
-                                })
+                            val errorMessage = when {
+                                raw.length < 8 || selected != null -> null
+                                calendarDateMillis(formatted, 1..9999) == null -> "Введите существующую дату"
+                                else -> "Выберите год с ${yearRange.first} по ${yearRange.last}"
+                            }
+                            val interactions = remember { MutableInteractionSource() }
+                            val focused by interactions.collectIsFocusedAsState()
+                            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                                Text(
+                                    text = "Дата",
+                                    modifier = Modifier.clearAndSetSemantics {},
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = when {
+                                        errorMessage != null -> colors.danger.content
+                                        focused -> colors.action
+                                        else -> colors.textSecondary
+                                    },
+                                )
+                                OutlinedTextField(
+                                    state = input,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight).semantics {
+                                        contentDescription = "Дата"
+                                        if (errorMessage != null) error(errorMessage)
+                                    },
+                                    isError = errorMessage != null,
+                                    inputTransformation = CalendarDigitsInput,
+                                    outputTransformation = CalendarDateOutput,
+                                    placeholder = { Text("ДД.ММ.ГГГГ") },
+                                    supportingText = { Text(errorMessage ?: "ДД.ММ.ГГГГ", style = MaterialTheme.typography.bodySmall) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    onKeyboardAction = { keyboard?.hide() },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    textStyle = MaterialTheme.typography.bodyLarge,
+                                    shape = SauceShapes.field,
+                                    colors = defaultOutlineTextFiledColors(),
+                                    interactionSource = interactions,
+                                )
+                            }
                         } else {
                             when (mode) {
                                 "years" -> CalendarChoices((yearPage..yearPage + 11).toList(), { it.toString() },
@@ -205,7 +237,7 @@ internal fun CalendarDateDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             SauceButton("Сегодня", onClick = { select(today); year = today.year; month = today.month.number },
                                 enabled = today.year in yearRange, variant = SauceButtonVariant.Text, fillWidth = false)
-                            if (clearable) SauceButton("Очистить", onClick = { selected = null; raw = ""; cleared = true },
+                            if (clearable) SauceButton("Очистить", onClick = { input.setTextAndPlaceCursorAtEnd("") },
                                 enabled = selected != null || raw.isNotEmpty(), variant = SauceButtonVariant.Text, fillWidth = false)
                             if (mode != "input") IconButton(onClick = { page = "input" }) {
                                 Icon(Icons.Default.Edit, "Ввести дату", tint = colors.textSecondary)
@@ -217,7 +249,7 @@ internal fun CalendarDateDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SauceButton("Отменить", ::dismiss, variant = SauceButtonVariant.Text, fillWidth = false)
                         SauceButton("ОК", onClick = { keyboard?.hide(); onConfirm(selected) }, fillWidth = false,
-                            enabled = selected != null || (clearable && cleared && initialSelectedDateMillis != null))
+                            enabled = selected != null || (clearable && raw.isEmpty() && initialSelectedDateMillis != null))
                     }
                 }
             }

@@ -39,7 +39,7 @@ class ProfileEditorDesignTest {
                 (profileMenu() + securityMenu()).filterIsInstance<MenuItem.Base>().forEach { item ->
                     val node = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == item.title } }
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     val style = layouts.single().layoutInput.style
                     assertEquals(FontWeight.Normal, style.fontWeight)
                     assertEquals(if (item.isDangerZone) sauceColors(dark).danger.content else sauceColors(dark).textPrimary, style.color)
@@ -78,9 +78,9 @@ class ProfileEditorDesignTest {
                         assertTrue(primary.boundsInRoot.top >= 0 && primary.boundsInRoot.bottom <= height)
                     }
                     val scroll = scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
-                    scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                     scene.settle()
-                    scene.button("Отмена").config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(scene.button("Отмена").config[SemanticsActions.OnClick].action!!.invoke())
                     assertEquals(1, dismissed)
                     assertEquals(0, applied, "Dismiss must never save, pick a photo or sign out")
                     scene.assertTextFits()
@@ -107,21 +107,23 @@ class ProfileEditorDesignTest {
                 assertTrue(save.boundsInRoot.bottom <= 800)
                 val originalBounds = save.boundsInRoot
                 val name = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() == listOf("Имя") && it.config.contains(SemanticsActions.SetText) }
-                name.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Анна"))
+                assertTrue(name.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Анна")))
+                scene.settle()
                 assertEquals(user.copy(name = "Анна"), changed)
                 val patronymic = scene.nodes().single {
                     it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Отчество (необязательно)") &&
                         it.config.contains(SemanticsActions.SetText)
                 }
-                patronymic.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Ивановна"))
+                assertTrue(patronymic.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Ивановна")))
+                scene.settle()
                 assertEquals(user.copy(patronymic = "Ивановна"), changed)
                 val scroll = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 val team = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Команда" } }
                 assertTrue(team.boundsInRoot.bottom <= scene.button("Сохранить").boundsInRoot.top,
                     "Last selector must remain above the save footer after scrolling")
-                scene.button("Сохранить").config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.button("Сохранить").config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, saved)
                 state.value = state.value.copy(isLoading = true)
                 scene.settle()
@@ -146,7 +148,7 @@ class ProfileEditorDesignTest {
             (profileMenu() + securityMenu()).filterIsInstance<MenuItem.Base>().forEach {
                 val button = scene.button(it.title)
                 assertTrue(button.size.height >= 48)
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
             }
             assertEquals(listOf(EditProfileMenuComponentComponent.OutPut.GoProfileImage,
                 EditProfileMenuComponentComponent.OutPut.GoProfileAbout, EditProfileMenuComponentComponent.OutPut.GoChangeProfileInfo,
@@ -167,7 +169,7 @@ class ProfileEditorDesignTest {
         }.use { scene ->
             scene.settle()
             val bounds = scene.button("Сохранить").boundsInRoot
-            scene.button("Сохранить").config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.button("Сохранить").config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, saved)
             state.value = state.value.copy(isLoading = true)
             scene.settle()
@@ -176,7 +178,7 @@ class ProfileEditorDesignTest {
             state.value = state.value.copy(isLoading = false, fieldStat = EditProfileAboutStore.State.FiledState("x".repeat(121), true))
             scene.settle()
             assertTrue(scene.button("Сохранить").config.contains(SemanticsProperties.Disabled))
-            scene.button("Отмена").config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.button("Отмена").config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, dismissed)
             scene.assertTextFits()
         }
@@ -200,7 +202,8 @@ class ProfileEditorDesignTest {
     }
     private fun ImageComposeScene.assertTextFits() { nodes().forEach { n ->
         val layouts = mutableListOf<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val getTextLayout = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+        if (!getTextLayout(layouts)) return@forEach
         layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
             assertFalse(it.didOverflowHeight, "Clipped vertically: ${it.layoutInput.text}")
                 for (line in 0 until it.lineCount) assertTrue(it.getLineRight(line) <= it.size.width + 0.5f,

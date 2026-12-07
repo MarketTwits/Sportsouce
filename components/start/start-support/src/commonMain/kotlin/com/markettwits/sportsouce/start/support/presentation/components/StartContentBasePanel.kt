@@ -3,6 +3,8 @@ package com.markettwits.sportsouce.start.support.presentation.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.byValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -89,13 +91,11 @@ internal fun StartSupportPanel(
             isEnabled = !state.isLoading,
             isError = state.amountError != null,
             errorMessage = state.amountError,
-            visualTransformation = RubleSymbolVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-        ) {
-            if (it.length < 7 && it.all(Char::isDigit)) {
-                onValueChanged(it)
-            }
-        }
+            suffix = if (state.cost.isNotEmpty()) ({ Text(" ₽") }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            inputTransformation = donationAmountInput,
+            onValueChange = onValueChanged,
+        )
         SauceButton(
             enabled = !state.isLoading && state.cost.isNotBlank(),
             loading = state.isLoading,
@@ -106,6 +106,10 @@ internal fun StartSupportPanel(
             }
         )
     }
+}
+
+private val donationAmountInput = InputTransformation.byValue { current, proposed ->
+    if (proposed.length < 7 && proposed.all(Char::isDigit)) proposed else current
 }
 
 internal fun formatDonationAmount(kopecks: Long): String {

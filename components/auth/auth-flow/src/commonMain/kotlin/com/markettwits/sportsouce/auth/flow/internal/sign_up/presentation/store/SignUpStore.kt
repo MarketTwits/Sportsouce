@@ -13,7 +13,7 @@ interface SignUpStore : Store<Intent, State, Label> {
 
     sealed interface Intent {
         data object OnConsumedEvent : Intent
-        data class ChangeValue(val statement: SignUpStatement) :Intent
+        data class ChangeValue(val update: (SignUpStatement) -> SignUpStatement) : Intent
         data object OnClickNext : Intent
         data object OnClickBack : Intent
         data object OnClickRegister : Intent

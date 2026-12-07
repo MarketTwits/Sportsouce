@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.edit_profile.info.presentation.components
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material.icons.Icons
@@ -118,11 +117,9 @@ fun EditProfileInfoFieldsContent(
                                     keyboardType = KeyboardType.Text,
                                     imeAction = ImeAction.Next
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onNext = {
-                                        surnameFocusRequester.requestFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    surnameFocusRequester.requestFocus()
+                                }
                             )
 
                             // Surname field with Next action
@@ -140,11 +137,9 @@ fun EditProfileInfoFieldsContent(
                                     keyboardType = KeyboardType.Text,
                                     imeAction = ImeAction.Next
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onNext = {
-                                        patronymicFocusRequester.requestFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    patronymicFocusRequester.requestFocus()
+                                }
                             )
 
                             OutlinedTextFieldBase(
@@ -154,9 +149,9 @@ fun EditProfileInfoFieldsContent(
                                 onValueChange = { onUserChange(user.copy(patronymic = it)) },
                                 leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = {
+                                onKeyboardAction = {
                                     focusManager.moveFocus(FocusDirection.Down)
-                                }),
+                                },
                             )
 
                             // Birthday field (calendar picker)
@@ -175,11 +170,9 @@ fun EditProfileInfoFieldsContent(
                                         keyboardOptions = KeyboardOptions(
                                             imeAction = ImeAction.Next
                                         ),
-                                        keyboardActions = KeyboardActions(
-                                            onNext = {
-                                                phoneNumberFocusRequester.requestFocus()
-                                            }
-                                        )
+                                        onKeyboardAction = {
+                                            phoneNumberFocusRequester.requestFocus()
+                                        }
                                     ) {}
                                 },
                                 onValueChanged = { newValue ->
@@ -202,12 +195,10 @@ fun EditProfileInfoFieldsContent(
                                     keyboardType = KeyboardType.Phone,
                                     imeAction = ImeAction.Done
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        keyboardController?.hide()
-                                        focusManager.clearFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
                             )
 
                             // Gender selection dropdown

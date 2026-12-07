@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.starts.albums.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -34,7 +33,7 @@ internal fun AlbumsSearchBar(query: String, withFilter: Boolean, onQueryChanged:
         }
         BoundlessTextFieldBase(modifier = Modifier.weight(1f).semantics { contentDescription = "Поиск фотоальбомов" }, value = query,
             onValueChange = onQueryChanged, keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }), placeholder = {
+            onKeyboardAction = { focus.clearFocus() }, placeholder = {
                 Text("Поиск фотоальбомов", style = MaterialTheme.typography.bodyLarge, color = SauceTheme.colors.textMuted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             })

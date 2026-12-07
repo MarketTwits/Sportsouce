@@ -131,8 +131,8 @@ class CalendarComponentsTest {
             scene.tap(toggle)
             settle(scene)
             fun enter(text: String) {
-                scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
-                    .config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+                assertEquals(true, scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
+                    .config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text)))
                 settle(scene)
             }
             enter("31022024")

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,9 +49,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Text
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinedTextFieldBase(
                 modifier = modifierInner,
@@ -63,9 +60,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Text
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinePhoneTextFiled(
                 modifier = modifierInner,
@@ -76,9 +71,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Phone
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinedTextFieldBase(
                 modifier = modifierInner,
@@ -89,9 +82,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Email
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
 
             CalendarTextFiled(
@@ -105,9 +96,7 @@ fun EditMemberTextFieldsContent(
                         keyboardOptions = KeyboardOptions(
                             imeAction = ImeAction.Next,
                         ),
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        )
+                        onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
                     ) {}
                 },
                 onValueChanged = {

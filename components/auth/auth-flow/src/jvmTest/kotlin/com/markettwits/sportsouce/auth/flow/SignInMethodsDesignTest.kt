@@ -42,7 +42,7 @@ class SignInMethodsDesignTest {
                 }
                 fun clickTab(index: Int) {
                     val tabs = nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
-                    tabs[index].config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(tabs[index].config[SemanticsActions.OnClick].action!!.invoke())
                     settle()
                 }
                 settle()
@@ -55,7 +55,8 @@ class SignInMethodsDesignTest {
                 assertFalse(texts.any { "SMS" in it || "СМС" in it || "Забыли пароль" in it })
                 for (node in nodes()) {
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { layout -> assertFalse(layout.didOverflowHeight, "Clipped at scale=$scale: ${layout.layoutInput.text}") }
                 }
                 scene.render(System.nanoTime() + 2_000_000_000L).use { image -> image.encodeToData()!!.use { data ->
@@ -64,7 +65,7 @@ class SignInMethodsDesignTest {
                 } }
                 val signup = nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Зарегистрироваться" } }
                 fun clickable(n: SemanticsNode): SemanticsNode = if (n.config.contains(SemanticsActions.OnClick)) n else clickable(n.parent!!)
-                clickable(signup).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(clickable(signup).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, registrations)
                 clickTab(0)
                 assertEquals(2, nodes().count { it.config.contains(SemanticsProperties.EditableText) })

@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.edit_profile.sizes.presentation.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -106,7 +105,9 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
                                         keyboardOptions = KeyboardOptions(
                                             keyboardType = if (field == ProfileSizeField.Clothing) KeyboardType.Text else KeyboardType.Decimal,
                                             imeAction = if (field == ProfileSizeField.ShoeJp) ImeAction.Done else ImeAction.Next),
-                                        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }, onDone = { save() }),
+                                        onKeyboardAction = {
+                                            if (field == ProfileSizeField.ShoeJp) save() else focus.moveFocus(FocusDirection.Down)
+                                        },
                                     )
                                 }
                             }

@@ -1,7 +1,6 @@
 package com.markettwits.sportsouce.edit_profile.social_network.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,11 +67,9 @@ fun ProfileSocialNetworkContent(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Next
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        whatsAppFocusRequester.requestFocus()
-                    }
-                )
+                onKeyboardAction = {
+                    whatsAppFocusRequester.requestFocus()
+                }
             )
             SocialNetworkRaw(
                 modifier = localModifier,
@@ -89,11 +86,7 @@ fun ProfileSocialNetworkContent(
                     keyboardType = KeyboardType.Phone,
                     imeAction = ImeAction.Next
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        vkFocusRequester.requestFocus()
-                    }
-                )
+                onKeyboardAction = { vkFocusRequester.requestFocus() }
             )
             SocialNetworkRaw(
                 modifier = localModifier,
@@ -110,11 +103,9 @@ fun ProfileSocialNetworkContent(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Next
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        instagramFocusRequester.requestFocus()
-                    }
-                )
+                onKeyboardAction = {
+                    instagramFocusRequester.requestFocus()
+                }
             )
             SocialNetworkRaw(
                 modifier = localModifier,
@@ -131,12 +122,10 @@ fun ProfileSocialNetworkContent(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Done
                 ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        keyboardController?.hide()
-                        focusManager.clearFocus()
-                    }
-                )
+                onKeyboardAction = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                }
             )
         }
     }

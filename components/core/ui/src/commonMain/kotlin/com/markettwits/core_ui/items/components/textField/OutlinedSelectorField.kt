@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -41,14 +41,11 @@ internal fun OutlinedSelectorField(
     placeholder: (@Composable () -> Unit)?,
     leadingIcon: (@Composable () -> Unit)?,
     trailingIcon: (@Composable () -> Unit)?,
-    visualTransformation: VisualTransformation,
     errorMessage: String? = null,
 ) {
     SideEffect { selector.fieldValue?.value = value }
     val colors = defaultOutlineTextFiledColors()
-    val renderedValue = remember(value, visualTransformation) {
-        visualTransformation.filter(AnnotatedString(value)).text
-    }
+    val state = remember(value) { TextFieldState(value) }
     val palette = SauceTheme.colors
     val focused by selector.interactionSource.collectIsFocusedAsState()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
@@ -62,18 +59,11 @@ internal fun OutlinedSelectorField(
         }
         Box(Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight)
             .semantics { if (isError) error(errorMessage ?: "Ошибка ввода") }, propagateMinConstraints = true) {
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = value,
-                innerTextField = {
-                    Text(renderedValue, style = MaterialTheme.typography.bodyLarge,
-                        color = if (selector.enabled) SauceTheme.colors.textPrimary else SauceTheme.colors.disabledContent,
-                        maxLines = if (singleLine) 1 else maxLines,
-                        minLines = if (singleLine) 1 else minLines,
-                        overflow = TextOverflow.Ellipsis)
-                },
+            OutlinedTextFieldDefaults.decorator(
+                state = state,
                 enabled = selector.enabled,
-                singleLine = singleLine,
-                visualTransformation = visualTransformation,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minLines, maxLines),
+                outputTransformation = null,
                 interactionSource = selector.interactionSource,
                 isError = isError,
                 label = null,
@@ -86,7 +76,13 @@ internal fun OutlinedSelectorField(
                     OutlinedTextFieldDefaults.Container(enabled = selector.enabled, isError = isError,
                         interactionSource = selector.interactionSource, colors = colors, shape = SauceShapes.field)
                 },
-            )
+            ).Decoration {
+                Text(value, style = MaterialTheme.typography.bodyLarge,
+                    color = if (selector.enabled) palette.textPrimary else palette.disabledContent,
+                    maxLines = if (singleLine) 1 else maxLines,
+                    minLines = if (singleLine) 1 else minLines,
+                    overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

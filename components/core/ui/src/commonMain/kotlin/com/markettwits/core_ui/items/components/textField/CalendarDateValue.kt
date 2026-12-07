@@ -1,9 +1,8 @@
 package com.markettwits.core_ui.items.components.textField
 
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.byValue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -43,16 +42,11 @@ internal fun calendarInputText(raw: String): String = buildString {
     }
 }
 
-internal object CalendarInputTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val formatted = calendarInputText(text.text)
-        return TransformedText(AnnotatedString(formatted), object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                val position = offset.coerceIn(0, text.length.coerceAtMost(8))
-                return position + (if (position > 2) 1 else 0) + (if (position > 4) 1 else 0)
-            }
-            override fun transformedToOriginal(offset: Int): Int = formatted.take(offset.coerceIn(0, formatted.length))
-                .count(Char::isDigit).coerceAtMost(text.length)
-        })
-    }
+internal val CalendarDigitsInput = InputTransformation.byValue { _, proposed ->
+    proposed.filter { it in '0'..'9' }.take(8)
+}
+
+internal val CalendarDateOutput = OutputTransformation {
+    if (length > 4) replace(4, 4, ".")
+    if (length > 2) replace(2, 2, ".")
 }

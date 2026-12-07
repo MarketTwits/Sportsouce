@@ -8,6 +8,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.autofill.FillableData
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
+import com.markettwits.core_ui.items.components.textField.SaucePasswordField
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
 import kotlin.test.Test
@@ -34,22 +37,81 @@ class PhoneFieldInteractionTest {
             }
         }.use { scene ->
             settle(scene)
-            scene.field().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("+7 (913) 456-78-90"))
+            assertTrue(scene.field().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("+7 (913) 456-78-90")))
             settle(scene)
             assertEquals("+7 (913) 456-78-90", value)
             assertEquals("+7 (913) 456-78-90", scene.field().config[SemanticsProperties.EditableText].text)
             val results = mutableListOf<TextLayoutResult>()
-            scene.field().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+            assertTrue(scene.field().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
             assertEquals("+7 (913) 456-78-90", results.single().layoutInput.text.text)
-            scene.field().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.field().config[SemanticsActions.RequestFocus].action!!.invoke())
             settle(scene)
-            scene.field().config[SemanticsActions.SetSelection].action!!.invoke(6, 6, true)
+            assertTrue(scene.field().config[SemanticsActions.SetSelection].action!!.invoke(6, 6, true))
             settle(scene)
-            scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyDown))
-            scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyUp))
+            val _ = scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyDown))
+            val _ = scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyUp))
             settle(scene)
             assertEquals("+7 (913) 457-89-0", value)
             assertEquals("+7 (913) 457-89-0", scene.field().config[SemanticsProperties.EditableText].text)
+            assertTrue(scene.field().config[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("6")))
+            settle(scene)
+            assertEquals("+7 (913) 456-78-90", value)
+        }
+    }
+
+    @Test
+    fun autofillUsesPhoneNormalizationAndExternalResetDoesNotEmitAnEdit() {
+        var value by mutableStateOf("")
+        val edits = mutableListOf<String>()
+        ImageComposeScene(width = 360, height = 100) {
+            SauceTheme {
+                OutlinePhoneTextFiled(label = "Телефон", value = value, onValueChange = {
+                    value = it
+                    edits += it
+                })
+            }
+        }.use { scene ->
+            settle(scene)
+            assertEquals(ContentType.PhoneNumber, scene.field().config[SemanticsProperties.ContentType])
+            assertTrue(scene.field().config[SemanticsActions.OnFillData].action!!.invoke(textAutofill("8 913 456 78 90")))
+            settle(scene)
+            assertEquals("+7 (913) 456-78-90", value)
+            assertEquals("9134567890", scene.field().config[SemanticsProperties.InputText].text)
+            value = ""
+            settle(scene)
+            assertEquals("", scene.field().config[SemanticsProperties.EditableText].text)
+            assertEquals(listOf("+7 (913) 456-78-90"), edits)
+        }
+    }
+
+    @Test
+    fun secureFieldAutofillsAndTogglesVisibilityWithoutEditingThePassword() {
+        var value by mutableStateOf("")
+        val edits = mutableListOf<String>()
+        ImageComposeScene(width = 360, height = 100) {
+            SauceTheme {
+                SaucePasswordField(label = "Пароль", value = value, autofillType = ContentType.NewPassword, onValueChange = {
+                    value = it
+                    edits += it
+                })
+            }
+        }.use { scene ->
+            settle(scene)
+            assertEquals(ContentType.NewPassword, scene.field().config[SemanticsProperties.ContentType])
+            assertTrue(scene.field().config[SemanticsActions.OnFillData].action!!.invoke(textAutofill("test-password")))
+            settle(scene)
+            assertEquals("test-password", value)
+            assertTrue(scene.field().config.contains(SemanticsProperties.Password))
+            assertEquals("•".repeat(value.length), scene.renderedFieldText())
+            val show = scene.nodes().first { "Show password" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            assertTrue(show.config[SemanticsActions.OnClick].action!!.invoke())
+            settle(scene)
+            assertEquals(value, scene.renderedFieldText())
+            val hide = scene.nodes().first { "Hide password" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            assertTrue(hide.config[SemanticsActions.OnClick].action!!.invoke())
+            settle(scene)
+            assertEquals("•".repeat(value.length), scene.renderedFieldText())
+            assertEquals(listOf("test-password"), edits)
         }
     }
 
@@ -92,6 +154,19 @@ class PhoneFieldInteractionTest {
     }
 
     private fun ImageComposeScene.field() = nodes().first { it.config.contains(SemanticsProperties.EditableText) }
+
+    private fun ImageComposeScene.renderedFieldText(): String {
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(field().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+        return layouts.single().layoutInput.text.text
+    }
+
+    private fun textAutofill(value: String): FillableData = object : FillableData {
+        override val textValue = value
+        override val booleanValue: Boolean? = null
+        override val listIndexValue: Int? = null
+        override val dateMillisValue: Long? = null
+    }
 
     private fun ImageComposeScene.nodes(): List<SemanticsNode> {
         fun walk(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::walk)

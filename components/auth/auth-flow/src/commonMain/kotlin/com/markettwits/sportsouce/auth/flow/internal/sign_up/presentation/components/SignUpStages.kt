@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +31,7 @@ fun SignUpStages(
     signUpStage: SignUpStage,
     statement: SignUpStatement,
     focusManager: FocusManager,
-    onValueChanged: (SignUpStatement) -> Unit,
+    onValueChanged: ((SignUpStatement) -> SignUpStatement) -> Unit,
     onNextStage: () -> Unit = {},
     onRegister: () -> Unit = {},
     errors: SignUpFieldErrors = SignUpFieldErrors(),
@@ -71,9 +70,9 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Phone,
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(onNext = { emailFocusRequester.requestFocus() }),
+                    onKeyboardAction = { emailFocusRequester.requestFocus() },
                 ) {
-                    onValueChanged(statement.copy(phone = it))
+                    onValueChanged { current -> current.copy(phone = it) }
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextFieldBase(
@@ -86,14 +85,12 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onNextStage()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onNextStage()
+                    }
                 ) {
-                    onValueChanged(statement.copy(email = it))
+                    onValueChanged { current -> current.copy(email = it) }
                 }
             }
 
@@ -107,13 +104,11 @@ fun SignUpStages(
                     keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            surnameFocusRequester.requestFocus()
-                        }
-                    )
+                    onKeyboardAction = {
+                        surnameFocusRequester.requestFocus()
+                    }
                 ) {
-                    onValueChanged(statement.copy(name = it))
+                    onValueChanged { current -> current.copy(name = it) }
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextFieldBase(
@@ -125,14 +120,12 @@ fun SignUpStages(
                     keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onNextStage()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onNextStage()
+                    }
                 ) {
-                    onValueChanged(statement.copy(surname = it))
+                    onValueChanged { current -> current.copy(surname = it) }
                 }
 
                 val sexList = listOf("Мужской", "Женский")
@@ -144,7 +137,7 @@ fun SignUpStages(
                     selectedItem = statement.sex,
                     enabled = enabled,
                     onItemSelected = { _, item ->
-                        onValueChanged(statement.copy(sex = item))
+                        onValueChanged { current -> current.copy(sex = item) }
                     },
                     textFiled = {
                         OutlinedTextFieldBase(
@@ -172,7 +165,7 @@ fun SignUpStages(
                         ) {}
                     },
                     onValueChanged = {
-                        onValueChanged(statement.copy(birthday = it))
+                        onValueChanged { current -> current.copy(birthday = it) }
                     }
                 )
             }
@@ -188,13 +181,9 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            repeatPasswordFocusRequester.requestFocus()
-                        }
-                    )
+                    onKeyboardAction = { repeatPasswordFocusRequester.requestFocus() }
                 ) {
-                    onValueChanged(statement.copy(password = it))
+                    onValueChanged { current -> current.copy(password = it) }
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinePasswordTextField(
@@ -207,14 +196,12 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onRegister()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onRegister()
+                    }
                 ) {
-                    onValueChanged(statement.copy(repeatPassword = it))
+                    onValueChanged { current -> current.copy(repeatPassword = it) }
                 }
             }
         }

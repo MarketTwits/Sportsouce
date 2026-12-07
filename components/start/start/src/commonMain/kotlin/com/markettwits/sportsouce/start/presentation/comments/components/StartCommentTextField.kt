@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -33,6 +32,7 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.components.textField.rememberSyncedTextFieldState
 import com.markettwits.sportsouce.start.presentation.comments.MIN_START_COMMENT_LENGTH
 import com.markettwits.sportsouce.start.presentation.comments.hasMinimumCommentLength
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
@@ -54,8 +54,12 @@ internal fun StartCommentTextField(
     val keyboard = LocalSoftwareKeyboardController.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var editorFocused by remember { mutableStateOf(false) }
-    val canSend = !readOnly && !isLoading && comment.trim().hasMinimumCommentLength()
-    val submit = { if (canSend) sendComment(comment) }
+    val editorState = rememberSyncedTextFieldState(comment, onCommentChanged)
+    val canSend = !readOnly && !isLoading && editorState.text.toString().trim().hasMinimumCommentLength()
+    val submit = {
+        val text = editorState.text.toString()
+        if (!readOnly && !isLoading && text.trim().hasMinimumCommentLength()) sendComment(text)
+    }
 
     LaunchedEffect(mode, readOnly, windowFocused) {
         if (mode is CommentMode.Reply && mode.focusEditor && !readOnly && windowFocused) {
@@ -113,8 +117,7 @@ internal fun StartCommentTextField(
                     contentDescription = if (readOnly) "Написать комментарий" else "Комментарий"
                     if (isLoading) stateDescription = "Отправка комментария"
                 },
-            value = comment,
-            onValueChange = { if (!readOnly && !isLoading) onCommentChanged(it) },
+            state = editorState,
             isEnabled = !isLoading,
             readOnly = readOnly,
             onClick = if (readOnly) onClickTextField else null,
@@ -122,7 +125,7 @@ internal fun StartCommentTextField(
             minLines = 1,
             maxLines = 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
-            keyboardActions = KeyboardActions(onSend = { submit() }),
+            onKeyboardAction = { submit() },
             placeholder = {
                 Text(if (mode is CommentMode.Reply) "Напишите ответ…" else "Напишите комментарий…",
                     style = MaterialTheme.typography.bodyLarge, color = colors.textMuted,

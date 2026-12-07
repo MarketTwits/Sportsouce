@@ -16,6 +16,7 @@ import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -33,6 +34,9 @@ fun MemberSearchScreen(component: MemberSearchComponent) {
         }
     }
 }
+
+private val birthYearInput = digitsOnlyInput(4)
+private val profileIdInput = digitsOnlyInput(10)
 
 @Composable
 internal fun MemberSearchContent(
@@ -58,9 +62,11 @@ internal fun MemberSearchContent(
                     OutlinedTextFieldBase(label = "Имя", value = state.name, isEnabled = state.sendingUserId == null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), onValueChange = onName)
                     OutlinedTextFieldBase(label = "Год рождения", value = state.birthYear, isEnabled = state.sendingUserId == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onValueChange = onYear)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        inputTransformation = birthYearInput, onValueChange = onYear)
                     OutlinedTextFieldBase(label = "ID профиля (необязательно)", value = state.profileId, isEnabled = state.sendingUserId == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onValueChange = onProfileId)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        inputTransformation = profileIdInput, onValueChange = onProfileId)
                     SauceButton("Найти", onSearch, loading = state.loading, enabled = state.sendingUserId == null)
                 }
             }

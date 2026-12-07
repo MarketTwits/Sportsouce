@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -17,12 +18,108 @@ import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProductionFieldBridgeTest {
+    @Test
+    fun lateStoreEchoDoesNotOverwriteNewerTyping() {
+        var value by mutableStateOf("")
+        val edits = mutableListOf<String>()
+        ImageComposeScene(width = 360, height = 180) {
+            SauceTheme {
+                OutlinedTextFieldBase(label = "Поиск", value = value, onValueChange = { edits += it })
+            }
+        }.use { scene ->
+            fun field() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }.config
+            scene.settle()
+            assertTrue(field()[SemanticsActions.RequestFocus].action!!.invoke())
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("Тест")))
+            scene.settle()
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("овый старт")))
+            scene.settle()
+            assertEquals(listOf("Тест", "Тестовый старт"), edits)
+
+            value = "Тест"
+            scene.settle()
+            assertEquals("Тестовый старт", field()[SemanticsProperties.EditableText].text)
+            assertEquals("Тестовый старт".length, field()[SemanticsProperties.TextSelectionRange].end)
+            value = "Тестовый старт"
+            scene.settle()
+            assertEquals(listOf("Тест", "Тестовый старт"), edits)
+
+            value = ""
+            scene.settle()
+            assertEquals("", field()[SemanticsProperties.EditableText].text)
+            assertEquals(listOf("Тест", "Тестовый старт"), edits)
+        }
+    }
+
+    @Test
+    fun formEchoPreservesCursorAndExternalResetDoesNotPublishAnEdit() {
+        var value by mutableStateOf("abcd")
+        val edits = mutableListOf<String>()
+        ImageComposeScene(width = 360, height = 180) {
+            SauceTheme {
+                OutlinedTextFieldBase(label = "Имя", value = value, onValueChange = {
+                    value = it
+                    edits += it
+                })
+            }
+        }.use { scene ->
+            fun field() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }.config
+            scene.settle()
+            assertTrue(field()[SemanticsActions.RequestFocus].action!!.invoke())
+            assertTrue(field()[SemanticsActions.SetSelection].action!!.invoke(2, 2, true))
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("ЯЁ")))
+            scene.settle()
+            assertEquals("abЯЁcd", value)
+            assertEquals(4, field()[SemanticsProperties.TextSelectionRange].end)
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("!")))
+            scene.settle()
+            assertEquals("abЯЁ!cd", value)
+
+            value = "new"
+            scene.settle()
+            assertEquals("new", field()[SemanticsProperties.EditableText].text)
+            assertEquals(listOf("abЯЁcd", "abЯЁ!cd"), edits)
+        }
+    }
+
+    @Test
+    fun numericFormNormalizesPasteAndRejectsAnInvalidEditWithoutWaitingForAStoreEcho() {
+        var value by mutableStateOf("2026")
+        val edits = mutableListOf<String>()
+        ImageComposeScene(width = 360, height = 180) {
+            SauceTheme {
+                OutlinedTextFieldBase(
+                    label = "Год",
+                    value = value,
+                    inputTransformation = digitsOnlyInput(4),
+                    onValueChange = {
+                        value = it
+                        edits += it
+                    },
+                )
+            }
+        }.use { scene ->
+            fun field() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }.config
+            scene.settle()
+            assertTrue(field()[SemanticsActions.RequestFocus].action!!.invoke())
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("X")))
+            scene.settle()
+            assertEquals("2026", field()[SemanticsProperties.EditableText].text)
+            assertTrue(edits.isEmpty())
+            assertTrue(field()[SemanticsActions.SetText].action!!.invoke(AnnotatedString("год 1995")))
+            scene.settle()
+            assertEquals("1995", field()[SemanticsProperties.EditableText].text)
+            assertEquals(listOf("1995"), edits)
+        }
+    }
+
     @Test
     fun legacyFormFocusRequestersStillTargetTheNativeEditors() {
         val first = FocusRequester()
@@ -73,7 +170,8 @@ class ProductionFieldBridgeTest {
                 assertTrue(title.size.width >= 48, "The switch consumed the participant title")
                 for (node in scene.nodes()) {
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped ${it.layoutInput.text} at scale=$scale, size=${it.size}, lines=${it.lineCount}") }
                 }
                 File("build/design-system/contact-switch-${(scale * 100).toInt()}.png").apply {

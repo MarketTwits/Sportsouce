@@ -1,23 +1,13 @@
 package com.markettwits.sportsouce.auth.flow.internal.common
 
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.SaucePasswordField
 
 @Composable
 fun OutlinePasswordTextField(
@@ -26,33 +16,22 @@ fun OutlinePasswordTextField(
     value: String,
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     errorMessage: String? = null,
     isEnabled: Boolean = true,
     onValueChanged: (String) -> Unit,
 ) {
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextFieldBase(
-        modifier = modifier,
+    SaucePasswordField(
         label = label,
         value = value,
-        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        trailingIcon = {
-            val image = if (passwordVisible)
-                Icons.Filled.Visibility
-            else
-                Icons.Filled.VisibilityOff
-            val description = if (passwordVisible) "Hide password" else "Show password"
-
-            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                Icon(imageVector = image, description, tint = MaterialTheme.colorScheme.tertiary)
-            }
-        },
+        onValueChange = onValueChanged,
+        modifier = modifier,
+        enabled = isEnabled,
         isError = isError,
         errorMessage = errorMessage,
-        isEnabled = isEnabled,
-        onValueChange = onValueChanged
+        autofillType = ContentType.NewPassword,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        visibilityIconTint = MaterialTheme.colorScheme.tertiary,
     )
 }

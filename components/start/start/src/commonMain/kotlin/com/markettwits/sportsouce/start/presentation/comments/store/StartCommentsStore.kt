@@ -117,7 +117,7 @@ class StartCommentsStoreFactory(
         data class Event(val success: Boolean, val message: String) : Msg
         data object Consumed : Msg
         data object Loading : Msg
-        data object Sending : Msg
+        data class Sending(val draft: String) : Msg
         data class Loaded(val comments: StartItem.Comments, val authorId: Int?) : Msg
         data class Error(val error: Throwable) : Msg
         data class ReviewDraftChanged(val draft: StartReviewDraft?) : Msg
@@ -149,7 +149,7 @@ class StartCommentsStoreFactory(
                     val comment = intent.value.trim()
                     if (state().comments.postingAvailable && !state().isLoadingSendComment && state().reviewDraft == null &&
                         comment.hasMinimumCommentLength()
-                    ) send(it, comment)
+                    ) send(it, comment, draft = intent.value)
                 }
                 is StartCommentsStore.Intent.OnConsumedEvent -> dispatch(Msg.Consumed)
                 is StartCommentsStore.Intent.OnClickGoBack -> {
@@ -243,10 +243,11 @@ class StartCommentsStoreFactory(
             }
         }
 
-        private fun send(startId: Int, comment: String) {
+        private fun send(startId: Int, comment: String, draft: String) {
             val mode = state().mode
             val question = state().isQuestion && mode is CommentMode.Base
-            dispatch(Msg.Sending)
+            // The editor can submit before its last text change reaches the store.
+            dispatch(Msg.Sending(draft))
             scope.launch {
                 val result = try {
                     service.writeComment(
@@ -287,7 +288,7 @@ class StartCommentsStoreFactory(
             is Msg.Question -> copy(isQuestion = msg.value)
             is Msg.Filter -> copy(filter = msg.value)
             is Msg.Loading -> copy(isLoadingComments = true, error = null)
-            is Msg.Sending -> copy(isLoadingSendComment = true)
+            is Msg.Sending -> copy(comment = msg.draft, isLoadingSendComment = true)
             is Msg.Loaded -> copy(
                 comments = msg.comments, reviewAuthorId = msg.authorId, isLoadingComments = false, error = null,
                 reviewDraft = reviewDraft?.withCriteria(msg.comments.reviewCriteria),

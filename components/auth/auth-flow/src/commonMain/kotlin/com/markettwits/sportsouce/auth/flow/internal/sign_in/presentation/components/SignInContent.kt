@@ -6,8 +6,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material3.*
@@ -17,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.event.EventEffect
@@ -100,7 +97,7 @@ internal fun SignInContent(
                                 isError = state.emailOrPhoneError != null,
                                 errorMessage = state.emailOrPhoneError,
                                 hintMessage = "Номер телефона +79136661217 либо электронная почта",
-                                keyboardActions = KeyboardActions(onNext = { passwordFocusRequester.requestFocus() }),
+                                onKeyboardAction = { passwordFocusRequester.requestFocus() },
                                 onValueChanged = { component.obtainEvent(SignInStore.Intent.UpdateEmailOrPhone(it)) },
                                 onFocusChanged = { component.obtainEvent(SignInStore.Intent.SetEmailOrPhoneFocus(it)) },
                             )
@@ -111,11 +108,10 @@ internal fun SignInContent(
                                 value = state.password,
                                 isError = state.passwordError != null,
                                 errorMessage = state.passwordError,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                keyboardActions = KeyboardActions(onDone = {
+                                onKeyboardAction = {
                                     component.obtainEvent(SignInStore.Intent.Login)
                                     focusManager.clearFocus()
-                                }),
+                                },
                                 onValueChanged = { component.obtainEvent(SignInStore.Intent.UpdatePassword(it)) },
                                 onFocusChanged = { component.obtainEvent(SignInStore.Intent.SetPasswordFocus(it)) },
                             )

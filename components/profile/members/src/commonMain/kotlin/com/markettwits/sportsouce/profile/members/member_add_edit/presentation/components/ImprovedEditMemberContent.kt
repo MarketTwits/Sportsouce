@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.profile.members.member_add_edit.presentation.
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,14 +32,13 @@ fun ImprovedEditMemberContent(
     onRetryTeams: () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
-    val next = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) })
     val keyboard = KeyboardOptions(imeAction = ImeAction.Next)
     Column(modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
         MemberFormSection("Личные данные") {
             OutlinedTextFieldBase(label = "Имя", value = member.name, isEnabled = enabled,
-                keyboardOptions = keyboard, keyboardActions = next, onValueChange = { onMemberChange(member.copy(name = it)) })
+                keyboardOptions = keyboard, onKeyboardAction = { focus.moveFocus(FocusDirection.Down) }, onValueChange = { onMemberChange(member.copy(name = it)) })
             OutlinedTextFieldBase(label = "Фамилия", value = member.surname, isEnabled = enabled,
-                keyboardOptions = keyboard, keyboardActions = next, onValueChange = { onMemberChange(member.copy(surname = it)) })
+                keyboardOptions = keyboard, onKeyboardAction = { focus.moveFocus(FocusDirection.Down) }, onValueChange = { onMemberChange(member.copy(surname = it)) })
             CalendarTextFiled(enabled = enabled, value = member.birthday, textFiled = {
                 OutlinedTextFieldBase(modifier = it, label = "Дата рождения", value = member.birthday,
                     readOnly = true, isEnabled = enabled, onValueChange = {})
@@ -73,7 +71,8 @@ fun ImprovedEditMemberContent(
         }
         if (!member.child) MemberFormSection("Контакты") {
             OutlinePhoneTextFiled(label = "Телефон (необязательно)", value = member.phone, isEnabled = enabled,
-                keyboardOptions = keyboard.copy(keyboardType = KeyboardType.Phone), keyboardActions = next,
+                keyboardOptions = keyboard.copy(keyboardType = KeyboardType.Phone),
+                onKeyboardAction = { focus.moveFocus(FocusDirection.Down) },
                 onValueChange = { onMemberChange(member.copy(phone = it)) })
             OutlinedTextFieldBase(label = "Email (необязательно)", value = member.email, isEnabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),

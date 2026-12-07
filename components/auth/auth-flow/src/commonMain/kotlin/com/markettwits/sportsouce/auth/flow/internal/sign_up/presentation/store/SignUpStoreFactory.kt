@@ -58,10 +58,10 @@ internal class SignUpStoreFactory(
                     register(state().statement)
                 }
 
-                is SignUpStore.Intent.ChangeValue -> dispatch(OnValueChanged(
-                    intent.statement,
-                    validation.errors(intent.statement, state().validatedStages),
-                ))
+                is SignUpStore.Intent.ChangeValue -> {
+                    val statement = intent.update(state().statement)
+                    dispatch(OnValueChanged(statement, validation.errors(statement, state().validatedStages)))
+                }
                 is SignUpStore.Intent.OnConsumedEvent -> dispatch(OnConsumedEvent)
                 is SignUpStore.Intent.OnClickNext -> {
                     val stage = state().currentStage

@@ -7,7 +7,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.byValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -40,7 +42,7 @@ internal fun StartReviewEditor(
 ) {
     val colors = SauceTheme.colors
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(SauceSpacing.large),
+        modifier.sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
     ) {
         Text(
@@ -68,6 +70,7 @@ internal fun StartReviewEditor(
                 label = { Text("Ваш отзыв") },
                 placeholder = { Text("Расскажите, что понравилось и что можно улучшить") },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                inputTransformation = reviewTextLimit,
                 onValueChange = onTextChanged,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -78,6 +81,11 @@ internal fun StartReviewEditor(
             }
         }
     }
+}
+
+private val reviewTextLimit = InputTransformation.byValue { current, proposed ->
+    // Older reviews can exceed the current limit. Allow edits that shorten them.
+    if (proposed.length <= MAX_REVIEW_TEXT_LENGTH || proposed.length < current.length) proposed else current
 }
 
 @Composable

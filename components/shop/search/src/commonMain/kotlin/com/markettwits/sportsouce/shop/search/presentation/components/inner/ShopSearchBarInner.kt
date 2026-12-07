@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.shop.search.presentation.components.inner
 import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -59,14 +58,7 @@ internal fun ShopSearchBarInner(
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Search
             ),
-            keyboardActions = KeyboardActions(onNext = {
-                onApplyQuery()
-            }, onSearch = {
-                onApplyQuery()
-            }, onSend = {
-                onApplyQuery()
-            }
-            ),
+            onKeyboardAction = { onApplyQuery() },
             placeholder = { Text("Поиск товара", color = SauceTheme.colors.textMuted,
                 style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
         )

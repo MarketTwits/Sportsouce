@@ -44,9 +44,9 @@ fun ChangePasswordScreen(component: ChangePassword) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         ChangePasswordTextField(value = state.currentPassword,
                             onValueChange = component::onCurrentPasswordChanged, label = "Старый пароль")
-                        ChangePasswordTextField(value = state.newPassword,
+                        ChangePasswordTextField(value = state.newPassword, newPassword = true,
                             onValueChange = component::onNewPasswordChanged, label = "Новый пароль")
-                        ChangePasswordTextField(value = state.newRepeatPassword,
+                        ChangePasswordTextField(value = state.newRepeatPassword, newPassword = true,
                             onValueChange = component::onNewPasswordRepeatChanged, label = "Повторите новый пароль")
                     }
                 }

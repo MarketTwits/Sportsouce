@@ -1,12 +1,22 @@
 package com.markettwits.core_ui.items.components.textField
 
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.*
-
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.markettwits.core_ui.items.theme.SauceShapes
 
 @Composable
 fun OutlinePhoneTextFiled(
@@ -21,104 +31,70 @@ fun OutlinePhoneTextFiled(
     supportingText: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    visualTransformation: VisualTransformation = MaskVisualTransformation(NumberDefaults.MASK),
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default.copy(
-        keyboardType = KeyboardType.Phone,
-        imeAction = ImeAction.Done
-    ),
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+    onKeyboardAction: KeyboardActionHandler? = null,
     errorMessage: String? = null,
     onValueChange: (String) -> Unit,
 ) {
-    val texts = mapFullRuPhoneNumberToSimple(value)
+    val errorText = errorMessage?.takeIf { it.isNotBlank() }
+    val invalid = isError || errorText != null
 
-    OutlinedTextFieldBase(
-        modifier = modifier,
-        label = label,
-        value = texts,
-        isError = isError,
-        errorMessage = errorMessage,
-        isEnabled = isEnabled,
-        singleLine = singleLine,
-        maxLines = maxLines,
-        minLines = minLines,
-        supportingText = supportingText,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        keyboardActions = keyboardActions,
-        visualTransformation = visualTransformation,
-        keyboardOptions = keyboardOptions,
-        onValueChange = {
-            val normalizedValue = normalizeRuPhoneInput(it)
-            onValueChange(visualTransformation.filter(AnnotatedString(normalizedValue)).text.text)
+    FormTextFieldState(
+        value = mapFullRuPhoneNumberToSimple(value),
+        onValueChange = { onValueChange(formatRuPhoneInput(it)) },
+        onKeyboardAction = onKeyboardAction,
+    ) { state, keyboardAction ->
+        SauceFieldFrame(modifier, label, isEnabled, invalid, errorText) { fieldModifier, interactions ->
+            OutlinedTextField(
+                state = state,
+                modifier = fieldModifier.semantics { contentType = ContentType.PhoneNumber },
+                enabled = isEnabled,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                supportingText = errorText?.let { message -> @Composable { Text(message) } } ?: supportingText,
+                isError = invalid,
+                inputTransformation = phoneInputTransformation,
+                outputTransformation = phoneOutputTransformation,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = keyboardAction,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minLines, maxLines),
+                shape = SauceShapes.field,
+                colors = defaultOutlineTextFiledColors(),
+                interactionSource = interactions,
+            )
         }
-    )
-}
-
-class MaskVisualTransformation(private val mask: String) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val originalOffsets = IntArray(text.length + 1)
-        val transformedOffsets = mutableListOf(0)
-        val formatted = StringBuilder()
-        var maskIndex = 0
-        text.forEachIndexed { index, char ->
-            while (maskIndex < mask.length && mask[maskIndex] != '#') {
-                formatted.append(mask[maskIndex++])
-                transformedOffsets.add(index)
-            }
-            formatted.append(char)
-            transformedOffsets.add(index + 1)
-            originalOffsets[index + 1] = formatted.length
-            maskIndex++
-        }
-        // Build both directions from the actual output, including partial and overflowing input.
-        val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int =
-                originalOffsets[offset.coerceIn(0, text.length)]
-
-            override fun transformedToOriginal(offset: Int): Int =
-                transformedOffsets[offset.coerceIn(0, formatted.length)]
-        }
-        return TransformedText(AnnotatedString(formatted.toString()), mapping)
     }
 }
+
+private const val phoneInputLength = 10
+
+private val phoneInputTransformation = InputTransformation.byValue { _, proposed ->
+    mapFullRuPhoneNumberToSimple(proposed.toString())
+}
+
+private val phoneSeparators = listOf(8 to "-", 6 to "-", 3 to ") ", 0 to "+7 (")
+
+private val phoneOutputTransformation = OutputTransformation {
+    val end = length
+    for ((offset, separator) in phoneSeparators) {
+        if (offset < end) replace(offset, offset, separator)
+    }
+}
+
+internal fun formatRuPhoneInput(digits: String): String = StringBuilder(digits).apply {
+    for ((offset, separator) in phoneSeparators) {
+        if (offset < digits.length) insert(offset, separator)
+    }
+}.toString()
 
 fun mapFullRuPhoneNumberToSimple(input: String): String {
-    return normalizeRuPhoneInput(input)
+    val digits = input.filter(Char::isDigit)
+    if (digits.isEmpty()) return ""
+    val hasCountryCode = input.trimStart().startsWith("+7") ||
+        (digits.length > phoneInputLength && (digits.first() == '7' || digits.first() == '8'))
+    return digits.drop(if (hasCountryCode) 1 else 0).take(phoneInputLength)
 }
 
-fun mapSimpleRuPhoneNumberToFull(input: String) : String{
-    val formattedNumber = input
-        .replaceFirst("^(\\d{1})(\\d{3})(\\d{3})(\\d{2})(\\d{2})$"
-            .toRegex(), "+$1 ($2) $3-$4-$5")
-    return formattedNumber
-}
-
-object NumberDefaults {
-    const val MASK = "+7 (###) ###-##-##"
-    const val INPUT_LENGTH = 10
-}
-
-private fun normalizeRuPhoneInput(input: String): String {
-    val trimmedInput = input.trim()
-    val digitsOnly = input.filter(Char::isDigit)
-
-    if (digitsOnly.isEmpty()) return ""
-
-    val normalizedDigits = when {
-        trimmedInput.startsWith("+7") -> digitsOnly.drop(1).take(NumberDefaults.INPUT_LENGTH)
-        digitsOnly.length == NumberDefaults.INPUT_LENGTH + 1 &&
-                (digitsOnly.first() == '7' || digitsOnly.first() == '8') -> {
-            digitsOnly.drop(1).take(NumberDefaults.INPUT_LENGTH)
-        }
-
-        digitsOnly.length <= NumberDefaults.INPUT_LENGTH -> digitsOnly
-        digitsOnly.first() == '7' || digitsOnly.first() == '8' -> {
-            digitsOnly.drop(1).take(NumberDefaults.INPUT_LENGTH)
-        }
-
-        else -> digitsOnly.take(NumberDefaults.INPUT_LENGTH)
-    }
-
-    return normalizedDigits.take(NumberDefaults.INPUT_LENGTH)
-}
+fun mapSimpleRuPhoneNumberToFull(input: String): String =
+    input.replaceFirst("^(\\d{1})(\\d{3})(\\d{3})(\\d{2})(\\d{2})$".toRegex(), "+$1 ($2) $3-$4-$5")

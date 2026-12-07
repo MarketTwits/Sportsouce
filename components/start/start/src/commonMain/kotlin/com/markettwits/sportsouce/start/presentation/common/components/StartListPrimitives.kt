@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.start.presentation.common.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import com.markettwits.core_ui.items.components.progress.shimmer
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,7 +47,7 @@ internal fun StartListSearchBar(
             value = query,
             onValueChange = onQueryChange,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            onKeyboardAction = { keyboard?.hide() },
             placeholder = { Text("Поиск", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
                 color = SauceTheme.colors.textMuted) },
             trailingIcon = if (query.isNotEmpty()) ({

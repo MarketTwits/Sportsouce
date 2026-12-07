@@ -124,9 +124,12 @@ class StartCommentEditorTest {
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp)); scene.settle()
             assertTrue(text.contains('\n'))
             assertTrue(sent.isEmpty())
+            val editedDraft = "Комментарий\nС последней правкой"
+            assertTrue(scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(editedDraft)))
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown, isCtrlPressed = true))
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp, isCtrlPressed = true)); scene.settle()
-            assertEquals(listOf(text), sent)
+            assertEquals(listOf(editedDraft), sent)
+            assertEquals(editedDraft, text)
         }
     }
 

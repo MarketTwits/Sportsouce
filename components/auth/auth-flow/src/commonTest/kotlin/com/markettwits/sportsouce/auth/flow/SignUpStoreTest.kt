@@ -34,10 +34,11 @@ class SignUpStoreTest {
             assertEquals(SignUpStage.FIRST, store.state.currentStage)
             assertNotNull(store.state.errors.phone); assertNotNull(store.state.errors.email)
             assertFalse(store.state.event.isTriggered())
-            store.accept(SignUpStore.Intent.ChangeValue(store.state.statement.copy(phone = validSignUp.phone)))
+            store.accept(SignUpStore.Intent.ChangeValue { it.copy(phone = validSignUp.phone) })
             assertNull(store.state.errors.phone); assertNotNull(store.state.errors.email)
             assertNull(store.state.errors.name)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { it.copy(email = validSignUp.email) })
+            assertEquals(validSignUp.phone, store.state.statement.phone)
             store.accept(SignUpStore.Intent.OnClickNext)
             assertEquals(SignUpStage.SECOND, store.state.currentStage)
         } finally { store.dispose() }
@@ -46,7 +47,7 @@ class SignUpStoreTest {
     @Test fun errorsSurviveBackNavigationAndDoNotWaitForAnotherSnackbar() {
         val store = store()
         try {
-            store.accept(SignUpStore.Intent.ChangeValue(SignUpStatement(phone = validSignUp.phone, email = validSignUp.email)))
+            store.accept(SignUpStore.Intent.ChangeValue { SignUpStatement(phone = validSignUp.phone, email = validSignUp.email) })
             store.accept(SignUpStore.Intent.OnClickNext)
             store.accept(SignUpStore.Intent.OnClickNext)
             assertNotNull(store.state.errors.name); assertNotNull(store.state.errors.surname)
@@ -55,9 +56,9 @@ class SignUpStoreTest {
             store.accept(SignUpStore.Intent.OnClickBack)
             store.accept(SignUpStore.Intent.OnClickNext)
             assertNotNull(store.state.errors.name)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
             assertNull(store.state.errors.firstInvalidStage())
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(name = " ")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(name = " ") })
             assertNotNull(store.state.errors.name)
         } finally { store.dispose() }
     }
@@ -65,15 +66,15 @@ class SignUpStoreTest {
     @Test fun latinNamesBlockThePersonalStepAndErrorsClearIndependently() {
         val store = store()
         try {
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(name = "Ivan", surname = "Иван0в")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(name = "Ivan", surname = "Иван0в") })
             store.accept(SignUpStore.Intent.OnClickNext)
             store.accept(SignUpStore.Intent.OnClickNext)
             assertEquals(SignUpStage.SECOND, store.state.currentStage)
             assertNotNull(store.state.errors.name); assertNotNull(store.state.errors.surname)
             assertFalse(store.state.event.isTriggered())
-            store.accept(SignUpStore.Intent.ChangeValue(store.state.statement.copy(name = "Иван")))
+            store.accept(SignUpStore.Intent.ChangeValue { it.copy(name = "Иван") })
             assertNull(store.state.errors.name); assertNotNull(store.state.errors.surname)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
             assertNull(store.state.errors.surname)
             store.accept(SignUpStore.Intent.OnClickNext)
             assertEquals(SignUpStage.THIRD, store.state.currentStage)
@@ -83,15 +84,15 @@ class SignUpStoreTest {
     @Test fun passwordAndConfirmationAreRevalidatedTogether() {
         val store = store()
         try {
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(password = "abc", repeatPassword = "different")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(password = "abc", repeatPassword = "different") })
             store.accept(SignUpStore.Intent.OnClickNext); store.accept(SignUpStore.Intent.OnClickNext)
             store.accept(SignUpStore.Intent.OnClickRegister)
             assertEquals(SignUpStage.THIRD, store.state.currentStage)
             assertNotNull(store.state.errors.password); assertNotNull(store.state.errors.repeatPassword)
             assertFalse(store.state.isLoading); assertFalse(store.state.event.isTriggered())
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
             assertNull(store.state.errors.password); assertNull(store.state.errors.repeatPassword)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(password = "changed")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(password = "changed") })
             assertNotNull(store.state.errors.repeatPassword)
         } finally { store.dispose() }
     }
@@ -99,9 +100,9 @@ class SignUpStoreTest {
     @Test fun finalSubmissionReturnsToAnEarlierInvalidStepWithoutCallingApi() {
         val store = store()
         try {
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
             store.accept(SignUpStore.Intent.OnClickNext); store.accept(SignUpStore.Intent.OnClickNext)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(email = "invalid")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(email = "invalid") })
             store.accept(SignUpStore.Intent.OnClickRegister)
             assertEquals(SignUpStage.FIRST, store.state.currentStage)
             assertNotNull(store.state.errors.email)
@@ -120,11 +121,11 @@ class SignUpStoreTest {
             }
         })
         try {
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
             store.accept(SignUpStore.Intent.OnClickNext); store.accept(SignUpStore.Intent.OnClickNext)
             store.accept(SignUpStore.Intent.OnClickRegister); store.accept(SignUpStore.Intent.OnClickRegister)
             assertEquals(1, calls); assertTrue(store.state.isLoading)
-            store.accept(SignUpStore.Intent.ChangeValue(validSignUp.copy(email = "changed")))
+            store.accept(SignUpStore.Intent.ChangeValue { validSignUp.copy(email = "changed") })
             assertEquals(validSignUp, store.state.statement)
             pending.complete(Result.failure(IllegalStateException("offline")))
             assertFalse(store.state.isLoading)

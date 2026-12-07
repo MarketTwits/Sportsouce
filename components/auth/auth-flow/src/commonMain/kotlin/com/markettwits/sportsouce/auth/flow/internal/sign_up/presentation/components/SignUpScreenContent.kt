@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 internal fun SignUpScreenContent(
     modifier: Modifier = Modifier,
     state: SignUpStore.State,
-    onValueChanged: (SignUpStatement) -> Unit,
+    onValueChanged: ((SignUpStatement) -> SignUpStatement) -> Unit,
     onClickBack: () -> Unit,
     onNextClick: () -> Unit,
     onConsumedEvent: () -> Unit,

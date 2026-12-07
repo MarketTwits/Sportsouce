@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.membres.component
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.markettwits.sportsouce.start.presentation.membres.store.StartMembersStore

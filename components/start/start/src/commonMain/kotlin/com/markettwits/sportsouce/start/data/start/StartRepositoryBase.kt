@@ -1,10 +1,10 @@
 package com.markettwits.sportsouce.start.data.start
 
-import app.cash.paging.Pager
-import app.cash.paging.PagingConfig
-import app.cash.paging.PagingData
-import app.cash.paging.flatMap
-import app.cash.paging.map
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.flatMap
+import androidx.paging.map
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core.log.LogTagProvider
@@ -273,7 +273,7 @@ internal class StartRepositoryBase(
 
     private suspend fun safeCallStartMembers(startId: Int): List<StartMember> {
         return kotlin.runCatching {
-            startService.members(startId)
+            startService.membersFiltered(startId = startId, maxResultCount = 1000).rows
         }.fold(onSuccess = { it }
         ) {
             if (it is CancellationException) throw it

@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
@@ -71,11 +71,11 @@ internal fun PagedAlbumContent(
     overscroll: AlbumOverscrollEffect = remember { AlbumOverscrollEffect() },
     onEvent: (StartAlbumStore.Intent) -> Unit = {},
 ) {
-    val pageError = listOf(photos.loadState.refresh, photos.loadState.append, photos.loadState.prepend).any { it is LoadStateError }
-    val refreshing = photos.loadState.refresh is LoadStateLoading
+    val pageError = listOf(photos.loadState.refresh, photos.loadState.append, photos.loadState.prepend).any { it is LoadState.Error }
+    val refreshing = photos.loadState.refresh is LoadState.Loading
     val loading = albumState.isLoading || refreshing
-    val endReached = (photos.loadState.append as? LoadStateNotLoading)?.endOfPaginationReached == true
-    val bounceReady = !loading && albumState.error == null && photos.loadState.refresh is LoadStateNotLoading &&
+    val endReached = (photos.loadState.append as? LoadState.NotLoading)?.endOfPaginationReached == true
+    val bounceReady = !loading && albumState.error == null && photos.loadState.refresh is LoadState.NotLoading &&
         (photos.itemCount > 0 || endReached)
     var selectedIndex by rememberSaveable(albumState.photos) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
@@ -170,7 +170,7 @@ internal fun PagedAlbumContent(
                             albumState.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 AlbumPhotoNotice("Не удалось открыть альбом", albumState.error, "Повторить", onRetry, noticeModifier)
                             }
-                            photos.loadState.refresh is LoadStateError && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
+                            photos.loadState.refresh is LoadState.Error && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 AlbumPhotoNotice("Не удалось загрузить фотографии", "Проверьте соединение и повторите попытку.", "Повторить", photos::retry, noticeModifier)
                             }
                             !loading && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
@@ -186,7 +186,7 @@ internal fun PagedAlbumContent(
                                 }
                             } ?: SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
                         }
-                        if (photos.loadState.append is LoadStateLoading && photos.itemSnapshotList.placeholdersAfter == 0) items(4, contentType = { "shimmer" }) {
+                        if (photos.loadState.append is LoadState.Loading && photos.itemSnapshotList.placeholdersAfter == 0) items(4, contentType = { "shimmer" }) {
                             SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
                         }
                         if (album != null && fillHeight > 0.dp) item(key = "fill", span = { GridItemSpan(maxLineSpan) }, contentType = "fill") {
@@ -224,7 +224,8 @@ internal fun PagedAlbumContent(
             )
             AlbumScrollbar(gridState, scrollbarLayout, overscroll, with(density) { maxHeight.toPx() },
                 topPadding = with(density) { pinnedHeaderHeight.toDp() } + 8.dp, bottomPadding = bottomPadding + 8.dp,
-                modifier = Modifier.fillMaxSize(), enabled = photos.itemCount > 0 && !selectionMode && albumState.exportProgress == null)
+                modifier = Modifier.fillMaxSize(), enabled = photos.itemCount > 0 && !selectionMode && albumState.exportProgress == null,
+                canPullAtStart = bounceReady, canPullAtEnd = bounceReady && endReached)
             if (pageError && photos.itemCount > 0) OnBackgroundCard(
                 Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomPadding + 12.dp),
             ) {
@@ -257,7 +258,7 @@ internal fun PagedAlbumContent(
                 withFrameNanos { }; withFrameNanos { }
                 sources[index]
             },
-            appendError = photos.loadState.append is LoadStateError, onRetry = photos::retry,
+            appendError = photos.loadState.append is LoadState.Error, onRetry = photos::retry,
             onPageChanged = { index ->
                 // Prefetch before the viewer reaches the last loaded photo.
                 if (index in 0 until photos.itemCount) photos[index]

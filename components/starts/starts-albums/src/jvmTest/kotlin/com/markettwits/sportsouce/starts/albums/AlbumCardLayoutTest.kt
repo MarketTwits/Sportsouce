@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.starts.albums
 
-import app.cash.paging.*
+import androidx.paging.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,11 +50,14 @@ class AlbumCardLayoutTest {
                 val cardTitle = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("Фотографии с трейла") } }
                 var card = cardTitle
                 while (!card.config.contains(SemanticsActions.OnClick)) card = checkNotNull(card.parent)
-                card.config[SemanticsActions.OnClick].action!!.invoke(); assertTrue(opened)
+                assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
+                assertTrue(opened)
                 assertTrue(card.size.height >= 48)
-                nodes.forEach { node ->
+                for (node in nodes) {
+                    if (node.config.contains(SemanticsProperties.EditableText)) continue
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    if (!getTextLayout(layouts)) continue
                     layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                         assertFalse(it.didOverflowHeight, "Clipped text: ${it.layoutInput.text}")
                     }
@@ -81,12 +84,14 @@ class AlbumCardLayoutTest {
                     var node = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
                     while (!node.config.contains(SemanticsActions.OnClick)) node = checkNotNull(node.parent)
                     assertTrue(node.size.height >= 48)
-                    node.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
                 }
                 assertEquals(listOf(AlbumsFilterStore.Intent.Reset, AlbumsFilterStore.Intent.Apply), events)
-                nodes.forEach { node ->
+                for (node in nodes) {
+                    if (node.config.contains(SemanticsProperties.EditableText)) continue
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { assertFalse(it.didOverflowHeight, "Clipped filter text: ${it.layoutInput.text}") }
                 }
             }
@@ -103,7 +108,7 @@ class AlbumCardLayoutTest {
         for (width in listOf(320, 800, 1120)) for (dark in listOf(false, true)) {
             var selected: StartAlbumsItem.Album? = null
             val flow = flowOf(PagingData.from(listOf(firstStart, secondStart),
-                sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false))))
+                sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))
             val component = object : StartsAlbumsComponent {
                 override val state = MutableStateFlow(StartsAlbumsStore.State(items = flow))
                 override fun obtainEvent(intent: StartsAlbumsStore.Intent) {
@@ -146,7 +151,7 @@ class AlbumCardLayoutTest {
                         assertTrue(third.boundsInRoot.top > first.boundsInRoot.bottom)
                     }
                 }
-                second.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(second.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(albums[1], selected)
                 scene.render(System.nanoTime() + 2_000_000_000L).use { image -> image.encodeToData()!!.use { data ->
                     File("build/design-system/albums-grid-${if (dark) "dark" else "light"}-$width.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }

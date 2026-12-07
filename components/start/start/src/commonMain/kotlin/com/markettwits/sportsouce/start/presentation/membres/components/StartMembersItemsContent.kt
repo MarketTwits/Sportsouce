@@ -3,7 +3,7 @@ package com.markettwits.sportsouce.start.presentation.membres.components
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.paging.fold

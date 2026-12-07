@@ -15,7 +15,6 @@ import com.markettwits.sportsouce.start.cloud.model.donation.StartDonationCheckR
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
-import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
@@ -76,15 +75,6 @@ internal class SportSauceStartApiBase(
             parameter("start_id", startId)
         }
         return json.decodeFromString(response.body<String>())
-    }
-
-    @Deprecated("Use membersFiltered(startId, ...) with server-side filtering and sorting")
-    override suspend fun members(startId: Int): List<StartMember> {
-        val response = client.get("member-start/paid") {
-            parameter("start_id", startId)
-            parameter("maxResultCount", 1000)
-        }
-        return json.decodeFromString<StartMembersRemote>(response.body<String>()).rows
     }
 
     override suspend fun membersFiltered(

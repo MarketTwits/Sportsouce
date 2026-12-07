@@ -28,7 +28,7 @@ jetbrainsKotlinWrappers = "2026.11.5" # https://github.com/JetBrains/kotlin-wrap
 compottie = "2.4.0" # https://github.com/alexzhirkevich/compottie/releases
 androidxCore = "1.19.1" # https://developer.android.com/jetpack/androidx/releases/core
 coreSplashscreen = "1.2.0" # https://developer.android.com/jetpack/androidx/releases/core#core-splashscreen
-pagingCommon = "3.3.0-alpha02-0.5.1" # https://github.com/cashapp/multiplatform-paging
+paging = "3.5.3" # https://developer.android.com/jetpack/androidx/releases/paging
 richeditor = "1.2.1" # https://github.com/MohamedRejeb/compose-rich-editor/releases
 multiplatformMarkdownRendererM3 = "0.46.0" # https://github.com/mikepenz/multiplatform-markdown-renderer/releases
 composeMaterial3 = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
@@ -119,8 +119,8 @@ koin-android = { group = "io.insert-koin", name = "koin-android", version.ref = 
 #Krop
 krop-ui = { group = "com.attafitamim.krop", name = "ui", version.ref = "krop" }
 
-paging-common = { module = "app.cash.paging:paging-common", version.ref = "pagingCommon" }
-paging-compose-common = { module = "app.cash.paging:paging-compose-common", version.ref = "pagingCommon" }
+paging-common = { module = "androidx.paging:paging-common", version.ref = "paging" }
+paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 reaktive = { module = "com.badoo.reaktive:reaktive", version.ref = "reaktive" }
 #Tracer
 tracer-crash-report = { group = "ru.ok.tracer", name = "tracer-crash-report", version.ref = "tracer" }

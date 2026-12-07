@@ -5,7 +5,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.destroy
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponentBase
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.event.StateEventWithContentTriggered
@@ -33,9 +33,9 @@ class StartCommentsStoreTest {
         val store = StartCommentsStoreFactory(DefaultStoreFactory(), repo).create()
         try {
             store.accept(Intent.ApplyStartId(318))
-            store.accept(Intent.OnCommentChanged("  Вопрос  "))
+            store.accept(Intent.OnCommentChanged("Черновик"))
             store.accept(Intent.OnQuestionChanged(true))
-            store.accept(Intent.OnClickSendComment(store.state.comment))
+            store.accept(Intent.OnClickSendComment("  Вопрос  "))
             store.accept(Intent.OnClickSendComment(store.state.comment))
             assertTrue(store.state.isLoadingSendComment)
             assertEquals(1, repo.posts.size)

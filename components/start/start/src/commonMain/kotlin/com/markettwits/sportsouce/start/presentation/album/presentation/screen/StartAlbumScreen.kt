@@ -3,7 +3,7 @@ package com.markettwits.sportsouce.start.presentation.album.presentation.screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.screens.AdaptivePane

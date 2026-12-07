@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.notification.impl.presentation.store
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.arkivanov.mvikotlin.core.store.*
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.notification.impl.domain.*

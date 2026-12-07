@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.item.presentation.store
 
-import app.cash.paging.cachedIn
+import androidx.paging.cachedIn
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.core.errors.api.throwable.mapToSauceError

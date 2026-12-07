@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.catalog.presentation.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.shop.catalog.presentation.store.ShopCatalogStore.Intent
 import com.markettwits.sportsouce.shop.catalog.presentation.store.ShopCatalogStore.Label

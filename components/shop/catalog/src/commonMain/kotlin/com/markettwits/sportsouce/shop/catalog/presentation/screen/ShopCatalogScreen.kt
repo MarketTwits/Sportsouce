@@ -15,7 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.sportsouce.shop.cart.presentation.catalog.component.ShopCartCatalogComponent
 import com.markettwits.sportsouce.shop.cart.presentation.catalog.components.ShopCartCatalogWidget

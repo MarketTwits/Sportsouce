@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 
 @Composable
@@ -58,7 +58,7 @@ internal fun StartMemberResultsPagedList(
             }
         }
 
-        if (items.loadState.append is LoadStateLoading) {
+        if (items.loadState.append is LoadState.Loading) {
             items(20) {
                 ResultCardShimmer()
             }

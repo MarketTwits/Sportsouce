@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.*
+import androidx.paging.*
+import androidx.paging.compose.*
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -57,7 +57,7 @@ fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
 
 @Composable
 internal fun StartsAlbumsContent(items: LazyPagingItems<StartAlbumsItem>, onAlbum: (StartAlbumsItem.Album) -> Unit) {
-    val refreshing = items.loadState.refresh is LoadStateLoading
+    val refreshing = items.loadState.refresh is LoadState.Loading
     PullToRefreshScreen(Modifier.fillMaxSize(), isRefreshing = refreshing && items.itemCount > 0, onRefresh = items::refresh) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val gutter = 16.dp
@@ -75,7 +75,7 @@ internal fun StartsAlbumsContent(items: LazyPagingItems<StartAlbumsItem>, onAlbu
                     refreshing && items.itemCount == 0 -> items(maxOf(3, columns * 2), contentType = { "shimmer" }) {
                         StartAlbumShimmer(showStartInCard)
                     }
-                    items.loadState.refresh is LoadStateError && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    items.loadState.refresh is LoadState.Error && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
                         ArchiveNotice("Не удалось загрузить фотоархив", "Проверьте соединение и повторите попытку.", "Повторить", items::retry)
                     }
                     !refreshing && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
@@ -96,13 +96,13 @@ internal fun StartsAlbumsContent(items: LazyPagingItems<StartAlbumsItem>, onAlbu
                         }
                     }
                 }
-                if (items.loadState.refresh is LoadStateError && items.itemCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
+                if (items.loadState.refresh is LoadState.Error && items.itemCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
                     ArchiveNotice("Не удалось обновить фотоархив", "Загруженные альбомы сохранены.", "Повторить", items::retry)
                 }
-                if (items.loadState.append is LoadStateLoading) items(maxOf(2, columns), contentType = { "shimmer" }) {
+                if (items.loadState.append is LoadState.Loading) items(maxOf(2, columns), contentType = { "shimmer" }) {
                     StartAlbumShimmer(showStartInCard)
                 }
-                if (items.loadState.append is LoadStateError) item(span = { GridItemSpan(maxLineSpan) }) {
+                if (items.loadState.append is LoadState.Error) item(span = { GridItemSpan(maxLineSpan) }) {
                     ArchiveNotice("Не удалось загрузить следующие альбомы", "Попробуйте ещё раз.", "Повторить", items::retry)
                 }
             }

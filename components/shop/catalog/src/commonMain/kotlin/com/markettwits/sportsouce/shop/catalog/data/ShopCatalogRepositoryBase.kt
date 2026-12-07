@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.shop.catalog.data
 
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.sportsouce.shop.catalog.domain.SHOP_ITEMS_PAGE_SIZE
 import com.markettwits.sportsouce.shop.catalog.domain.ShopCatalogPagingSource
 import com.markettwits.sportsouce.shop.catalog.domain.ShopCatalogParams

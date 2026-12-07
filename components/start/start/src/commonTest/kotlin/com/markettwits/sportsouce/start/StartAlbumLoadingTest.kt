@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.sportsouce.start.presentation.album.domain.*
 import com.markettwits.sportsouce.start.presentation.album.presentation.store.*
@@ -52,12 +52,12 @@ class StartAlbumLoadingTest {
         }
         val counts = mutableListOf<Int>()
         val source = AlbumPhotosPagingSource(repo, 9, album.tags, counts::add)
-        val refresh = PagingSourceLoadParamsRefresh<Int>(null, 30, false)
-        assertIs<PagingSourceLoadResultError<Int, AlbumPhoto>>(source.load(refresh))
+        val refresh = PagingSource.LoadParams.Refresh<Int>(null, 30, false)
+        assertIs<PagingSource.LoadResult.Error<Int, AlbumPhoto>>(source.load(refresh))
         fail = false
-        val page = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(refresh))
+        val page = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(refresh))
         assertEquals(1, page.nextKey); assertEquals(0, page.data.first().id)
-        val next = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(PagingSourceLoadParamsAppend(1, 30, false)))
+        val next = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(PagingSource.LoadParams.Append(1, 30, false)))
         assertEquals(30, next.data.first().id); assertEquals(2, next.nextKey)
         assertEquals(listOf(0 to album.tags, 0 to album.tags, 30 to album.tags), calls)
         assertEquals(listOf(229, 229), counts)
@@ -76,15 +76,15 @@ class StartAlbumLoadingTest {
         }
         val source = AlbumPhotosPagingSource(repo, 9, album.tags) {}
         assertTrue(source.jumpingSupported)
-        val middle = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(PagingSourceLoadParamsRefresh(20, 30, true)))
+        val middle = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(PagingSource.LoadParams.Refresh(20, 30, true)))
         assertEquals(600, middle.itemsBefore); assertEquals(371, middle.itemsAfter)
         assertEquals(19, middle.prevKey); assertEquals(21, middle.nextKey)
-        val previous = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(PagingSourceLoadParamsPrepend(19, 30, true)))
+        val previous = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(PagingSource.LoadParams.Prepend(19, 30, true)))
         assertEquals(570, previous.data.first().id)
-        val last = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(PagingSourceLoadParamsRefresh(33, 30, true)))
+        val last = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(PagingSource.LoadParams.Refresh(33, 30, true)))
         assertEquals(11, last.data.size); assertEquals(990, last.itemsBefore); assertEquals(0, last.itemsAfter); assertNull(last.nextKey)
         total = 61
-        val shrunk = assertIs<PagingSourceLoadResultPage<Int, AlbumPhoto>>(source.load(PagingSourceLoadParamsRefresh(33, 30, true)))
+        val shrunk = assertIs<PagingSource.LoadResult.Page<Int, AlbumPhoto>>(source.load(PagingSource.LoadParams.Refresh(33, 30, true)))
         assertEquals(60, shrunk.itemsBefore); assertEquals(60, shrunk.data.single().id); assertEquals(0, shrunk.itemsAfter)
         assertEquals(listOf(600, 570, 990, 990, 60), requested)
     }

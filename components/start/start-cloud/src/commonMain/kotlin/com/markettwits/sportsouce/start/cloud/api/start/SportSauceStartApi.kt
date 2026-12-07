@@ -12,7 +12,6 @@ import com.markettwits.sportsouce.start.cloud.model.donation.StartDonationCheckR
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
-import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
@@ -37,9 +36,6 @@ interface SportSauceStartApi {
     suspend fun organizers(offset: Int, limit: Int): StartOrganizersRemote
 
     suspend fun filters(startId: Int): FiltersRemote
-
-    @Deprecated("Use membersFiltered(startId, ...) with server-side filtering and sorting")
-    suspend fun members(startId: Int): List<StartMember>
 
     suspend fun membersFiltered(
         startId: Int,

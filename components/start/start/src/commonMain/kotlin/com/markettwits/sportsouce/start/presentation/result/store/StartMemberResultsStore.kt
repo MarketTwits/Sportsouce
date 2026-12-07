@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.result.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.start.presentation.result.model.DistanceFilter
 import com.markettwits.sportsouce.start.presentation.result.model.FilterState

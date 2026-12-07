@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -42,7 +42,7 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
     val feed = state.feed.collectAsLazyPagingItems()
     val grid = rememberLazyGridState()
     LaunchedEffect(state.feedRefreshVersion) { if (state.feedRefreshVersion > 0) feed.refresh() }
-    PullToRefreshScreen(isRefreshing = state.summary != null && (state.summaryLoading || (state.feedRefreshVersion > 0 && feed.loadState.refresh is LoadStateLoading)),
+    PullToRefreshScreen(isRefreshing = state.summary != null && (state.summaryLoading || (state.feedRefreshVersion > 0 && feed.loadState.refresh is LoadState.Loading)),
         onRefresh = { event(Intent.Refresh) }) {
         SauceLazyVerticalGrid(GridCells.Adaptive(310.dp), Modifier.fillMaxSize(), state = grid,
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -74,17 +74,17 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                     SectionTitle("История результатов", state.count?.toString())
                     if (!state.summary?.categories.isNullOrEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChipBase(selected = state.feedCategory == null, onClick = { event(Intent.FeedCategory(null)) }, label = "Все")
-                        state.summary?.categories?.forEach { category -> FilterChipBase(selected = state.feedCategory == category.key,
+                        state.summary.categories.forEach { category -> FilterChipBase(selected = state.feedCategory == category.key,
                             onClick = { event(Intent.FeedCategory(category.key)) }, label = category.label) }
                     }
                 }
             }
             when {
-                feed.loadState.refresh is LoadStateLoading && feed.itemCount == 0 -> items(3, key = { "feed-loading-$it" }) { ResultsSkeleton() }
-                feed.loadState.refresh is LoadStateError -> item("feed-error", span = { GridItemSpan(maxLineSpan) }) {
+                feed.loadState.refresh is LoadState.Loading && feed.itemCount == 0 -> items(3, key = { "feed-loading-$it" }) { ResultsSkeleton() }
+                feed.loadState.refresh is LoadState.Error -> item("feed-error", span = { GridItemSpan(maxLineSpan) }) {
                     ResultsError("Не удалось загрузить историю результатов", feed::retry)
                 }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadStateNotLoading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
                     OnBackgroundCard { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Здесь будет ваша история", style = MaterialTheme.typography.titleMedium)
                         Text("После участия в старте результат появится автоматически. Результат с другого соревнования можно добавить на проверку.", color = SauceTheme.colors.textSecondary)
@@ -95,8 +95,8 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                 feed[index]?.let { result -> MyResultCard(result) { id -> event(if (result.kind == "result") Intent.OpenResult(id) else Intent.OpenStart(id)) } }
             }
             when (feed.loadState.append) {
-                is LoadStateLoading -> item("append", span = { GridItemSpan(maxLineSpan) }) { ResultsSkeleton() }
-                is LoadStateError -> item("append-error", span = { GridItemSpan(maxLineSpan) }) { ResultsError("Не удалось загрузить следующие результаты", feed::retry) }
+                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { ResultsSkeleton() }
+                is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) { ResultsError("Не удалось загрузить следующие результаты", feed::retry) }
                 else -> Unit
             }
         }

@@ -8,8 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.shop.item.presentation.components.similar.ShopItemSimilarCard
 import com.markettwits.sportsouce.shop.item.presentation.components.similar.ShopItemSimilarShimmerCard
@@ -20,7 +20,7 @@ fun LazyListScope.similarProductsItems(
     columns: Int,
     onClickItem: (ShopItem) -> Unit,
 ) {
-    val isInitialLoading = items.loadState.refresh is LoadStateLoading && items.itemCount == 0
+    val isInitialLoading = items.loadState.refresh is LoadState.Loading && items.itemCount == 0
 
     item {
         Text(
@@ -73,7 +73,7 @@ fun LazyListScope.similarProductsItems(
             }
         }
 
-        if (items.loadState.append is LoadStateLoading) {
+        if (items.loadState.append is LoadState.Loading) {
             item {
                 Row(
                     modifier = Modifier

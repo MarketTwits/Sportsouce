@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.results.presentation.store
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString

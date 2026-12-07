@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.domain
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.core.paging.OffsetAndLimitPagingSourceNew
 import kotlinx.coroutines.CancellationException
 
@@ -17,8 +17,7 @@ internal class AlbumPhotosPagingSource(
     override fun getRefreshKey(state: PagingState<Int, AlbumPhoto>): Int? =
         state.anchorPosition?.let { (it - state.config.initialLoadSize / 2).coerceAtLeast(0) / 30 }
 
-    @Suppress("CAST_NEVER_SUCCEEDS")
-    override suspend fun load(params: PagingSourceLoadParams<Int>): PagingSourceLoadResult<Int, AlbumPhoto> = try {
+    override suspend fun load(params: PagingSource.LoadParams<Int>): PagingSource.LoadResult<Int, AlbumPhoto> = try {
         var offset = (params.key ?: 0).coerceAtLeast(0) * 30
         var rows = load(offset, params.loadSize)
         // A concurrent server edit may shorten the album while a jump is in flight.
@@ -28,17 +27,17 @@ internal class AlbumPhotosPagingSource(
         }
         val before = offset.coerceAtMost(count)
         val after = (count - before - rows.size).coerceAtLeast(0)
-        PagingSourceLoadResultPage(
+        PagingSource.LoadResult.Page(
             data = rows,
             prevKey = if (before > 0) (offset / 30 - 1).coerceAtLeast(0) else null,
             nextKey = if (after > 0 && rows.isNotEmpty()) (offset + rows.size) / 30 else null,
             itemsBefore = before,
             itemsAfter = after,
-        ) as PagingSourceLoadResult<Int, AlbumPhoto>
+        )
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        PagingSourceLoadResultError<Int, AlbumPhoto>(error) as PagingSourceLoadResult<Int, AlbumPhoto>
+        PagingSource.LoadResult.Error<Int, AlbumPhoto>(error)
     }
 
     override suspend fun load(offset: Int, limit: Int): List<AlbumPhoto> {

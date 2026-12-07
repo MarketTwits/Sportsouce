@@ -18,8 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
@@ -75,7 +75,7 @@ internal fun NotificationContent(state: State, unread: Int, event: (Intent) -> U
         if (state.refreshVersion > 0) feed.refresh()
     }
     LaunchedEffect(state.filter) { grid.scrollToItem(0) }
-    val error = (feed.loadState.refresh as? LoadStateError)?.error
+    val error = (feed.loadState.refresh as? LoadState.Error)?.error
     val guest = error is NotificationAuthRequired
     PullToRefreshScreen(isRefreshing = state.refreshing && feed.itemCount > 0,
         onRefresh = { event(Intent.Refresh) }) {
@@ -115,8 +115,8 @@ internal fun NotificationContent(state: State, unread: Int, event: (Intent) -> U
                 error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
                 }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadStateLoading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadStateNotLoading && feed.loadState.append !is LoadStateLoading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
+                feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage(if (state.filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
                         if (state.filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
                         else "В этом разделе пока нет уведомлений.")
@@ -126,8 +126,8 @@ internal fun NotificationContent(state: State, unread: Int, event: (Intent) -> U
                 feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
             }
             when (feed.loadState.append) {
-                is LoadStateLoading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
-                is LoadStateError -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
+                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
+                is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
                 }
                 else -> Unit
@@ -208,7 +208,7 @@ private fun NotificationSkeleton() {
 
 internal fun notificationDate(value: String): String = try {
     val date = Instant.parse(value).toLocalDateTime(TimeZone.currentSystemDefault())
-    "${date.dayOfMonth.toString().padStart(2, '0')}.${date.monthNumber.toString().padStart(2, '0')}.${date.year} · ${date.hour.toString().padStart(2, '0')}:${date.minute.toString().padStart(2, '0')}"
+    "${date.day.toString().padStart(2, '0')}.${date.month.number.toString().padStart(2, '0')}.${date.year} · ${date.hour.toString().padStart(2, '0')}:${date.minute.toString().padStart(2, '0')}"
 } catch (_: IllegalArgumentException) { "" }
 
 private fun NotificationContent.startStatusCode(): Int? = when (templateKind) {

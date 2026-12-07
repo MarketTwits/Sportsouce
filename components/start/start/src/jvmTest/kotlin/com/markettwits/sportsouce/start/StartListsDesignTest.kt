@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.*
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.common.components.StartListSearchBar
 import com.markettwits.sportsouce.start.presentation.membres.components.*

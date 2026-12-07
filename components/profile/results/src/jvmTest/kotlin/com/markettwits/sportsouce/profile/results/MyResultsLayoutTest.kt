@@ -9,7 +9,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.results.domain.*
 import com.markettwits.sportsouce.profile.results.presentation.actions.*
@@ -36,7 +36,7 @@ class MyResultsLayoutTest {
     )
     private fun loaded() = MyResultsStore.State(summary = ResultsSummary(6, 6, 2025, listOf(category)), summaryLoading = false,
         category = category.key, comparison = ResultComparison.Group, progress = ResultProgress(points = points), count = 40,
-        feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false)))))
+        feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false)))))
 
     @Test fun summaryProgressAndHistoryAdaptToPhonesTabletsAndLargeFonts() {
         for (dark in listOf(false, true)) for ((width, scale) in listOf(390 to 1f, 320 to 2f, 800 to 1f)) {
@@ -142,18 +142,25 @@ class MyResultsLayoutTest {
     private fun ImageComposeScene.click(text: String) {
         var node = nodes().first { text in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() || it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == text } }
         while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
-        node.config[SemanticsActions.OnClick].action!!.invoke(); settle()
-    }
-    private fun ImageComposeScene.scroll(by: Float) {
-        nodes().firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }?.config?.get(SemanticsActions.ScrollBy)?.action?.invoke(0f, by)
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
         settle()
     }
-    private fun ImageComposeScene.checkText() = nodes().forEach { node ->
-        val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-        layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
-            assertFalse(layout.didOverflowHeight, layout.layoutInput.text.text)
-            for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 1f, "Clipped: ${layout.layoutInput.text.text}")
+    private fun ImageComposeScene.scroll(by: Float) {
+        val scroll = nodes().firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
+            ?.config?.get(SemanticsActions.ScrollBy)?.action
+        if (scroll != null) assertTrue(scroll(0f, by))
+        settle()
+    }
+    private fun ImageComposeScene.checkText() {
+        for (node in nodes()) {
+            if (node.config.contains(SemanticsProperties.EditableText)) continue
+            val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+            val layouts = mutableListOf<TextLayoutResult>()
+            if (!getTextLayout(layouts)) continue
+            layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
+                assertFalse(layout.didOverflowHeight, "Clipped \"${layout.layoutInput.text.text}\" at ${layout.size}")
+                for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 1f, "Clipped: ${layout.layoutInput.text.text}")
+            }
         }
     }
     private fun ImageComposeScene.save(name: String) { render(time + 100_000_000L).use { frame ->

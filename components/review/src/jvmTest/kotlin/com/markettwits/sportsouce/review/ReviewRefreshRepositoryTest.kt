@@ -75,8 +75,8 @@ class ReviewRefreshRepositoryTest {
         val products = object : ShopCatalogRepository {
             override suspend fun salesProducts() = Result.success(emptyList<com.markettwits.sportsouce.shop.domain.model.ShopItem>())
             override suspend fun merchProducts() = Result.success(emptyList<com.markettwits.sportsouce.shop.domain.model.ShopItem>())
-            override fun paddingProducts(query: String): Flow<app.cash.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
-            override fun paddingProducts(categoryId: Int?, options: List<String>?, maxPrice: Int?, minPrice: Int?): Flow<app.cash.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
+            override fun paddingProducts(query: String): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
+            override fun paddingProducts(categoryId: Int?, options: List<String>?, maxPrice: Int?, minPrice: Int?): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
         }
         return ReviewRepositoryBase(starts, news, products, cache)
     }

@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.news.news_list.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,9 +19,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.cash.paging.LoadStateError
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
@@ -102,16 +100,10 @@ fun NewsHashtagsBottomSheet(
             onValueChange = { searchQuery = it },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    keyboardController?.hide()
-                    focusManager.clearFocus(force = true)
-                },
-                onDone = {
-                    keyboardController?.hide()
-                    focusManager.clearFocus(force = true)
-                }
-            ),
+            onKeyboardAction = {
+                keyboardController?.hide()
+                focusManager.clearFocus(force = true)
+            },
         )
 
         BoxWithConstraints(
@@ -132,7 +124,7 @@ fun NewsHashtagsBottomSheet(
             }
 
             when (val refreshState = hashtags.loadState.refresh) {
-                is LoadStateError -> {
+                is LoadState.Error -> {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -163,7 +155,7 @@ fun NewsHashtagsBottomSheet(
                     }
                 }
 
-                is LoadStateLoading -> {
+                is LoadState.Loading -> {
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -217,7 +209,7 @@ fun NewsHashtagsBottomSheet(
                                     label = hashtag.name
                                 )
                             }
-                            if (hashtags.loadState.append is LoadStateLoading && normalizedQuery.isBlank()) {
+                            if (hashtags.loadState.append is LoadState.Loading && normalizedQuery.isBlank()) {
                                 repeat(4) { index ->
                                     NewsHashtagShimmerItem(
                                         modifier = Modifier.width(shimmerChipWidths[index % shimmerChipWidths.size])
@@ -225,7 +217,7 @@ fun NewsHashtagsBottomSheet(
                                 }
                             }
                             val appendState = hashtags.loadState.append
-                            if (appendState is LoadStateError && normalizedQuery.isBlank()) {
+                            if (appendState is LoadState.Error && normalizedQuery.isBlank()) {
                                 Text(
                                     text = "Ошибка загрузки",
                                     color = MaterialTheme.colorScheme.error,

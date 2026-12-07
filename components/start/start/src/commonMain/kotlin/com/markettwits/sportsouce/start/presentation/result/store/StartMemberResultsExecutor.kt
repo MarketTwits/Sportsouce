@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.result.store
 
-import app.cash.paging.cachedIn
-import app.cash.paging.map
+import androidx.paging.cachedIn
+import androidx.paging.map
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.start.domain.StartMembersResultsPagingParams
 import com.markettwits.sportsouce.start.domain.StartRepository

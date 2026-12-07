@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.markettwits.OriginalImageShareProgress
 import com.markettwits.OriginalImageDownloadResult
 import com.arkivanov.mvikotlin.core.store.Store

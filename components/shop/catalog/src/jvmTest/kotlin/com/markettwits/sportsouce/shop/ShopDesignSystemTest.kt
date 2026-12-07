@@ -10,11 +10,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import app.cash.paging.PagingData
-import app.cash.paging.LoadStates
-import app.cash.paging.LoadStateError
-import app.cash.paging.LoadStateNotLoading
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.LoadStates
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.commerce.*
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.shop.orders.presentation.components.ShopUserOrdersContent
@@ -96,7 +95,7 @@ class ShopDesignSystemTest {
                 assertTrue(plus.size.width >= 48 && plus.size.height >= 48)
                 scene.pointerClick(plus)
                 assertEquals(0, increases)
-                scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, decreases)
                 scene.assertTextFits()
                 scene.save("shop-controls-${if(dark) "dark" else "light"}-${(scale*100).toInt()}")
@@ -107,7 +106,7 @@ class ShopDesignSystemTest {
     @Test fun catalogueCardsAndPagingFitNarrowScreensWithoutZeroColumns() {
         for (width in listOf(240, 320, 390)) for (scale in listOf(1f, 2f)) {
             var selected: ShopItem? = null
-            val flow = flowOf(PagingData.from(listOf(product, product.copy(id = "second")), sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false))))
+            val flow = flowOf(PagingData.from(listOf(product, product.copy(id = "second")), sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))
             ImageComposeScene(width = width, height = 1200, density = Density(1f, scale)) {
                 Palette(false) { ShopItemsContent(items = flow.collectAsLazyPagingItems(), onClickItem = { selected = it }) }
             }.use { scene ->
@@ -122,8 +121,8 @@ class ShopDesignSystemTest {
     }
 
     @Test fun catalogueShowsRefreshAndAppendErrorsAlongsideLoadedProducts() {
-        val failure = LoadStateError(IllegalStateException("Request failed"))
-        val idle = LoadStateNotLoading(false)
+        val failure = LoadState.Error(IllegalStateException("Request failed"))
+        val idle = LoadState.NotLoading(false)
         val loadFailures = listOf(LoadStates(failure, idle, idle), LoadStates(idle, idle, failure))
 
         for (states in loadFailures) {
@@ -159,7 +158,7 @@ class ShopDesignSystemTest {
                 cart.state.value = ShopCartPageComponent.State.InCart("2", 2, false)
                 scene.settle(); assertTrue(scene.clickable(scene.label("Увеличить количество")!!).config.contains(SemanticsProperties.Disabled))
                 scene.click("В корзине"); assertEquals(1, cart.opened)
-                scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, cart.removed)
                 scene.assertTextFits()
                 scene.save("shop-product-${if(dark) "dark" else "light"}-${(scale*100).toInt()}")
@@ -177,7 +176,7 @@ class ShopDesignSystemTest {
                 assertNull(scene.text("Оформить заказ"))
                 cart.state.value = ShopCartStore.State(items = listOf(ShopItemCart(product, 2)), isAvailable = true)
                 scene.settle(); scene.click(product.visual.displayName)
-                scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.clickable(scene.label("Уменьшить количество")!!).config[SemanticsActions.OnClick].action!!.invoke())
                 scene.click("Оформить заказ")
                 assertEquals(listOf("back", "item", "decrease", "order"), cart.events)
                 scene.assertTextFits()
@@ -199,15 +198,15 @@ class ShopDesignSystemTest {
                 assertTrue(initial.top > 700f && initial.bottom <= 900f, "Checkout must be visible at the bottom before scrolling")
                 assertTrue(initial.height >= 48f)
                 fun scroll(y: Float) {
-                    scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, y)
+                    assertTrue(scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, y))
                     scene.settle()
                 }
                 scroll(650f)
                 assertEquals(initial, scene.button("Оформить заказ").boundsInRoot, "Scrolling must not move checkout")
                 scroll(10000f)
-                scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                    .config[SemanticsActions.ScrollToIndex].action!!.invoke(items.lastIndex)
+                assertTrue(scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                    .config[SemanticsActions.ScrollToIndex].action!!.invoke(items.lastIndex))
                 scene.settle()
                 assertEquals(initial, scene.button("Оформить заказ").boundsInRoot)
                 val lastCard = scene.button(items.last().item.visual.displayName)
@@ -236,9 +235,11 @@ class ShopDesignSystemTest {
             }.use { scene ->
                 scene.settle()
                 val min = scene.nodes().first { "От, ₽" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() && it.config.contains(SemanticsActions.SetText) }
-                min.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("9".repeat(100)))
+                assertTrue(min.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("9".repeat(100))))
+                scene.settle()
                 assertTrue(filter.events.isEmpty())
-                min.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("1234"))
+                assertTrue(min.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("1234")))
+                scene.settle()
                 scene.click(option.name); scene.click("Применить"); scene.click("Сбросить")
                 assertEquals(listOf(ShopFilterStore.Intent.OnUpdatePrice(true, "1234"), ShopFilterStore.Intent.OnClickOption(option),
                     ShopFilterStore.Intent.OnClickApplyFilter, ShopFilterStore.Intent.OnClickResetFilter), filter.events)
@@ -285,10 +286,10 @@ class ShopDesignSystemTest {
                 onClickFilter = { events += "filter" }, onBrushClicked = { events += "clear" }) }
         }.use { scene ->
             scene.settle()
-            scene.clickable(scene.label("Назад")!!).config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.clickable(scene.label("Назад")!!).config[SemanticsActions.OnClick].action!!.invoke())
             scene.click("Длинный поисковый запрос товара для осеннего сезона")
-            scene.clickable(scene.label("Очистить поиск")!!).config[SemanticsActions.OnClick].action!!.invoke()
-            scene.clickable(scene.label("Фильтры")!!).config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.clickable(scene.label("Очистить поиск")!!).config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(scene.clickable(scene.label("Фильтры")!!).config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(listOf("back", "search", "clear", "filter"), events)
             scene.assertTextFits()
         }
@@ -342,7 +343,7 @@ class ShopDesignSystemTest {
         }.use { scene ->
             scene.settle()
             repeat(3) {
-                scene.clickable(scene.label("Фильтры")!!).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.clickable(scene.label("Фильтры")!!).config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertTrue(catalogue.state.value.isShowFilter)
                 assertTrue(scene.nodes().filter { it.config.contains(SemanticsProperties.EditableText) }
@@ -354,7 +355,7 @@ class ShopDesignSystemTest {
                     "The price field must still accept focus after a tap")
                 val close = scene.clickable(scene.label("Закрыть фильтры")!!)
                 assertTrue(close.boundsInRoot.left >= 0 && close.boundsInRoot.right <= 390)
-                close.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(close.config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertFalse(catalogue.state.value.isShowFilter)
             }
@@ -434,7 +435,7 @@ class ShopDesignSystemTest {
 
     private class FakeCatalogue : ShopCatalogComponent {
         override val state = MutableStateFlow(ShopCatalogStore.State(flowOf(PagingData.empty(
-            sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false))))))
+            sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))))
         override val listener = object : BottomBarVisibilityListener { override fun show() {}; override fun hide() {} }
         val events = mutableListOf<ShopCatalogStore.Intent>()
         override fun obtainEvent(intent: ShopCatalogStore.Intent) {
@@ -497,14 +498,18 @@ class ShopDesignSystemTest {
     private fun ImageComposeScene.label(s: String) = nodes().firstOrNull { s in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
     private fun ImageComposeScene.clickable(n: SemanticsNode): SemanticsNode = if (n.config.contains(SemanticsActions.OnClick)) n else clickable(checkNotNull(n.parent))
     private fun ImageComposeScene.button(s: String) = clickable(checkNotNull(text(s)) { "Missing: $s" })
-    private fun ImageComposeScene.click(s: String) { button(s).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
+    private fun ImageComposeScene.click(s: String) {
+        assertTrue(button(s).config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
     private fun ImageComposeScene.pointerClick(n: SemanticsNode) {
         sendPointerEvent(PointerEventType.Press, n.boundsInRoot.center); sendPointerEvent(PointerEventType.Release, n.boundsInRoot.center); settle()
     }
     private fun ImageComposeScene.assertTextFits() {
         nodes().filter { !it.config.contains(SemanticsProperties.EditableText) }.forEach { n ->
             val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val getTextLayout = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+            if (!getTextLayout(layouts)) return@forEach
             layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                 assertFalse(it.didOverflowHeight, "Clipped vertically: ${it.layoutInput.text}")
                 for (line in 0 until it.lineCount) assertTrue(it.getLineRight(line) <= it.size.width + 0.5f,

@@ -1,6 +1,6 @@
 package com.markettwits.core.paging
 
-import app.cash.paging.*
+import androidx.paging.*
 import kotlinx.coroutines.CancellationException
 
 private const val INITIAL_LOAD_SIZE = 0
@@ -13,8 +13,7 @@ abstract class OffsetAndLimitPagingSourceNew<Value : Any>(
         return null
     }
 
-    @Suppress("CAST_NEVER_SUCCEEDS")
-    override suspend fun load(params: PagingSourceLoadParams<Int>): PagingSourceLoadResult<Int, Value> {
+    override suspend fun load(params: PagingSource.LoadParams<Int>): PagingSource.LoadResult<Int, Value> {
         return try {
             val position = params.key ?: INITIAL_LOAD_SIZE
             val offset = if (params.key != null) {
@@ -24,26 +23,26 @@ abstract class OffsetAndLimitPagingSourceNew<Value : Any>(
             }
             val data = load(offset, params.loadSize)
             if (data.isEmpty()) {
-                PagingSourceLoadResultPage(
+                PagingSource.LoadResult.Page<Int, Value>(
                     data = data,
                     prevKey = null,
                     nextKey = null
-                ) as PagingSourceLoadResult<Int, Value>
+                )
             } else {
                 val nextKey = position + (params.loadSize / pageSize)
-                PagingSourceLoadResultPage(
+                PagingSource.LoadResult.Page(
                     data = data,
                     prevKey = null,
                     nextKey = nextKey
-                ) as PagingSourceLoadResult<Int, Value>
+                )
             }
 
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            PagingSourceLoadResultError<Int, Value>(
+            PagingSource.LoadResult.Error<Int, Value>(
                 exception
-            ) as PagingSourceLoadResult<Int, Value>
+            )
         }
     }
 

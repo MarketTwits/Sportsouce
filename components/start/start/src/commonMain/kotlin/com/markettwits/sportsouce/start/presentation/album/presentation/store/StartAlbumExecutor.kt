@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.store
 
 import com.markettwits.buildkonfig.SportsauceRuntime
-import app.cash.paging.*
+import androidx.paging.*
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.start.presentation.album.domain.*
 import com.markettwits.sportsouce.start.presentation.album.presentation.store.StartAlbumStore.*

@@ -8,8 +8,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import app.cash.paging.*
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.album.domain.*
 import com.markettwits.sportsouce.start.presentation.album.presentation.components.*
@@ -37,7 +37,7 @@ class AlbumDetailsDesignTest {
             var tag: String? = null
             var clears = 0
             val flow = flowOf(PagingData.from(List(6) { AlbumPhoto(it, "") },
-                sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+                sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
             ImageComposeScene(width = width, height = 1200, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
                     Column(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {

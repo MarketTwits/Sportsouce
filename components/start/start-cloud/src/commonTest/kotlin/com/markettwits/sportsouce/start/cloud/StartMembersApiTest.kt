@@ -14,7 +14,6 @@ import kotlin.test.assertNull
 
 class StartMembersApiTest {
     @Test
-    @Suppress("DEPRECATION")
     fun paidMembersAcceptOpenAgeBoundariesInBothLoads() = runTest {
         val client = HttpClient(MockEngine { request ->
             assertEquals("/member-start/paid", request.url.encodedPath)
@@ -55,7 +54,7 @@ class StartMembersApiTest {
             })
             val page = api.membersFiltered(startId = 349)
             assertEquals(1, page.count)
-            assertEquals(page.rows, api.members(startId = 349))
+            assertEquals(page.rows, api.membersFiltered(startId = 349, maxResultCount = 1000).rows)
             val groups = page.rows.single().members.orEmpty().map { requireNotNull(it.ageGroup) }
             assertEquals(listOf("55+", "До 17 лет"), groups.map { it.name })
             assertEquals(55, groups[0].ageFrom)

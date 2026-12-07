@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.notification.api.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.notification.api.model.*
 import kotlinx.coroutines.flow.Flow

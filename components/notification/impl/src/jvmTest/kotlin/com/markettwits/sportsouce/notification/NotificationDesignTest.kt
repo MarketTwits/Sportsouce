@@ -7,7 +7,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.notification.impl.domain.*
 import com.markettwits.sportsouce.notification.api.model.*
@@ -40,7 +40,7 @@ class NotificationDesignTest {
                 item.copy(id = 1, isRead = true, notification = item.notification.copy(templateKind = "registration_open")),
                 item.copy(id = 2, notification = item.notification.copy(templateKind = "start_reminder")),
             ), sourceLoadStates =
-                LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+                LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
             ImageComposeScene(width, 1700, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
@@ -103,7 +103,7 @@ class NotificationDesignTest {
             val open = scene.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Открыть старт" } == true }
             var target: SemanticsNode? = open
             while (target != null && target.config.getOrNull(SemanticsActions.OnClick) == null) target = target.parent
-            assertNotNull(target).config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(assertNotNull(target).config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(NotificationStore.Intent.Read(item, openStart = true), events.single())
         }
     }
@@ -116,7 +116,8 @@ class NotificationDesignTest {
     private fun ImageComposeScene.texts() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     private fun ImageComposeScene.checkText(width: Int) { nodes().forEach { node ->
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+        if (!getTextLayout(layouts)) return@forEach
         layouts.forEach { layout ->
             assertFalse(layout.didOverflowHeight, layout.layoutInput.text.text)
             for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 1f, "Clipped: ${layout.layoutInput.text.text}")

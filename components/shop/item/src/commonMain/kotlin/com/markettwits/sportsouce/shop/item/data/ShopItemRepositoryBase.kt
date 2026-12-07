@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.item.data
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.core.paging.OffsetAndLimitPagingSourceNew
 import com.markettwits.sportsouce.shop.cloud.api.SportSauceShopApi
 import com.markettwits.sportsouce.shop.cloud.model.product.Product

@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.paging.fold
@@ -51,7 +51,7 @@ fun NewsScreenContent(
 
     val selectedHashtags = state.selectedHashtag?.let(::listOf).orEmpty()
 
-    val isRefreshing = newsItems.loadState.refresh is LoadStateLoading && newsItems.itemCount > 0
+    val isRefreshing = newsItems.loadState.refresh is LoadState.Loading && newsItems.itemCount > 0
 
     val contentState = remember(newsItems.itemCount, newsItems.loadState.refresh, state.error) {
         var resolvedState = NewsUiState.Success

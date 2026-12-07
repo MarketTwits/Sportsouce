@@ -10,8 +10,8 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
-import app.cash.paging.*
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.album.domain.*
 import com.markettwits.sportsouce.start.presentation.album.presentation.components.*
@@ -30,7 +30,7 @@ class AlbumCoverDesignTest {
     @Test fun genericAlbumUsesTheEventHeadlineAndItsEntranceDoesNotReplayAfterScrolling() = java.awt.EventQueue.invokeAndWait {
         val album = StartAlbumDetails("Фото", "Юрманка трейл", "17 октября 2026", 60, emptyList())
         val pages = flowOf(PagingData.from(List(60) { AlbumPhoto(it, "") },
-            sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+            sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
         lateinit var grid: LazyGridState
         lateinit var scope: CoroutineScope
         ImageComposeScene(width = 390, height = 900) {
@@ -70,7 +70,7 @@ class AlbumCoverDesignTest {
             val album = StartAlbumDetails("Домашний ультра трейл", "Большой спортивный праздник", "19 августа 2023", 90,
                 listOf("ирина ткаченко", "саша j s-iron", "настя маметьева"))
             val pages = flowOf(PagingData.from(List(90) { AlbumPhoto(it, "") },
-                sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+                sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
             var model by mutableStateOf(StartAlbumStore.State(album = album, albumId = 27, photos = pages, filteredCount = 90))
             lateinit var grid: LazyGridState
             lateinit var scope: CoroutineScope
@@ -114,12 +114,12 @@ class AlbumCoverDesignTest {
                 val returnedPhoto = grid.layoutInfo.visibleItemsInfo.first { it.index == 73 }
                 assertTrue(returnedPhoto.offset.y >= grid.layoutInfo.viewportStartOffset + pinnedHeight, "Returned photo must be below pinned filters")
                 model = model.copy(photos = flowOf(PagingData.from(emptyList(),
-                    sourceLoadStates = LoadStates(LoadStateLoading, LoadStateNotLoading(true), LoadStateNotLoading(true)))))
+                    sourceLoadStates = LoadStates(LoadState.Loading, LoadState.NotLoading(true), LoadState.NotLoading(true)))))
                 scene.settle()
                 assertEquals(1f, albumCoverScrollOffset(grid, extent) / extent, .01f, "Loading a filter must not reopen the cover")
                 assertEquals(pinnedTags.top, clickParent(text("Все фото")).boundsInRoot.top, .5f)
                 model = model.copy(photos = flowOf(PagingData.from(emptyList(),
-                    sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true)))), filteredCount = 0)
+                    sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true)))), filteredCount = 0)
                 scene.settle()
                 if (scale == 1f && width == 390) scene.save("album-cover-${if (dark) "dark" else "light"}-empty")
                 assertEquals(1f, albumCoverScrollOffset(grid, extent) / extent, .01f, "Empty filters must not reopen the cover")
@@ -139,7 +139,7 @@ class AlbumCoverDesignTest {
         for (dark in listOf(false, true)) {
             val album = StartAlbumDetails("Фото", "Юрманка трейл", "17 октября 2026", 448, emptyList())
             val pages = flowOf(PagingData.from(List(60) { AlbumPhoto(it, "") },
-                sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+                sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
             lateinit var grid: LazyGridState
             lateinit var scope: CoroutineScope
             ImageComposeScene(width = 390, height = 900) {
@@ -169,7 +169,7 @@ class AlbumCoverDesignTest {
     @Test fun draggingTheCoverStretchesItAndSpringsBackWithFixedToolbarAndWorkingShareAction() = java.awt.EventQueue.invokeAndWait {
         val album = StartAlbumDetails("Фото", "Юрманка трейл", "17 октября 2026", 60, listOf("Фотограф"))
         val pages = flowOf(PagingData.from(List(60) { AlbumPhoto(it, "") },
-            sourceLoadStates = LoadStates(LoadStateNotLoading(true), LoadStateNotLoading(true), LoadStateNotLoading(true))))
+            sourceLoadStates = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
         lateinit var grid: LazyGridState
         lateinit var bounce: AlbumOverscrollEffect
         var shares = 0

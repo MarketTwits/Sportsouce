@@ -3,7 +3,7 @@ package com.markettwits.sportsouce.news.news_list.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.sportsouce.news.news_list.component.NewsComponent
 
 @Composable

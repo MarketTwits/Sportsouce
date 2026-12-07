@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.domain
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.CommentUiState

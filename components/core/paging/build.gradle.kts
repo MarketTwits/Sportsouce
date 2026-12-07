@@ -13,7 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.paging.common)
-            api(libs.paging.compose.common)
+            api(libs.paging.compose)
         }
     }
 

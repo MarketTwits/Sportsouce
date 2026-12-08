@@ -2,6 +2,8 @@ package com.markettwits.core_ui.items.components.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -20,15 +22,19 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
+import com.arkivanov.decompose.extensions.compose.stack.animation.Direction
 import com.arkivanov.decompose.extensions.compose.stack.animation.StackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.StackAnimator
 import com.arkivanov.decompose.extensions.compose.stack.animation.fade
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackAnimatable
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.predictiveBackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
+import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimator
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.backhandler.BackHandler
@@ -37,13 +43,13 @@ import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
-/** Use the same interactive exit for nested stacks and keep their usual push/pop motion. */
+/** Use the default screen opening and predictive back, with optional stack-specific transitions. */
 @OptIn(ExperimentalDecomposeApi::class)
 @Composable
 fun <C : Any, T : Any> sauceStackAnimation(
     owner: BackHandlerOwner,
     onBack: () -> Unit,
-    animator: StackAnimator = fade(),
+    animator: StackAnimator = screenAnimator,
     enabled: Boolean = true,
 ): StackAnimation<C, T> {
     val onBackState = rememberUpdatedState(onBack)
@@ -57,6 +63,36 @@ fun <C : Any, T : Any> sauceStackAnimation(
         selector = { event, _, _ -> SauceBackGesture(event, background, scrim) },
         onBack = { onBackState.value() },
     )
+}
+
+private val screenOpenAnimator = stackAnimator(
+    tween(SauceMotion.screenOpenMillis, easing = SauceMotion.screenOpenEasing),
+) { factor, direction, content ->
+    val modifier = when {
+        // Decompose keeps the previous route composed until the transition ends.
+        direction == Direction.EXIT_BACK -> Modifier.drawWithContent { }
+        factor > 0f -> {
+            val side = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+            // Translate the content inside a stationary, opaque viewport.
+            Modifier.fillMaxSize()
+                .clipToBounds()
+                .background(SauceTheme.colors.background)
+                .graphicsLayer { translationX = SauceMotion.screenOpenTravel.toPx() * factor * side }
+        }
+
+        else -> Modifier
+    }
+    content(modifier)
+}
+
+private val screenPopAnimator = fade()
+
+private val screenAnimator = StackAnimator { direction, isInitial, onFinished, content ->
+    val animator = when (direction) {
+        Direction.ENTER_FRONT, Direction.EXIT_BACK -> screenOpenAnimator
+        Direction.ENTER_BACK, Direction.EXIT_FRONT -> screenPopAnimator
+    }
+    animator(direction, isInitial, onFinished, content)
 }
 
 @OptIn(ExperimentalDecomposeApi::class)

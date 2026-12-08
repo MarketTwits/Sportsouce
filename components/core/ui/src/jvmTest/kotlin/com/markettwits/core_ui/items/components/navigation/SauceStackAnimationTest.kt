@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,10 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.arkivanov.decompose.Child
@@ -39,6 +42,65 @@ import kotlin.test.assertTrue
 class SauceStackAnimationTest {
     private val home = Child.Created("home", "home")
     private val detail = Child.Created("detail", "detail")
+
+    @Test
+    fun openingMovesTheNewScreenSlightlyWithoutShowingThePreviousRoute() {
+        for (layoutDirection in LayoutDirection.entries) {
+            val owner = object : BackHandlerOwner {
+                override val backHandler = BackDispatcher()
+            }
+            var stack by mutableStateOf(ChildStack(home))
+            val background = sauceColors(dark = false).background
+
+            ImageComposeScene(width = 300, height = 640) {
+                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                    SauceTheme(darkTheme = false) {
+                        Box(Modifier.fillMaxSize().background(background)) {
+                            Children(stack, animation = sauceStackAnimation(owner, onBack = {})) { child ->
+                                Box(Modifier.fillMaxSize().testTag(child.instance)) {
+                                    if (child.instance == "home") {
+                                        Box(Modifier.fillMaxSize().background(Color.Green))
+                                    } else {
+                                        Box(Modifier.align(Alignment.Center).size(100.dp).background(Color.Red))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                var time = System.nanoTime()
+                repeat(6) {
+                    scene.render(time).close()
+                    time += 16_000_000L
+                }
+                assertEquals(setOf("home"), scene.routeTags())
+                stack = ChildStack(detail, listOf(home))
+                Snapshot.sendApplyNotifications()
+
+                var furthestTravel = 0.0
+                var finalCenter = 0.0
+                repeat(20) { index ->
+                    scene.render(time).use { frame ->
+                        val pixels = frame.toComposeImageBitmap().toPixelMap()
+                        val row = (0 until 300).map { pixels[it, 320] }
+                        assertEquals(background, row.first(), "Leading edge on frame $index")
+                        assertEquals(background, row.last(), "Trailing edge on frame $index")
+                        assertTrue(row.none { it == Color.Green }, "Previous route on frame $index")
+                        finalCenter = row.indices.filter { row[it] == Color.Red }.average()
+                        val side = if (layoutDirection == LayoutDirection.Ltr) 1 else -1
+                        val trailingDistance = (finalCenter - 149.5) * side
+                        assertTrue(trailingDistance >= -1.0, "Wrong direction on frame $index in $layoutDirection")
+                        furthestTravel = maxOf(furthestTravel, trailingDistance)
+                    }
+                    time += 16_000_000L
+                }
+                assertTrue(furthestTravel in 8.0..19.0, "Unexpected travel in $layoutDirection: $furthestTravel px")
+                assertEquals(149.5, finalCenter)
+                assertEquals(setOf("detail"), scene.routeTags())
+            }
+        }
+    }
 
     @Test
     fun partialSwipePreviewsPreviousScreenAndCancellationKeepsTheStack() {

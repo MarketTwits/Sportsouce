@@ -1,6 +1,9 @@
 package com.markettwits.core_ui.items.components.navigation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +25,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
@@ -66,24 +67,29 @@ fun <C : Any, T : Any> sauceStackAnimation(
 }
 
 private val screenOpenAnimator = stackAnimator(
-    tween(SauceMotion.screenOpenMillis, easing = SauceMotion.screenOpenEasing),
+    tween(SauceMotion.screenOpenMillis, easing = LinearEasing),
 ) { factor, direction, content ->
+    val fadeOutFraction = SauceMotion.screenOpenFadeOutFraction
     val modifier = when {
-        // Decompose keeps the previous route composed until the transition ends.
-        direction == Direction.EXIT_BACK -> Modifier.drawWithContent { }
+        direction == Direction.EXIT_BACK -> {
+            val fadeOut = (-factor / fadeOutFraction).coerceIn(0f, 1f)
+            Modifier.fadeScreenContent(SauceTheme.colors.background, 1f - FastOutLinearInEasing.transform(fadeOut))
+        }
+
         factor > 0f -> {
-            val side = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
-            // Translate the content inside a stationary, opaque viewport.
-            Modifier.fillMaxSize()
-                .clipToBounds()
-                .background(SauceTheme.colors.background)
-                .graphicsLayer { translationX = SauceMotion.screenOpenTravel.toPx() * factor * side }
+            val fadeIn = ((1f - factor - fadeOutFraction) / (1f - fadeOutFraction)).coerceIn(0f, 1f)
+            // Reveal the destination only after the previous screen has faded into the background.
+            if (fadeIn == 0f) Modifier.drawWithContent { }
+            else Modifier.fadeScreenContent(SauceTheme.colors.background, LinearOutSlowInEasing.transform(fadeIn))
         }
 
         else -> Modifier
     }
     content(modifier)
 }
+
+private fun Modifier.fadeScreenContent(background: Color, opacity: Float): Modifier =
+    fillMaxSize().background(background).graphicsLayer { alpha = opacity }
 
 private val screenPopAnimator = fade()
 

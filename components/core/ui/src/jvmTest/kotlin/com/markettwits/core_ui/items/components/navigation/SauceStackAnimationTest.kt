@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,12 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.arkivanov.decompose.Child
@@ -44,25 +41,23 @@ class SauceStackAnimationTest {
     private val detail = Child.Created("detail", "detail")
 
     @Test
-    fun openingMovesTheNewScreenSlightlyWithoutShowingThePreviousRoute() {
-        for (layoutDirection in LayoutDirection.entries) {
+    fun openingFadesOutThePreviousRouteBeforeRevealingTheNewOneInPlace() {
+        for (darkTheme in listOf(false, true)) {
             val owner = object : BackHandlerOwner {
                 override val backHandler = BackDispatcher()
             }
             var stack by mutableStateOf(ChildStack(home))
-            val background = sauceColors(dark = false).background
+            val background = sauceColors(darkTheme).background
 
             ImageComposeScene(width = 300, height = 640) {
-                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                    SauceTheme(darkTheme = false) {
-                        Box(Modifier.fillMaxSize().background(background)) {
-                            Children(stack, animation = sauceStackAnimation(owner, onBack = {})) { child ->
-                                Box(Modifier.fillMaxSize().testTag(child.instance)) {
-                                    if (child.instance == "home") {
-                                        Box(Modifier.fillMaxSize().background(Color.Green))
-                                    } else {
-                                        Box(Modifier.align(Alignment.Center).size(100.dp).background(Color.Red))
-                                    }
+                SauceTheme(darkTheme = darkTheme) {
+                    Box(Modifier.fillMaxSize().background(background)) {
+                        Children(stack, animation = sauceStackAnimation(owner, onBack = {})) { child ->
+                            Box(Modifier.fillMaxSize().testTag(child.instance)) {
+                                if (child.instance == "home") {
+                                    Box(Modifier.fillMaxSize().background(Color.Green))
+                                } else {
+                                    Box(Modifier.align(Alignment.Center).size(100.dp).background(Color.Red))
                                 }
                             }
                         }
@@ -78,25 +73,41 @@ class SauceStackAnimationTest {
                 stack = ChildStack(detail, listOf(home))
                 Snapshot.sendApplyNotifications()
 
-                var furthestTravel = 0.0
-                var finalCenter = 0.0
+                var sawOutgoingFade = false
+                var sawIncomingFade = false
+                var incomingVisible = false
+                var backgroundOnlyFrames = 0
+                var finalCenter = Color.Unspecified
                 repeat(20) { index ->
                     scene.render(time).use { frame ->
                         val pixels = frame.toComposeImageBitmap().toPixelMap()
                         val row = (0 until 300).map { pixels[it, 320] }
-                        assertEquals(background, row.first(), "Leading edge on frame $index")
-                        assertEquals(background, row.last(), "Trailing edge on frame $index")
-                        assertTrue(row.none { it == Color.Green }, "Previous route on frame $index")
-                        finalCenter = row.indices.filter { row[it] == Color.Red }.average()
-                        val side = if (layoutDirection == LayoutDirection.Ltr) 1 else -1
-                        val trailingDistance = (finalCenter - 149.5) * side
-                        assertTrue(trailingDistance >= -1.0, "Wrong direction on frame $index in $layoutDirection")
-                        furthestTravel = maxOf(furthestTravel, trailingDistance)
+                        val edge = row.first()
+                        finalCenter = row[150]
+                        if (index == 0) assertEquals(Color.Green, finalCenter)
+                        when {
+                            edge != background -> {
+                                assertTrue(!incomingVisible, "Previous route reappeared on frame $index")
+                                assertTrue(row.all { it == edge }, "Routes overlapped on frame $index")
+                                sawOutgoingFade = sawOutgoingFade || edge != Color.Green
+                            }
+
+                            finalCenter != background -> {
+                                incomingVisible = true
+                                val content = row.indices.filter { row[it] != background }
+                                assertEquals((100 until 200).toList(), content, "Content bounds on frame $index")
+                                sawIncomingFade = sawIncomingFade || finalCenter != Color.Red
+                            }
+
+                            else -> backgroundOnlyFrames++
+                        }
                     }
                     time += 16_000_000L
                 }
-                assertTrue(furthestTravel in 8.0..19.0, "Unexpected travel in $layoutDirection: $furthestTravel px")
-                assertEquals(149.5, finalCenter)
+                assertTrue(sawOutgoingFade, "The previous route should fade before disappearing")
+                assertTrue(sawIncomingFade, "The new route should fade in")
+                assertTrue(backgroundOnlyFrames <= 1, "The transition should not pause on the background")
+                assertEquals(Color.Red, finalCenter)
                 assertEquals(setOf("detail"), scene.routeTags())
             }
         }

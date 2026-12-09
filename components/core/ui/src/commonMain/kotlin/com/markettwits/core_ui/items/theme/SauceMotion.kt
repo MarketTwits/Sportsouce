@@ -10,9 +10,6 @@ object SauceMotion {
     val feedbackEasing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f)
     val progressEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-    internal const val screenOpenMillis = 240
-    internal const val screenOpenFadeOutFraction = .35f
-
     internal val backGestureTravel = 36.dp
     internal const val backGestureScaleReduction = .12f
     internal const val backGestureFinishMillis = 380

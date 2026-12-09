@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -32,6 +33,50 @@ import kotlin.test.*
 class AlbumCardLayoutTest {
     @BeforeTest fun installMainDispatcher() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @AfterTest fun resetMainDispatcher() { Dispatchers.resetMain() }
+
+    @Test fun archiveSearchKeepsEditingAndFilterActionsAccessibleOnNarrowScreens() {
+        var query by mutableStateOf("")
+        val changes = mutableListOf<String>()
+        var filters = 0
+        var backs = 0
+        ImageComposeScene(width = 320, height = 220, density = Density(1f, 1.5f)) {
+            SauceTheme(darkTheme = true) {
+                AlbumsSearchBar(
+                    query = query,
+                    withFilter = true,
+                    onQueryChanged = { query = it; changes.add(it) },
+                    onFilters = { filters++ },
+                    onBack = { backs++ },
+                )
+            }
+        }.use { scene ->
+            fun settle() {
+                val time = System.nanoTime()
+                repeat(8) { scene.render(time + it * 100_000_000L).close() }
+            }
+            fun nodes() = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            fun action(label: String) {
+                val button = nodes().single { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(button.size.width >= 48 && button.size.height >= 48)
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+            }
+            settle()
+            val editor = nodes().single { it.config.contains(SemanticsActions.SetText) }
+            assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Трейл")))
+            settle()
+            assertEquals("Трейл", query)
+            action("Очистить поиск")
+            settle()
+            assertEquals(listOf("Трейл", ""), changes)
+            assertEquals("", nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                .config[SemanticsProperties.EditableText].text)
+            action("Фильтры")
+            action("Назад")
+            assertEquals(1, filters)
+            assertEquals(1, backs)
+        }
+    }
+
     @Test fun archiveFiltersAndAlbumCardFitSmallScreensInBothThemes() {
         for ((width, scale) in listOf(390 to 1f, 320 to 1.5f)) for (dark in listOf(false, true)) {
             var opened = false

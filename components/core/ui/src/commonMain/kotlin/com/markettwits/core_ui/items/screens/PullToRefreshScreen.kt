@@ -1,23 +1,41 @@
 package com.markettwits.core_ui.items.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionSize
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionSurface
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.theme.SauceTheme
 
-private val RefreshIndicatorSize = 40.dp
-
-
+/**
+ * Supply [indicatorCenterY] and [floatingGlass] when the indicator sits beside floating header actions.
+ * When [floatingGlass] returns null, the indicator uses the solid surface of those actions.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefreshScreen(
@@ -25,6 +43,7 @@ fun PullToRefreshScreen(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     indicatorCenterY: Dp? = null,
+    floatingGlass: (() -> SauceFloatingActionGlass?)? = null,
     content: @Composable () -> Unit,
 ) {
     if (isUsingPullToRefreshAvailable) {
@@ -35,30 +54,78 @@ fun PullToRefreshScreen(
             state = state,
             onRefresh = onRefresh,
             indicator = {
-                val position = Modifier.align(Alignment.TopCenter)
-                // Material translates the indicator by its travel minus its size at rest.
-                val anchoredPosition = if (indicatorCenterY == null) position else position
-                    .padding(top = (indicatorCenterY - RefreshIndicatorSize / 2).coerceAtLeast(0.dp))
-                    .size(RefreshIndicatorSize)
-                Indicator(
+                SauceRefreshIndicator(
                     state = state,
-                    modifier = anchoredPosition,
                     isRefreshing = isRefreshing,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    maxDistance = if (indicatorCenterY == null) PullToRefreshDefaults.IndicatorMaxDistance
-                        else RefreshIndicatorSize,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    centerY = indicatorCenterY,
+                    floatingGlass = floatingGlass,
                 )
             },
-            content = {
-                content()
-            }
-        )
+        ) { content() }
     } else {
-        Column(
-            modifier = modifier,
+        Column(modifier = modifier) { content() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SauceRefreshIndicator(
+    state: PullToRefreshState,
+    isRefreshing: Boolean,
+    modifier: Modifier = Modifier,
+    centerY: Dp? = null,
+    floatingGlass: (() -> SauceFloatingActionGlass?)? = null,
+) {
+    if (!isRefreshing && state.distanceFraction <= 0f) return
+
+    val shape = FloatingActionButtonDefaults.smallShape
+    val position = if (centerY == null) modifier else modifier
+        .padding(top = (centerY - SauceFloatingActionSize / 2).coerceAtLeast(0.dp))
+    val glass = floatingGlass?.invoke()
+    val glyphColor = SauceTheme.colors.action
+    PullToRefreshDefaults.IndicatorBox(
+        state = state,
+        isRefreshing = isRefreshing,
+        modifier = position.size(SauceFloatingActionSize),
+        maxDistance = if (centerY == null) PullToRefreshDefaults.IndicatorMaxDistance else SauceFloatingActionSize,
+        shape = shape,
+        containerColor = Color.Transparent,
+        elevation = 2.dp * (1f - (glass?.amount ?: 0f)),
+    ) {
+        Box(
+            if (floatingGlass == null) Modifier.matchParentSize().sauceLiquidGlassSurface(shape = shape, shadowElevation = 0.dp)
+            else Modifier.matchParentSize().sauceFloatingActionSurface(glass, shape),
+        )
+        Box(
+            modifier = Modifier.matchParentSize().clearAndSetSemantics {
+                progressBarRangeInfo = if (isRefreshing) ProgressBarRangeInfo.Indeterminate
+                else ProgressBarRangeInfo(state.distanceFraction.coerceIn(0f, 1f), 0f..1f)
+                contentDescription = "Обновление"
+            },
+            contentAlignment = Alignment.Center,
         ) {
-            content()
+            Crossfade(targetState = isRefreshing) { refreshing ->
+                if (refreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = glyphColor,
+                        trackColor = Color.Transparent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        tint = glyphColor,
+                        modifier = Modifier.size(20.dp).graphicsLayer {
+                            val progress = state.distanceFraction.coerceIn(0f, 1f)
+                            rotationZ = 180f * progress
+                            alpha = 0.6f + 0.4f * progress
+                        },
+                    )
+                }
+            }
         }
     }
 }

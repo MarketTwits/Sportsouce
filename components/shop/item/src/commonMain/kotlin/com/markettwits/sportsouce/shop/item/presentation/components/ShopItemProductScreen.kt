@@ -21,6 +21,8 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
+import com.markettwits.core_ui.items.components.buttons.rememberSauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -69,9 +71,31 @@ internal fun ShopItemProductScreen(
     }
 
     AdaptivePane {
+        val safeTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+        val galleryTopPadding = safeTopPadding + SauceSpacing.small
+        val listState = rememberLazyListState()
+        val galleryBackdrop = rememberHazeState()
+        val galleryHeightPx = with(LocalDensity.current) { (ShopItemPhotoHeight + galleryTopPadding).roundToPx() }
+        val galleryBottom = remember(listState, galleryHeightPx, isLarge) {
+            {
+                if (!isLarge && listState.firstVisibleItemIndex == 0) {
+                    galleryHeightPx - listState.firstVisibleItemScrollOffset
+                } else {
+                    0
+                }
+            }
+        }
+        val galleryAtStatusBar by remember(galleryBottom) { derivedStateOf { galleryBottom() > 0 } }
+        val glass = rememberSauceFloatingActionGlass(
+            backdrop = galleryBackdrop,
+            tint = SauceTheme.colors.surfaceSubtle.copy(alpha = .66f),
+            backdropBottom = galleryBottom,
+        )
         PullToRefreshScreen(
             isRefreshing = isLoading,
             onRefresh = onRefresh,
+            indicatorCenterY = sauceFloatingActionCenterY(),
+            floatingGlass = { glass },
         ) {
             Scaffold(
                 snackbarHost = { SauceSnackbarHost(snackbar) },
@@ -89,21 +113,6 @@ internal fun ShopItemProductScreen(
                 val columns = remember(screenWidth) {
                     min(maxColumns, ((screenWidth - horizontalPadding) / minColumnWidth).toInt()).coerceAtLeast(1)
                 }
-                val safeTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                val galleryTopPadding = safeTopPadding + SauceSpacing.small
-                val listState = rememberLazyListState()
-                val galleryBackdrop = rememberHazeState()
-                val galleryHeightPx = with(LocalDensity.current) { (ShopItemPhotoHeight + galleryTopPadding).roundToPx() }
-                val galleryBottom = remember(listState, galleryHeightPx, isLarge) {
-                    {
-                        if (!isLarge && listState.firstVisibleItemIndex == 0) {
-                            galleryHeightPx - listState.firstVisibleItemScrollOffset
-                        } else {
-                            0
-                        }
-                    }
-                }
-                val galleryAtStatusBar by remember(galleryBottom) { derivedStateOf { galleryBottom() > 0 } }
 
                 LazyColumn(
                     modifier = Modifier
@@ -145,8 +154,7 @@ internal fun ShopItemProductScreen(
                 }
                 ShopItemActionRow(
                     modifier = Modifier.fillMaxWidth(),
-                    galleryBackdrop = galleryBackdrop,
-                    galleryBottom = galleryBottom,
+                    glass = glass,
                     onClickGoBack = onClickGoBack,
                     onClickShare = onClickShare.takeIf { item.fullPathUrl.isNotBlank() }
                 )

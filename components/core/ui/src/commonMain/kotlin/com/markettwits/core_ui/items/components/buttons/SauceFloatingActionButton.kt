@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.buttons
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.size
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
@@ -26,7 +28,7 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 
-private val ActionSize = 40.dp
+internal val SauceFloatingActionSize = 40.dp
 
 @ConsistentCopyVisibility
 data class SauceFloatingActionGlass internal constructor(
@@ -38,6 +40,11 @@ data class SauceFloatingActionGlass internal constructor(
 @Composable
 fun sauceFloatingActionTopPadding() = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp
 
+@Composable
+fun sauceFloatingActionCenterY() =
+    sauceFloatingActionTopPadding() +
+        maxOf(LocalMinimumInteractiveComponentSize.current.takeOrElse { SauceFloatingActionSize }, SauceFloatingActionSize) / 2
+
 /** The material changes as the bottom edge of the backdrop moves across the visible button. */
 @Composable
 fun rememberSauceFloatingActionGlass(
@@ -45,15 +52,13 @@ fun rememberSauceFloatingActionGlass(
     tint: Color = SauceTheme.colors.surfaceRaised.copy(alpha = .32f),
     backdropBottom: () -> Int,
 ): SauceFloatingActionGlass? {
-    val topPadding = sauceFloatingActionTopPadding()
-    val touchSize = LocalMinimumInteractiveComponentSize.current.takeOrElse { ActionSize }
-    val touchPadding = (touchSize - ActionSize).coerceAtLeast(0.dp) / 2
+    val actionTop = sauceFloatingActionCenterY() - SauceFloatingActionSize / 2
     val density = LocalDensity.current
-    val glass by remember(backdrop, tint, density, topPadding, touchPadding, backdropBottom) {
-        val actionTop = with(density) { (topPadding + touchPadding).roundToPx() }
-        val actionHeight = with(density) { ActionSize.roundToPx() }
+    val glass by remember(backdrop, tint, density, actionTop, backdropBottom) {
+        val top = with(density) { actionTop.roundToPx() }
+        val height = with(density) { SauceFloatingActionSize.roundToPx() }
         derivedStateOf {
-            val amount = ((backdropBottom() - actionTop).toFloat() / actionHeight).coerceIn(0f, 1f)
+            val amount = ((backdropBottom() - top).toFloat() / height).coerceIn(0f, 1f)
             if (amount > 0f) SauceFloatingActionGlass(backdrop, amount, tint) else null
         }
     }
@@ -70,25 +75,13 @@ fun SauceFloatingActionButton(
     val colors = SauceTheme.colors
     val shape = FloatingActionButtonDefaults.smallShape
     val glassModifier = if (glass != null) {
-        val style = remember(colors.background, glass.tint) {
-            HazeBlurStyle {
-                backgroundColor(colors.background)
-                colorEffects(listOf(HazeColorEffect.tint(glass.tint)))
-                blurRadius(20.dp)
-                noiseFactor(.01f)
-                fallbackColorEffect(HazeColorEffect.tint(glass.tint.copy(alpha = glass.tint.alpha.coerceAtLeast(.58f))))
-            }
-        }
         Modifier.shadow(6.dp * (1f - glass.amount), shape, clip = false)
-            .clip(shape)
-            .hazeBlur(HazeInput.Sources(glass.backdrop), style)
-    } else {
-        Modifier
-    }
+            .sauceFloatingActionSurface(glass, shape)
+    } else Modifier
     SmallFloatingActionButton(
-        modifier = modifier.minimumInteractiveComponentSize().size(ActionSize).then(glassModifier),
+        modifier = modifier.minimumInteractiveComponentSize().size(SauceFloatingActionSize).then(glassModifier),
         shape = shape,
-        containerColor = colors.surfaceRaised.copy(alpha = 1f - (glass?.amount ?: 0f)),
+        containerColor = if (glass == null) colors.surfaceRaised else Color.Transparent,
         contentColor = colors.textPrimary,
         elevation = if (glass != null) {
             FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
@@ -98,4 +91,25 @@ fun SauceFloatingActionButton(
         onClick = onClick,
         content = content,
     )
+}
+
+@Composable
+internal fun Modifier.sauceFloatingActionSurface(
+    glass: SauceFloatingActionGlass?,
+    shape: Shape,
+): Modifier {
+    val colors = SauceTheme.colors
+    if (glass == null) return background(colors.surfaceRaised, shape)
+    val style = remember(colors.background, glass.tint) {
+        HazeBlurStyle {
+            backgroundColor(colors.background)
+            colorEffects(listOf(HazeColorEffect.tint(glass.tint)))
+            blurRadius(20.dp)
+            noiseFactor(.01f)
+            fallbackColorEffect(HazeColorEffect.tint(glass.tint.copy(alpha = glass.tint.alpha.coerceAtLeast(.58f))))
+        }
+    }
+    return clip(shape)
+        .hazeBlur(HazeInput.Sources(glass.backdrop), style)
+        .background(colors.surfaceRaised.copy(alpha = 1f - glass.amount), shape)
 }

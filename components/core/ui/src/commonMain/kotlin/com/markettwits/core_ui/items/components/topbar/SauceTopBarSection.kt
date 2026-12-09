@@ -1,6 +1,7 @@
 package com.markettwits.core_ui.items.components.topbar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /**
@@ -28,25 +30,39 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 fun SauceTopBarSection(
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = WindowInsets.statusBars,
+    floating: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalSauceTopBar.current
     val nested = LocalInsideGlassTopBar.current
-    val material = when {
-        nested -> Modifier
-        host != null -> Modifier.sauceTopBarGlass(host, primary = false)
-        else -> Modifier.background(SauceTheme.colors.surface)
-    }
     val density = LocalDensity.current
     val safeTop = windowInsets.getTop(density)
     var topInWindow by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    val extraTop = (safeTop - topInWindow).coerceAtLeast(0f)
+    val material = when {
+        nested -> Modifier
+        floating && host != null -> Modifier.sauceTopBarFloatingHost(
+            state = host,
+            primary = false,
+            scrimAlpha = if (safeTop > 0) (extraTop / safeTop).coerceIn(0f, 1f) else 0f,
+            statusBarInsets = windowInsets,
+        )
+        floating -> Modifier
+        host != null -> Modifier.zIndex(1f)
+        else -> Modifier.background(SauceTheme.colors.surface)
+    }
     // A collapsing toolbar can move its body to the window edge. Keep controls below the
     // system icons while the material itself continues all the way behind the status bar.
     val inset = if (host != null && !nested && safeTop > 0) {
         Modifier.onGloballyPositioned { topInWindow = it.positionInWindow().y }
-            .padding(top = with(density) { (safeTop - topInWindow).coerceAtLeast(0f).toDp() })
+            .padding(top = with(density) { extraTop.toDp() })
     } else Modifier
-    Column(modifier.fillMaxWidth().then(material).then(inset)) {
-        CompositionLocalProvider(LocalInsideGlassTopBar provides true) { content() }
+    Box(modifier.fillMaxWidth().then(material)) {
+        if (host != null && !nested && !floating) {
+            Box(Modifier.matchParentSize().sauceTopBarGlass(host, primary = false))
+        }
+        Column(Modifier.fillMaxWidth().then(inset)) {
+            CompositionLocalProvider(LocalInsideGlassTopBar provides true) { content() }
+        }
     }
 }

@@ -47,6 +47,7 @@ kotlin {
             api(libs.compose.ui)
             api(libs.haze)
             api(libs.haze.blur)
+            implementation(libs.haze.glass)
             api(libs.coil.compose)
             api(libs.coil.network)
             api(libs.coil.mp)

@@ -23,6 +23,7 @@
 package com.markettwits.core_ui.items.components.toolbar
 
 import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import com.markettwits.core_ui.items.components.topbar.*
 import androidx.compose.runtime.Composable
@@ -38,7 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ParentDataModifier
@@ -116,6 +119,8 @@ fun CollapsingToolbarScaffold(
     toolbarClipToBounds: Boolean = true,
     toolbarGlassColor: Color = Color.Unspecified,
     toolbarGlassAlpha: Float = 1f,
+    toolbarFloatingGlass: Boolean = false,
+    toolbarBackdrop: (DrawScope.() -> Unit)? = null,
     toolbar: @Composable CollapsingToolbarScope.() -> Unit,
     body: @Composable CollapsingToolbarScaffoldScope.() -> Unit
 ) {
@@ -128,24 +133,45 @@ fun CollapsingToolbarScaffold(
 		onDispose { nestedScrollConnection.cancelSettling() }
 	}
 
-	val glass = rememberSauceTopBarState()
+	val glass = rememberSauceTopBarState(floating = toolbarFloatingGlass)
 	val toolbarState = state.toolbarState
 	Layout(
 		content = {
 			CollapsingToolbar(
-				modifier = toolbarModifier.sauceTopBarGlass(
-					state = glass,
-					containerColor = toolbarGlassColor,
-					effectAlpha = toolbarGlassAlpha,
+				modifier = toolbarModifier.then(
+					if (toolbarFloatingGlass) {
+						Modifier.sauceTopBarFloatingHost(
+							state = glass,
+							scrimColor = toolbarGlassColor,
+							scrimAlpha = toolbarGlassAlpha,
+						)
+					} else Modifier
 				),
-				clipToBounds = toolbarClipToBounds,
+				clipToBounds = toolbarClipToBounds && !toolbarFloatingGlass,
 				collapsingToolbarState = toolbarState,
 			) {
-				CompositionLocalProvider(LocalInsideGlassTopBar provides true) { toolbar() }
+				CompositionLocalProvider(
+					LocalInsideGlassTopBar provides true,
+					LocalSauceTopBar provides glass,
+				) { toolbar() }
 			}
 
 			CompositionLocalProvider(LocalSauceTopBar provides glass) {
 				CollapsingToolbarScaffoldScopeInstance.body()
+			}
+
+			if (!toolbarFloatingGlass) {
+				Box(
+					Modifier.sauceTopBarGlass(
+						state = glass,
+						containerColor = toolbarGlassColor,
+						effectAlpha = toolbarGlassAlpha,
+					),
+				)
+			}
+
+			if (toolbarBackdrop != null) {
+				Box(glass.sourceModifier(zIndex = -1f).drawBehind(toolbarBackdrop))
 			}
 		},
 		modifier = modifier
@@ -170,7 +196,10 @@ fun CollapsingToolbarScaffold(
 		val offset = state.offsetY
 		val bodyTop = (toolbarPlaceable.height + offset).coerceAtLeast(0)
 
-		val bodyMeasurables = measurables.subList(1, measurables.size)
+		val bodyEnd = measurables.size -
+			(if (toolbarBackdrop != null) 1 else 0) -
+			(if (toolbarFloatingGlass) 0 else 1)
+		val bodyMeasurables = measurables.subList(1, bodyEnd)
 		val childrenAlignments = bodyMeasurables.map {
 			(it.parentData as? ScaffoldParentData)?.alignment
 		}
@@ -194,7 +223,12 @@ fun CollapsingToolbarScaffold(
 			} ?: 0
 		).coerceIn(constraints.minHeight, constraints.maxHeight)
 
+		val toolbarMaterial = if (!toolbarFloatingGlass) {
+			measurables[bodyEnd].measure(Constraints.fixed(toolbarPlaceable.width, toolbarPlaceable.height))
+		} else null
+		val backdrop = if (toolbarBackdrop != null) measurables.last().measure(Constraints.fixed(width, height)) else null
 		layout(width, height) {
+			backdrop?.place(0, 0)
 			bodyPlaceables.forEachIndexed { index, placeable ->
 				val alignment = childrenAlignments[index]
 
@@ -209,6 +243,7 @@ fun CollapsingToolbarScaffold(
 					placeable.place(offset)
 				}
 			}
+			toolbarMaterial?.placeRelative(0, offset)
 			toolbarPlaceable.placeRelative(0, offset)
 		}
 	}

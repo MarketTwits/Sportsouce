@@ -53,7 +53,7 @@ class OverlayTopBarGlassTest {
                 }
                 assertTrue(frames.last() > 20, "Live glass must become visible: dark=$dark frames=$frames")
                 assertTrue(frames.any { it in 1 until frames.last() - 3 }, "Glass must reveal across multiple frames")
-                assertTrue(frames.max() <= frames.last() + 8, "The first frames must never expose the raw backdrop")
+                assertTrue(frames.max() <= frames.last() + 8, "The first frames must never expose the raw backdrop: dark=$dark frames=$frames")
                 sourceAttached = false
                 assertEquals(fallback, frame().getRGB(370, 28), "Removing a source must restore the surface in the same frame")
             }

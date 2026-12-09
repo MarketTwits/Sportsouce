@@ -1,11 +1,11 @@
 package com.markettwits.core_ui.items.components.topbar
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,25 +25,16 @@ fun TopBarBase(
     endAction: (@Composable () -> Unit)? = null,
     goBack: () -> Unit,
 ) {
+    val containerColor = sauceTopBarContainerColor()
     Box(
         modifier = modifier
-            .background(sauceTopBarContainerColor())
+            .then(if (LocalInsideGlassTopBar.current) Modifier else Modifier.sauceTopBarScrim(containerColor))
             .then(if (isStatusBarHandle) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
             .padding(start = 5.dp, end = 8.dp)
             .heightIn(min = 56.dp)
             .fillMaxWidth()
     ) {
-        IconButton(
-            modifier = Modifier
-                .align(Alignment.CenterStart),
-            onClick = { goBack() }
-        ) {
-            Icon(
-                imageVector = Icons.Default.ArrowBackIosNew,
-                contentDescription = "Назад",
-                tint = SauceTheme.colors.textPrimary,
-            )
-        }
+        SauceTopBarBackButton(goBack, Modifier.align(Alignment.CenterStart))
 
         Text(
             modifier = Modifier
@@ -61,5 +52,28 @@ fun TopBarBase(
         if (endAction != null) {
             Box(Modifier.align(Alignment.CenterEnd)) { endAction() }
         }
+    }
+}
+
+@Composable
+internal fun SauceTopBarBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SauceGlassIconButton(onClick, modifier, contentDescription = "Назад", visualSize = 40.dp, shadowElevation = 2.dp) {
+        Icon(Icons.Default.ArrowBackIosNew, contentDescription = null)
+    }
+}
+
+@Composable
+fun SauceTopBarFilterButton(onClick: () -> Unit, active: Boolean = false, count: Int = 0, label: String = "Фильтры") {
+    val colors = SauceTheme.colors
+    SauceGlassIconButton(
+        onClick = onClick,
+        contentDescription = label,
+        visualSize = 40.dp,
+        shadowElevation = 2.dp,
+        badge = if (count > 0) {
+            { Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.action, contentColor = colors.onAction) { Text(count.toString()) } }
+        } else null,
+    ) {
+        Icon(Icons.Default.FilterList, contentDescription = null, tint = if (active || count > 0) colors.action else colors.textPrimary)
     }
 }

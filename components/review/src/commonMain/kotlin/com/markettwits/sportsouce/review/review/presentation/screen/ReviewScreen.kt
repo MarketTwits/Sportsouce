@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -65,21 +64,17 @@ fun ReviewScreen(
             if (newsHeight == 0) 0f else (1f - scroll.value.toFloat() / newsHeight).coerceIn(0f, 1f)
         }
     }
-    val glassTint = if (coverColor != Color.Unspecified || tint != colors.background) {
-        lerp(colors.surface, tint, carouselVisibility)
-    } else {
-        colors.surface
-    }
+    val scrimColor = lerp(colors.background, tint, carouselVisibility)
     val glassFadeDistance = with(LocalDensity.current) { 40.dp.toPx() }
 
     CollapsingToolbarScaffold(
-        modifier = Modifier.drawBehind {
-            if (carouselVisibility > 0f && tint != colors.background) {
+        modifier = Modifier.fillMaxSize(),
+        toolbarBackdrop = {
+            if (scrimColor != colors.background) {
                 val toolbarBottom = (toolbarState.toolbarState.height + toolbarState.offsetY).coerceAtLeast(0)
                 drawRect(
                     Brush.verticalGradient(
-                        colors = listOf(lerp(colors.background, tint, carouselVisibility), colors.background),
-                        startY = toolbarBottom.toFloat(),
+                        colors = listOf(scrimColor, colors.background),
                         endY = toolbarBottom + newsHeight * carouselVisibility,
                     )
                 )
@@ -89,16 +84,19 @@ fun ReviewScreen(
         },
         state = toolbarState,
         scrollStrategy = ScrollStrategy.EnterAlways,
-        toolbarGlassColor = glassTint,
+        toolbarGlassColor = scrimColor,
         toolbarGlassAlpha = (scroll.value / glassFadeDistance).coerceIn(0f, 1f),
+        toolbarFloatingGlass = true,
         toolbar = {
             StartsSearchBarPublic(
-
                 onClickSearchPanel = {
                     component.obtainEvent(ReviewStore.Intent.OnClickSearch)
-                }, onClickSettings = {
+                },
+                onClickSettings = {
                     component.obtainEvent(ReviewStore.Intent.OnClickSettings)
-                }, actions = { toolbarActions() })
+                },
+                actions = { toolbarActions() },
+            )
         }
     ) {
         PullToRefreshScreen(

@@ -3,26 +3,22 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
-import com.markettwits.core_ui.items.components.selection.SauceScrollableTabs
+import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.store.StartOrderStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun StartOrderTabRow(
     pagerState: PagerState,
     orderInfo: StartOrderInfo,
     priceResult: StartOrderStore.StartPriceResult,
-    coroutineScope: CoroutineScope,
 ) {
     val labels = listOf("Старт", "Участники", "Оплата") + if (orderInfo.payment.isPaid && !orderInfo.isRefunded) listOf("Поделиться") else emptyList()
-    SauceTopBarSection {
-        SauceScrollableTabs(
+    SauceTopBarSection(floating = true) {
+        SaucePagerTabs(
             labels = labels,
-            selectedIndex = pagerState.currentPage.coerceIn(labels.indices),
-            onSelected = { index -> coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+            pagerState = pagerState,
             trailingContent = { index ->
                 if (index == 0 && priceResult is StartOrderStore.StartPriceResult.Success && !orderInfo.payment.isPaid && !orderInfo.isRefunded) {
                     PulsingIndicator(color = SauceTheme.colors.warning.content)

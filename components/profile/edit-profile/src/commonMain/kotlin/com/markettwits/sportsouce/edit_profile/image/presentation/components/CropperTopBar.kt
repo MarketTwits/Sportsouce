@@ -6,6 +6,8 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import com.attafitamim.krop.core.crop.CropState
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -28,17 +30,33 @@ internal fun CropperTopBar(state: CropState) {
             )
         },
         navigationIcon = {
-            IconButton(onClick = { state.done(accept = false) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Отмена")
+            SauceGlassIconButton(
+                onClick = { state.done(accept = false) },
+                contentDescription = "Отмена",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
             }
         },
         actions = {
-            IconButton(onClick = { state.reset() }) {
-                Icon(Icons.Default.Restore, "Сбросить кадрирование")
+            SauceGlassIconButton(
+                onClick = { state.reset() },
+                contentDescription = "Сбросить кадрирование",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(Icons.Default.Restore, contentDescription = null)
             }
-            IconButton(onClick = { state.done(accept = true) }, enabled = !state.accepted) {
-                Icon(Icons.Default.Done, "Применить")
+            SauceGlassIconButton(
+                onClick = { state.done(accept = true) },
+                enabled = !state.accepted,
+                contentDescription = "Применить",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(Icons.Default.Done, contentDescription = null)
             }
-        }
+        },
     )
 }

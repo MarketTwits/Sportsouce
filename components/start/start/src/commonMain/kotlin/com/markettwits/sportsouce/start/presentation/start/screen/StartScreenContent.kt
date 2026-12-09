@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import com.markettwits.core_ui.items.components.buttons.rememberSauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionTopPadding
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.screens.FullImageContent
@@ -99,171 +101,176 @@ internal fun StartScreenContent(
 ) {
     key(data.id) {
         val topControlsPadding = sauceFloatingActionTopPadding()
-        PullToRefreshScreen(
-            isRefreshing = isLoading,
-            onRefresh = onClickRetry,
-            indicatorCenterY = topControlsPadding + SauceSizes.touchTarget / 2,
-        ) {
-            BoxWithConstraints(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                val wide = maxWidth >= 840.dp && maxHeight >= 600.dp
-                val scrollState = rememberScrollState()
-                val coverBackdrop = rememberHazeState()
-                var coverHeight by remember { mutableIntStateOf(0) }
-                val density = LocalDensity.current
-                val hasRegistration = data.startStatus.code == 3
-                val registration = registrationCheck?.takeIf { it.hasRegistration }
-                val topControlsHeight = with(density) { (topControlsPadding + SauceSizes.touchTarget).toPx() }
-                val minimumRegistrationSpace = SauceSizes.touchTarget + SauceSpacing.small * 2
-                var registrationHeight by remember(hasRegistration) { mutableIntStateOf(0) }
-                var inlineBounds by remember(hasRegistration) { mutableStateOf<Rect?>(null) }
-                var dockBounds by remember(hasRegistration) { mutableStateOf<Rect?>(null) }
-                val showFloatingRegistration by remember(topControlsHeight, hasRegistration) {
-                    derivedStateOf(structuralEqualityPolicy()) {
-                        val inline = inlineBounds
-                        val dock = dockBounds
-                        hasRegistration && inline != null && dock != null &&
-                            (inline.bottom <= dock.top + topControlsHeight || inline.top >= dock.bottom)
-                    }
-                }
-                Row(Modifier.fillMaxSize()) {
-                    if (wide) {
-                        Box(Modifier.weight(0.4f).fillMaxHeight()
-                            .semantics { contentDescription = "Открыть афишу старта" }
-                            .clickable(role = Role.Button, onClick = onClickImage)) {
-                            FullImageContent(
-                                modifier = Modifier.fillMaxSize(),
-                                backgroundColor = SauceTheme.colors.background,
-                                imageUrl = data.image,
-                                isPortrait = false,
-                                transitionAnchor = photoTransitionAnchor,
-                            )
+        BoxWithConstraints(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+            val wide = maxWidth >= 840.dp && maxHeight >= 600.dp
+            val scrollState = rememberScrollState()
+            val coverBackdrop = rememberHazeState()
+            var coverHeight by remember { mutableIntStateOf(0) }
+            val glass = rememberSauceFloatingActionGlass(coverBackdrop) {
+                if (wide) 0 else coverHeight - scrollState.value
+            }
+            PullToRefreshScreen(
+                isRefreshing = isLoading,
+                onRefresh = onClickRetry,
+                indicatorCenterY = sauceFloatingActionCenterY(),
+                floatingGlass = { glass },
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    val density = LocalDensity.current
+                    val hasRegistration = data.startStatus.code == 3
+                    val registration = registrationCheck?.takeIf { it.hasRegistration }
+                    val topControlsHeight = with(density) { (topControlsPadding + SauceSizes.touchTarget).toPx() }
+                    val minimumRegistrationSpace = SauceSizes.touchTarget + SauceSpacing.small * 2
+                    var registrationHeight by remember(hasRegistration) { mutableIntStateOf(0) }
+                    var inlineBounds by remember(hasRegistration) { mutableStateOf<Rect?>(null) }
+                    var dockBounds by remember(hasRegistration) { mutableStateOf<Rect?>(null) }
+                    val showFloatingRegistration by remember(topControlsHeight, hasRegistration) {
+                        derivedStateOf(structuralEqualityPolicy()) {
+                            val inline = inlineBounds
+                            val dock = dockBounds
+                            hasRegistration && inline != null && dock != null &&
+                                (inline.bottom <= dock.top + topControlsHeight || inline.top >= dock.bottom)
                         }
                     }
-                    Box(Modifier.weight(if (wide) 0.6f else 1f).fillMaxHeight()) {
-                        Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
-                            if (!wide) {
-                                Box(Modifier.onSizeChanged { coverHeight = it.height }
-                                    .hazeSource(coverBackdrop)
-                                    .semantics { contentDescription = "Открыть афишу старта" }
-                                    .clickable(role = Role.Button, onClick = onClickImage)) {
-                                    FullImageContent(
-                                        backgroundColor = SauceTheme.colors.background,
-                                        imageUrl = data.image,
-                                        backdropScrollOffset = { scrollState.value },
-                                        transitionAnchor = photoTransitionAnchor,
-                                    )
-                                }
+                    Row(Modifier.fillMaxSize()) {
+                        if (wide) {
+                            Box(Modifier.weight(0.4f).fillMaxHeight()
+                                .semantics { contentDescription = "Открыть афишу старта" }
+                                .clickable(role = Role.Button, onClick = onClickImage)) {
+                                FullImageContent(
+                                    modifier = Modifier.fillMaxSize(),
+                                    backgroundColor = SauceTheme.colors.background,
+                                    imageUrl = data.image,
+                                    isPortrait = false,
+                                    transitionAnchor = photoTransitionAnchor,
+                                )
                             }
-                            StartScreenInnerContent(
-                                modifier = Modifier,
-                                data = data,
-                                error = error,
-                                recommendedStarts = recommendedStarts,
-                                seriesStarts = seriesStarts,
-                                archiveStarts = archiveStarts,
-                                archiveLoading = archiveLoading,
-                                archiveError = archiveError,
-                                refundRules = refundRules,
-                                refundRulesLoading = refundRulesLoading,
-                                refundRulesError = refundRulesError,
-                                onRetryRefundRules = onRetryRefundRules,
-                                participantInfo = participantInfo,
-                                onRetryParticipantInfo = onRetryParticipantInfo,
-                                onClickArchive = onClickArchive,
-                                onRetryArchive = onRetryArchive,
-                                isPartialData = isPartialData,
-                                onClickMembers = onClickMembers,
-                                onClickRecommendedStart = onClickRecommendedStart,
-                                onClickMembersResults = onClickMembersResults,
-                                onClickUrl = onClickUrl,
-                                onClickPhone = onClickPhone,
-                                onClickFullAlbum = onClickFullAlbum,
-                                onClickRetry = onClickRetry,
-                                onClickRelatedStarts = onClickRelatedStarts,
-                                donations = donations,
-                                comments = comments,
-                                registration = {
-                                    if (hasRegistration || registration != null) {
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large),
-                                            shape = SauceShapes.card,
-                                            color = SauceTheme.colors.surfaceRaised,
-                                            border = BorderStroke(1.dp, SauceTheme.colors.border),
-                                        ) {
-                                            Column {
-                                                if (hasRegistration) {
-                                                    StartRegistrationButton(
-                                                        modifier = Modifier.padding(
-                                                            horizontal = SauceSpacing.medium,
-                                                            vertical = SauceSpacing.small,
-                                                        ).onGloballyPositioned { coordinates ->
-                                                            inlineBounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
-                                                        }.graphicsLayer { alpha = if (showFloatingRegistration) 0f else 1f },
-                                                        startStatus = data.startStatus,
-                                                        isLoading = isLoading,
-                                                        isPartialData = isPartialData,
-                                                        hasError = error != null,
-                                                        isInteractive = !showFloatingRegistration,
-                                                        onClickRegistration = onClickRegistration,
-                                                    )
-                                                }
-                                                if (registration != null) {
-                                                    StartRegistrationNotice(
-                                                        check = registration,
-                                                        isUpcoming = data.startTimes.startsAt?.let { it > Clock.System.now() } == true,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                            )
-                            Spacer(Modifier.navigationBarsPadding().height(
-                                if (hasRegistration) with(density) { registrationHeight.toDp() }
-                                    .coerceAtLeast(minimumRegistrationSpace) else 0.dp,
-                            ))
                         }
-                        if (hasRegistration) {
-                            Box(
-                                Modifier.matchParentSize()
-                                    .padding(bottom = navigationOverlap)
-                                    .navigationBarsPadding()
-                                    .onGloballyPositioned { coordinates ->
-                                        dockBounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
-                                    },
-                                contentAlignment = Alignment.BottomCenter,
-                            ) {
-                                androidx.compose.animation.AnimatedVisibility(
-                                    visible = showFloatingRegistration,
-                                    enter = fadeIn(tween(200)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 3 },
-                                    exit = fadeOut(tween(130)) + slideOutVertically(tween(160)) { it / 4 },
-                                ) {
-                                    Box(Modifier.onSizeChanged { registrationHeight = it.height }
-                                        .padding(horizontal = SauceSpacing.extraLarge, vertical = SauceSpacing.small)) {
-                                        StartRegistrationButton(
-                                            modifier = Modifier.widthIn(max = 288.dp).shadow(4.dp, SauceShapes.button),
-                                            startStatus = data.startStatus,
-                                            isLoading = isLoading,
-                                            isPartialData = isPartialData,
-                                            hasError = error != null,
-                                            isInteractive = showFloatingRegistration,
-                                            onClickRegistration = onClickRegistration,
+                        Box(Modifier.weight(if (wide) 0.6f else 1f).fillMaxHeight()) {
+                            Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+                                if (!wide) {
+                                    Box(Modifier.onSizeChanged { coverHeight = it.height }
+                                        .hazeSource(coverBackdrop)
+                                        .semantics { contentDescription = "Открыть афишу старта" }
+                                        .clickable(role = Role.Button, onClick = onClickImage)) {
+                                        FullImageContent(
+                                            backgroundColor = SauceTheme.colors.background,
+                                            imageUrl = data.image,
+                                            backdropScrollOffset = { scrollState.value },
+                                            transitionAnchor = photoTransitionAnchor,
                                         )
                                     }
                                 }
+                                StartScreenInnerContent(
+                                    modifier = Modifier,
+                                    data = data,
+                                    error = error,
+                                    recommendedStarts = recommendedStarts,
+                                    seriesStarts = seriesStarts,
+                                    archiveStarts = archiveStarts,
+                                    archiveLoading = archiveLoading,
+                                    archiveError = archiveError,
+                                    refundRules = refundRules,
+                                    refundRulesLoading = refundRulesLoading,
+                                    refundRulesError = refundRulesError,
+                                    onRetryRefundRules = onRetryRefundRules,
+                                    participantInfo = participantInfo,
+                                    onRetryParticipantInfo = onRetryParticipantInfo,
+                                    onClickArchive = onClickArchive,
+                                    onRetryArchive = onRetryArchive,
+                                    isPartialData = isPartialData,
+                                    onClickMembers = onClickMembers,
+                                    onClickRecommendedStart = onClickRecommendedStart,
+                                    onClickMembersResults = onClickMembersResults,
+                                    onClickUrl = onClickUrl,
+                                    onClickPhone = onClickPhone,
+                                    onClickFullAlbum = onClickFullAlbum,
+                                    onClickRetry = onClickRetry,
+                                    onClickRelatedStarts = onClickRelatedStarts,
+                                    donations = donations,
+                                    comments = comments,
+                                    registration = {
+                                        if (hasRegistration || registration != null) {
+                                            Surface(
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large),
+                                                shape = SauceShapes.card,
+                                                color = SauceTheme.colors.surfaceRaised,
+                                                border = BorderStroke(1.dp, SauceTheme.colors.border),
+                                            ) {
+                                                Column {
+                                                    if (hasRegistration) {
+                                                        StartRegistrationButton(
+                                                            modifier = Modifier.padding(
+                                                                horizontal = SauceSpacing.medium,
+                                                                vertical = SauceSpacing.small,
+                                                            ).onGloballyPositioned { coordinates ->
+                                                                inlineBounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
+                                                            }.graphicsLayer { alpha = if (showFloatingRegistration) 0f else 1f },
+                                                            startStatus = data.startStatus,
+                                                            isLoading = isLoading,
+                                                            isPartialData = isPartialData,
+                                                            hasError = error != null,
+                                                            isInteractive = !showFloatingRegistration,
+                                                            onClickRegistration = onClickRegistration,
+                                                        )
+                                                    }
+                                                    if (registration != null) {
+                                                        StartRegistrationNotice(
+                                                            check = registration,
+                                                            isUpcoming = data.startTimes.startsAt?.let { it > Clock.System.now() } == true,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                                Spacer(Modifier.navigationBarsPadding().height(
+                                    if (hasRegistration) with(density) { registrationHeight.toDp() }
+                                        .coerceAtLeast(minimumRegistrationSpace) else 0.dp,
+                                ))
+                            }
+                            if (hasRegistration) {
+                                Box(
+                                    Modifier.matchParentSize()
+                                        .padding(bottom = navigationOverlap)
+                                        .navigationBarsPadding()
+                                        .onGloballyPositioned { coordinates ->
+                                            dockBounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
+                                        },
+                                    contentAlignment = Alignment.BottomCenter,
+                                ) {
+                                    androidx.compose.animation.AnimatedVisibility(
+                                        visible = showFloatingRegistration,
+                                        enter = fadeIn(tween(200)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 3 },
+                                        exit = fadeOut(tween(130)) + slideOutVertically(tween(160)) { it / 4 },
+                                    ) {
+                                        Box(Modifier.onSizeChanged { registrationHeight = it.height }
+                                            .padding(horizontal = SauceSpacing.extraLarge, vertical = SauceSpacing.small)) {
+                                            StartRegistrationButton(
+                                                modifier = Modifier.widthIn(max = 288.dp).shadow(4.dp, SauceShapes.button),
+                                                startStatus = data.startStatus,
+                                                isLoading = isLoading,
+                                                isPartialData = isPartialData,
+                                                hasError = error != null,
+                                                isInteractive = showFloatingRegistration,
+                                                onClickRegistration = onClickRegistration,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
+                    StartTopActions(
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        glass = glass,
+                        favoriteState = favoriteState,
+                        onBack = onClickBack,
+                        onShare = onClickShare,
+                        onFavorite = onClickAddToFavourites,
+                    )
                 }
-                StartTopActions(
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    backdrop = coverBackdrop,
-                    coverBottom = { if (wide) 0 else coverHeight - scrollState.value },
-                    favoriteState = favoriteState,
-                    onBack = onClickBack,
-                    onShare = onClickShare,
-                    onFavorite = onClickAddToFavourites,
-                )
             }
         }
     }

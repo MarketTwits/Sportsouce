@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
-import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -62,52 +61,41 @@ private fun MemberResultsTopBar(
     component: StartMemberResultsComponent? = null,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = sauceTopBarContainerColor(),
-        shadowElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 8.dp)
-                .fillMaxWidth(),
-        ) {
-            StartMemberResultsSearchBar(
-                modifier = Modifier.statusBarsPadding(),
-                query = state.filterState.searchQuery,
-                onValueChange = { onIntent(StartMemberResultsStore.Intent.OnChangeQuery(it)) },
-                onClickGoBack = { onIntent(StartMemberResultsStore.Intent.OnClickGoBack) },
-                onClickBrush = { onIntent(StartMemberResultsStore.Intent.OnClickBrushQuery) },
-                filterCount = getActiveFiltersCount(state.filterState),
-                onFilter = if (!isWideScreen) ({ onIntent(StartMemberResultsStore.Intent.OnToggleFilterDialog) }) else null,
-            )
+    Column(modifier.fillMaxWidth()) {
+        StartMemberResultsSearchBar(
+            query = state.filterState.searchQuery,
+            onValueChange = { onIntent(StartMemberResultsStore.Intent.OnChangeQuery(it)) },
+            onClickGoBack = { onIntent(StartMemberResultsStore.Intent.OnClickGoBack) },
+            onClickBrush = { onIntent(StartMemberResultsStore.Intent.OnClickBrushQuery) },
+            filterCount = getActiveFiltersCount(state.filterState),
+            onFilter = if (!isWideScreen) ({ onIntent(StartMemberResultsStore.Intent.OnToggleFilterDialog) }) else null,
+        )
 
-            if (isWideScreen) {
-                WideScreenFilters(
-                    state = state,
-                    onIntent = onIntent,
-                )
-            }
-
-            val groups = state.filterState.groupFilters.getSelectedGroups()
-            val distances = state.filterState.distanceFilters.getSelectDistance()
-            val genders = state.filterState.genderFilters.getSelectedGenders()
-
-            SelectedFiltersPane(
-                selectedGroups = groups,
-                selectedDistance = distances,
-                selectedGenders = genders,
-                onClickGroup = {
-                    onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
-                },
-                onClickDistance = { distance ->
-                    onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(distance))
-                },
-                onClickGender = {
-                    onIntent(StartMemberResultsStore.Intent.OnGenderFilterToggle(it.name))
-                }
+        if (isWideScreen) {
+            WideScreenFilters(
+                state = state,
+                onIntent = onIntent,
             )
         }
+
+        val groups = state.filterState.groupFilters.getSelectedGroups()
+        val distances = state.filterState.distanceFilters.getSelectDistance()
+        val genders = state.filterState.genderFilters.getSelectedGenders()
+
+        SelectedFiltersPane(
+            selectedGroups = groups,
+            selectedDistance = distances,
+            selectedGenders = genders,
+            onClickGroup = {
+                onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
+            },
+            onClickDistance = { distance ->
+                onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(distance))
+            },
+            onClickGender = {
+                onIntent(StartMemberResultsStore.Intent.OnGenderFilterToggle(it.name))
+            }
+        )
     }
 }
 

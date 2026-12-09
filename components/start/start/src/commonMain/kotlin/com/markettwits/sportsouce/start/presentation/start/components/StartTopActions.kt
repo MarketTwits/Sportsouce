@@ -13,22 +13,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionButton
-import com.markettwits.core_ui.items.components.buttons.rememberSauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionGlass
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionTopPadding
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
-import dev.chrisbanes.haze.HazeState
 
 @Composable
 internal fun StartTopActions(
     modifier: Modifier = Modifier,
-    backdrop: HazeState,
-    coverBottom: () -> Int,
+    glass: SauceFloatingActionGlass?,
     favoriteState: StartFavoriteState,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onFavorite: () -> Unit,
 ) {
-    val glass = rememberSauceFloatingActionGlass(backdrop, backdropBottom = coverBottom)
     Row(
         modifier = modifier.fillMaxWidth().padding(top = sauceFloatingActionTopPadding())
             .padding(horizontal = 10.dp),

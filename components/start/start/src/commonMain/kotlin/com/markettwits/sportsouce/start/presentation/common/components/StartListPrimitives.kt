@@ -3,25 +3,17 @@ package com.markettwits.sportsouce.start.presentation.common.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import com.markettwits.core_ui.items.components.progress.shimmer
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
+import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarFilterButton
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -38,34 +30,17 @@ internal fun StartListSearchBar(
     onFilter: (() -> Unit)? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(modifier = Modifier.size(48.dp), onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = SauceTheme.colors.textPrimary)
-        }
-        BoundlessTextFieldBase(
-            modifier = Modifier.weight(1f).semantics { contentDescription = "Поиск участника" },
-            value = query,
-            onValueChange = onQueryChange,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = { keyboard?.hide() },
-            placeholder = { Text("Поиск", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
-                color = SauceTheme.colors.textMuted) },
-            trailingIcon = if (query.isNotEmpty()) ({
-                IconButton(modifier = Modifier.size(48.dp), onClick = onClear) { Icon(Icons.Default.Close, "Очистить поиск", tint = SauceTheme.colors.textSecondary) }
-            }) else null,
-        )
-        if (onFilter != null) {
-            BadgedBox(badge = {
-                if (filterCount > 0) Badge(containerColor = SauceTheme.colors.action, contentColor = SauceTheme.colors.onAction) {
-                    Text(filterCount.toString(), style = MaterialTheme.typography.labelSmall)
-                }
-            }) {
-                IconButton(modifier = Modifier.size(48.dp), onClick = onFilter) {
-                    Icon(Icons.Default.FilterList, "Фильтры", tint = SauceTheme.colors.textPrimary)
-                }
-            }
-        }
-    }
+    SauceSearchBar(
+        modifier = modifier,
+        query = query,
+        placeholder = "Поиск",
+        searchLabel = "Поиск участника",
+        onQueryChange = onQueryChange,
+        onBack = onBack,
+        onClear = onClear,
+        onSearch = { keyboard?.hide() },
+        actions = { if (onFilter != null) SauceTopBarFilterButton(onClick = onFilter, count = filterCount) },
+    )
 }
 
 @Composable

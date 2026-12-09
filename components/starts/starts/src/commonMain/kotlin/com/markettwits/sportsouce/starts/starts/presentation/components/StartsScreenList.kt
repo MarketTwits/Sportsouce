@@ -3,14 +3,18 @@ package com.markettwits.sportsouce.starts.starts.presentation.components
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.screens.LoadingFullScreen
 import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal fun StartsScreenList(
     modifier: Modifier = Modifier,
     page: Int,
+    topContentPadding: Dp = 0.dp,
     state: StartsTabUiState,
     onClickItem: (StartsListItem) -> Unit,
     onClickRetry: () -> Unit,
@@ -41,13 +46,17 @@ internal fun StartsScreenList(
 
     when {
         state.isLoading && state.items.isEmpty() -> {
-            LoadingFullScreen()
+            Box(Modifier.fillMaxSize().padding(top = topContentPadding)) {
+                LoadingFullScreen()
+            }
         }
 
         state.error != null && state.items.isEmpty() -> {
-            state.error.SauceErrorScreen(
-                onClickRetry = onClickRetry
-            )
+            Box(Modifier.fillMaxSize().padding(top = topContentPadding)) {
+                state.error.SauceErrorScreen(
+                    onClickRetry = onClickRetry
+                )
+            }
         }
 
         state.items.isEmpty() -> {
@@ -67,7 +76,7 @@ internal fun StartsScreenList(
             }
 
             StartsEmptyCard(
-                modifier = modifier,
+                modifier = modifier.padding(top = topContentPadding),
                 title = emptyTitle,
                 description = emptyDescription
             )
@@ -77,6 +86,7 @@ internal fun StartsScreenList(
             LazyVerticalGrid(
                 modifier = modifier.fillMaxSize(),
                 state = gridState,
+                contentPadding = PaddingValues(top = topContentPadding),
                 columns = GridCells.Fixed(if (size.isPortrait()) 1 else 2),
                 horizontalArrangement = Arrangement.Center,
                 verticalArrangement = Arrangement.Top

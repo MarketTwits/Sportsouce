@@ -49,7 +49,7 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
         topBar = {
             StartsSearchBarInner(
                 query = state.query,
-                isWithFilter = state.filter.filterIsEmpty(),
+                isWithFilter = !state.filter.filterIsEmpty(),
                 onQueryChanged = {
                     component.obtainEvent(StartsSearchStore.Intent.ChangeTextFiled(it))
                 },

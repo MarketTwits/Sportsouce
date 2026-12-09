@@ -2,44 +2,95 @@ package com.markettwits.core_ui.items.components.topbar
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.blur.HazeBlurDefaults
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.RefractionProfile
+import dev.chrisbanes.haze.glass.hazeGlass
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
+
+private val TopBarFadeExtension = 10.dp
+private val TopBarBackdropFade = 32.dp
+private val TopBarThemeFade = 44.dp
 
 /** Each screen owns its backdrop. Modal windows and neighbouring navigation stacks cannot leak in. */
 @Stable
-class SauceTopBarState internal constructor(val haze: HazeState) {
+class SauceTopBarState internal constructor(
+    val haze: HazeState,
+    internal val floating: Boolean = false,
+) {
     private val areas = mutableStateMapOf<Any, TopBarArea>()
+    private val scrollViewports = mutableStateMapOf<Any, TopBarViewport>()
     internal val backdropReveal = Animatable(0f)
 
     private val drawnSources = mutableStateMapOf<Any, Unit>()
     internal val hasRecordedBackdrop by derivedStateOf { drawnSources.isNotEmpty() }
 
     @Composable
-    internal fun sourceModifier(): Modifier {
+    internal fun sourceModifier(zIndex: Float = 0f, viewport: TopBarViewport? = null): Modifier {
         val key = remember(this) { Any() }
-        DisposableEffect(this, key) { onDispose { drawnSources.remove(key) } }
+        DisposableEffect(this, key) {
+            onDispose {
+                drawnSources.remove(key)
+                scrollViewports.remove(key)
+            }
+        }
+        SideEffect {
+            if (viewport == null) scrollViewports.remove(key) else scrollViewports[key] = viewport
+        }
         // Keep the toolbar solid until a source has drawn real pixels.
-        return Modifier.hazeSource(haze, key = key).drawWithContent {
+        return Modifier.hazeSource(haze, zIndex = zIndex, key = key).drawWithContent {
             drawContent()
             if (size.minDimension > 0f && key !in drawnSources) drawnSources[key] = Unit
         }
@@ -62,25 +113,46 @@ class SauceTopBarState internal constructor(val haze: HazeState) {
             ))
         }
 
-    internal fun update(key: Any, coordinates: LayoutCoordinates, primary: Boolean) {
+    internal fun update(key: Any, coordinates: LayoutCoordinates, primary: Boolean, hasGlass: Boolean = false) {
         val p = coordinates.positionInRoot()
         areas[key] = TopBarArea(TopBarBounds(coordinates.findRootCoordinates(),
-            Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)), primary)
+            Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)), primary, hasGlass)
+    }
+
+    internal fun glassEdge(key: Any): TopBarEdge? {
+        val area = areas[key]?.bounds ?: return null
+        val edge = area.rect
+        val continues = areas.values.any { next ->
+            val bounds = next.bounds.rect
+            next.hasGlass && next.bounds.root === area.root && bounds.height > 0f &&
+                abs(bounds.top - edge.bottom) <= 1f && bounds.left < edge.right && bounds.right > edge.left
+        }
+        val viewport = scrollViewports.values.asSequence().filter {
+            val bounds = it.bounds
+            bounds.root === area.root && bounds.rect.bottom > edge.bottom &&
+                bounds.rect.left < edge.right && bounds.rect.right > edge.left
+        }.minByOrNull { it.bounds.rect.top }
+        // A separate pinned control between the toolbar and the scrolling body owns its own pixels.
+        if (edge.height <= 0f || continues || (viewport != null && viewport.bounds.rect.top > edge.bottom + 1f)) return null
+        val available = viewport?.let { (edge.bottom - it.visibleTop).coerceIn(0f, edge.height) } ?: edge.height
+        return TopBarEdge(edge.height, available)
     }
 
     internal fun remove(key: Any) { areas.remove(key) }
 }
 
-private data class TopBarArea(val bounds: TopBarBounds, val primary: Boolean)
+private data class TopBarArea(val bounds: TopBarBounds, val primary: Boolean, val hasGlass: Boolean)
 
 internal data class TopBarBounds(val root: LayoutCoordinates, val rect: Rect)
+internal data class TopBarViewport(val bounds: TopBarBounds, val visibleTop: Float)
+internal data class TopBarEdge(val height: Float, val underlap: Float)
 val LocalSauceTopBar = staticCompositionLocalOf<SauceTopBarState?> { null }
 internal val LocalInsideGlassTopBar = staticCompositionLocalOf { false }
 
 @Composable
-fun rememberSauceTopBarState(): SauceTopBarState {
+fun rememberSauceTopBarState(floating: Boolean = false): SauceTopBarState {
     val haze = rememberHazeState()
-    val state = remember(haze) { SauceTopBarState(haze) }
+    val state = remember(haze, floating) { SauceTopBarState(haze, floating) }
     LaunchedEffect(state) {
         snapshotFlow { state.hasRecordedBackdrop }.collectLatest { ready ->
             state.backdropReveal.snapTo(0f)
@@ -95,6 +167,7 @@ fun rememberSauceTopBarState(): SauceTopBarState {
 fun sauceTopBarContainerColor(): Color =
     if (LocalInsideGlassTopBar.current) Color.Transparent else SauceTheme.colors.surface
 
+/** The backdrop gets its own drawing layer so the fade leaves toolbar controls sharp. */
 @Composable
 internal fun Modifier.sauceTopBarGlass(
     state: SauceTopBarState,
@@ -107,28 +180,74 @@ internal fun Modifier.sauceTopBarGlass(
     val surface = containerColor.takeOrElse { SauceTheme.colors.surface }
     val dark = LocalDarkOrLightTheme.current
     val materialAlpha = effectAlpha.coerceIn(0f, 1f)
-    val style = remember(state, surface, dark, materialAlpha) {
-        HazeBlurStyle {
-            backgroundColor(surface)
-            colorEffects(listOf(HazeColorEffect.tint(surface.copy(alpha = if (dark) .72f else .70f))))
-            blurRadius(20.dp)
-            noiseFactor(.01f)
-            fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = .96f)))
-            alpha(state.liveGlassAlpha(materialAlpha))
-        }
-    }
-    return onGloballyPositioned { state.update(key, it, primary) }
-        .clipToBounds()
-        .drawBehind {
-            val liveAlpha = state.liveGlassAlpha(materialAlpha)
-            // Compensate for source-over so partially revealed glass cannot expose a
-            // frame of raw content while the new scroll viewport registers its layer.
-            if (liveAlpha < materialAlpha) {
-                val backingAlpha = (materialAlpha - liveAlpha) / (1f - liveAlpha)
-                drawRect(surface.copy(alpha = surface.alpha * backingAlpha))
+    val blurAvailable = HazeBlurDefaults.isBlurEnabledByDefault() &&
+        !LocalGlassAccessibilitySettings.current.reduceTransparency
+    val density = LocalDensity.current
+    val extension = with(density) { TopBarFadeExtension.roundToPx() }
+    val edge = remember(state, key) { derivedStateOf { state.glassEdge(key) } }.value
+    val backdrop = if (blurAvailable) {
+        val style = remember(state, surface, materialAlpha, edge, density) {
+            HazeBlurStyle {
+                backgroundColor(surface)
+                blurRadius(7.dp)
+                noiseFactor(0f)
+                fallbackColorEffect(HazeColorEffect.tint(surface.copy(alpha = .88f)))
+                if (edge != null) with(density) {
+                    val end = edge.height + extension
+                    val start = maxOf(end - TopBarBackdropFade.toPx(), edge.height - edge.underlap)
+                    mask(topBarEdgeGradient(Color.Black, start, end))
+                }
+                alpha(if (state.hasRecordedBackdrop) materialAlpha else 0f)
             }
         }
-        .hazeBlur(HazeInput.Sources(state.haze), style)
+        Modifier.hazeBlur(HazeInput.Sources(state.haze, retention = HazeSourceRetention.ClearWhenUnavailable), style)
+    } else Modifier
+    val tintAlpha = when {
+        !blurAvailable -> 1f
+        dark -> .68f
+        else -> .66f
+    }
+    return onGloballyPositioned { state.update(key, it, primary, hasGlass = true) }
+        .then(if (edge != null) Modifier.layout { measurable, constraints ->
+            // Feather the last few pixels without moving the toolbar or the body.
+            val layer = measurable.measure(constraints.offset(vertical = extension))
+            layout(layer.width, layer.height - extension) { layer.placeRelative(0, 0) }
+        } else Modifier)
+        .clipToBounds()
+        .then(backdrop)
+        .drawWithCache {
+            val tintFade = edge?.let {
+                // Without recorded pixels the theme must cover the entire toolbar immediately.
+                val start = if (state.hasRecordedBackdrop) {
+                    maxOf(size.height - TopBarThemeFade.toPx(), it.height - it.underlap)
+                } else it.height
+                topBarEdgeGradient(surface, start, size.height)
+            }
+            onDrawBehind {
+                // Lift the solid cover only after the recorded blur is available.
+                val alpha = materialAlpha * (1f - (1f - tintAlpha) * state.liveGlassAlpha(1f))
+                if (tintFade == null) drawRect(surface, alpha = alpha)
+                else drawRect(tintFade, alpha = alpha)
+            }
+        }
+        .then(if (edge != null) Modifier.padding(bottom = TopBarFadeExtension) else Modifier)
+}
+
+private fun topBarEdgeGradient(color: Color, startY: Float, endY: Float): Brush =
+    Brush.verticalGradient(
+        0f to color,
+        .20f to color.copy(alpha = color.alpha * .90f),
+        .50f to color.copy(alpha = color.alpha * .49f),
+        .80f to color.copy(alpha = color.alpha * .10f),
+        1f to color.copy(alpha = 0f),
+        startY = startY,
+        endY = endY,
+    )
+
+internal fun Modifier.sauceTopBarScrim(surface: Color): Modifier = drawWithCache {
+    val fadeHeight = minOf(52.dp.toPx(), size.height * .36f).coerceAtLeast(1f)
+    val scrim = topBarEdgeGradient(surface, size.height - fadeHeight, size.height)
+    onDrawBehind { drawRect(scrim) }
 }
 
 /** Non-scrolling full-bleed content, e.g. the photo editor, can be a backdrop without moving controls. */
@@ -136,4 +255,173 @@ internal fun Modifier.sauceTopBarGlass(
 fun SauceTopBarBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val state = LocalSauceTopBar.current
     Box(modifier.then(state?.sourceModifier() ?: Modifier), content = content)
+}
+
+/** Registers a floating top chrome region with the shared backdrop and draws a soft top edge scrim. */
+@Composable
+fun Modifier.sauceTopBarFloatingHost(
+    state: SauceTopBarState,
+    primary: Boolean = true,
+    scrimColor: Color = Color.Unspecified,
+    scrimAlpha: Float = 1f,
+    statusBarInsets: WindowInsets = WindowInsets.statusBars,
+): Modifier {
+    val key = remember(state) { Any() }
+    DisposableEffect(state, key) { onDispose { state.remove(key) } }
+    val background = scrimColor.takeOrElse { SauceTheme.colors.background }
+    val alpha = scrimAlpha.coerceIn(0f, 1f)
+    return onGloballyPositioned { state.update(key, it, primary) }
+        .drawBehind {
+            if (alpha <= 0f || size.height <= 0f) return@drawBehind
+            val statusTop = statusBarInsets.getTop(this).toFloat().coerceIn(0f, size.height)
+            val capsuleMid = (statusTop + size.height) / 2f
+            val fadeEnd = (capsuleMid + 6.dp.toPx()).coerceAtMost(size.height).coerceAtLeast(statusTop + 1f)
+            drawRect(
+                Brush.verticalGradient(
+                    0f to background.copy(alpha = alpha),
+                    0.32f to background.copy(alpha = 0.97f * alpha),
+                    0.58f to background.copy(alpha = 0.77f * alpha),
+                    0.82f to background.copy(alpha = 0.32f * alpha),
+                    1f to background.copy(alpha = 0f),
+                    startY = 0f,
+                    endY = fadeEnd,
+                ),
+            )
+        }
+}
+
+/**
+ * Floating liquid glass surface matching the root glass dock:
+ * live backdrop blur, soft vertical gradient tint, ambient shadow and specular top-to-bottom rim.
+ */
+@Composable
+fun Modifier.sauceLiquidGlassSurface(
+    shape: Shape = SauceShapes.button,
+    shadowElevation: Dp = 8.dp,
+    containerTint: Color = Color.Unspecified,
+): Modifier {
+    val host = LocalSauceTopBar.current
+    val colors = SauceTheme.colors
+    val dark = LocalDarkOrLightTheme.current
+    val base = containerTint.takeOrElse { colors.background }
+    val tintBrush = remember(colors, dark) {
+        // Keep the theme's foreground readable even where an image is almost black or white.
+        Brush.verticalGradient(
+            listOf(
+                colors.surfaceRaised.copy(alpha = if (dark) .83f else .80f),
+                colors.surface.copy(alpha = if (dark) .90f else .86f),
+            ),
+        )
+    }
+    val rimBrush = remember(colors, dark) {
+        Brush.verticalGradient(
+            listOf(
+                colors.textPrimary.copy(alpha = if (dark) 0.24f else 0.13f),
+                colors.border.copy(alpha = if (dark) 0.54f else 0.82f),
+            ),
+        )
+    }
+    val shadowColor = colors.material.scrim.copy(alpha = if (dark) 0.42f else 0.16f)
+    val baseShadow = if (shadowElevation > 0.dp) {
+        Modifier.shadow(
+            elevation = shadowElevation,
+            shape = shape,
+            clip = false,
+            ambientColor = shadowColor,
+            spotColor = shadowColor,
+        )
+    } else Modifier
+    if (host == null) {
+        return this
+            .then(baseShadow)
+            .clip(shape)
+            .background(tintBrush, shape)
+            .border(1.dp, rimBrush, shape)
+    }
+    val style = remember(host, base, colors, dark, shape) {
+        GlassStyle.regular.then {
+            backgroundColor(base)
+            tint(colors.surfaceRaised.copy(alpha = if (dark) .85f else .82f))
+            fallbackColor(colors.surface.copy(alpha = if (dark) .92f else .89f))
+            if (shape is RoundedCornerShape) shape(shape)
+            edgeOutline(colors.border.copy(alpha = .62f), .5.dp)
+            rimHighlight(if (dark) .22f else .42f, .8.dp, .45f)
+            specularIntensity(if (dark) .25f else .38f)
+            ambientResponse(if (dark) .06f else .10f)
+            whitePoint(if (dark) -.16f else .08f)
+            chromaMultiplier(1f)
+            optics {
+                copy(
+                    blurRadius = OpticalSizeValue.Fixed(8.dp),
+                    depth = OpticalSizeValue.Fixed(.94f),
+                    refractionProfile = RefractionProfile.Edge(8.dp),
+                    refractionStrength = .62f,
+                    refractionDisplacement = 5.dp,
+                )
+            }
+            alpha(host.liveGlassAlpha(1f))
+        }
+    }
+    return this
+        .then(baseShadow)
+        .clip(shape)
+        .drawBehind {
+            val liveAlpha = host.liveGlassAlpha(1f)
+            if (liveAlpha < 1f) drawRect(tintBrush, alpha = 1f - liveAlpha)
+        }
+        .hazeGlass(HazeInput.Sources(host.haze, retention = HazeSourceRetention.ClearWhenUnavailable), style)
+}
+
+/** Circular liquid glass action button with a 48 dp touch target and unclipped corner badge slot. */
+@Composable
+fun SauceGlassIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    enabled: Boolean = true,
+    visualSize: Dp = 42.dp,
+    badge: (@Composable BoxScope.() -> Unit)? = null,
+    shadowElevation: Dp = 8.dp,
+    icon: @Composable () -> Unit,
+) {
+    val colors = SauceTheme.colors
+    val interactions = remember { MutableInteractionSource() }
+    val shape = SauceShapes.button
+    Box(
+        modifier = modifier
+            .size(SauceSizes.touchTarget)
+            .then(
+                if (contentDescription != null) Modifier.semantics(mergeDescendants = true) {
+                    this.contentDescription = contentDescription
+                } else Modifier
+            )
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(visualSize), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .sauceLiquidGlassSurface(shape = shape, shadowElevation = shadowElevation)
+                    .sauceFocusOutline(interactions, shape, colors.action, enabled)
+                    .indication(interactions, ripple(bounded = true, color = colors.action)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides if (enabled) colors.textPrimary else colors.disabledContent,
+                ) {
+                    icon()
+                }
+            }
+            if (badge != null) {
+                badge()
+            }
+        }
+    }
 }

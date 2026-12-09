@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -123,14 +122,15 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
             else (listState.firstVisibleItemScrollOffset / glassFadeDistance).coerceIn(0f, 1f)
         }
     }
+    val scrimColor = lerp(colors.background, tint, heroVisibility)
     CollapsingToolbarScaffold(
-        modifier = Modifier.fillMaxSize().drawBehind {
-            if (heroVisibility > 0f && tint != colors.background) {
+        modifier = Modifier.fillMaxSize(),
+        toolbarBackdrop = {
+            if (scrimColor != colors.background) {
                 val toolbarBottom = (toolbarState.toolbarState.height + toolbarState.offsetY).coerceAtLeast(0)
                 drawRect(
                     Brush.verticalGradient(
-                        colors = listOf(lerp(colors.background, tint, heroVisibility), colors.background),
-                        startY = toolbarBottom.toFloat(),
+                        colors = listOf(scrimColor, colors.background),
                         endY = toolbarBottom + heroHeight * heroVisibility,
                     )
                 )
@@ -140,8 +140,9 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
         },
         state = toolbarState,
         scrollStrategy = ScrollStrategy.EnterAlways,
-        toolbarGlassColor = if (tint == colors.background) colors.surface else lerp(colors.surface, tint, heroVisibility),
+        toolbarGlassColor = scrimColor,
         toolbarGlassAlpha = glassAlpha,
+        toolbarFloatingGlass = true,
         toolbar = {
             StartsSearchBarPublic(
                 onClickSearchPanel = { onEvent(Intent.OpenToolbar(ToolbarDestination.Search)) },

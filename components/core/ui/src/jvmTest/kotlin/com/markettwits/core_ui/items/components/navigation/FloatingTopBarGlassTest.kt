@@ -1,0 +1,249 @@
+package com.markettwits.core_ui.items.components.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffold
+import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
+import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.sauceColors
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import java.io.ByteArrayInputStream
+import javax.imageio.ImageIO
+import kotlin.test.*
+
+@OptIn(ExperimentalComposeUiApi::class)
+class FloatingTopBarGlassTest {
+    @Test
+    fun toolbarTextKeepsContrastOverAnOppositeColorBackdrop() {
+        for (dark in listOf(false, true)) {
+            for (blurEnabled in listOf(false, true)) {
+                val backdrop = if (dark) Color.White else Color.Black
+                val textLuminance = sauceColors(dark).textPrimary.luminance()
+                ImageComposeScene(width = 390, height = 180) {
+                    SauceTheme(darkTheme = dark) {
+                        CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(blurEnabled) }) {
+                            CollapsingToolbarScaffold(
+                                modifier = Modifier.fillMaxSize(),
+                                state = rememberCollapsingToolbarScaffoldState(),
+                                scrollStrategy = ScrollStrategy.EnterAlways,
+                                toolbarFloatingGlass = true,
+                                toolbarGlassAlpha = 0f,
+                                toolbarBackdrop = { drawRect(backdrop) },
+                                toolbar = {
+                                    Box(Modifier.padding(8.dp).fillMaxWidth().height(42.dp).sauceLiquidGlassSurface())
+                                },
+                            ) {
+                                Box(Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val image = scene.renderImage()
+                    for (y in listOf(14, 29, 43)) {
+                        val surfaceLuminance = Color(image.getRGB(190, y)).luminance()
+                        val contrast = (maxOf(surfaceLuminance, textLuminance) + .05f) /
+                            (minOf(surfaceLuminance, textLuminance) + .05f)
+                        assertTrue(contrast >= 4.5f, "Contrast was $contrast in dark=$dark, blur=$blurEnabled at y=$y")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun floatingControlsPickUpTheScaffoldGradientAtRest() {
+        var accent by mutableStateOf(Color(0xFFFF7043))
+        ImageComposeScene(width = 390, height = 700) {
+            SauceTheme(darkTheme = false) {
+                val background = SauceTheme.colors.background
+                CollapsingToolbarScaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    state = rememberCollapsingToolbarScaffoldState(),
+                    scrollStrategy = ScrollStrategy.EnterAlways,
+                    toolbarFloatingGlass = true,
+                    toolbarGlassAlpha = 0f,
+                    toolbarBackdrop = {
+                        drawRect(Brush.verticalGradient(listOf(accent, background)))
+                    },
+                    toolbar = {
+                        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f).height(42.dp).sauceLiquidGlassSurface())
+                            SauceGlassIconButton(onClick = {}, contentDescription = "Настройки") {}
+                        }
+                    },
+                ) {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            val warm = scene.renderImage()
+            accent = Color(0xFF427AFF)
+            scene.settle()
+            val cool = scene.renderImage()
+            val settings = scene.action("Настройки").boundsInRoot.center
+            for ((x, y) in listOf(160 to 30, settings.x.toInt() to settings.y.toInt())) {
+                assertTrue(rgbDifference(warm.getRGB(x, y), cool.getRGB(x, y)) > 35)
+            }
+        }
+    }
+
+    @Test
+    fun floatingLiquidGlassPillsAndButtonsSampleLiveScrollingContent() {
+        for (dark in listOf(false, true)) {
+            var color by mutableStateOf(Color(0xFFFF5030))
+            var settingsClicks = 0
+            var notificationClicks = 0
+            ImageComposeScene(width = 390, height = 700) {
+                SauceTheme(darkTheme = dark) {
+                    CollapsingToolbarScaffold(
+                        modifier = Modifier.fillMaxSize().background(SauceTheme.colors.background),
+                        state = rememberCollapsingToolbarScaffoldState(),
+                        scrollStrategy = ScrollStrategy.ExitUntilCollapsed,
+                        toolbarFloatingGlass = true,
+                        toolbar = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 13.dp, top = 4.dp, bottom = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
+                                        .sauceLiquidGlassSurface(shape = SauceShapes.button),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text("Поиск старта", Modifier.padding(horizontal = 14.dp))
+                                }
+                                Spacer(Modifier.width(5.dp))
+                                SauceGlassIconButton(
+                                    onClick = { settingsClicks++ },
+                                    contentDescription = "Настройки",
+                                ) {
+                                    Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp))
+                                }
+                                SauceGlassIconButton(
+                                    onClick = { notificationClicks++ },
+                                    contentDescription = "Уведомления",
+                                    badge = {
+                                        Box(
+                                            Modifier.align(Alignment.TopEnd).size(14.dp).background(Color.Red, CircleShape)
+                                        )
+                                    },
+                                ) {
+                                    Icon(Icons.Outlined.Notifications, null, Modifier.size(20.dp))
+                                }
+                            }
+                        },
+                    ) {
+                        SauceLazyColumn(Modifier.fillMaxSize()) {
+                            items(30) { index ->
+                                Text(
+                                    "Item $index",
+                                    Modifier.fillMaxWidth().height(72.dp).background(color),
+                                )
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val settingsNode = scene.action("Настройки")
+                val notifNode = scene.action("Уведомления")
+                assertTrue(settingsNode.size.width >= 48 && settingsNode.size.height >= 48)
+                assertTrue(notifNode.size.width >= 48 && notifNode.size.height >= 48)
+                val scroll = scene.scrolls().single()
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 240f))
+                scene.settle()
+                val pillSampleX = 180
+                val pillSampleY = 28
+                val buttonSampleX = settingsNode.boundsInRoot.left.toInt() + 10
+                val buttonSampleY = settingsNode.boundsInRoot.center.y.toInt()
+                val beforeImage = scene.renderImage()
+                val pillBefore = beforeImage.getRGB(pillSampleX, pillSampleY)
+                val buttonBefore = beforeImage.getRGB(buttonSampleX, buttonSampleY)
+
+                color = Color(0xFF2070FF)
+                scene.settle()
+                val afterImage = scene.renderImage()
+                val pillAfter = afterImage.getRGB(pillSampleX, pillSampleY)
+                val buttonAfter = afterImage.getRGB(buttonSampleX, buttonSampleY)
+                assertTrue(
+                    rgbDifference(pillBefore, pillAfter) > 12,
+                    "Search pill must sample live backdrop: dark=$dark before=$pillBefore after=$pillAfter",
+                )
+                assertTrue(
+                    rgbDifference(buttonBefore, buttonAfter) > 12,
+                    "Glass icon button must sample live backdrop: dark=$dark before=$buttonBefore after=$buttonAfter",
+                )
+
+                scene.sendPointerEvent(PointerEventType.Press, settingsNode.boundsInRoot.center)
+                scene.sendPointerEvent(PointerEventType.Release, settingsNode.boundsInRoot.center)
+                scene.sendPointerEvent(PointerEventType.Press, notifNode.boundsInRoot.center)
+                scene.sendPointerEvent(PointerEventType.Release, notifNode.boundsInRoot.center)
+                assertEquals(1, settingsClicks)
+                assertEquals(1, notificationClicks)
+            }
+        }
+    }
+
+    @Test
+    fun fallbackWithoutBlurPreservesGlassButtonGeometryAndClicks() {
+        var clicks = 0
+        ImageComposeScene(width = 320, height = 200) {
+            SauceTheme(darkTheme = true) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceGlassIconButton(
+                        onClick = { clicks++ },
+                        contentDescription = "Настройки",
+                    ) {
+                        Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp))
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            val button = scene.action("Настройки")
+            assertEquals(48, button.size.width)
+            assertEquals(48, button.size.height)
+            scene.sendPointerEvent(PointerEventType.Press, button.boundsInRoot.center)
+            scene.sendPointerEvent(PointerEventType.Release, button.boundsInRoot.center)
+            assertEquals(1, clicks)
+        }
+    }
+
+    private fun rgbDifference(a: Int, b: Int) = listOf(0, 8, 16).sumOf { kotlin.math.abs(((a shr it) and 255) - ((b shr it) and 255)) }
+    private var time = System.nanoTime()
+    private fun ImageComposeScene.settle() { repeat(20) { time += 100_000_000L; render(time).close() } }
+    private fun ImageComposeScene.renderImage() = render(time.also { time += 100_000_000L }).use { image ->
+        image.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
+    }
+    private fun ImageComposeScene.nodes(): List<SemanticsNode> {
+        fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
+        return semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+    }
+    private fun ImageComposeScene.scrolls() = nodes().filter { it.config.contains(SemanticsActions.ScrollBy) }
+    private fun ImageComposeScene.action(label: String) = nodes().first {
+        it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
+    }
+}

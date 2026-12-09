@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -19,6 +22,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.TopBarBounds
+import com.markettwits.core_ui.items.components.topbar.TopBarViewport
 import kotlin.math.roundToInt
 
 private val LocalVerticalScrollOwner = modifierLocalOf { false }
@@ -36,6 +41,7 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
     val density = LocalDensity.current
     var hasScrollParent by remember { mutableStateOf(false) }
     var bounds by remember { mutableStateOf<NavigationViewportBounds?>(null) }
+    var visibleTop by remember(topHost) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     val root = host?.bounds
     val current = bounds
     val reachesNavigation = !hasScrollParent && root != null && current != null &&
@@ -53,6 +59,9 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
         current.rect.left < top.rect.right && current.rect.right > top.rect.left
     val topExtra = if (reachesTop) (current.rect.top - top.rect.top).roundToInt().coerceAtLeast(0) else 0
     val topPadding = with(density) { topExtra.toDp() }
+    val underlap = if (reachesTop && !topHost.floating && current.rect.top <= top.rect.bottom + 1f) {
+        minOf(topExtra.toFloat(), with(density) { 30.dp.toPx() })
+    } else 0f
     val modifier = Modifier
         .modifierLocalConsumer { hasScrollParent = LocalVerticalScrollOwner.current }
         .modifierLocalProvider(LocalVerticalScrollOwner) { true }
@@ -61,8 +70,13 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
             bounds = NavigationViewportBounds(coordinates.findRootCoordinates(),
                 Rect(position.x, position.y, position.x + coordinates.size.width, position.y + coordinates.size.height), 0)
         }
-        // Keep raw content below pinned siblings; the retained source alone extends under glass.
-        .then(if (reachesTop) Modifier.clipToBounds() else Modifier)
+        // Draw into the feathered edge only when the scroll body touches the glass.
+        // A pinned row between them still clips the raw content to its original slot.
+        .then(when {
+            underlap > 0f -> Modifier.drawWithContent { clipRect(top = -underlap) { this@drawWithContent.drawContent() } }
+            reachesTop && !topHost.floating -> Modifier.clipToBounds()
+            else -> Modifier
+        })
         .layout { measurable, constraints ->
             val growTop = if (constraints.hasBoundedHeight) topExtra else 0
             val grow = if (constraints.hasBoundedHeight) extra + growTop else 0
@@ -73,8 +87,13 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
             // The parent slot stays safe for pinned siblings; only scrolling content draws under chrome.
             layout(child.width, (child.height - grow).coerceAtLeast(0)) { child.placeRelative(0, -growTop) }
         }
+    val source = if (reachesTop) {
+        val viewport = TopBarViewport(TopBarBounds(current.root, current.rect), maxOf(visibleTop, current.rect.top - underlap))
+        Modifier.onGloballyPositioned { visibleTop = it.boundsInRoot().top }
+            .then(topHost.sourceModifier(viewport = viewport))
+    } else Modifier
     return NavigationScrollViewport(
-        modifier.then(if (reachesTop) topHost.sourceModifier() else Modifier),
+        modifier.then(source),
         padding + if (!hasScrollParent) safeBottom else 0.dp, topPadding,
     )
 }

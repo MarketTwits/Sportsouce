@@ -32,8 +32,9 @@ fun SauceScaffold(
     Scaffold(
         modifier = modifier,
         topBar = {
-            Box(Modifier.sauceTopBarGlass(glass)) {
-                CompositionLocalProvider(LocalInsideGlassTopBar provides true) { topBar() }
+            Box {
+                Box(Modifier.matchParentSize().sauceTopBarGlass(glass))
+                CompositionLocalProvider(LocalInsideGlassTopBar provides true, LocalSauceTopBar provides glass) { topBar() }
             }
         },
         bottomBar = {

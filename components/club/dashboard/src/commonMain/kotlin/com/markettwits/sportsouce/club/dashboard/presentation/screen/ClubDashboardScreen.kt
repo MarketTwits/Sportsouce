@@ -27,6 +27,7 @@ import com.markettwits.core_ui.items.components.navigation.excludeReservedBottom
 import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.buttons.rememberSauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
@@ -86,8 +87,20 @@ internal fun ClubDashboardContent(
     val statusBarFadeDistance = with(LocalDensity.current) { 48.dp.toPx() }
     val open: (MenuBottomSheetType) -> Unit = { event(ClubDashboardStore.Intent.OpenClubInfoDetail(it, data)) }
     val retry = { event(ClubDashboardStore.Intent.RetryRequest) }
+    val glass = if (onBack != null) rememberSauceFloatingActionGlass(
+        backdrop = heroBackdrop,
+        tint = SauceTheme.colors.surfaceSubtle.copy(alpha = .54f),
+    ) {
+        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == IntroKey }
+            ?.let { it.offset + it.size } ?: 0
+    } else null
     Box(Modifier.fillMaxSize()) {
-        PullToRefreshScreen(isRefreshing = state.isLoading && state.hasLoaded, onRefresh = retry) {
+        PullToRefreshScreen(
+            isRefreshing = state.isLoading && state.hasLoaded,
+            onRefresh = retry,
+            indicatorCenterY = if (onBack != null) sauceFloatingActionCenterY() else null,
+            floatingGlass = if (onBack != null) ({ glass }) else null,
+        ) {
             SauceLazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
@@ -167,13 +180,6 @@ internal fun ClubDashboardContent(
             )
         }
         if (onBack != null) {
-            val glass = rememberSauceFloatingActionGlass(
-                backdrop = heroBackdrop,
-                tint = SauceTheme.colors.surfaceSubtle.copy(alpha = .54f),
-            ) {
-                listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == IntroKey }
-                    ?.let { it.offset + it.size } ?: 0
-            }
             BackFloatingActionButton(Modifier.align(Alignment.TopStart), glass = glass, back = onBack)
         }
     }

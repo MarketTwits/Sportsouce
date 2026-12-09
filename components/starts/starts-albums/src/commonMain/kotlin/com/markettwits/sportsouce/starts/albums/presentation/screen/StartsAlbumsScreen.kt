@@ -14,8 +14,9 @@ import androidx.paging.compose.*
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.albums.domain.StartAlbumsItem
@@ -29,27 +30,43 @@ fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
     val focus = LocalFocusManager.current
     val items = state.items.collectAsLazyPagingItems()
     SauceScaffold(topBar = {
-        AlbumsSearchBar(state.filterText, state.year != null,
-            onQueryChanged = { component.obtainEvent(StartsAlbumsStore.Intent.Search(it)) },
-            onFilters = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
-            onBack = { component.obtainEvent(StartsAlbumsStore.Intent.Back) })
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            AlbumsSearchBar(
+                query = state.filterText,
+                withFilter = state.year != null,
+                onQueryChanged = { component.obtainEvent(StartsAlbumsStore.Intent.Search(it)) },
+                onFilters = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
+                onBack = { component.obtainEvent(StartsAlbumsStore.Intent.Back) },
+            )
+            state.year?.let { year ->
+                Row(
+                    Modifier.widthIn(max = 1350.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChipBase(
+                        selected = true,
+                        label = "Год: $year",
+                        onClick = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    SauceButton(
+                        "Сбросить",
+                        { component.obtainEvent(StartsAlbumsStore.Intent.SelectYear(null)) },
+                        variant = SauceButtonVariant.Text,
+                        fillWidth = false,
+                    )
+                }
+            }
+        }
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 1350.dp).fillMaxSize()) {
-                if (state.year != null) SauceTopBarSection {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.markettwits.core_ui.items.components.checkbox.FilterChipBase(
-                            selected = true, label = "Год: ${state.year}",
-                            onClick = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) })
-                        Spacer(Modifier.weight(1f))
-                        SauceButton("Сбросить", { component.obtainEvent(StartsAlbumsStore.Intent.SelectYear(null)) },
-                            variant = SauceButtonVariant.Text, fillWidth = false)
+            Box(Modifier.widthIn(max = 1350.dp).fillMaxSize()) {
+                key(state.items) {
+                    StartsAlbumsContent(items) {
+                        focus.clearFocus()
+                        component.obtainEvent(StartsAlbumsStore.Intent.OpenAlbum(it))
                     }
                 }
-                key(state.items) { StartsAlbumsContent(items) {
-                    focus.clearFocus()
-                    component.obtainEvent(StartsAlbumsStore.Intent.OpenAlbum(it))
-                } }
             }
         }
     }

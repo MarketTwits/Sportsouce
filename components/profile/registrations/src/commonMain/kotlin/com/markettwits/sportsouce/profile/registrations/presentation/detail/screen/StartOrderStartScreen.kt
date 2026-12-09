@@ -66,7 +66,6 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
     val registrationOptions = managementState?.optionPreviews?.get(order.id)
     val manageOptions = management?.let { manager -> { manager.accept(Intent.Open(Sheet.Options(order))) } }
     val pagerState = rememberStartOrderPagerState(order)
-    val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val inheritedBottomPadding = LocalScrollContentBottomPadding.current
 
@@ -95,7 +94,6 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
                 pagerState = pagerState,
                 orderInfo = order,
                 priceResult = state.startPriceResult,
-                coroutineScope = coroutineScope
             )
             CompositionLocalProvider(
                 LocalScrollContentBottomPadding provides inheritedBottomPadding + paddingValues.calculateBottomPadding(),

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartsScreenContent
@@ -36,16 +37,16 @@ fun ColumnScope.SearchResultColumn(
     ) { hasResults ->
         if (hasResults) {
             Column(modifier = Modifier.fillMaxSize()) {
-                Text(
-                    modifier = Modifier
-                        .padding(horizontal = 10.dp)
-                        .padding(vertical = 4.dp),
-                    text = "РЕЗУЛЬТАТЫ ПОИСКА",
-                    color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.bold(),
-                    fontSize = 14.sp,
-                    overflow = TextOverflow.Visible
-                )
+                SauceTopBarSection {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        text = "РЕЗУЛЬТАТЫ ПОИСКА",
+                        color = MaterialTheme.colorScheme.outline,
+                        fontFamily = FontNunito.bold(),
+                        fontSize = 14.sp,
+                        overflow = TextOverflow.Visible
+                    )
+                }
                 StartsScreenContent(
                     items = starts,
                     isMaxWith = true

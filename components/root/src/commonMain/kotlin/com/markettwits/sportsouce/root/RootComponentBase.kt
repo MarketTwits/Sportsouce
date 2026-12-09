@@ -65,7 +65,7 @@ class RootComponentBase(
 
     private val slotNavigation = SlotNavigation<RootComponent.SlotConfiguration>()
 
-    override val childStack: Value<ChildStack<*, RootComponent.Child>> = childStack(
+    override val childStack: Value<ChildStack<RootComponent.Configuration, RootComponent.Child>> = childStack(
         source = stackNavigation,
         serializer = RootComponent.Configuration.serializer(),
         initialStack = { getInitialStack() },
@@ -219,7 +219,7 @@ class RootComponentBase(
                         override fun getActiveConfiguration(observer: (BottomBarConfiguration) -> Unit) {
                             childStack.subscribe {
                                 observer(
-                                    BottomBarConfigurationMapper.map(it.active.configuration as RootComponent.Configuration)
+                                    BottomBarConfigurationMapper.map(it.active.configuration)
                                 )
                             }
                         }

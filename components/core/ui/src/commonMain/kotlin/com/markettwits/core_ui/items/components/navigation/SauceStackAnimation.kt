@@ -38,12 +38,20 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Use the same interactive exit for nested stacks and keep their usual push/pop motion. */
-@OptIn(ExperimentalDecomposeApi::class)
 @Composable
 fun <C : Any, T : Any> sauceStackAnimation(
     owner: BackHandlerOwner,
     onBack: () -> Unit,
     animator: StackAnimator = fade(),
+    enabled: Boolean = true,
+): StackAnimation<C, T> = sauceStackAnimation(owner, onBack, stackAnimation(animator), enabled)
+
+@OptIn(ExperimentalDecomposeApi::class)
+@Composable
+fun <C : Any, T : Any> sauceStackAnimation(
+    owner: BackHandlerOwner,
+    onBack: () -> Unit,
+    fallbackAnimation: StackAnimation<C, T>,
     enabled: Boolean = true,
 ): StackAnimation<C, T> {
     val onBackState = rememberUpdatedState(onBack)
@@ -53,7 +61,7 @@ fun <C : Any, T : Any> sauceStackAnimation(
     SideEffect { backHandler.setEnabled(enabled) }
     return predictiveBackAnimation(
         backHandler = backHandler,
-        fallbackAnimation = stackAnimation(animator),
+        fallbackAnimation = fallbackAnimation,
         selector = { event, _, _ -> SauceBackGesture(event, background, scrim) },
         onBack = { onBackState.value() },
     )

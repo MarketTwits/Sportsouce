@@ -24,7 +24,7 @@ interface RootComponent : BackHandlerOwner {
     val profilePhotoUrl: Flow<String?>
     val startFavoritesRepository: StartFavoritesRepository
 
-    val childStack: Value<ChildStack<*, Child>>
+    val childStack: Value<ChildStack<Configuration, Child>>
 
     val slotChild: Value<ChildSlot<*, Navigation>>
 

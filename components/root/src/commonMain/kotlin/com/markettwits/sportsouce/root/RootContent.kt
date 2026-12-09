@@ -18,10 +18,8 @@ import com.markettwits.selfupdater.components.notification.screen.ComposableInAp
 import com.markettwits.sportsouce.review.root.RootReviewComponent
 import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import com.arkivanov.decompose.extensions.compose.stack.Children
-import com.arkivanov.decompose.extensions.compose.stack.animation.fade
-import com.arkivanov.decompose.extensions.compose.stack.animation.plus
-import com.arkivanov.decompose.extensions.compose.stack.animation.scale
 import com.arkivanov.decompose.router.slot.child
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.markettwits.sportsouce.bottom_bar.components.BottomBarScaffold
@@ -47,6 +45,10 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     component.slotChild.child?.instance?.also {
         when (it) {
             is RootComponent.Navigation.BottomBar -> {
+                val navigation by it.component.state.collectAsState()
+                val tabOrder = remember(navigation.items) {
+                    navigation.items.map { item -> BottomBarConfigurationMapper.map(item.bottomBarConfiguration) }
+                }
                 BottomBarScaffold(
                     component = it.component,
                     navigationVisible = !onUpdate,
@@ -71,7 +73,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                     },
                 ) {
                     StartCardDetailsHost(component.startFavoritesRepository) {
-                        NestedContent(component, rootStack, modifier.fillMaxSize())
+                        NestedContent(component, rootStack, tabOrder, modifier.fillMaxSize().clipToBounds())
                     }
                 }
             }
@@ -80,14 +82,20 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NestedContent(component: RootComponent, stack: ChildStack<*, RootComponent.Child>, modifier: Modifier) {
+private fun NestedContent(
+    component: RootComponent,
+    stack: ChildStack<RootComponent.Configuration, RootComponent.Child>,
+    tabOrder: List<RootComponent.Configuration>,
+    modifier: Modifier,
+) {
+    val tabAnimation = remember(tabOrder) { rootTabAnimation<RootComponent.Child>(tabOrder) }
     Children(
         modifier = modifier,
         stack = stack,
         animation = sauceStackAnimation(
             component,
             component::popBackStack,
-            animator = fade() + scale(),
+            fallbackAnimation = tabAnimation,
             enabled = stack.active.instance !is RootComponent.Child.Review,
         ),
     ) {

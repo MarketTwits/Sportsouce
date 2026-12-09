@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.notification.impl.presentation.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -22,7 +20,7 @@ import androidx.paging.*
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.selection.SauceGlassTabs
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.snackbar.*
@@ -77,60 +75,66 @@ internal fun NotificationContent(state: State, unread: Int, event: (Intent) -> U
     LaunchedEffect(state.filter) { grid.scrollToItem(0) }
     val error = (feed.loadState.refresh as? LoadState.Error)?.error
     val guest = error is NotificationAuthRequired
-    PullToRefreshScreen(isRefreshing = state.refreshing && feed.itemCount > 0,
-        onRefresh = { event(Intent.Refresh) }) {
-        SauceLazyVerticalGrid(
-            columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item("intro", span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (unread > 0) "Новых уведомлений: $unread" else "Ваши уведомления",
-                            style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-                        Text("О ваших стартах, регистрациях и профиле", style = MaterialTheme.typography.bodySmall,
-                            color = SauceTheme.colors.textSecondary)
+    Column(Modifier.fillMaxSize()) {
+        if (!guest) {
+            SauceTopBarSection {
+                val filters = NotificationFilter.entries
+                SauceGlassTabs(
+                    labels = filters.map { filter ->
+                        if (filter == NotificationFilter.Unread && unread > 0) "${filter.label} · $unread" else filter.label
+                    },
+                    selectedIndex = state.filter.ordinal,
+                    onSelected = { event(Intent.Filter(filters[it])) },
+                )
+            }
+        }
+        PullToRefreshScreen(modifier = Modifier.weight(1f), isRefreshing = state.refreshing && feed.itemCount > 0,
+            onRefresh = { event(Intent.Refresh) }) {
+            SauceLazyVerticalGrid(
+                columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item("intro", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(if (unread > 0) "Новых уведомлений: $unread" else "Ваши уведомления",
+                                style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
+                            Text("О ваших стартах, регистрациях и профиле", style = MaterialTheme.typography.bodySmall,
+                                color = SauceTheme.colors.textSecondary)
+                        }
+                        if ((unread > 0 || feed.itemSnapshotList.items.any { !it.isRead }) && !guest) IconButton(onClick = { event(Intent.ReadAll) },
+                            enabled = !state.readingAll && state.pending.isEmpty(), modifier = Modifier.clip(SauceShapes.button)) {
+                            if (state.readingAll) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
+                        }
                     }
-                    if ((unread > 0 || feed.itemSnapshotList.items.any { !it.isRead }) && !guest) IconButton(onClick = { event(Intent.ReadAll) },
-                        enabled = !state.readingAll && state.pending.isEmpty(), modifier = Modifier.clip(SauceShapes.button)) {
-                        if (state.readingAll) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
+                }
+                when {
+                    guest -> item("sign-in", span = { GridItemSpan(maxLineSpan) }) {
+                        InboxMessage("Войдите в аккаунт", "Уведомления о ваших стартах и регистрациях появятся после входа.", "Войти", { event(Intent.SignIn) })
+                    }
+                    error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
+                        InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
+                    }
+                    feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
+                    feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                        InboxMessage(if (state.filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
+                            if (state.filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
+                            else "В этом разделе пока нет уведомлений.")
                     }
                 }
-            }
-            if (!guest) item("filters", span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(NotificationFilter.entries, key = { it.name }) { filter ->
-                        FilterChipBase(selected = state.filter == filter, onClick = { event(Intent.Filter(filter)) },
-                            label = if (filter == NotificationFilter.Unread && unread > 0) "${filter.label} · $unread" else filter.label)
+                if (!guest) items(feed.itemCount, key = { index -> "notification-${feed.peek(index)?.id ?: index}" }) { index ->
+                    feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
+                }
+                when (feed.loadState.append) {
+                    is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
+                    is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
+                        InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
                     }
+                    else -> Unit
                 }
-            }
-            when {
-                guest -> item("sign-in", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage("Войдите в аккаунт", "Уведомления о ваших стартах и регистрациях появятся после входа.", "Войти", { event(Intent.SignIn) })
-                }
-                error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
-                }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage(if (state.filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
-                        if (state.filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
-                        else "В этом разделе пока нет уведомлений.")
-                }
-            }
-            if (!guest) items(feed.itemCount, key = { index -> "notification-${feed.peek(index)?.id ?: index}" }) { index ->
-                feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
-            }
-            when (feed.loadState.append) {
-                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
-                is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
-                }
-                else -> Unit
             }
         }
     }

@@ -26,7 +26,10 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalCoroutinesApi::class)
 class NotificationDesignTest {
-    @BeforeTest fun main() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
+    private val scheduler = TestCoroutineScheduler()
+    private val sceneDispatcher = StandardTestDispatcher(scheduler)
+
+    @BeforeTest fun main() { Dispatchers.setMain(UnconfinedTestDispatcher(scheduler)) }
     @AfterTest fun resetMain() { Dispatchers.resetMain() }
     private var time = 0L
     private val item = InboxNotification(20262, createdAt = "2026-10-11T09:00:07Z", notification = NotificationContent(
@@ -41,10 +44,10 @@ class NotificationDesignTest {
                 item.copy(id = 2, notification = item.notification.copy(templateKind = "start_reminder")),
             ), sourceLoadStates =
                 LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))))
-            ImageComposeScene(width, 1700, density = Density(1f, scale)) {
+            ImageComposeScene(width, 1700, density = Density(1f, scale), coroutineContext = sceneDispatcher) {
                 SauceTheme(darkTheme = dark) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                        NotificationContent(NotificationStore.State(feed = feed), 20) {}
+                        NotificationInboxScreen(NotificationStore.State(feed = feed, unreadCount = 20)) {}
                     }
                 }
             }.use { scene ->
@@ -53,6 +56,35 @@ class NotificationDesignTest {
                 scene.checkText(width)
                 if (scale == 1f && width == 390) scene.save("inbox-${if (dark) "dark" else "light"}")
             }
+        }
+    }
+
+    @Test fun unreadTabKeepsItsCountAndSelectsTheExistingFilter() {
+        val events = mutableListOf<NotificationStore.Intent>()
+        val feed = flowOf(PagingData.from(listOf(item)))
+        var state by mutableStateOf(NotificationStore.State(feed = feed, unreadCount = 20))
+        ImageComposeScene(390, 800, coroutineContext = sceneDispatcher) {
+            SauceTheme {
+                NotificationInboxScreen(state) { intent ->
+                    events += intent
+                    if (intent is NotificationStore.Intent.Filter) {
+                        state = state.copy(filter = intent.filter)
+                    }
+                }
+            }
+        }.use { scene ->
+            fun tab(label: String): SemanticsNode {
+                val text = scene.nodes().first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+                }
+                return generateSequence(text) { it.parent }.first { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+            }
+            scene.settle()
+            assertTrue(tab("Все").config[SemanticsProperties.Selected])
+            assertTrue(tab("Непрочитанные · 20").config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
+            assertTrue(tab("Непрочитанные · 20").config[SemanticsProperties.Selected])
+            assertEquals(listOf<NotificationStore.Intent>(NotificationStore.Intent.Filter(NotificationFilter.Unread)), events)
         }
     }
 
@@ -78,7 +110,7 @@ class NotificationDesignTest {
         val store = NotificationStoreFactory(DefaultStoreFactory(), repository).create()
         store.accept(NotificationStore.Intent.Filter(NotificationFilter.Unread))
         try {
-            ImageComposeScene(390, 800) {
+            ImageComposeScene(390, 800, coroutineContext = sceneDispatcher) {
                 val state by store.stateFlow.collectAsState()
                 SauceTheme { NotificationContent(state, state.unreadCount, store::accept) }
             }.use { scene ->
@@ -96,7 +128,7 @@ class NotificationDesignTest {
 
     @Test fun cardActionsMarkTheDeliveryIdAndOpenItsRelatedStart() {
         val events = mutableListOf<NotificationStore.Intent>()
-        ImageComposeScene(390, 600) {
+        ImageComposeScene(390, 600, coroutineContext = sceneDispatcher) {
             SauceTheme { NotificationCard(item, false, events::add) }
         }.use { scene ->
             scene.settle()
@@ -108,7 +140,13 @@ class NotificationDesignTest {
         }
     }
 
-    private fun ImageComposeScene.settle() { repeat(12) { time += 100_000_000L; render(time).close() } }
+    private fun ImageComposeScene.settle() {
+        repeat(12) {
+            scheduler.runCurrent()
+            time += 100_000_000L
+            render(time).close()
+        }
+    }
     private fun ImageComposeScene.nodes(): List<SemanticsNode> {
         fun walk(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::walk)
         return semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }

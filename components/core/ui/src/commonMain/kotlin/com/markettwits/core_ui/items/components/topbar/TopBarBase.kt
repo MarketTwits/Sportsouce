@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,7 +28,7 @@ fun TopBarBase(
     goBack: () -> Unit,
 ) {
     val containerColor = sauceTopBarContainerColor()
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .then(if (LocalInsideGlassTopBar.current) Modifier else Modifier.sauceTopBarScrim(containerColor))
             .then(if (isStatusBarHandle) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
@@ -36,14 +38,24 @@ fun TopBarBase(
     ) {
         SauceTopBarBackButton(goBack, Modifier.align(Alignment.CenterStart))
 
+        val titleStyle = MaterialTheme.typography.titleMedium
+        val titleInset = 48.dp
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val endInset = if (endAction == null) {
+            val widestWord = title.split(' ').maxOf { word ->
+                measurer.measure(word, titleStyle, softWrap = false, maxLines = 1).size.width
+            }
+            (maxWidth - titleInset - with(density) { widestWord.toDp() }).coerceIn(0.dp, titleInset)
+        } else titleInset
         Text(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 48.dp)
+                .padding(start = titleInset, end = endInset)
                 .fillMaxWidth(),
             text = title,
             color = SauceTheme.colors.textPrimary,
-            style = MaterialTheme.typography.titleMedium,
+            style = titleStyle,
             textAlign = TextAlign.Center,
             maxLines = titleMaxLines,
             overflow = TextOverflow.Ellipsis

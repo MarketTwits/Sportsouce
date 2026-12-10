@@ -3,6 +3,8 @@ package com.markettwits.core_ui.items.components.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -12,6 +14,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
+import com.markettwits.core_ui.items.components.selection.SauceGlassTabs
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.components.toolbar.*
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -177,6 +182,69 @@ class PinnedTopBarGlassTest {
             scene.scroll(300f); scene.settle()
             assertTrue(rgbDifference(before, scene.bitmap().getRGB(370, 28)) > 15)
             assertEquals(0f, scene.text("TABS").boundsInRoot.top)
+        }
+    }
+
+    @Test
+    fun floatingTabsOverlayBelowNonFloatingToolbarKeepsToolbarCompactAndSamplesLiveScroll() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 390, height = 700) {
+                SauceTheme(darkTheme = dark) {
+                    SauceScaffold(topBar = { Toolbar() }) { padding ->
+                        val pagerState = rememberPagerState(pageCount = { 2 })
+                        SauceFloatingTabsBox(
+                            modifier = Modifier.fillMaxSize(),
+                            topBarPadding = padding.calculateTopPadding(),
+                            tabs = {
+                                SauceGlassTabs(
+                                    labels = listOf("Все", "Активные"),
+                                    selectedIndex = pagerState.currentPage,
+                                    onSelected = {},
+                                    compact = true,
+                                )
+                            },
+                        ) { topContentPadding ->
+                            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) {
+                                SauceLazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = topContentPadding + 8.dp),
+                                ) {
+                                    items(40) { Text("Item $it", Modifier.fillMaxWidth().height(80.dp).background(Color(0xFFFF5030))) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val toolbar = scene.text("Toolbar").boundsInRoot
+                val tabs = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                    .map { it.boundsInRoot }
+                val firstItem = scene.text("Item 0").boundsInRoot
+                assertEquals(56f, toolbar.height, 1f, "Top bar must stay compact: dark=$dark")
+                assertTrue(firstItem.top >= tabs.maxOf { it.bottom }, "Initial content must clear floating tabs: dark=$dark")
+
+                val beforeTopBar = scene.bitmap().getRGB(370, 28)
+                val verticalScroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(verticalScroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f))
+                scene.settle()
+                val after = scene.bitmap()
+                val tabCenterY = tabs.first().center.y.toInt()
+                // Scroll content passes visibly on the sides of the compact floating pill (no full-width bar behind tabs).
+                assertEquals(Color(0xFFFF5030).toArgb(), after.getRGB(24, tabCenterY),
+                    "Scroll content must be visible beside the compact floating pill: dark=$dark")
+                assertTrue(rgbDifference(beforeTopBar, after.getRGB(370, 28)) > 15,
+                    "Compact top bar must sample live scrolling content: dark=$dark")
+                // Full-bleed HorizontalPager preserves full underlap so the top bar dissolves smoothly from y=18..66 without a seam.
+                assertTrue(rgbDifference(after.getRGB(370, 55), after.getRGB(370, 56)) < 35,
+                    "Top bar bottom edge must cross smoothly without a seam: dark=$dark")
+                val fadeSamples = listOf(18, 40, 56, 66).map { y ->
+                    rgbDifference(after.getRGB(370, y), Color(0xFFFF5030).toArgb())
+                }
+                assertTrue(fadeSamples.zipWithNext().all { (above, below) -> above > below } && fadeSamples.last() == 0,
+                    "Top bar must dissolve progressively across its lower half: dark=$dark samples=$fadeSamples")
+                assertEquals(tabs, scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }.map { it.boundsInRoot })
+            }
         }
     }
 

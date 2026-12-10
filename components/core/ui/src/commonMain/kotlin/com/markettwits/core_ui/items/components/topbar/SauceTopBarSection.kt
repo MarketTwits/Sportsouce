@@ -41,13 +41,13 @@ fun SauceTopBarSection(
     val extraTop = (safeTop - topInWindow).coerceAtLeast(0f)
     val material = when {
         nested -> Modifier
-        floating && host != null -> Modifier.sauceTopBarFloatingHost(
+        floating && host != null -> Modifier.zIndex(1f).sauceTopBarFloatingHost(
             state = host,
             primary = false,
             scrimAlpha = if (safeTop > 0) (extraTop / safeTop).coerceIn(0f, 1f) else 0f,
             statusBarInsets = windowInsets,
         )
-        floating -> Modifier
+        floating -> Modifier.zIndex(1f)
         host != null -> Modifier.zIndex(1f)
         else -> Modifier.background(SauceTheme.colors.surface)
     }

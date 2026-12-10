@@ -3,6 +3,9 @@ package com.markettwits.core_ui.items.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -12,14 +15,17 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
+import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
 import com.markettwits.core_ui.items.components.textField.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
@@ -164,6 +170,73 @@ class SelectorComponentsTest {
             scene.key(Key.Spacebar)
             settle(scene)
             assertTrue(scene.nodes().any { if (calendar) "Отменить" in it.texts() else "Применить" in it.texts() })
+        }
+    }
+
+    @Test
+    fun compactPagerTabsCenterShortLabelsAndScrollInOneRowAtLargeFontSizes() {
+        val members = listOf("Участники", "Запросы", "Доступ")
+        ImageComposeScene(width = 390, height = 100) {
+            SauceTheme {
+                SaucePagerTabs(members, rememberPagerState(pageCount = { members.size }), compact = true)
+            }
+        }.use { scene ->
+            settle(scene)
+            val bounds = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                .map { it.boundsInRoot }
+            assertEquals(3, bounds.size)
+            val left = bounds.minOf { it.left }
+            val right = bounds.maxOf { it.right }
+            assertTrue(right - left < 320f, "Short tabs should wrap their labels")
+            assertEquals(195f, (left + right) / 2f, .5f)
+        }
+
+        val order = listOf("Старт", "Участники", "Оплата", "Поделиться")
+        ImageComposeScene(width = 320, height = 200, density = Density(1f, 2f)) {
+            SauceTheme {
+                SaucePagerTabs(order, rememberPagerState(pageCount = { order.size }), compact = true)
+            }
+        }.use { scene ->
+            settle(scene)
+            fun tabs() = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+            val initial = tabs()
+            assertEquals(order, initial.flatMap { it.texts() })
+            assertEquals(1, initial.map { it.positionInRoot.y }.distinct().size)
+            assertTrue(initial.last().boundsInRoot.width < initial.last().size.width)
+            val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(640f, 0f))
+            settle(scene)
+            val last = tabs().last()
+            assertEquals(last.size.width.toFloat(), last.boundsInRoot.width, 1f)
+            val layouts = mutableListOf<TextLayoutResult>()
+            assertTrue(last.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+            assertEquals(1, layouts.single().lineCount)
+            assertEquals(order.last().length, layouts.single().getLineEnd(0, visibleEnd = true))
+        }
+    }
+
+    @Test
+    fun compactPagerSelectsTheLastAvailableTabWhenTheShareTabDisappears() {
+        val standard = listOf("Старт", "Участники", "Оплата")
+        val labels = mutableStateOf(standard + "Поделиться")
+        ImageComposeScene(width = 390, height = 180) {
+            SauceTheme {
+                val pager = rememberPagerState(initialPage = 3, pageCount = { labels.value.size })
+                Column {
+                    SaucePagerTabs(labels.value, pager, compact = true)
+                    HorizontalPager(pager) { page -> Text(labels.value[page]) }
+                }
+            }
+        }.use { scene ->
+            fun selectedTab() = scene.nodes().single {
+                it.config.getOrNull(SemanticsProperties.Role) == Role.Tab &&
+                    it.config.getOrNull(SemanticsProperties.Selected) == true
+            }.texts().single()
+            settle(scene)
+            assertEquals("Поделиться", selectedTab())
+            labels.value = standard
+            settle(scene)
+            assertEquals("Оплата", selectedTab())
         }
     }
 

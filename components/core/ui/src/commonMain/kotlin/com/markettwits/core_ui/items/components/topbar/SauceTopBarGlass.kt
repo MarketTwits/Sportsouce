@@ -303,6 +303,7 @@ fun Modifier.sauceLiquidGlassSurface(
     val host = LocalSauceTopBar.current
     val colors = SauceTheme.colors
     val dark = LocalDarkOrLightTheme.current
+    val reduceTransparency = LocalGlassAccessibilitySettings.current.reduceTransparency
     val base = containerTint.takeOrElse { colors.background }
     val tintBrush = remember(colors, dark) {
         // Keep the theme's foreground readable even where an image is almost black or white.
@@ -331,6 +332,13 @@ fun Modifier.sauceLiquidGlassSurface(
             spotColor = shadowColor,
         )
     } else Modifier
+    if (reduceTransparency) {
+        return this
+            .then(baseShadow)
+            .clip(shape)
+            .background(colors.surface, shape)
+            .border(1.dp, colors.border, shape)
+    }
     if (host == null) {
         return this
             .then(baseShadow)

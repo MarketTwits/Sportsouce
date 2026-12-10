@@ -44,6 +44,7 @@ fun PullToRefreshScreen(
     onRefresh: () -> Unit,
     indicatorCenterY: Dp? = null,
     floatingGlass: (() -> SauceFloatingActionGlass?)? = null,
+    showIndicatorWhileRefreshing: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (isUsingPullToRefreshAvailable) {
@@ -54,13 +55,15 @@ fun PullToRefreshScreen(
             state = state,
             onRefresh = onRefresh,
             indicator = {
-                SauceRefreshIndicator(
-                    state = state,
-                    isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    centerY = indicatorCenterY,
-                    floatingGlass = floatingGlass,
-                )
+                if (!isRefreshing || showIndicatorWhileRefreshing) {
+                    SauceRefreshIndicator(
+                        state = state,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        centerY = indicatorCenterY,
+                        floatingGlass = floatingGlass,
+                    )
+                }
             },
         ) { content() }
     } else {

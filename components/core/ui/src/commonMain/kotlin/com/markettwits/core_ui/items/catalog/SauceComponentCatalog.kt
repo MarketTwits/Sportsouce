@@ -28,11 +28,20 @@ import com.markettwits.core_ui.items.components.timer.screens.rememberTimerPage
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
 import com.markettwits.core_ui.items.theme.*
 import androidx.compose.ui.tooling.preview.Preview
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 
 /** A real Compose catalog for reviewing shared components without network or feature state. */
 @Composable
-fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean = false) {
+fun SauceComponentCatalog(
+    darkTheme: Boolean = false,
+    initialSheetOpen: Boolean = false,
+    blurEnabled: Boolean = true,
+) {
     var dark by remember(darkTheme) { mutableStateOf(darkTheme) }
+    var blur by remember(blurEnabled) { mutableStateOf(blurEnabled) }
     SauceTheme(darkTheme = dark) {
         var name by remember { mutableStateOf("") }
         var phone by remember { mutableStateOf("+7 (913) 456-78-90") }
@@ -49,6 +58,13 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
         var message by remember { mutableStateOf("") }
         val colors = SauceTheme.colors
         val largeText = LocalDensity.current.fontScale > 1.3f
+        CompositionLocalProvider(
+            LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                reduceTransparency = !blur,
+                reducedTransparencyFallbackColor = colors.surface,
+            ),
+            LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(blur) },
+        ) {
         Surface(color = colors.background, contentColor = colors.textPrimary) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -62,13 +78,29 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
                             style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = dark, onCheckedChange = { dark = it })
                     }
-                } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("SportSauce", style = MaterialTheme.typography.headlineMedium)
-                        Text("Компоненты · ${if (dark) "тёмная" else "светлая"} тема", color = colors.textMuted,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Размытие панелей", modifier = Modifier.weight(1f), color = colors.textMuted,
                             style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = blur, onCheckedChange = { blur = it })
                     }
-                    Switch(checked = dark, onCheckedChange = { dark = it })
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("SportSauce", style = MaterialTheme.typography.headlineMedium)
+                            Text("Компоненты · ${if (dark) "тёмная" else "светлая"} тема", color = colors.textMuted,
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Switch(checked = dark, onCheckedChange = { dark = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (blur) "Размытие панелей включено" else "Режим без размытия",
+                            modifier = Modifier.weight(1f),
+                            color = colors.textMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Switch(checked = blur, onCheckedChange = { blur = it })
+                    }
                 }
                 BaseDivider()
                 CatalogTitle("Действия")
@@ -128,7 +160,12 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
                 SauceButton("Открыть нижнюю панель", onClick = { showSheet = true }, variant = SauceButtonVariant.Outlined)
                 SauceButton("Выбрать время", onClick = { showTimer = true }, variant = SauceButtonVariant.Outlined)
                 Text("Брендовый акцент", color = colors.brand, style = MaterialTheme.typography.labelMedium)
+                CatalogTitle("Поиск, фильтры и состояния списка")
+                OnBackgroundCard {
+                    SauceSearchFlowScenario(Modifier.fillMaxWidth().height(540.dp))
+                }
             }
+        }
         }
         if (showSheet) DefaultModalBottomSheet(title = "Выберите дистанцию", onDismissRequest = { showSheet = false }) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

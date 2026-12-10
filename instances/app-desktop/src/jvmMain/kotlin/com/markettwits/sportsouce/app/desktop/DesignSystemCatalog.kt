@@ -4,6 +4,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.use
 import androidx.compose.ui.unit.Density
 import com.markettwits.core_ui.items.catalog.SauceComponentCatalog
+import com.markettwits.core_ui.items.catalog.SauceSearchFlowCatalog
 import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
 
@@ -34,6 +35,20 @@ fun main(args: Array<String>) {
             scene.render(time + 1_500_000_000L).use { image ->
                 checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { data ->
                     File(output, if (dark) "sheet-dark.png" else "sheet-light.png").writeBytes(data.bytes)
+                }
+            }
+        }
+        for (blur in listOf(true, false)) {
+            ImageComposeScene(width = 440, height = 760) {
+                SauceSearchFlowCatalog(darkTheme = dark, blurEnabled = blur)
+            }.use { scene ->
+                val time = System.nanoTime()
+                repeat(12) { frame -> scene.render(time + frame * 100_000_000L).close() }
+                scene.render(time + 1_500_000_000L).use { image ->
+                    checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { data ->
+                        val suffix = (if (blur) "" else "-no-blur") + (if (dark) "-dark" else "-light")
+                        File(output, "search-flow$suffix.png").writeBytes(data.bytes)
+                    }
                 }
             }
         }

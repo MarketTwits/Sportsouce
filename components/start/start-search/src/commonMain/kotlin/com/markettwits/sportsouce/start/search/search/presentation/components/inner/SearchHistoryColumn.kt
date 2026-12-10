@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -11,13 +13,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
 fun SearchHistoryColumn(
@@ -59,13 +65,20 @@ private fun SearchHistoryItem(
     onClick: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
             .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick(value) },
+            .clip(shape)
+            .sauceFocusOutline(interactions, shape, SauceTheme.colors.action)
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+            ) { onClick(value) },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -1,8 +1,10 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
@@ -12,6 +14,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,9 +24,11 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.text.HtmlText
@@ -45,13 +50,19 @@ fun StartCardV2(
     val openDetails = LocalOpenStartCardDetails.current
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val onMoreClick = openDetails?.let { { it(start) } }
+    val interactions = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(height = 190.dp)
             .padding(10.dp)
             .clip(Shapes.medium)
-            .clickable {
+            .sauceFocusOutline(interactions, Shapes.medium, SauceTheme.colors.action)
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+            ) {
                 onItemClick(start)
             }
     ) {

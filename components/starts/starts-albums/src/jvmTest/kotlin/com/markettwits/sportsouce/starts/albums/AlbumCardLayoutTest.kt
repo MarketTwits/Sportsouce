@@ -204,5 +204,60 @@ class AlbumCardLayoutTest {
             }
         }
     }
+
+    @Test
+    fun emptyFilteredAndErrorStatesOfferActionsAndSummaryResetsYear() {
+        val events = mutableListOf<StartsAlbumsStore.Intent>()
+        val emptyFlow = flowOf(
+            PagingData.from(
+                emptyList<StartAlbumsItem>(),
+                sourceLoadStates = LoadStates(
+                    refresh = LoadState.NotLoading(true),
+                    prepend = LoadState.NotLoading(true),
+                    append = LoadState.NotLoading(true),
+                ),
+            ),
+        )
+        val state = MutableStateFlow(StartsAlbumsStore.State(year = 2025, items = emptyFlow))
+        val component = object : StartsAlbumsComponent {
+            override val state = state
+            override fun obtainEvent(intent: StartsAlbumsStore.Intent) {
+                events += intent
+            }
+        }
+        ImageComposeScene(width = 400, height = 760) {
+            SauceTheme(darkTheme = false) {
+                StartsAlbumsScreen(component)
+            }
+        }.use { scene ->
+            repeat(12) { scene.render(System.nanoTime() + it * 100_000_000L).close() }
+            val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            val summary = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Год: 2025" } }
+            val searchField = nodes.first { it.config.contains(SemanticsProperties.EditableText) }
+            assertTrue(summary.boundsInRoot.top > searchField.boundsInRoot.bottom)
+            var resetEmpty = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Сбросить фильтры" } }
+            while (!resetEmpty.config.contains(SemanticsActions.OnClick)) resetEmpty = checkNotNull(resetEmpty.parent)
+            assertTrue(resetEmpty.config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(StartsAlbumsStore.Intent.SelectYear(null) in events)
+
+            state.value = StartsAlbumsStore.State(
+                items = flowOf(
+                    PagingData.from(
+                        emptyList(),
+                        sourceLoadStates = LoadStates(
+                            refresh = LoadState.Error(IllegalStateException("network")),
+                            prepend = LoadState.NotLoading(true),
+                            append = LoadState.NotLoading(true),
+                        ),
+                    ),
+                ),
+            )
+            repeat(12) { scene.render(System.nanoTime() + it * 100_000_000L).close() }
+            val errorNodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            assertTrue(errorNodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Не удалось загрузить фотоархив" } })
+            assertTrue(errorNodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Повторить" } })
+        }
+    }
+
     private fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
 }

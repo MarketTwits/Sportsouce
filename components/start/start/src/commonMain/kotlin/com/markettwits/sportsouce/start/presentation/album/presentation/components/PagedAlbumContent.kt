@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Tag
@@ -27,6 +26,7 @@ import com.markettwits.core_ui.items.components.navigation.excludeReservedBottom
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
@@ -50,14 +50,15 @@ internal fun AlbumTagFilters(tags: List<String>, selected: Set<String>, onToggle
 
 @Composable
 private fun AlbumTagChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, shape = CircleShape, border = null,
-        modifier = Modifier.heightIn(min = 48.dp),
-        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
-        leadingIcon = { Icon(if (selected) Icons.Outlined.Check else Icons.Outlined.Tag, null, Modifier.size(18.dp)) },
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = SauceTheme.colors.surfaceSubtle, labelColor = SauceTheme.colors.textSecondary,
-            iconColor = SauceTheme.colors.textMuted, selectedContainerColor = SauceTheme.colors.actionSoft,
-            selectedLabelColor = SauceTheme.colors.onActionSoft, selectedLeadingIconColor = SauceTheme.colors.onActionSoft))
+    FilterChipBase(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        maxLines = 1,
+        leadingIcon = {
+            Icon(if (selected) Icons.Outlined.Check else Icons.Outlined.Tag, null, Modifier.size(14.dp))
+        },
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -10,7 +10,8 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 class StartsSearchExecutor(private val repository: StartsSearchRepository) :
@@ -101,12 +102,10 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
             dispatch(Message.ClearResults)
             return
         }
+        dispatch(Message.Loading)
         searchJob = scope.launch {
             if (debounce) delay(300L)
-            repository.search(filterUi, sorted, value)
-                .onStart {
-                    dispatch(Message.Loading)
-                }
+            flow { emitAll(repository.search(filterUi, sorted, value)) }
                 .catch {
                     dispatch(Message.InfoFailed(it.mapToSauceError()))
                 }.collect {

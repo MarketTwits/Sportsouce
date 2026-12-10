@@ -7,11 +7,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
@@ -55,16 +55,8 @@ internal fun StartAlbumCard(
 
 @Composable
 internal fun StartAlbumShimmer(showStartInCard: Boolean) {
-    val typography = MaterialTheme.typography
-    val density = LocalDensity.current
-    val titleHeight = with(density) { typography.titleSmall.lineHeight.toDp() }
-    val detailsHeight = with(density) { typography.bodySmall.lineHeight.toDp() }
-    OnBackgroundCard {
-        SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO))
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SauceSkeleton(Modifier.fillMaxWidth(.7f).height(titleHeight * if (showStartInCard) 2 else 1))
-            if (showStartInCard) SauceSkeleton(Modifier.fillMaxWidth(.5f).height(detailsHeight))
-            SauceSkeleton(Modifier.width(80.dp).height(maxOf(18.dp, detailsHeight)))
-        }
-    }
+    SauceListPlaceholder(
+        variant = SauceSkeletonVariant.MediaCard,
+        showSecondaryLine = showStartInCard,
+    )
 }

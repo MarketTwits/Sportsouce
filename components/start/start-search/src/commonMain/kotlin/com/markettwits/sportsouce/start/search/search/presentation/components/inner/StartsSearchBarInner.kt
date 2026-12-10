@@ -10,6 +10,7 @@ fun StartsSearchBarInner(
     modifier: Modifier = Modifier,
     query: String = "",
     isWithFilter: Boolean,
+    filterCount: Int = if (isWithFilter) 1 else 0,
     onQueryChanged: (String) -> Unit,
     onBrushClicked: () -> Unit,
     onFilterClicked: () -> Unit,
@@ -24,6 +25,12 @@ fun StartsSearchBarInner(
         onBack = onClickBack,
         onClear = onBrushClicked,
         onVoiceSearch = onClickVoiceSearch,
-        actions = { SauceTopBarFilterButton(onClick = onFilterClicked, active = isWithFilter) },
+        actions = {
+            SauceTopBarFilterButton(
+                onClick = onFilterClicked,
+                active = isWithFilter,
+                count = filterCount,
+            )
+        },
     )
 }

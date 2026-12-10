@@ -12,6 +12,7 @@ internal fun AlbumsSearchBar(
     onQueryChanged: (String) -> Unit,
     onFilters: () -> Unit,
     onBack: () -> Unit,
+    filterCount: Int = if (withFilter) 1 else 0,
 ) {
     val focus = LocalFocusManager.current
     SauceSearchBar(
@@ -24,6 +25,7 @@ internal fun AlbumsSearchBar(
         actions = {
             SauceTopBarFilterButton(
                 active = withFilter,
+                count = filterCount,
                 onClick = {
                     focus.clearFocus()
                     onFilters()

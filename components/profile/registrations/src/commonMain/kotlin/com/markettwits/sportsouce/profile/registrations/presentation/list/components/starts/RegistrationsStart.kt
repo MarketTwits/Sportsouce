@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
@@ -31,6 +32,7 @@ fun RegistrationsStart(
     header: (@Composable () -> Unit)? = null,
     orderExtras: (@Composable (StartOrderInfo) -> Unit)? = null,
     gridState: LazyGridState = rememberLazyGridState(),
+    topContentPadding: Dp = 0.dp,
 ) {
     val activeFiltersCount = filter.count { it.checked }
 
@@ -38,7 +40,12 @@ fun RegistrationsStart(
         state = gridState,
         modifier = modifier,
         columns = GridCells.Adaptive(minSize = 320.dp * LocalDensity.current.fontScale),
-        contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+        contentPadding = PaddingValues(
+            start = SauceSpacing.large,
+            top = topContentPadding + SauceSpacing.medium,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.medium,
+        ),
         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
     ) {

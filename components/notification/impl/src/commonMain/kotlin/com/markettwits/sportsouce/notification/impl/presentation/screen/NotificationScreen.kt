@@ -3,6 +3,8 @@ package com.markettwits.sportsouce.notification.impl.presentation.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -15,12 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.*
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.selection.SauceGlassTabs
+import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
+import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
+import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.snackbar.*
@@ -34,6 +40,7 @@ import com.markettwits.sportsouce.notification.impl.domain.*
 import com.markettwits.sportsouce.notification.api.model.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.State
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.*
 import kotlin.time.Instant
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
@@ -55,86 +62,151 @@ internal fun NotificationInboxScreen(state: State, event: (Intent) -> Unit) {
             event(Intent.MessageShown)
         }
     }
+    val inheritedBottomPadding = LocalScrollContentBottomPadding.current
     SauceScaffold(
         topBar = { TopBarWithClip(title = "Уведомления", goBack = { event(Intent.Back) }) },
         snackbarHost = { SauceSnackbarHost(snackbar) },
     ) { padding ->
-        AdaptivePane(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            NotificationContent(state, state.unreadCount, event)
+        val topPadding = PaddingValues(top = padding.calculateTopPadding())
+        CompositionLocalProvider(
+            LocalScrollContentBottomPadding provides inheritedBottomPadding + padding.calculateBottomPadding(),
+        ) {
+            Box(Modifier.fillMaxSize().consumeWindowInsets(topPadding)) {
+                NotificationContent(state, event, topBarPadding = padding.calculateTopPadding())
+            }
         }
     }
 }
 
 @Composable
-internal fun NotificationContent(state: State, unread: Int, event: (Intent) -> Unit) {
+internal fun NotificationContent(state: State, event: (Intent) -> Unit, topBarPadding: Dp = 0.dp) {
     val feed = state.feed.collectAsLazyPagingItems()
-    val grid = rememberLazyGridState()
-    LaunchedEffect(state.refreshVersion) {
+    LaunchedEffect(feed, state.refreshVersion) {
         if (state.refreshVersion > 0) feed.refresh()
     }
-    LaunchedEffect(state.filter) { grid.scrollToItem(0) }
-    val error = (feed.loadState.refresh as? LoadState.Error)?.error
-    val guest = error is NotificationAuthRequired
-    Column(Modifier.fillMaxSize()) {
-        if (!guest) {
-            SauceTopBarSection {
-                val filters = NotificationFilter.entries
-                SauceGlassTabs(
-                    labels = filters.map { filter ->
-                        if (filter == NotificationFilter.Unread && unread > 0) "${filter.label} · $unread" else filter.label
-                    },
-                    selectedIndex = state.filter.ordinal,
-                    onSelected = { event(Intent.Filter(filters[it])) },
-                )
+
+    val guest = (feed.loadState.refresh as? LoadState.Error)?.error is NotificationAuthRequired
+    if (guest) {
+        AdaptivePane {
+            NotificationFeedPage(state, NotificationFilter.All, feed, event, topContentPadding = topBarPadding)
+        }
+        return
+    }
+
+    val filters = NotificationFilter.entries
+    val pagerState = rememberPagerState(initialPage = state.filter.ordinal, pageCount = { filters.size })
+    val onEvent by rememberUpdatedState(event)
+    LaunchedEffect(pagerState) {
+        var reportedFilter = state.filter
+        snapshotFlow { filters[pagerState.settledPage] }.collect { filter ->
+            if (filter != reportedFilter) {
+                reportedFilter = filter
+                onEvent(Intent.Filter(filter))
             }
         }
-        PullToRefreshScreen(modifier = Modifier.weight(1f), isRefreshing = state.refreshing && feed.itemCount > 0,
-            onRefresh = { event(Intent.Refresh) }) {
-            SauceLazyVerticalGrid(
-                columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item("intro", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (unread > 0) "Новых уведомлений: $unread" else "Ваши уведомления",
-                                style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-                            Text("О ваших стартах, регистрациях и профиле", style = MaterialTheme.typography.bodySmall,
-                                color = SauceTheme.colors.textSecondary)
-                        }
-                        if ((unread > 0 || feed.itemSnapshotList.items.any { !it.isRead }) && !guest) IconButton(onClick = { event(Intent.ReadAll) },
-                            enabled = !state.readingAll && state.pending.isEmpty(), modifier = Modifier.clip(SauceShapes.button)) {
-                            if (state.readingAll) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
-                        }
+    }
+    LaunchedEffect(state.filter) {
+        if (!pagerState.isScrollInProgress && pagerState.settledPage != state.filter.ordinal) {
+            pagerState.animateScrollToPage(state.filter.ordinal)
+        }
+    }
+
+    SauceFloatingTabsBox(
+        topBarPadding = topBarPadding,
+        tabs = {
+            SaucePagerTabs(
+                labels = filters.map { filter ->
+                    if (filter == NotificationFilter.Unread && state.unreadCount > 0) {
+                        "${filter.label} ·\u00A0${state.unreadCount}"
+                    } else filter.label
+                },
+                pagerState = pagerState,
+                compact = true,
+            )
+        },
+    ) { topContentPadding ->
+        AdaptivePane {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                key = { filters[it] },
+            ) { index ->
+                val filter = filters[index]
+                val page = if (filter == NotificationFilter.All) feed else {
+                    // All pages share a single cached inbox, including the read status overlay.
+                    val filteredFeed = remember(state.feed, filter) {
+                        state.feed.map { data -> data.filter(filter::matches) }
+                    }
+                    filteredFeed.collectAsLazyPagingItems()
+                }
+                NotificationFeedPage(state, filter, page, event, topContentPadding = topContentPadding)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationFeedPage(
+    state: State,
+    filter: NotificationFilter,
+    feed: LazyPagingItems<InboxNotification>,
+    event: (Intent) -> Unit,
+    topContentPadding: Dp = 0.dp,
+) {
+    val grid = rememberLazyGridState()
+    val unread = state.unreadCount
+    val error = (feed.loadState.refresh as? LoadState.Error)?.error
+    val guest = error is NotificationAuthRequired
+    PullToRefreshScreen(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = state.refreshing && feed.itemCount > 0,
+        indicatorCenterY = if (topContentPadding > 0.dp) topContentPadding + 24.dp else null,
+        onRefresh = { event(Intent.Refresh) },
+    ) {
+        SauceLazyVerticalGrid(
+            columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
+            contentPadding = PaddingValues(top = topContentPadding + 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item("intro", span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (unread > 0) "Новых уведомлений: $unread" else "Ваши уведомления",
+                            style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
+                        Text("О ваших стартах, регистрациях и профиле", style = MaterialTheme.typography.bodySmall,
+                            color = SauceTheme.colors.textSecondary)
+                    }
+                    if ((unread > 0 || feed.itemSnapshotList.items.any { !it.isRead }) && !guest) IconButton(onClick = { event(Intent.ReadAll) },
+                        enabled = !state.readingAll && state.pending.isEmpty(), modifier = Modifier.clip(SauceShapes.button)) {
+                        if (state.readingAll) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
                     }
                 }
-                when {
-                    guest -> item("sign-in", span = { GridItemSpan(maxLineSpan) }) {
-                        InboxMessage("Войдите в аккаунт", "Уведомления о ваших стартах и регистрациях появятся после входа.", "Войти", { event(Intent.SignIn) })
-                    }
-                    error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
-                        InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
-                    }
-                    feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
-                    feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
-                        InboxMessage(if (state.filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
-                            if (state.filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
-                            else "В этом разделе пока нет уведомлений.")
-                    }
+            }
+            when {
+                guest -> item("sign-in", span = { GridItemSpan(maxLineSpan) }) {
+                    InboxMessage("Войдите в аккаунт", "Уведомления о ваших стартах и регистрациях появятся после входа.", "Войти", { event(Intent.SignIn) })
                 }
-                if (!guest) items(feed.itemCount, key = { index -> "notification-${feed.peek(index)?.id ?: index}" }) { index ->
-                    feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
+                error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
+                    InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
                 }
-                when (feed.loadState.append) {
-                    is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
-                    is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
-                        InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
-                    }
-                    else -> Unit
+                feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
+                feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                    InboxMessage(if (filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
+                        if (filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
+                        else "В этом разделе пока нет уведомлений.")
                 }
+            }
+            if (!guest) items(feed.itemCount, key = { index -> "notification-${feed.peek(index)?.id ?: index}" }) { index ->
+                feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
+            }
+            when (feed.loadState.append) {
+                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
+                is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
+                    InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
+                }
+                else -> Unit
             }
         }
     }

@@ -1,7 +1,6 @@
 package com.markettwits.sportsouce.notification.impl.presentation.store
 
 import androidx.paging.*
-import com.arkivanov.mvikotlin.core.store.*
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.notification.impl.domain.*
 import com.markettwits.sportsouce.notification.api.model.*
@@ -11,7 +10,6 @@ import kotlinx.coroutines.flow.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NotificationExecutor(private val repository: NotificationRepository) : CoroutineExecutor<Intent, Unit, State, Message, Label>() {
-    private val filter = MutableStateFlow(NotificationFilter.All)
     private var countJob: Job? = null
     override fun executeAction(action: Unit) {
         val pages = repository.readState.map { it.sessionVersion }.distinctUntilChanged().flatMapLatest { version ->
@@ -25,9 +23,9 @@ internal class NotificationExecutor(private val repository: NotificationReposito
                 }
             }
         }
-        dispatch(Message.Feed(combine(pages, repository.readState, filter) { (version, page), reads, selected ->
+        dispatch(Message.Feed(combine(pages, repository.readState) { (version, page), reads ->
             if (version != reads.sessionVersion) PagingData.empty()
-            else page.map(reads::apply).filter(selected::matches)
+            else page.map(reads::apply)
         }.cachedIn(scope)))
         scope.launch { repository.unreadCount.collect { dispatch(Message.Count(it)) } }
         refreshCount()
@@ -41,10 +39,7 @@ internal class NotificationExecutor(private val repository: NotificationReposito
             Intent.Refresh -> { dispatch(Message.Refresh(true)); refreshCount() }
             Intent.Resume -> { dispatch(Message.Refresh(false)); refreshCount() }
             Intent.RefreshFinished -> dispatch(Message.RefreshFinished)
-            is Intent.Filter -> {
-                filter.value = intent.filter
-                dispatch(Message.Filter(intent.filter))
-            }
+            is Intent.Filter -> dispatch(Message.Filter(intent.filter))
             Intent.ReadAll -> if (!state().readingAll && state().pending.isEmpty()) {
                 dispatch(Message.ReadingAll(true))
                 scope.launch {

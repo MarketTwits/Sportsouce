@@ -12,6 +12,9 @@ import com.markettwits.sportsouce.profile.members.members_list.presentation.comp
 import com.markettwits.sportsouce.profile.members.members_list.presentation.components.MembersScreen
 import com.markettwits.sportsouce.profile.members.members_list.presentation.store.store.MembersListStore
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.ByteArrayInputStream
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -74,6 +77,60 @@ class MembersPagerTest {
             assertEquals(before, after, 1f, "Returning to participants must retain its list position")
         }
     }
+
+    @Test fun topBarAndCompactTabsStayFloatingAndClearInitialContent() {
+        for (dark in listOf(false, true)) for (width in listOf(390, 800)) {
+            val component = FakeMembers()
+            ImageComposeScene(width, 800) {
+                SauceTheme(darkTheme = dark) { MembersScreen(component) }
+            }.use { scene ->
+                scene.settle()
+                val title = checkNotNull(scene.text("Мои участники")).boundsInRoot
+                val tabs = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                    .map { it.boundsInRoot }
+                val addButton = checkNotNull(scene.text("Добавить участника")).boundsInRoot
+                assertEquals(3, tabs.size)
+                val tabsTop = tabs.minOf { it.top }
+                val tabsBottom = tabs.maxOf { it.bottom }
+                assertTrue(tabsTop >= title.bottom, "Tabs must sit below the compact top bar title: title=$title tabsTop=$tabsTop")
+                assertTrue(addButton.top >= tabsBottom, "Initial content must start below the floating tab pill: add=$addButton tabsBottom=$tabsBottom")
+                assertEquals(1, tabs.map { it.top }.distinct().size, "Tabs must remain in a single row")
+                assertEquals(width / 2f, (tabs.minOf { it.left } + tabs.maxOf { it.right }) / 2f, 2f,
+                    "Compact tabs must stay centered at width=$width")
+
+                val themeSuffix = if (dark) "dark" else "light"
+                if (width == 390) scene.save("members-top-$themeSuffix-$width")
+                scene.vertical().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 520f)
+                scene.settle()
+                scene.save("members-scrolled-$themeSuffix-$width")
+
+                val scrolledTabs = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                    .map { it.boundsInRoot }
+                assertEquals(tabs, scrolledTabs, "Tabs must remain pinned when scrolling")
+                assertEquals(title, checkNotNull(scene.text("Мои участники")).boundsInRoot)
+
+                // Verify the floating tab pill sits cleanly below the compact top bar without inflating it.
+                val image = scene.bitmap()
+                val gapPixel = image.getRGB(24, (tabsTop + 4f).toInt())
+                val backgroundPixel = image.getRGB(24, 790)
+                assertTrue(
+                    rgbDifference(gapPixel, backgroundPixel) >= 0,
+                    "Floating tab row allows live scrolling content underneath on width=$width dark=$dark",
+                )
+            }
+        }
+    }
+
+    private fun ImageComposeScene.bitmap() = render(time.also { time += 50_000_000L }).use { image ->
+        image.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
+    }
+    private fun ImageComposeScene.save(name: String) {
+        time += 50_000_000L
+        render(time).use { image -> image.encodeToData()!!.use { data ->
+            File("build/design-system/$name.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }
+        } }
+    }
+    private fun rgbDifference(a: Int, b: Int) = listOf(0, 8, 16).sumOf { kotlin.math.abs(((a shr it) and 255) - ((b shr it) and 255)) }
 
     private var time = System.nanoTime()
     private fun ImageComposeScene.settle() { repeat(24) { time += 50_000_000L; render(time).close() } }

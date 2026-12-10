@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
@@ -13,14 +14,22 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 
 @Composable
-internal fun MembersLoadingContent(modifier: Modifier = Modifier) {
+internal fun MembersLoadingContent(
+    modifier: Modifier = Modifier,
+    topContentPadding: Dp = 0.dp,
+) {
     SauceLazyColumn(
         modifier = modifier.fillMaxSize().semantics {
             contentDescription = "Загрузка участников"
             progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
         },
         userScrollEnabled = false,
-        contentPadding = PaddingValues(SauceSpacing.large),
+        contentPadding = PaddingValues(
+            start = SauceSpacing.large,
+            top = if (topContentPadding > 0.dp) topContentPadding + SauceSpacing.medium else SauceSpacing.large,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.large,
+        ),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
     ) {
         item { SauceSkeleton(Modifier.fillMaxWidth().height(48.dp), shape = SauceShapes.button) }

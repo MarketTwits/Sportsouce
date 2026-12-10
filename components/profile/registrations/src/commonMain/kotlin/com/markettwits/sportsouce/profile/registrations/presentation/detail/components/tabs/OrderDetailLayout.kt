@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,10 +36,18 @@ import com.markettwits.sportsouce.profile.registrations.presentation.management.
 import com.markettwits.sportsouce.profile.registrations.presentation.management.unpaidAmount
 import com.markettwits.sportsouce.profile.registrations.presentation.management.unpaidOptions
 
+internal val LocalOrderDetailTopPadding = compositionLocalOf { 0.dp }
+
 @Composable
 internal fun OrderDetailPage(content: @Composable ColumnScope.() -> Unit) {
+    val extraTop = LocalOrderDetailTopPadding.current
     Column(
-        Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
+        Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()).padding(
+            start = SauceSpacing.large,
+            top = if (extraTop > 0.dp) extraTop + SauceSpacing.medium else SauceSpacing.large,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.large,
+        ),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
         content = content,
     )

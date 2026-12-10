@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -21,11 +22,29 @@ import com.markettwits.sportsouce.profile.members.member_common.domain.*
 import com.markettwits.sportsouce.profile.members.members_list.presentation.store.store.MembersListStore
 
 @Composable
-internal fun MemberTeamContent(state: MembersListStore.State, requests: Boolean, onRefresh: () -> Unit,
-    onIntent: (MembersListStore.Intent) -> Unit) {
-    PullToRefreshScreen(modifier = Modifier.fillMaxSize(), isRefreshing = state.teamLoading && state.team != null, onRefresh = onRefresh) {
-        SauceLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SauceSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+internal fun MemberTeamContent(
+    state: MembersListStore.State,
+    requests: Boolean,
+    onRefresh: () -> Unit,
+    onIntent: (MembersListStore.Intent) -> Unit,
+    topContentPadding: Dp = 0.dp,
+) {
+    PullToRefreshScreen(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = state.teamLoading && state.team != null,
+        indicatorCenterY = if (topContentPadding > 0.dp) topContentPadding + 24.dp else null,
+        onRefresh = onRefresh,
+    ) {
+        SauceLazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = SauceSpacing.large,
+                top = if (topContentPadding > 0.dp) topContentPadding + SauceSpacing.medium else SauceSpacing.large,
+                end = SauceSpacing.large,
+                bottom = SauceSpacing.large,
+            ),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+        ) {
             if (state.teamLoading && state.team == null) item {
                 Column(Modifier.semantics { contentDescription = "Загрузка связей"; progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {

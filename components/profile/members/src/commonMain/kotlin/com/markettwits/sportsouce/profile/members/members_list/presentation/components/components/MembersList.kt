@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -25,12 +27,23 @@ internal fun MembersList(
     refreshError: String? = null,
     teamBusy: Boolean = false,
     pendingTrustedUsers: Set<Int> = emptySet(),
+    topContentPadding: Dp = 0.dp,
     onTeamIntent: (MembersListStore.Intent) -> Unit = {},
 ) {
-    PullToRefreshScreen(modifier = modifier, isRefreshing = isRefreshing, onRefresh = onRefresh) {
+    PullToRefreshScreen(
+        modifier = modifier,
+        isRefreshing = isRefreshing,
+        indicatorCenterY = if (topContentPadding > 0.dp) topContentPadding + 24.dp else null,
+        onRefresh = onRefresh,
+    ) {
         SauceLazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(SauceSpacing.large),
+            contentPadding = PaddingValues(
+                start = SauceSpacing.large,
+                top = if (topContentPadding > 0.dp) topContentPadding + SauceSpacing.medium else SauceSpacing.large,
+                end = SauceSpacing.large,
+                bottom = SauceSpacing.large,
+            ),
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
             item(key = "add-member", contentType = "action") {

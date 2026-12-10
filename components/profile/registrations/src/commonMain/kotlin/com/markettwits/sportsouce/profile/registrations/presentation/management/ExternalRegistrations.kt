@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.first
 internal fun ExternalRegistrationList(
     state: State,
     gridState: LazyGridState,
+    topContentPadding: Dp = 0.dp,
     onIntent: (Intent) -> Unit,
 ) {
     val entries = state.external.orEmpty()
@@ -50,7 +52,12 @@ internal fun ExternalRegistrationList(
         columns = GridCells.Adaptive(320.dp * LocalDensity.current.fontScale),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+        contentPadding = PaddingValues(
+            start = SauceSpacing.large,
+            top = topContentPadding + SauceSpacing.medium,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.medium,
+        ),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
     ) {

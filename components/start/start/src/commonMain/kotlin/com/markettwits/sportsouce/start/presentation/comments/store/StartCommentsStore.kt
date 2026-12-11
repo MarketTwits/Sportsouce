@@ -19,7 +19,11 @@ import com.markettwits.sportsouce.start.presentation.comments.hasMinimumCommentL
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 import com.markettwits.sportsouce.start.presentation.start.component.CommentUiState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -47,6 +51,7 @@ interface StartCommentsStore : Store<StartCommentsStore.Intent, StartCommentsSto
         data object OnClickGoBack : Intent
         data class OnClickShowReplies(val commentId: Int) : Intent
         data object OnRefresh : Intent
+        data object RefreshOnResume : Intent
         data class OnFilterChanged(val filter: StartCommentsFilter) : Intent
         data object OpenReview : Intent
         data class ChangeReviewText(val text: String) : Intent
@@ -97,7 +102,25 @@ interface StartCommentsStore : Store<StartCommentsStore.Intent, StartCommentsSto
 class StartCommentsStoreFactory(
     private val storeFactory: StoreFactory,
     private val service: StartRepository,
+    private val preloadScope: CoroutineScope? = null,
 ) {
+    private val initialLoads = mutableMapOf<Int, Deferred<Result<StartItem.Comments>>>()
+
+    // Both destinations read the same list. Keep the first request alive when a thread is popped.
+    private suspend fun loadInitialComments(startId: Int): Result<StartItem.Comments> {
+        val scope = preloadScope ?: return service.startComments(startId)
+        val request = initialLoads.getOrPut(startId) {
+            scope.async(start = CoroutineStart.LAZY) {
+                try {
+                    service.startComments(startId)
+                } finally {
+                    initialLoads.remove(startId)
+                }
+            }
+        }
+        return request.await()
+    }
+
     fun create(mode: CommentMode = CommentMode.Base): StartCommentsStore =
         object : StartCommentsStore, Store<StartCommentsStore.Intent, StartCommentsStore.State, StartCommentsStore.Label> by storeFactory.create(
             name = "CommentsStore",
@@ -128,13 +151,15 @@ class StartCommentsStoreFactory(
 
     private inner class ExecutorImpl : CoroutineExecutor<StartCommentsStore.Intent, Unit, StartCommentsStore.State, Msg, StartCommentsStore.Label>() {
         private var loadJob: Job? = null
+        private var hasLoadedComments = false
         private var openReviewAfterSignIn = false
 
         override fun executeIntent(intent: StartCommentsStore.Intent) {
             when (intent) {
                 is StartCommentsStore.Intent.ApplyStartId -> {
+                    if (state().startId != intent.startId) hasLoadedComments = false
                     dispatch(Msg.StartId(intent.startId))
-                    load(intent.startId)
+                    load(intent.startId, initial = true)
                 }
                 is StartCommentsStore.Intent.OnCommentChanged -> if (!state().isLoadingSendComment) dispatch(Msg.Draft(intent.value))
                 is StartCommentsStore.Intent.OnQuestionChanged -> if (!state().isLoadingSendComment) dispatch(Msg.Question(intent.value))
@@ -157,7 +182,10 @@ class StartCommentsStoreFactory(
                     else if (!state().isSavingReview) dispatch(Msg.ReviewDraftChanged(null))
                 }
                 is StartCommentsStore.Intent.OnClickShowReplies -> publish(StartCommentsStore.Label.OnNavigateToReplies(intent.commentId))
-                is StartCommentsStore.Intent.OnRefresh -> state().startId?.let(::load)
+                is StartCommentsStore.Intent.OnRefresh -> state().startId?.let { load(it) }
+                StartCommentsStore.Intent.RefreshOnResume -> if (loadJob?.isActive != true) {
+                    state().startId?.let { load(it, showLoading = !hasLoadedComments) }
+                }
                 is StartCommentsStore.Intent.OpenReview -> openReview()
                 is StartCommentsStore.Intent.ChangeReviewText -> editReview { draft ->
                     draft.copy(text = if (intent.text.length <= MAX_REVIEW_TEXT_LENGTH ||
@@ -173,14 +201,15 @@ class StartCommentsStoreFactory(
             }
         }
 
-        private fun load(startId: Int) {
+        private fun load(startId: Int, initial: Boolean = false, showLoading: Boolean = true) {
             loadJob?.cancel()
-            dispatch(Msg.Loading)
+            if (showLoading) dispatch(Msg.Loading)
             loadJob = scope.launch {
-                val result = service.startComments(startId)
+                val result = if (initial) loadInitialComments(startId) else service.startComments(startId)
                 val authorId = if (state().mode is CommentMode.Base) service.currentReviewAuthorId() else null
                 currentCoroutineContext().ensureActive()
                 result.onSuccess {
+                    hasLoadedComments = true
                     dispatch(Msg.Loaded(it, authorId))
                     if (openReviewAfterSignIn) {
                         openReviewAfterSignIn = false

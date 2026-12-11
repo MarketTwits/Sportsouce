@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.ComponentKoinContext
+import com.markettwits.core.decompose.componentScope
 import com.markettwits.core.log.LogTagProvider
 import com.markettwits.core.log.infoLog
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
@@ -45,6 +46,13 @@ class RootStartScreenComponentBase(
         listOf(startModule, startRegistrationModule, startAlbumModule, startSupportModule)
     )
     private val navigation = StackNavigation<RootStartScreenComponent.Config>()
+    private val commentsStoreFactory by lazy {
+        StartCommentsStoreFactory(
+            storeFactory = DefaultStoreFactory(),
+            service = scope.get(),
+            preloadScope = componentScope,
+        )
+    }
 
     override fun popBackStack() {
         navigation.pop()
@@ -178,11 +186,6 @@ class RootStartScreenComponentBase(
             )
 
             is RootStartScreenComponent.Config.StartComments -> {
-                val commentsStoreFactory = StartCommentsStoreFactory(
-                    storeFactory = DefaultStoreFactory(),
-                    service = scope.get(),
-                )
-
                 val component = StartCommentsComponentBase(
                     context = componentContext,
                     storeFactory = commentsStoreFactory,

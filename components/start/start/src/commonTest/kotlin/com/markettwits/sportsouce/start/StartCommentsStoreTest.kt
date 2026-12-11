@@ -1,12 +1,17 @@
 package com.markettwits.sportsouce.start
 
+import com.arkivanov.decompose.DecomposeSettings
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.router.stack.StackNavigation
+import com.arkivanov.decompose.router.stack.childStack
+import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.destroy
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponentBase
 import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.markettwits.core.decompose.componentScope
 import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.event.StateEventWithContentTriggered
 import com.markettwits.sportsouce.start.domain.*
@@ -16,7 +21,10 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.toCommentData
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
+import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
 import com.markettwits.sportsouce.start.presentation.start.component.CommentUiState
+import com.markettwits.sportsouce.start.root.RootStartScreenComponent.Config
+import com.markettwits.sportsouce.start.root.openStartComments
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -166,6 +174,84 @@ class StartCommentsStoreTest {
         } finally { lifecycle.destroy(); runCurrent() }
     }
 
+    @Test
+    fun openingAThreadPreloadsTheListAndReturningUsesTheSameRequestOrLoadedRows() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val decomposeSettings = DecomposeSettings.settings
+        // The test scheduler provides Main without a platform UI thread.
+        DecomposeSettings.settings = decomposeSettings.copy(mainThreadCheckEnabled = false)
+        try {
+            for (returnBeforeLoad in listOf(false, true)) {
+                val lifecycle = LifecycleRegistry().apply { resume() }
+                val root = DefaultComponentContext(lifecycle)
+                val initialLoad = CompletableDeferred<Unit>()
+                val repo = FakeComments().apply { readGate = initialLoad }
+                val factory = StartCommentsStoreFactory(DefaultStoreFactory(), repo, preloadScope = root.componentScope)
+                val navigation = StackNavigation<Config>()
+                val stack = root.childStack(
+                    source = navigation,
+                    serializer = null,
+                    initialConfiguration = Config.Start(StartScreenInput.Id(318)),
+                    childFactory = { config, context ->
+                        when (config) {
+                            is Config.StartComments -> StartCommentsComponentBase(
+                                context, factory, startId = config.startId, mode = config.mode,
+                            )
+                            else -> config
+                        }
+                    },
+                )
+
+                try {
+                    navigation.openStartComments(318, CommentMode.Reply(
+                        "Автор", 1, repo.rows.single().toCommentData(), focusEditor = false,
+                    ))
+                    runCurrent()
+                    val list = assertIs<StartCommentsComponentBase>(stack.value.backStack.last().instance)
+                    val replies = assertIs<StartCommentsComponentBase>(stack.value.active.instance)
+                    assertIs<CommentMode.Base>(list.state.value.mode)
+                    assertIs<CommentMode.Reply>(replies.state.value.mode)
+                    assertEquals(1, repo.loads)
+                    assertTrue(list.state.value.isLoadingComments)
+
+                    if (returnBeforeLoad) {
+                        navigation.pop()
+                        runCurrent()
+                        assertEquals(1, repo.loads, "Returning early must keep the original preload running")
+                        initialLoad.complete(Unit)
+                        runCurrent()
+                    } else {
+                        initialLoad.complete(Unit)
+                        runCurrent()
+                        val preloadedRows = repo.rows.toList()
+                        assertEquals(preloadedRows, list.state.value.comments.rows)
+                        assertEquals(list.state.value.comments, replies.state.value.comments)
+
+                        val refresh = CompletableDeferred<Unit>()
+                        repo.readGate = refresh
+                        repo.rows += row(2)
+                        navigation.pop()
+                        runCurrent()
+                        assertEquals(2, repo.loads)
+                        assertEquals(preloadedRows, list.state.value.comments.rows)
+                        assertFalse(list.state.value.isLoadingComments, "Returning must show the preloaded list during refresh")
+                        refresh.complete(Unit)
+                        runCurrent()
+                    }
+
+                    assertSame(list, stack.value.active.instance)
+                    assertEquals(repo.rows, list.state.value.comments.rows)
+                    assertFalse(list.state.value.isLoadingComments)
+                } finally {
+                    lifecycle.destroy()
+                    runCurrent()
+                }
+            }
+        } finally {
+            DecomposeSettings.settings = decomposeSettings
+        }
+    }
+
     @Test fun createsReviewWithAllExplicitScoresAndPrefillsOnlyTheAuthorsReviewForEditing() = runTest {
         val repo = FakeComments().apply {
             authorId = 42
@@ -306,6 +392,7 @@ class StartCommentsStoreTest {
         val posts = mutableListOf<Post>()
         val rows = mutableListOf(row(1, question = true))
         var loads = 0
+        var readGate: CompletableDeferred<Unit>? = null
         var failRead = false
         var postingAvailable = true
         var authorId: Int? = null
@@ -314,6 +401,7 @@ class StartCommentsStoreTest {
         val savedReviews = mutableListOf<ReviewPost>()
         override suspend fun startComments(startId: Int): Result<StartItem.Comments> {
             loads++
+            readGate?.await()
             return if (failRead) Result.failure(IllegalStateException("offline")) else Result.success(
                 StartItem.Comments(rows.size, rows.toList(), postingAvailable = postingAvailable, reviewCriteria = criteria)
             )

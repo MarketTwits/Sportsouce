@@ -48,11 +48,16 @@ class StartCommentsComponentBase(
         lifecycle.doOnDestroy { backHandler.unregister(reviewBack) }
         state.onEach { reviewBack.isEnabled = it.reviewDraft != null }.launchIn(componentScope)
 
-        var resumed = false
         lifecycle.doOnResume {
-            if (resumed) store.accept(StartCommentsStore.Intent.OnRefresh)
-            else startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
-            resumed = true
+            if (store.state.startId == null) {
+                startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
+            } else {
+                store.accept(StartCommentsStore.Intent.RefreshOnResume)
+            }
+        }
+        // A direct link from the start details can create the list behind an active thread.
+        if (mode is CommentMode.Base && store.state.startId == null) {
+            startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
         }
         subscribeOnBottomBar(BottomBarVisibilityStrategy.AlwaysInvisible)
         store.labels.onEach { label ->

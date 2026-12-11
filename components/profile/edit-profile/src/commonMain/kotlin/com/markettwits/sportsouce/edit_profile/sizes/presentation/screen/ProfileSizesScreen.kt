@@ -53,7 +53,7 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
     fun save() { keyboard?.hide(); focus.clearFocus(); onEvent(Intent.Save) }
 
     SauceScaffold(
-        topBar = { TopBarWithClip(title = "Размеры одежды и обуви", goBack = { onEvent(Intent.GoBack) }) },
+        topBar = { TopBarWithClip(title = "Размеры", goBack = { onEvent(Intent.GoBack) }) },
         snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
             if (state.data != null || state.isLoading) AdaptivePane(modifier = Modifier.widthIn(max = 640.dp), fillHeight = false) {

@@ -6,17 +6,11 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.list.SauceActionRow
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.components.list.SauceListGroup
 
 @Composable
 internal fun ClubAboutSection(
@@ -26,23 +20,23 @@ internal fun ClubAboutSection(
     questionCount: Int,
     onStatisticsClick: (() -> Unit)?,
 ) {
-    val colors = SauceTheme.colors
     val rowPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    val groupPadding = PaddingValues(6.dp)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("О клубе", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
-        OnBackgroundCard {
-            Column(Modifier.fillMaxWidth().padding(6.dp)) {
-                SauceActionRow("Как начать", onPlanClick, icon = Icons.Outlined.Flag, contentPadding = rowPadding)
-                HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = colors.border)
-                SauceActionRow("Возможности клуба", onClubBonusesClick, icon = Icons.Outlined.StarOutline, contentPadding = rowPadding)
-                if (onStatisticsClick != null) {
-                    HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = colors.border)
-                    SauceActionRow("Клуб в цифрах", onStatisticsClick, icon = Icons.AutoMirrored.Filled.ShowChart, contentPadding = rowPadding)
-                }
+        SauceListGroup(
+            title = "О клубе",
+            titleStyle = MaterialTheme.typography.headlineSmall,
+            contentPadding = groupPadding,
+            dividerStartIndent = 48.dp,
+        ) {
+            item { SauceActionRow("Как начать", onPlanClick, icon = Icons.Outlined.Flag, contentPadding = rowPadding) }
+            item { SauceActionRow("Возможности клуба", onClubBonusesClick, icon = Icons.Outlined.StarOutline, contentPadding = rowPadding) }
+            if (onStatisticsClick != null) {
+                item { SauceActionRow("Клуб в цифрах", onStatisticsClick, icon = Icons.AutoMirrored.Filled.ShowChart, contentPadding = rowPadding) }
             }
         }
-        OnBackgroundCard {
-            Column(Modifier.fillMaxWidth().padding(6.dp)) {
+        SauceListGroup(contentPadding = groupPadding) {
+            item {
                 SauceActionRow(
                     title = "Вопросы и ответы",
                     onClick = onFaqClick,

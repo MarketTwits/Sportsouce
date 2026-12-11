@@ -28,7 +28,6 @@ import com.markettwits.core_ui.items.image.social_networks.WhatsappIcon
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import androidx.compose.ui.graphics.lerp
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.sportsouce.edit_profile.social_network.domain.UserSocialNetwork
 
 @Composable
@@ -56,7 +55,7 @@ fun ProfileSocialNetworkContent(
                 modifier = localModifier,
                 label = "Telegram",
                 icon = IconTelegram,
-                color = SportSouceColor.TelegramIcon
+                color = SauceTheme.colors.telegramBrand
             )
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(telegramFocusRequester),
@@ -75,7 +74,7 @@ fun ProfileSocialNetworkContent(
                 modifier = localModifier,
                 label = "WhatsApp",
                 icon = WhatsappIcon,
-                color = SportSouceColor.WhatsappIcon
+                color = SauceTheme.colors.whatsappBrand
             )
             OutlinePhoneTextFiled(
                 modifier = localModifier.focusRequester(whatsAppFocusRequester),
@@ -92,7 +91,7 @@ fun ProfileSocialNetworkContent(
                 modifier = localModifier,
                 label = "ВКонтакте",
                 icon = IconVk,
-                color = SportSouceColor.VkIcon
+                color = SauceTheme.colors.vkBrand
             )
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(vkFocusRequester),
@@ -111,7 +110,7 @@ fun ProfileSocialNetworkContent(
                 modifier = localModifier,
                 label = "Instagram",
                 icon = InstagramIcon,
-                color = SportSouceColor.InstagramIcon
+                color = SauceTheme.colors.instagramBrand
             )
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(instagramFocusRequester),

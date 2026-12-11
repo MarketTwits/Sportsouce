@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.markettwits.core_ui.items.components.buttons.ButtonContentBase
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -96,7 +95,7 @@ private fun ChangeThemeContent(
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontFamily = FontNunito.bold(),
+                    style = MaterialTheme.typography.headlineSmall,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -202,7 +201,7 @@ fun FilterPosition(
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyLarge,
                     fontSize = 16.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                 )

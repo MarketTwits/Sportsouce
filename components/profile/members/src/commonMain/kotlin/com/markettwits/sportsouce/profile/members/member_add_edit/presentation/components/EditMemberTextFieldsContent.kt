@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.checkbox.CheckBoxBase
 import com.markettwits.core_ui.items.components.textField.*
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMember
 import com.markettwits.sportsouce.teams_city.domain.Team
 
@@ -161,7 +160,7 @@ fun EditMemberTextFieldsContent(
                 })
                 Text(
                     text = "Взрослый",
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(start = 8.dp)
@@ -182,7 +181,7 @@ fun EditMemberTextFieldsContent(
                 })
                 Text(
                     text = "Ребенок",
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(start = 8.dp)

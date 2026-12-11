@@ -29,7 +29,7 @@ import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 import com.markettwits.sportsouce.edit_profile.info.domain.models.UserData
@@ -66,7 +66,7 @@ fun EditProfileInfoFieldsContent(
         modifier = modifier,
         topBar = {
             TopBarWithClip(
-                title = "Редактировать профиль",
+                title = "Личные данные",
                 goBack = onClickGoBack,
             )
         },
@@ -262,7 +262,7 @@ fun EditProfileInfoFieldsContent(
                 }
             }
             if (state.isLoading && state.userData == null && state.error == null) {
-                LoadingFullScreen(modifier = Modifier.padding(top = paddingValues.calculateTopPadding()))
+                SauceLoadingScreen(modifier = Modifier.padding(top = paddingValues.calculateTopPadding()))
             }
             state.error?.SauceErrorScreen(
                 modifier = Modifier.fillMaxSize(),

@@ -1,13 +1,15 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
+import com.markettwits.core_ui.items.screens.AdaptivePane
+import com.markettwits.core_ui.items.theme.SauceSpacing
 
 @Composable
 internal fun SettingsContent(
@@ -16,24 +18,30 @@ internal fun SettingsContent(
     socialMenu: List<SettingsMenuElement>,
     versionName: String,
     versionBuildNumber: String,
-    onClickMenu: (SettingsMenuElement) -> Unit
+    onClickMenu: (SettingsMenuElement) -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(10.dp)
-    ) {
-        SettingsMenuList(menuItems = applicationsMenu, onClick = {
-            onClickMenu(it)
-        })
-        Spacer(modifier = Modifier.padding(20.dp))
-        SettingsMenuList(menuItems = socialMenu, onClick = {
-            onClickMenu(it)
-        })
-        Spacer(modifier = Modifier.padding(20.dp))
-        SettingsApplicationVersionElement(
-            versionName = versionName,
-            versionBuildNumber = versionBuildNumber
-        )
+    AdaptivePane(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(SauceSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraLarge),
+        ) {
+            SettingsMenuList(
+                title = "Приложение",
+                menuItems = applicationsMenu,
+                onClick = onClickMenu,
+            )
+            SettingsMenuList(
+                title = "Дополнительно",
+                menuItems = socialMenu,
+                onClick = onClickMenu,
+            )
+            SettingsApplicationVersionElement(
+                versionName = versionName,
+                versionBuildNumber = versionBuildNumber,
+            )
+        }
     }
 }

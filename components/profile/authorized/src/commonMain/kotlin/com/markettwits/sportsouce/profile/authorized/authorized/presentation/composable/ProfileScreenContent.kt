@@ -13,18 +13,15 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.throwable.SauceError
-import com.markettwits.core.errors.api.throwable.mapToString
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material3.HorizontalDivider
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.components.list.SauceListGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.buttons.SauceButton
-import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -75,7 +72,11 @@ internal fun ProfileScreenContent(
     var headerHeight by remember { mutableIntStateOf(0) }
     var avatarColor by remember(userImageUrl) { mutableStateOf(Color.Unspecified) }
     val profileTint by rememberImageBackdropTint(avatarColor.takeOrElse { colors.brand })
-    PullToRefreshScreen(isRefreshing = isRefreshing, onRefresh = onRefresh) {
+    PullToRefreshScreen(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        indicatorCenterY = sauceFloatingActionCenterY(),
+    ) {
         Column(modifier.fillMaxSize().drawWithCache {
             val gradientHeight = statusBarHeight + headerHeight + 44.dp.toPx()
             val gradient = Brush.verticalGradient(
@@ -101,14 +102,14 @@ internal fun ProfileScreenContent(
                         onSocialNetworkClick = onSocialNetworkClick, onAddSocialNetwork = onAddSocialNetwork,
                         onAvatarColor = { avatarColor = it }, headerTint = { profileTint },
                         avatarTransitionAnchor = avatarAnchor)
-                    if (refreshError != null) OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Не удалось обновить профиль", style = MaterialTheme.typography.titleSmall,
-                                color = SauceTheme.colors.textPrimary)
-                            Text(refreshError.mapToString(), style = MaterialTheme.typography.bodyMedium,
-                                color = SauceTheme.colors.textSecondary)
-                            SauceButton("Повторить попытку", onRefresh, variant = SauceButtonVariant.Outlined)
-                        }
+                    if (refreshError != null) {
+                        refreshError.SauceErrorNotice(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            title = "Не удалось обновить профиль",
+                            retryLabel = "Повторить попытку",
+                            onClickRetry = onRefresh,
+                            compact = true,
+                        )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ProfileRegistrationsBlock(registrations = userRegistrations,
@@ -116,15 +117,13 @@ internal fun ProfileScreenContent(
                             onClickRegistration = onClickRegistration, onClickViewAll = onClickStarts)
                         ProfileActionCards(modifier = Modifier.padding(horizontal = 16.dp), onClickFavorites = onClickFavorites, onClickMembers = onClickMembers, onClickResults = onClickResults, unreadNotifications = unreadNotifications, onClickNotifications = onClickNotifications)
                     }
-                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ProfileSectionHeader("Покупки и оплаты")
-                        OnBackgroundCard {
-                            Column(Modifier.padding(8.dp)) {
-                                SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2)
-                                HorizontalDivider(color = SauceTheme.colors.border, modifier = Modifier.padding(horizontal = 8.dp))
-                                SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong)
-                            }
-                        }
+                    SauceListGroup(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        title = "Покупки и оплаты",
+                        titleStyle = MaterialTheme.typography.titleMedium,
+                    ) {
+                        item { SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2) }
+                        item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong) }
                     }
                     ProfileRecentStartsBlock(starts = recentStarts, onClickStart = onClickRecentStart)
                     ProfileActionCadrs(modifier = Modifier.padding(horizontal = 16.dp), onClickClub = onClickClub, onClickSettings = oClickSettings,

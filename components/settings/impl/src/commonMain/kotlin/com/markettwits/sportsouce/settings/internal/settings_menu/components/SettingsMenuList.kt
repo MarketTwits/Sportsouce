@@ -1,30 +1,27 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-
+import com.markettwits.core_ui.items.components.list.SauceListGroup
 
 @Composable
 fun SettingsMenuList(
     modifier: Modifier = Modifier,
+    title: String? = null,
     menuItems: List<SettingsMenuElement>,
-    onClick: (SettingsMenuElement) -> Unit
+    onClick: (SettingsMenuElement) -> Unit,
 ) {
-    OnBackgroundCard(
+    SauceListGroup(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        title = title,
     ) {
-        menuItems.forEach {
-            SettingsMenuItem(
-                modifier = Modifier.clickable {
-                    onClick(it)
-                },
-                item = it
-            )
+        menuItems.forEach { element ->
+            item {
+                SettingsMenuItem(
+                    item = element,
+                    onClick = { onClick(element) },
+                )
+            }
         }
     }
 }

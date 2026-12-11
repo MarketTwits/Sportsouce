@@ -30,7 +30,7 @@ fun EditProfileImageScreenContent(
 ) {
     val colors = SauceTheme.colors
     SauceDialogContent(
-        title = "Изменить фото профиля",
+        title = "Фото профиля",
         actions = { SauceButton("Отмена", dismiss, variant = SauceButtonVariant.Text) },
     ) {
         Surface(

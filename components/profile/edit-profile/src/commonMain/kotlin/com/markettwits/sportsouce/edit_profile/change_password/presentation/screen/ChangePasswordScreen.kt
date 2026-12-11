@@ -26,7 +26,7 @@ fun ChangePasswordScreen(component: ChangePassword) {
     val focusManager = LocalFocusManager.current
     Scaffold(
         snackbarHost = { SauceSnackbarHost(snackbar) },
-        topBar = { TopBarWithClip(title = "Сменить пароль", goBack = component::back) },
+        topBar = { TopBarWithClip(title = "Пароль", goBack = component::back) },
         bottomBar = {
             AdaptivePane(fillHeight = false) {
                 SaveChangesButton(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),

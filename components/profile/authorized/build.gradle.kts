@@ -14,6 +14,10 @@ kotlin {
     }
 
 
+    sourceSets.jvmTest.dependencies {
+        runtimeOnly(libs.kotlinx.coroutines.swing)
+    }
+
     android {
         namespace = "com.markettwits.profile"
     }

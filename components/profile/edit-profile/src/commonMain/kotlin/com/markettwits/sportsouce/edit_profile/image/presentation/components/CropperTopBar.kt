@@ -24,7 +24,7 @@ internal fun CropperTopBar(state: CropState) {
         ),
         title = {
             Text(
-                text = "Изменить фото профиля",
+                text = "Обрезка фото",
                 style = MaterialTheme.typography.titleMedium,
                 color = SauceTheme.colors.textPrimary
             )

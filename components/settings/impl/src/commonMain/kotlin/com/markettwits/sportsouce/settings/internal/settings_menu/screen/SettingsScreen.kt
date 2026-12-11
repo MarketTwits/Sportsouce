@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.screen
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +35,10 @@ fun SettingsScreen(component: SettingsComponent) {
                 component.obtainEvent(SettingsStore.Intent.GoBack)
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = SauceTheme.colors.background
     ) {
         SettingsContent(
-            modifier = Modifier.padding(top = it.calculateTopPadding()),
+            modifier = Modifier.padding(it).consumeWindowInsets(it),
             applicationsMenu = applicationItems,
             socialMenu = defaultSocialElements(),
             versionName = state.version?.versionName ?: "",

@@ -92,10 +92,10 @@ internal fun ProfileInfoTopBar(
                 }
             }
             if (hasSocialLinks) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (socialNetwork.instagram.isNotBlank()) ProfileSocialButton(InstagramIcon, "Instagram", SportSouceColor.InstagramIcon) { onSocialNetworkClick(socialNetwork.instagram) }
-                if (socialNetwork.telegram.isNotBlank()) ProfileSocialButton(IconTelegram, "Telegram", SportSouceColor.TelegramIcon) { onSocialNetworkClick(socialNetwork.telegram) }
-                if (socialNetwork.vk.isNotBlank()) ProfileSocialButton(IconVk, "ВКонтакте", SportSouceColor.VkIcon) { onSocialNetworkClick(socialNetwork.vk) }
-                if (socialNetwork.whatsapp.isNotBlank()) ProfileSocialButton(WhatsappIcon, "WhatsApp", SportSouceColor.WhatsappIcon) {
+                if (socialNetwork.instagram.isNotBlank()) ProfileSocialButton(InstagramIcon, "Instagram", SauceTheme.colors.instagramBrand) { onSocialNetworkClick(socialNetwork.instagram) }
+                if (socialNetwork.telegram.isNotBlank()) ProfileSocialButton(IconTelegram, "Telegram", SauceTheme.colors.telegramBrand) { onSocialNetworkClick(socialNetwork.telegram) }
+                if (socialNetwork.vk.isNotBlank()) ProfileSocialButton(IconVk, "ВКонтакте", SauceTheme.colors.vkBrand) { onSocialNetworkClick(socialNetwork.vk) }
+                if (socialNetwork.whatsapp.isNotBlank()) ProfileSocialButton(WhatsappIcon, "WhatsApp", SauceTheme.colors.whatsappBrand) {
                     onSocialNetworkClick("https://wa.me/${socialNetwork.whatsapp.replace("+", "").replace(" ", "")}")
                 }
                 ProfileSocialButton(Icons.Default.Add, "Изменить социальные сети", colors.textSecondary, onAddSocialNetwork)

@@ -3,6 +3,9 @@ package com.markettwits.sportsouce.profile
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,27 +24,39 @@ import com.markettwits.sportsouce.edit_profile.info.presentation.components.Edit
 import com.markettwits.sportsouce.edit_profile.info.presentation.store.EditProfileInfoStore
 import com.markettwits.sportsouce.edit_profile.menu.presentation.EditProfileScreen
 import com.markettwits.sportsouce.edit_profile.menu.presentation.component.EditProfileMenuComponentComponent
+import com.markettwits.sportsouce.edit_profile.menu.presentation.component.EditProfileMenuComponentComponent.OutPut
 import com.markettwits.sportsouce.edit_profile.menu.presentation.components.*
 import com.markettwits.sportsouce.edit_profile.sign_out.presentation.components.EditProfileSignOutContent
 import com.markettwits.sportsouce.edit_profile.image.presentation.components.EditProfileImageScreenContent
 import com.markettwits.sportsouce.edit_profile.image.presentation.store.EditProfileImageStore
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import java.io.File
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProfileEditorDesignTest {
-    @Test fun editorRowsUseRegularTextAndSemanticDangerColor() {
+    @Test fun editorRowsMatchSettingsTypographyAndSemanticDangerColor() {
         for (dark in listOf(false, true)) {
             ImageComposeScene(width = 390, height = 840) {
                 Palette(dark) { EditProfileMenu(menu = profileMenu() + securityMenu(), onClickItem = {}) }
             }.use { scene ->
                 scene.settle()
+                listOf("Профиль", "Безопасность").forEach { headingText ->
+                    val headingNode = scene.nodes().single {
+                        it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == headingText }
+                    }
+                    assertTrue(
+                        headingNode.config.contains(SemanticsProperties.Heading),
+                        "Section heading '$headingText' must carry Heading semantics",
+                    )
+                }
                 (profileMenu() + securityMenu()).filterIsInstance<MenuItem.Base>().forEach { item ->
                     val node = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == item.title } }
                     val layouts = mutableListOf<TextLayoutResult>()
                     assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     val style = layouts.single().layoutInput.style
-                    assertEquals(FontWeight.Normal, style.fontWeight)
+                    assertEquals(FontWeight.Medium, style.fontWeight)
                     assertEquals(if (item.isDangerZone) sauceColors(dark).danger.content else sauceColors(dark).textPrimary, style.color)
                 }
                 scene.save("profile-editor-menu-${if (dark) "dark" else "light"}")
@@ -135,25 +150,58 @@ class ProfileEditorDesignTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
     @Test
-    fun editorMenuRetainsEveryExistingRouteAndAccessibleTarget() {
-        val routes = mutableListOf<EditProfileMenuComponentComponent.OutPut>()
+    fun shortEditorLabelsKeepTheirRoutesAndFitOnOneLineAtLargeTextSize() {
+        val expected = listOf(
+            "Фото" to OutPut.GoProfileImage,
+            "Обо мне" to OutPut.GoProfileAbout,
+            "Данные" to OutPut.GoChangeProfileInfo,
+            "Размеры" to OutPut.GoSizes,
+            "Соцсети" to OutPut.GoSocialNetwork,
+            "Пароль" to OutPut.GoChangePassword,
+            "Выйти из аккаунта" to OutPut.GoSignOut,
+        )
+        val routes = mutableListOf<OutPut>()
         val component = object : EditProfileMenuComponentComponent {
-            override fun obtainOutPut(output: EditProfileMenuComponentComponent.OutPut) { routes += output }
+            override fun obtainOutPut(output: OutPut) { routes += output }
         }
         ImageComposeScene(width = 320, height = 1600, density = Density(1f, 2f)) {
-            Palette(true) { EditProfileScreen(component) }
+            Palette(true) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    EditProfileScreen(component)
+                }
+            }
         }.use { scene ->
             scene.settle()
-            (profileMenu() + securityMenu()).filterIsInstance<MenuItem.Base>().forEach {
-                val button = scene.button(it.title)
-                assertTrue(button.size.height >= 48)
-                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+            val screenTitle = scene.nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Настройки профиля" }
             }
-            assertEquals(listOf(EditProfileMenuComponentComponent.OutPut.GoProfileImage,
-                EditProfileMenuComponentComponent.OutPut.GoProfileAbout, EditProfileMenuComponentComponent.OutPut.GoChangeProfileInfo,
-                EditProfileMenuComponentComponent.OutPut.GoSizes, EditProfileMenuComponentComponent.OutPut.GoSocialNetwork, EditProfileMenuComponentComponent.OutPut.GoChangePassword,
-                EditProfileMenuComponentComponent.OutPut.GoSignOut), routes)
+            val titleLayouts = mutableListOf<TextLayoutResult>()
+            assertTrue(screenTitle.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(titleLayouts))
+            val titleLayout = titleLayouts.single()
+            assertTrue(titleLayout.getLineEnd(0, visibleEnd = true) >= "Настройки".length)
+            for ((title, route) in expected) {
+                val button = scene.button(title)
+                assertTrue(button.size.height >= 48)
+                if (route != OutPut.GoSignOut) {
+                    val text = scene.nodes().single { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title }
+                    }
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                    assertEquals(1, layouts.single().lineCount, title)
+                }
+                if (route == OutPut.GoProfileImage) {
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                } else {
+                    assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+                }
+            }
+            assertEquals(expected.map { it.second }, routes)
             scene.assertTextFits()
             scene.save("profile-editor-menu-dark-320-200")
         }

@@ -12,6 +12,9 @@ kotlin {
     }
 
     sourceSets {
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         commonMain.dependencies {
             implementation(projects.components.core.intent.api)
             implementation(projects.components.core.intent.impl)

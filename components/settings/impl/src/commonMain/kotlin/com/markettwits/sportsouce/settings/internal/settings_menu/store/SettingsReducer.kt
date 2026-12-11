@@ -10,6 +10,8 @@ object SettingsReducer : Reducer<State, Message> {
             is Message.CurrentVersion -> copy(version = msg.version)
             is Message.CacheSizeUpdated -> copy(cacheSize = msg.size)
             is Message.ShowClearCacheDialog -> copy(showClearCacheDialog = msg.show)
+            is Message.HapticFeedbackChanged -> copy(hapticFeedbackEnabled = msg.enabled)
+            is Message.HapticFeedbackSaveFailed -> copy(hapticFeedbackSaveFailed = msg.failed)
         }
     }
 }

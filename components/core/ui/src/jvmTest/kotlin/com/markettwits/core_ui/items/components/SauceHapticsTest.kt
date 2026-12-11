@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
+import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.screens.PullToRefreshThresholdFeedback
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -116,6 +117,39 @@ class SauceHapticsTest {
             confirm()
             error()
             assertEquals(listOf(HapticFeedbackType.Confirm, HapticFeedbackType.Reject), feedback.events)
+        }
+    }
+
+    @Test
+    fun appPreferenceDisablesBothSharedFeedbackAndDirectComposeFeedback() {
+        val feedback = RecordingHaptics()
+        var enabled by mutableStateOf(true)
+        lateinit var trigger: () -> Unit
+        ImageComposeScene(320, 100) {
+            CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                SauceHapticFeedbackProvider(enabled) {
+                    val haptics = rememberSauceHaptics()
+                    val composeFeedback = LocalHapticFeedback.current
+                    trigger = {
+                        haptics.selection()
+                        haptics.confirm()
+                        composeFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                }
+            }
+        }.use { scene ->
+            val expected = listOf(HapticFeedbackType.TextHandleMove, HapticFeedbackType.Confirm, HapticFeedbackType.LongPress)
+            scene.settle()
+            trigger()
+            assertEquals(expected, feedback.events)
+            enabled = false
+            scene.settle()
+            trigger()
+            assertEquals(expected, feedback.events)
+            enabled = true
+            scene.settle()
+            trigger()
+            assertEquals(expected + expected, feedback.events)
         }
     }
 

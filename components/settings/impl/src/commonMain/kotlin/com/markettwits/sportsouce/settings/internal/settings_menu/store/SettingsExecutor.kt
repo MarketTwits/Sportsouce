@@ -3,15 +3,19 @@ package com.markettwits.sportsouce.settings.internal.settings_menu.store
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.cahce.CacheManager
+import com.markettwits.sportsouce.settings.api.api.MutableSettingsRepository
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsOutput
+import com.markettwits.sportsouce.settings.internal.settings_menu.components.isHapticFeedbackSettingAvailable
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore.*
 import com.markettwits.version.ApplicationVersionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class SettingsExecutor(
     private val intentAction: IntentAction,
     private val versionManager: ApplicationVersionManager,
     private val cacheManager: CacheManager,
+    private val settingsRepository: MutableSettingsRepository,
 ) : CoroutineExecutor<Intent, Unit, State, Message, Label>() {
     override fun executeIntent(intent: Intent) {
         when (intent) {
@@ -20,12 +24,34 @@ class SettingsExecutor(
             is Intent.ShowClearCacheDialog -> dispatch(Message.ShowClearCacheDialog(true))
             is Intent.HideClearCacheDialog -> dispatch(Message.ShowClearCacheDialog(false))
             is Intent.ClearCache -> clearCache()
+            is Intent.SetHapticFeedbackEnabled -> setHapticFeedback(intent.enabled)
         }
     }
 
     override fun executeAction(action: Unit) {
         dispatch(Message.CurrentVersion(versionManager.currentDistribution()))
         loadCacheSize()
+        if (isHapticFeedbackSettingAvailable) {
+            scope.launch {
+                settingsRepository.observeSettings().collect {
+                    dispatch(Message.HapticFeedbackChanged(it.hapticFeedbackEnabled))
+                }
+            }
+        }
+    }
+
+    private fun setHapticFeedback(enabled: Boolean) {
+        if (!isHapticFeedbackSettingAvailable) return
+        scope.launch {
+            dispatch(Message.HapticFeedbackSaveFailed(false))
+            try {
+                settingsRepository.updateSettings { it.copy(hapticFeedbackEnabled = enabled) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                dispatch(Message.HapticFeedbackSaveFailed(true))
+            }
+        }
     }
 
     private fun loadCacheSize() {

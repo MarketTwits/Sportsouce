@@ -6,12 +6,18 @@ import com.markettwits.sportsouce.settings.api.api.MutableSettingsRepository
 import com.markettwits.sportsouce.settings.api.api.params.ApplicationSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class SettingsRepositoryBase(
     private val settingsCache: ObservableCache<ApplicationSettings>
 ) : MutableSettingsRepository {
-    override suspend fun updateSettings(settings: ApplicationSettings) {
-        settingsCache.set(value = settings)
+    private val updateLock = Mutex()
+
+    override suspend fun updateSettings(transform: (ApplicationSettings) -> ApplicationSettings) {
+        updateLock.withLock {
+            settingsCache.set(value = transform(fetchSettings()))
+        }
     }
 
     override fun observeSettings(): Flow<ApplicationSettings> =

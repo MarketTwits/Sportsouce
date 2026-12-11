@@ -8,6 +8,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import com.markettwits.core.theme.component.ThemeComponent
 import com.markettwits.core.theme.components.isDark
 import com.markettwits.core.theme.components.systemColorPallet
+import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.image.asyncImageLoader
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -16,14 +17,16 @@ fun SportSauceTheme(
     component: ThemeComponent,
     content: @Composable (Boolean) -> Unit
 ) {
-    val theme = component.getAppTheme().collectAsState()
-    val isDark = isDark(theme = theme.value)
-    val palette = systemColorPallet(theme = theme.value, systemIsDark = isSystemInDarkTheme())
+    val settings = component.settings.collectAsState().value
+    val isDark = isDark(theme = settings.theme)
+    val palette = systemColorPallet(theme = settings.theme, systemIsDark = isSystemInDarkTheme())
 
     SportSauceTheme(
         isDark = isDark,
         colorScheme = palette,
-        content = { content(isDark) }
+        content = {
+            SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+        }
     )
 }
 

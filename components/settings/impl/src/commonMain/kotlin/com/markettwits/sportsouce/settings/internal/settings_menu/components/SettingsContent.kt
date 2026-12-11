@@ -34,7 +34,7 @@ internal fun SettingsContent(
                 onClick = onClickMenu,
             )
             SettingsMenuList(
-                title = "Дополнительно",
+                title = "О приложении",
                 menuItems = socialMenu,
                 onClick = onClickMenu,
             )

@@ -15,4 +15,9 @@ kotlin {
         implementation(libs.kotlinx.serialization.json)
         implementation(libs.koin.core)
     }
+
+    sourceSets.commonTest.dependencies {
+        implementation(libs.kotlin.test)
+        implementation(libs.kotlinx.coroutines.test)
+    }
 }

@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Gite
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -34,20 +35,30 @@ sealed interface SettingsMenuElement {
 internal fun defaultApplicationElements(
     isDarkTheme: Boolean,
     cacheSize: String = "Загрузка...",
-): List<SettingsMenuElement> = listOf(
-    SettingsMenuElement.WithDescription(
+    showAdvancedSettings: Boolean = isHapticFeedbackSettingAvailable,
+): List<SettingsMenuElement> = buildList {
+    add(SettingsMenuElement.WithDescription(
         description = if (isDarkTheme) "Включена" else "Выключена",
         id = 0,
         title = "Темная тема",
-        icon = Icons.Outlined.NightsStay
-    ),
-    SettingsMenuElement.WithDescription(
+        icon = Icons.Outlined.NightsStay,
+    ))
+    add(SettingsMenuElement.WithDescription(
         description = cacheSize,
         id = 1,
         title = "Очистить кеш",
-        icon = Icons.Outlined.Storage
-    ),
-)
+        icon = Icons.Outlined.Storage,
+    ))
+    if (showAdvancedSettings) {
+        add(SettingsMenuElement.Base(
+            id = ADVANCED_SETTINGS_ITEM_ID,
+            title = "Дополнительно",
+            icon = Icons.Outlined.Tune,
+        ))
+    }
+}
+
+internal const val ADVANCED_SETTINGS_ITEM_ID = 2
 
 internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(
     SettingsMenuElement.Base(

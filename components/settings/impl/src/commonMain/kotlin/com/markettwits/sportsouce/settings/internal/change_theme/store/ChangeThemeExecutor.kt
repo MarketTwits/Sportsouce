@@ -34,8 +34,7 @@ class ChangeThemeExecutor(
                 2 -> ColorTheme.System
                 else -> error("unknown theme id ${colorThemeUi.id}")
             }
-            val settings = settingsRepository.fetchSettings()
-            settingsRepository.updateSettings(settings.copy(theme = selectedTheme))
+            settingsRepository.updateSettings { it.copy(theme = selectedTheme) }
             publish(Label.Dismiss)
         }
     }

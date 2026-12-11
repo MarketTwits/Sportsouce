@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.news_event.component.NewsEventComponent
 import com.markettwits.sportsouce.news.news_event.components.NewsEventContent
@@ -33,7 +33,7 @@ fun NewsEventScreen(component: NewsEventComponent) {
         }
 
         if (state.isLoading && state.news == null) {
-            LoadingFullScreen(onClickBack = goBack)
+            SauceLoadingScreen(onClickBack = goBack)
         }
 
         state.error?.let { error ->

@@ -4,13 +4,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
+import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.news.common.model.NewsItem
+import kotlinx.coroutines.launch
 
 @Composable
 fun NewsFeedList(
@@ -48,6 +56,17 @@ fun NewsFeedList(
 
 @Composable
 internal fun NewsFeedGrid(content: LazyGridScope.() -> Unit) {
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    ObserveTabReselect {
+        if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
+            gridState.animateScrollToItem(0)
+        }
+    }
+    val showScrollToTop = rememberScrollToTopVisibility(
+        scrolledPastThreshold = gridState.firstVisibleItemIndex >= 3,
+        isScrollInProgress = gridState.isScrollInProgress,
+    )
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 380.dp
         val horizontalPadding = if (compact) 12.dp else 16.dp
@@ -56,6 +75,7 @@ internal fun NewsFeedGrid(content: LazyGridScope.() -> Unit) {
 
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
+            state = gridState,
             columns = GridCells.Fixed(columns),
             verticalArrangement = Arrangement.spacedBy(spacing),
             horizontalArrangement = Arrangement.spacedBy(spacing),
@@ -70,5 +90,14 @@ internal fun NewsFeedGrid(content: LazyGridScope.() -> Unit) {
                 )
             }
         }
+
+        ScrollToTopBabButton(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(SauceSpacing.large),
+            visible = showScrollToTop,
+            onClick = { scope.launch { gridState.animateScrollToItem(0) } },
+        )
     }
 }

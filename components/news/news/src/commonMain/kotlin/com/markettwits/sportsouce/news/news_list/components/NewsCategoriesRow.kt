@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.news.common.model.NewsCategory
 
 @Composable
@@ -102,7 +101,7 @@ private fun NewsCategoryChip(
                 modifier = Modifier.padding(start = if (isSelected) 8.dp else 0.dp),
                 text = text,
                 color = if (isSelected) categoryBadgeTextColor(categoryColor) else MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

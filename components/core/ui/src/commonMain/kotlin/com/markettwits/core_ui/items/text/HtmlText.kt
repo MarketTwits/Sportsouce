@@ -71,6 +71,7 @@ fun HtmlText(
     showImages: Boolean = maxLines == Int.MAX_VALUE,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     showLinks: Boolean = true,
+    useHtmlFontWeight: Boolean = true,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val normalizedText = remember(text) { normalizeHtml(text) }
@@ -88,7 +89,7 @@ fun HtmlText(
     val document = rememberHtmlDocument(cleanedText, linkColor, style.merge(TextStyle(
         fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
         letterSpacing = letterSpacing, lineHeight = lineHeight,
-    )), showLinks)
+    )), showLinks, useHtmlFontWeight)
     var accessibilityLayout by remember(document) { mutableStateOf<TextLayoutResult?>(null) }
     val textModifier = Modifier.fillMaxWidth().semantics {
         getTextLayoutResult { results ->

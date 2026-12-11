@@ -10,6 +10,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -88,7 +89,10 @@ class ReviewScreenDesignTest {
     fun newsDescriptionEndsWithEllipsisOnSecondLineAndGrowsWithFontScale() {
         for (scale in listOf(1f, 2f)) {
             ImageComposeScene(width = 300, height = 500, density = Density(1f, scale)) {
-                Palette(false) { NewsItemCard(newsInfo = news, cardWidth = 240.dp, onClick = {}) }
+                Palette(false) {
+                    val formattedNews = news.copy(fullDescription = news.fullDescription.replace("Приглашаем", "<strong>Приглашаем</strong>"))
+                    NewsItemCard(newsInfo = formattedNews, cardWidth = 240.dp, onClick = {})
+                }
             }.use { scene ->
                 scene.settle()
                 val description = scene.nodes().single { node ->
@@ -101,6 +105,9 @@ class ReviewScreenDesignTest {
                 val body = layouts.single()
                 scene.save("news-ellipsis-${(scale * 100).toInt()}")
                 assertEquals(2, body.lineCount)
+                assertEquals(FontWeight.Normal, body.layoutInput.style.fontWeight)
+                val firstWordWeight = body.layoutInput.text.spanStyles.last { it.start == 0 && it.item.fontWeight != null }
+                assertEquals(FontWeight.Normal, firstWordWeight.item.fontWeight)
                 assertEquals(TextOverflow.Ellipsis, body.layoutInput.overflow)
                 val renderedEnd = body.getLineEnd(1, visibleEnd = true)
                 assertTrue(renderedEnd in 1 until fullText.length)

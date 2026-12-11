@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.paging.fold
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.news.common.model.NewsHashtag
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import com.markettwits.sportsouce.news.news_list.components.*
@@ -70,7 +72,8 @@ fun NewsScreenContent(
             },
             onEmpty = {
                 resolvedState = if (state.error != null) NewsUiState.Error else NewsUiState.Empty
-            }
+            },
+            keepLoadedItemsOnRefreshError = true,
         )
 
         NewsUiContent(
@@ -110,7 +113,28 @@ fun NewsScreenContent(
                         selectedHashtags = selectedHashtags,
                         onRemoveHashtag = {
                             onIntent(NewsStore.Intent.OnToggleHashtag(it))
-                        }
+                        },
+                        onOpenFilters = {
+                            onIntent(NewsStore.Intent.OnShowHashtagSheet)
+                        },
+                        onClearAll = {
+                            onIntent(NewsStore.Intent.OnClearHashtags)
+                        },
+                    )
+                }
+
+                val refreshError = (newsItems.loadState.refresh as? LoadState.Error)
+                    ?.error
+                    ?.takeIf { newsItems.itemCount > 0 }
+                if (refreshError != null) {
+                    refreshError.rememberSauceError().SauceErrorNotice(
+                        title = "Не удалось обновить новости",
+                        onClickRetry = { newsItems.retry() },
+                        compact = true,
+                        modifier = Modifier.padding(
+                            horizontal = SauceSpacing.medium,
+                            vertical = SauceSpacing.extraSmall,
+                        ),
                     )
                 }
 
@@ -162,10 +186,23 @@ fun NewsScreenContent(
                                 }
 
                                 NewsUiState.Empty -> {
+                                    val hasFilters = state.selectedHashtag != null || state.selectedCategoryId != null
                                     NewsEmptyState(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 20.dp)
+                                            .padding(horizontal = 20.dp),
+                                        onResetFilters = if (hasFilters) {
+                                            {
+                                                if (state.selectedCategoryId != null) {
+                                                    onIntent(NewsStore.Intent.OnSelectCategory(null))
+                                                }
+                                                if (state.selectedHashtag != null) {
+                                                    onIntent(NewsStore.Intent.OnClearHashtags)
+                                                }
+                                            }
+                                        } else {
+                                            null
+                                        },
                                     )
                                 }
                             }

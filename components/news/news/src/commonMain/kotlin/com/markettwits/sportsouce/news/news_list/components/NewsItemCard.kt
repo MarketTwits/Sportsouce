@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.news.news_list.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +28,6 @@ import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.dominantImageColor
 import com.markettwits.core_ui.items.image.enableImageColorSampling
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.common.model.NewsItem
@@ -90,7 +90,7 @@ fun NewsItemCard(
             maxLines = 1,
             fontSize = 16.sp,
             lineHeight = NewsTitleLineHeight,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             color = SauceTheme.colors.textPrimary,
         )
         HtmlText(
@@ -100,7 +100,8 @@ fun NewsItemCard(
             fontSize = 14.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            fontFamily = FontNunito.regular(),
+            style = MaterialTheme.typography.bodyMedium,
+            useHtmlFontWeight = false,
             color = SauceTheme.colors.textSecondary,
         )
     }

@@ -10,7 +10,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.extensions.noRippleClickable
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.Shapes
@@ -24,7 +24,7 @@ internal fun NewsEventMainImage(
 ) {
     Card(
         modifier = Modifier
-            .noRippleClickable {
+            .sauceClickable {
                 onClickImage()
             },
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)

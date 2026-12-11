@@ -10,6 +10,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextIndent
@@ -21,7 +22,13 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 /** Parse once, then render a display document without the editor's mutable layout bookkeeping. */
 @OptIn(ExperimentalRichTextApi::class)
 @Composable
-internal fun rememberHtmlDocument(html: String, linkColor: Color, style: TextStyle, showLinks: Boolean): AnnotatedString {
+internal fun rememberHtmlDocument(
+    html: String,
+    linkColor: Color,
+    style: TextStyle,
+    showLinks: Boolean,
+    useHtmlFontWeight: Boolean,
+): AnnotatedString {
     val state = remember(html, showLinks) {
         RichTextState().apply {
             config.linkColor = Color.Unspecified
@@ -34,7 +41,7 @@ internal fun rememberHtmlDocument(html: String, linkColor: Color, style: TextSty
     }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    return remember(state, linkColor, style, showLinks, density, measurer) {
+    return remember(state, linkColor, style, showLinks, useHtmlFontWeight, density, measurer) {
         val source = state.annotatedString
         val builder = AnnotatedString.Builder(source)
         // Atomic span ranges preserve links around nested bold/italic text as native links.
@@ -64,6 +71,9 @@ internal fun rememberHtmlDocument(html: String, linkColor: Color, style: TextSty
                 firstLine = firstLine,
                 restLine = with(density) { (firstLine.value + width.toSp().value).sp },
             )), paragraph.start, paragraph.end)
+        }
+        if (!useHtmlFontWeight && source.isNotEmpty()) {
+            builder.addStyle(SpanStyle(fontWeight = style.fontWeight ?: FontWeight.Normal), 0, source.length)
         }
         builder.toAnnotatedString()
     }

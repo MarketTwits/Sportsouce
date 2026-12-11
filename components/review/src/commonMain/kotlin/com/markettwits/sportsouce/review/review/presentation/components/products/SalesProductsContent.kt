@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.sportsouce.shop.catalog.presentation.components.ShopItemCardCompact
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
@@ -35,7 +34,7 @@ fun SalesProductsContent(
             modifier = modifier.padding(horizontal = 10.dp),
             text = title,
             color = MaterialTheme.colorScheme.tertiary,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             fontSize = 18.sp
         )
         TextButton(
@@ -44,7 +43,7 @@ fun SalesProductsContent(
             Text(
                 text = "Показать ещё",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp
             )
         }

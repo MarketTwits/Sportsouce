@@ -16,7 +16,6 @@ import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
 @Composable
@@ -50,7 +49,7 @@ internal fun NewsEventContent(modifier: Modifier = Modifier, news: NewsItem, goB
                     .padding(bottom = 10.dp),
                 text = news.title,
                 fontSize = 24.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.headlineSmall,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.tertiary

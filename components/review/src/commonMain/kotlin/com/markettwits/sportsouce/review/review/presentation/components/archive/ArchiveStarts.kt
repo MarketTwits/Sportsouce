@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 
@@ -22,7 +21,7 @@ fun ArchiveStarts(
         modifier = modifier.padding(horizontal = 10.dp),
         text = "Архив",
         color = MaterialTheme.colorScheme.tertiary,
-        fontFamily = FontNunito.bold(),
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
         fontSize = 18.sp
     )
     BoxWithConstraints(

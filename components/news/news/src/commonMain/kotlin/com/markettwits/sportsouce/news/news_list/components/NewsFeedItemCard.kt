@@ -20,7 +20,6 @@ import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
@@ -86,7 +85,7 @@ fun NewsFeedItemCard(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                             text = badgeText,
                             color = badgeTextColor,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = badgeFontSize,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -101,7 +100,7 @@ fun NewsFeedItemCard(
                     Text(
                         text = newsInfo.title,
                         color = MaterialTheme.colorScheme.tertiary,
-                        fontFamily = FontNunito.bold(),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                         fontSize = titleFontSize,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -113,7 +112,7 @@ fun NewsFeedItemCard(
                                 .heightIn(max = 35.dp),
                             text = newsInfo.fullDescription,
                             color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.regular(),
+                            style = MaterialTheme.typography.bodyMedium,
                             fontSize = bodyFontSize,
                             lineHeight = if (isTiny) 14.sp else 16.sp,
                             overflow = TextOverflow.Ellipsis
@@ -127,7 +126,7 @@ fun NewsFeedItemCard(
                         modifier = Modifier.padding(top = 10.dp),
                         text = newsInfo.createData,
                         color = MaterialTheme.colorScheme.outline,
-                        fontFamily = FontNunito.regular(),
+                        style = MaterialTheme.typography.bodyMedium,
                         fontSize = bodyFontSize
                     )
                 }

@@ -13,9 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.sportsouce.news.common.model.NewsHashtag
 
 
@@ -31,16 +30,16 @@ internal fun NewsEventBadgeTags(
         Box(
             modifier = Modifier
                 .clip(Shapes.medium)
-                .background(color = SportSouceColor.SportSouceRegistryOpenGreen)
+                .background(color = SauceTheme.colors.success.container)
         ) {
             Text(
                 modifier = Modifier.padding(6.dp),
                 text = "Новости",
                 fontSize = 16.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = SauceTheme.colors.success.content,
             )
         }
         if (hashtags.isNotEmpty()) {
@@ -48,7 +47,7 @@ internal fun NewsEventBadgeTags(
                 modifier = Modifier.padding(4.dp),
                 text = "# ${hashtags.joinToString(separator = ", ") { it.name }}",
                 fontSize = 14.sp,
-                fontFamily = FontNunito.regular(),
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.outline

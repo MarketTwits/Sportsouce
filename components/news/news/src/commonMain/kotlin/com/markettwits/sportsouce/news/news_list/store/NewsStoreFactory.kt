@@ -128,8 +128,6 @@ class NewsStoreFactory(
                     .onSuccess { categories ->
                         dispatch(Msg.CategoriesLoaded(categories = categories))
                     }
-                dispatch(Msg.HashtagsLoaded(createHashtagsFlow()))
-                reloadNews()
             }
         }
 

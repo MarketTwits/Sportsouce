@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 
 
 @Composable
@@ -26,7 +25,7 @@ internal fun NewsEventCreatedDate(
         Text(
             text = "Дата добавления:",
             fontSize = 16.sp,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.tertiary
@@ -35,7 +34,7 @@ internal fun NewsEventCreatedDate(
         Text(
             text = createdDate,
             fontSize = 16.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.tertiary

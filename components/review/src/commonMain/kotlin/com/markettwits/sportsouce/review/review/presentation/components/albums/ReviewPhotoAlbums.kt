@@ -37,10 +37,10 @@ internal fun ReviewPhotoAlbums(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Фото со стартов", Modifier.weight(1f).padding(horizontal = 10.dp),
-                color = MaterialTheme.colorScheme.tertiary, fontFamily = FontNunito.bold(), fontSize = 18.sp)
+                color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight), fontSize = 18.sp)
             TextButton(onClick = onClickAll) {
                 Text("Все альбомы", color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.medium(), fontSize = 14.sp)
+                    style = MaterialTheme.typography.bodyMedium, fontSize = 14.sp)
             }
         }
         if (failed && items.isEmpty()) {

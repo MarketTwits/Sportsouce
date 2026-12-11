@@ -3,7 +3,11 @@ package com.markettwits.sportsouce.starts.favorites
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.*
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
@@ -91,7 +95,12 @@ class StartCardDetailsTest {
     @Test
     fun canAddAndRemoveFromFavoritesAndReopenWithTheCurrentState() {
         val favorites = Favorites()
-        scene(favorites).use { scene ->
+        val feedback = mutableListOf<HapticFeedbackType>()
+        scene(favorites, hapticFeedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                feedback += hapticFeedbackType
+            }
+        }).use { scene ->
             scene.settle()
             scene.tap(scene.moreButton())
             scene.settle()
@@ -99,6 +108,7 @@ class StartCardDetailsTest {
             scene.clickText("Добавить в избранное")
             assertTrue(favorites.favorites.value.isEmpty())
             scene.text("Произошла ошибка. Попробуйте ещё раз.")
+            assertTrue(feedback.isEmpty())
             favorites.writeFailure = null
             scene.clickText("Добавить в избранное")
             assertEquals(listOf(start), favorites.favorites.value)
@@ -109,6 +119,22 @@ class StartCardDetailsTest {
             assertTrue(favorites.favorites.value.isEmpty())
             assertTrue(scene.hasText("Добавить в избранное"))
             assertEquals(2, favorites.reads)
+            assertEquals(listOf(HapticFeedbackType.Confirm), feedback)
+        }
+    }
+
+    @Test
+    fun quickBadgesShowWhenHasAlbumsOrResultsWithoutChangingCardHeight() {
+        scene(
+            favorites = Favorites(),
+            item = start.copy(hasAlbums = true, hasResults = true),
+        ).use { scene ->
+            scene.settle()
+            val card = scene.text(start.name).clickableAncestor()
+            assertEquals(170f, card.boundsInRoot.height)
+            assertTrue(scene.hasText("Фото"))
+            assertTrue(scene.hasText("Протокол"))
+            assertEquals(1, scene.distanceTexts().size)
         }
     }
 
@@ -209,10 +235,13 @@ class StartCardDetailsTest {
         dark: Boolean = false,
         onOpen: (StartsListItem) -> Unit = {},
         item: StartsListItem = start,
+        hapticFeedback: HapticFeedback? = null,
     ) = ImageComposeScene(width, 850, density = Density(1f, fontScale)) {
         SauceTheme(darkTheme = dark) {
             Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                StartCardDetailsHost(favorites) { StartCardV2(start = item, onItemClick = onOpen) }
+                CompositionLocalProvider(LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current)) {
+                    StartCardDetailsHost(favorites) { StartCardV2(start = item, onItemClick = onOpen) }
+                }
             }
         }
     }

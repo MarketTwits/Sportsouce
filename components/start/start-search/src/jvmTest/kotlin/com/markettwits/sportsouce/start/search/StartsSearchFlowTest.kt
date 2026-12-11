@@ -1,12 +1,24 @@
 package com.markettwits.sportsouce.start.search
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core.errors.api.throwable.SauceError
@@ -16,10 +28,14 @@ import com.markettwits.sportsouce.start.search.filter.presentation.component.Sta
 import com.markettwits.sportsouce.start.search.search.data.repository.StartsSearchRepository
 import com.markettwits.sportsouce.start.search.search.domain.StartsSearch
 import com.markettwits.sportsouce.start.search.search.presentation.component.StartsSearchComponent
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.StartsSearchBarInner
 import com.markettwits.sportsouce.start.search.search.presentation.components.inner.StartsSearchScreen
+import com.markettwits.sportsouce.start.search.search.presentation.components.publish.StartsSearchBarPublic
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStore
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStoreFactory
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -168,13 +184,18 @@ class StartsSearchFlowTest {
             )
             scene.settle()
             assertTrue(scene.hasText("Осенний трейл"))
-            assertTrue(scene.hasDescription("Обновление результатов"))
-            assertFalse(scene.hasDescription("Обновление"), "The linear progress indicator is sufficient during refresh")
+            assertFalse(scene.hasDescription("Обновление результатов"))
             assertTrue(scene.hasText("Не удалось обновить результаты"))
             val searchField = scene.nodes().first { it.config.contains(SemanticsProperties.EditableText) }
             val summaryText = scene.text("Бег")
             assertTrue(summaryText.boundsInRoot.top > searchField.boundsInRoot.bottom)
             assertTrue(summaryText.boundsInRoot.bottom < 300f, "Filter summary must stay near search bar, not bottom bar")
+            assertEquals(summaryText.boundsInRoot.center.y, scene.text("Сбросить").boundsInRoot.center.y, .5f)
+            assertFalse(summaryText.config.contains(SemanticsActions.OnClick))
+            assertFalse(scene.hasText("РЕЗУЛЬТАТЫ ПОИСКА"))
+            scene.clickText("Сбросить")
+            assertEquals(listOf<StartsSearchStore.Intent>(StartsSearchStore.Intent.OnClickRemoveFilter), events)
+            events.clear()
 
             stateFlow.value = StartsSearchStore.State(
                 isLoading = false,
@@ -186,6 +207,154 @@ class StartsSearchFlowTest {
             assertTrue(scene.hasText("По выбранным фильтрам ничего не найдено"))
             scene.clickText("Сбросить фильтры")
             assertTrue(StartsSearchStore.Intent.OnClickRemoveFilter in events)
+        }
+    }
+
+    @Test
+    fun searchEntryPlaceholderAndQueryUseTheSameTypography() {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            var query by mutableStateOf("")
+            ImageComposeScene(width = 320, height = 180, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Column {
+                            StartsSearchBarPublic(onClickSearchPanel = {}, onClickSettings = {})
+                            StartsSearchBarInner(query = query, isWithFilter = false, onQueryChanged = { query = it },
+                                onBrushClicked = {}, onFilterClicked = {}, onClickBack = {})
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun layout(node: SemanticsNode): TextLayoutResult {
+                    val results = mutableListOf<TextLayoutResult>()
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
+                    return results.single()
+                }
+                fun assertSearchTypography(layout: TextLayoutResult, allowEllipsis: Boolean = false) {
+                    assertEquals(14.sp, layout.layoutInput.style.fontSize)
+                    assertEquals(21.sp, layout.layoutInput.style.lineHeight)
+                    assertEquals(1, layout.lineCount)
+                    if (!allowEllipsis) assertFalse(layout.isLineEllipsized(0))
+                    assertTrue(layout.getLineRight(0) <= layout.size.width + 1f)
+                    assertTrue(layout.multiParagraph.height <= layout.size.height + 1f)
+                }
+
+                scene.settle()
+                val labels = scene.nodes().filter { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Поиск старта" } == true
+                }
+                assertEquals(2, labels.size)
+                labels.forEach { assertSearchTypography(layout(it), allowEllipsis = scale > 1f) }
+                val field = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                assertTrue(field.config[SemanticsActions.RequestFocus].action!!.invoke())
+                query = "Трейл"
+                scene.settle()
+                val focusedField = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                assertTrue(focusedField.config[SemanticsProperties.Focused])
+                assertSearchTypography(layout(focusedField))
+            }
+        }
+    }
+
+    @Test
+    fun historyDeletionSupportsUndo() {
+        val stateFlow = MutableStateFlow(
+            StartsSearchStore.State(
+                query = "",
+                searchHistory = listOf("Трейл"),
+            ),
+        )
+        val events = mutableListOf<StartsSearchStore.Intent>()
+        val component = object : StartsSearchComponent {
+            override val model = stateFlow
+            override fun obtainEvent(intent: StartsSearchStore.Intent) {
+                events += intent
+            }
+        }
+
+        ImageComposeScene(width = 400, height = 760) {
+            SauceTheme(darkTheme = false) {
+                StartsSearchScreen(component)
+            }
+        }.use { scene ->
+            scene.settle()
+            var deleteButton = scene.nodes().first {
+                it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { label -> label.startsWith("Удалить запрос") }
+            }
+            while (!deleteButton.config.contains(SemanticsActions.OnClick)) deleteButton = checkNotNull(deleteButton.parent)
+            assertTrue(deleteButton.config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(StartsSearchStore.Intent.OnDeleteHistoryItem("Трейл") in events)
+            scene.settle()
+            assertTrue(scene.hasText("Отменить"))
+            scene.clickText("Отменить")
+            scene.settle()
+            assertTrue(StartsSearchStore.Intent.OnRestoreHistoryItem("Трейл") in events)
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun searchResultsUseOneFilterButtonAndKeepSortingInsideTheFilterPanel() {
+        val sport = StartFilterUi.FilterGroupItemUi(
+            label = StartFilterUi.Key.Sport.label,
+            type = StartFilterUi.FilterStartType.Dialog,
+            selected = listOf("Бег"),
+            list = listOf("Бег"),
+            key = StartFilterUi.Key.Sport,
+        )
+        val sort = StartFilterUi.FilterGroupItemUi(
+            label = StartFilterUi.Key.Sort.label,
+            type = StartFilterUi.FilterStartType.DropDown,
+            selected = listOf("Сначала ранние"),
+            list = listOf("Сначала ранние"),
+            key = StartFilterUi.Key.Sort,
+        )
+        val results = StartsSearchStore.State(query = "Трейл", starts = listOf(sampleStart(1, "Осенний трейл")))
+        for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            val state = MutableStateFlow(results)
+            val events = mutableListOf<StartsSearchStore.Intent>()
+            val component = object : StartsSearchComponent {
+                override val model = state
+                override fun obtainEvent(intent: StartsSearchStore.Intent) {
+                    events += intent
+                }
+            }
+
+            ImageComposeScene(width = 360, height = 850, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartsSearchScreen(component)
+                    }
+                }
+            }.use { scene ->
+                for (groups in listOf(emptyList(), listOf(sort), listOf(sport, sort))) {
+                    state.value = results.copy(filter = StartFilterUi(groups))
+                    scene.settle()
+                    assertTrue(scene.hasText("Осенний трейл"))
+                    assertFalse(scene.hasText("РЕЗУЛЬТАТЫ ПОИСКА"))
+                    assertFalse(scene.hasText("Популярные"))
+                    assertFalse(scene.hasText("Сначала ранние"))
+                    val descriptions = scene.nodes().flatMap {
+                        it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                    }
+                    assertEquals(1, descriptions.count { it == "Фильтры" })
+                    assertFalse(descriptions.any { it.startsWith("Сортировка:") || it.startsWith("Открыть фильтры:") })
+                    assertEquals(sport in groups, scene.hasText("Сбросить"))
+                }
+
+                val summary = scene.text("Бег")
+                val reset = scene.text("Сбросить")
+                assertEquals(summary.boundsInRoot.center.y, reset.boundsInRoot.center.y, 1f)
+                assertFalse(summary.config.contains(SemanticsActions.OnClick))
+                val filter = scene.nodes().single {
+                    "Фильтры" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                assertTrue(filter.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(listOf<StartsSearchStore.Intent>(StartsSearchStore.Intent.OnClickFilter), events)
+            }
         }
     }
 

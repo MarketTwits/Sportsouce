@@ -23,6 +23,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -127,6 +128,7 @@ private fun StartCardDetailsSheet(
 @Composable
 private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepository, scope: CoroutineScope) {
     var state by remember(favorites) { mutableStateOf<FavoriteState>(FavoriteState.Checking) }
+    val haptics = rememberSauceHaptics()
     val colors = SauceTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
         when (val current = state) {
@@ -146,7 +148,12 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
                         state = FavoriteState.Saving(wasFavorite)
                         scope.launch {
                             state = try {
-                                if (wasFavorite) favorites.remove(start) else favorites.add(start)
+                                if (wasFavorite) {
+                                    favorites.remove(start)
+                                } else {
+                                    favorites.add(start)
+                                    haptics.confirm()
+                                }
                                 FavoriteState.Ready(!wasFavorite)
                             } catch (error: Exception) {
                                 error.toFavoriteFailure(wasFavorite)

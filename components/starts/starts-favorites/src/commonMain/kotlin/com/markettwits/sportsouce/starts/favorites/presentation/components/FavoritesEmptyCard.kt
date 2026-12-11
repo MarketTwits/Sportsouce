@@ -1,91 +1,41 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.theme.FontNunito
-import kotlinx.coroutines.delay
+import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
-internal fun FavoritesEmptyCard(modifier: Modifier = Modifier) {
-    var isVisible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        delay(300)
-        isVisible = true
-    }
-
-    OnBackgroundCard(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+internal fun FavoritesEmptyCard(
+    modifier: Modifier = Modifier,
+    onRefresh: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(SauceSpacing.large),
+        contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(animationSpec = tween(600)) + scaleIn(
-                animationSpec = tween(600),
-                initialScale = 0.8f
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(32.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FavoriteBorder,
-                        contentDescription = "Избранные старты",
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(48.dp)
-                    )
-                }
-
-                Text(
-                    text = "Избранных стартов пока нет",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontFamily = FontNunito.bold(),
-                    fontSize = 20.sp,
-                    textAlign = TextAlign.Center
+        SauceListStateCard(
+            title = "Избранных стартов пока нет",
+            description = "Добавьте старты в избранное, чтобы быстро находить интересные вам мероприятия и следить за обновлениями.\nНажмите на иконку ♥ на карточке старта, чтобы добавить его в избранное.",
+            icon = Icons.Default.FavoriteBorder,
+            iconTint = SauceTheme.colors.danger.content,
+            iconContainerColor = SauceTheme.colors.danger.container,
+            primaryAction = onRefresh?.let {
+                SauceStateAction(
+                    label = "Обновить",
+                    onClick = it,
                 )
-
-                Text(
-                    text = "Добавьте старты в избранное, чтобы быстро находить интересные вам мероприятия и следить за обновлениями",
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.medium(),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-
-                Text(
-                    text = "Нажмите на иконку ♥ на карточке старта, чтобы добавить его в избранное",
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontFamily = FontNunito.medium(),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-        }
+            },
+        )
     }
 }

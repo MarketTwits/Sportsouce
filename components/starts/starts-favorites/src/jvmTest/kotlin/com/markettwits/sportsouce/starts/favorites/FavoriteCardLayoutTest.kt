@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.favorites.presentation.components.FavoriteStartCard
+import com.markettwits.sportsouce.starts.favorites.presentation.components.FavoritesEmptyCard
 import java.io.File
 import kotlin.test.*
 
@@ -85,6 +86,25 @@ class FavoriteCardLayoutTest {
                 }
             }
         }.use { scene -> scene.settle(); scene.assertTextFits(); scene.text(start().name) }
+    }
+
+    @Test
+    fun emptyFavoritesCardShowsActionAndRefreshes() {
+        var refreshed = 0
+        ImageComposeScene(width = 390, height = 700) {
+            SauceTheme {
+                Box(Modifier.padding(16.dp)) {
+                    FavoritesEmptyCard(onRefresh = { refreshed++ })
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.assertTextFits()
+            scene.text("Избранных стартов пока нет")
+            scene.tap(scene.text("Обновить"))
+            scene.settle()
+            assertEquals(1, refreshed)
+        }
     }
 
     private fun start() = StartsListItem(315, "Страшно добрый забег", "", "25 октября 2026", StartsListItem.StatusCode(3, ""),

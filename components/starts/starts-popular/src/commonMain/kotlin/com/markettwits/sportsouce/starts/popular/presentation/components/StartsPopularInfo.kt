@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -30,7 +29,7 @@ internal fun StartsPopularInfo(modifier: Modifier = Modifier) {
                 .padding(12.dp),
             text = socialNetworkLabel,
             color = MaterialTheme.colorScheme.outline,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
             lineHeight = 14.sp,
             fontSize = 12.sp

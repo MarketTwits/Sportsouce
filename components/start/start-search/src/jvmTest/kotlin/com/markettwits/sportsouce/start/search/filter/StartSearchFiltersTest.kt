@@ -1,12 +1,25 @@
 package com.markettwits.sportsouce.start.search.filter
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.use
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.markettwits.sportsouce.start.search.filter.data.mapper.StartFilterDomainToRemoteMapper
 import com.markettwits.sportsouce.start.search.filter.domain.StartFilter
 import com.markettwits.sportsouce.start.search.filter.domain.StartFilterRepository
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi.Key
+import com.markettwits.sportsouce.start.search.filter.presentation.components.StartFilterList
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilerStoreFactory
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Intent
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Label
@@ -25,7 +38,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalComposeUiApi::class)
 class StartSearchFiltersTest {
     private val from = LocalDate(2026, 10, 1)
     private val to = LocalDate(2026, 10, 31)
@@ -97,6 +110,44 @@ class StartSearchFiltersTest {
             }
         } finally {
             Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun dateRangeEmitsOneRejectionWhenItBecomesInvalid() {
+        var filter by mutableStateOf(StartFilterUi(emptyList(), fromDate = from, toDate = to))
+        val feedback = mutableListOf<HapticFeedbackType>()
+        val recorder = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                feedback += hapticFeedbackType
+            }
+        }
+        ImageComposeScene(390, 650, density = Density(1f, 2f)) {
+            SauceTheme(darkTheme = true) {
+                CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+                    StartFilterList(filter) {}
+                }
+            }
+        }.use { scene ->
+            var time = System.nanoTime()
+            fun settle() {
+                repeat(6) {
+                    time += 50_000_000L
+                    scene.render(time).close()
+                }
+            }
+            settle()
+            assertTrue(feedback.isEmpty())
+            filter = filter.copy(fromDate = to, toDate = from)
+            settle()
+            filter = filter.copy(toDate = LocalDate(2026, 10, 2))
+            settle()
+            assertEquals(listOf(HapticFeedbackType.Reject), feedback)
+            filter = filter.copy(fromDate = from)
+            settle()
+            filter = filter.copy(fromDate = to)
+            settle()
+            assertEquals(List(2) { HapticFeedbackType.Reject }, feedback)
         }
     }
 

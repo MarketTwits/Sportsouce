@@ -36,6 +36,13 @@ class StartCardsDesignTest {
             }.use { scene ->
                 scene.settle(); scene.assertUnboundedTextFits()
                 val textNodes = scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
+                val listTitle = textNodes.first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == event.name } == true
+                }
+                val titleLayouts = mutableListOf<TextLayoutResult>()
+                assertTrue(listTitle.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(titleLayouts))
+                assertEquals(16.sp, titleLayouts.single().layoutInput.style.fontSize)
+                assertEquals(24.sp, titleLayouts.single().layoutInput.style.lineHeight)
                 val labels = setOf(startStatusCompactMessage(code), startStatusMessage(code))
                 val statuses = textNodes.filter { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text in labels } == true }
                     .sortedBy { it.positionInRoot.y }.map { it.parent!! }

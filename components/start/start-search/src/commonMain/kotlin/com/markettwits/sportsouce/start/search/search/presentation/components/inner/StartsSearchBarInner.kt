@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
@@ -25,6 +26,7 @@ fun StartsSearchBarInner(
         onBack = onClickBack,
         onClear = onBrushClicked,
         onVoiceSearch = onClickVoiceSearch,
+        textStyle = MaterialTheme.typography.bodyMedium,
         actions = {
             SauceTopBarFilterButton(
                 onClick = onFilterClicked,

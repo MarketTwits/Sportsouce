@@ -4,12 +4,10 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -39,11 +37,10 @@ fun SearchHistoryColumn(
             Text(
                 modifier = Modifier
                     .align(Alignment.Start)
-                    .padding(10.dp),
+                    .padding(SauceSpacing.medium),
                 text = "НЕДАВНИЕ",
-                color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.bold(),
-                fontSize = 14.sp,
+                color = SauceTheme.colors.textMuted,
+                style = MaterialTheme.typography.labelLarge,
                 overflow = TextOverflow.Visible
             )
         }
@@ -66,12 +63,12 @@ private fun SearchHistoryItem(
     onDelete: (String) -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = SauceShapes.field
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .padding(vertical = 4.dp)
+            .padding(horizontal = SauceSpacing.large)
+            .padding(vertical = SauceSpacing.extraSmall)
             .clip(shape)
             .sauceFocusOutline(interactions, shape, SauceTheme.colors.action)
             .clickable(
@@ -79,30 +76,30 @@ private fun SearchHistoryItem(
                 indication = LocalIndication.current,
                 role = Role.Button,
             ) { onClick(value) },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Default.AccessTime,
-            contentDescription = "time",
-            tint = MaterialTheme.colorScheme.tertiary
+            contentDescription = null,
+            tint = SauceTheme.colors.textSecondary
         )
         Text(
             text = value,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontFamily = FontNunito.semiBoldBold(),
-            fontSize = 16.sp,
+            color = SauceTheme.colors.textPrimary,
+            style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        IconButton(
-            onClick = { onDelete(value) }
+        SauceIconButton(
+            onClick = { onDelete(value) },
+            label = "Удалить запрос «$value»",
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "delete",
-                tint = MaterialTheme.colorScheme.outline
+                contentDescription = null,
+                tint = SauceTheme.colors.textMuted
             )
         }
     }

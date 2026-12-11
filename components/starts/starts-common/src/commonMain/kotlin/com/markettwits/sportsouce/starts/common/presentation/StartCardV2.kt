@@ -7,10 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -120,13 +122,13 @@ private fun StartPoster(
 @Composable
 private fun StartCardMoreButton(onClick: () -> Unit, modifier: Modifier, overPoster: Boolean = false) {
     val colors = SauceTheme.colors
-    IconButton(onClick = onClick, modifier = modifier.size(SauceSizes.touchTarget)) {
+    SauceIconButton(onClick = onClick, label = "Подробнее о старте", modifier = modifier) {
         Box(
             modifier = Modifier.size(32.dp)
                 .background(if (overPoster) colors.surface else Color.Transparent, SauceShapes.button),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "Подробнее о старте", tint = colors.textSecondary)
+            Icon(Icons.Rounded.MoreVert, contentDescription = null, tint = colors.textSecondary)
         }
     }
 }
@@ -152,21 +154,73 @@ private fun StartCardInfo(
             ) {
                 Text(
                     text = start.name,
-                    style = typography.titleMedium,
+                    style = typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = colors.textPrimary,
                 )
-                if (start.displayDate.isNotBlank()) {
-                    Text(
-                        text = start.displayDate,
-                        modifier = Modifier.background(colors.surfaceSubtle, SauceShapes.badge)
-                            .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
-                        style = typography.labelMedium,
-                        color = colors.textSecondary,
-                        maxLines = if (largeText) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (start.displayDate.isNotBlank() || (!largeText && (start.hasAlbums || start.hasResults))) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                    ) {
+                        if (start.displayDate.isNotBlank()) {
+                            Text(
+                                text = start.displayDate,
+                                modifier = Modifier
+                                    .background(colors.surfaceSubtle, SauceShapes.badge)
+                                    .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
+                                style = typography.labelMedium,
+                                color = colors.textSecondary,
+                                maxLines = if (largeText) 1 else 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!largeText && start.hasAlbums) {
+                            Row(
+                                modifier = Modifier
+                                    .background(colors.actionSoft, SauceShapes.badge)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoLibrary,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = colors.onActionSoft,
+                                )
+                                Text(
+                                    text = "Фото",
+                                    style = typography.labelSmall,
+                                    color = colors.onActionSoft,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        if (!largeText && start.hasResults) {
+                            Row(
+                                modifier = Modifier
+                                    .background(colors.success.container, SauceShapes.badge)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.EmojiEvents,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = colors.success.content,
+                                )
+                                Text(
+                                    text = "Протокол",
+                                    style = typography.labelSmall,
+                                    color = colors.success.content,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (onMoreClick != null) {

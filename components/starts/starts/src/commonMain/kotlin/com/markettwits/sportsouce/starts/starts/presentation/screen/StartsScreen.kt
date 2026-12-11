@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
 import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffold
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
@@ -28,7 +29,7 @@ fun StartsScreen(
     val colors = SauceTheme.colors
 
     CollapsingToolbarScaffold(
-        modifier = Modifier.background(colors.background),
+        modifier = Modifier.background(colors.background).sauceKeyboardShortcuts(onSearch = component::onSearchClick),
         scrollStrategy = ScrollStrategy.EnterAlwaysCollapsed,
         state = rememberCollapsingToolbarScaffoldState(),
         toolbarGlassColor = colors.background,
@@ -58,6 +59,7 @@ fun StartsScreen(
                     StartsScreenList(
                         page = page,
                         topContentPadding = topContentPadding,
+                        isActiveTab = page == currentPage,
                         state = tabState ?: when (state) {
                             is StartsUiState.Failed -> StartsTabUiState(
                                 error = (state as StartsUiState.Failed).error,

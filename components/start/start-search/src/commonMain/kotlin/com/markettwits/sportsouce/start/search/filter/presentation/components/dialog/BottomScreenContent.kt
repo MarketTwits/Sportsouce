@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 
@@ -43,7 +42,7 @@ fun BottomScreenContent(
                 modifier = modifier.padding(10.dp),
                 text = filterUi.label,
                 color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 fontSize = 16.sp,
                 overflow = TextOverflow.Ellipsis
             )
@@ -98,7 +97,7 @@ private fun FilterPosition(
         Text(
             text = item,
             color = MaterialTheme.colorScheme.onBackground,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp
         )
     }

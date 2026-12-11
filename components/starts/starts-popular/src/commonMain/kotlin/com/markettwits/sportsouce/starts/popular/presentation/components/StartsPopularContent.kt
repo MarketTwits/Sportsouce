@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 
@@ -52,7 +51,7 @@ internal fun StartsPopularContent(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             text = (index + 1).toString(),
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -64,7 +63,7 @@ internal fun StartsPopularContent(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             text = "Просмотры : ${item.views}",
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
                         )

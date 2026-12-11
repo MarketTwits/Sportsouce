@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
 fun StartsSearchBarPublic(
@@ -29,6 +31,7 @@ fun StartsSearchBarPublic(
             label = "Поиск старта",
             onClick = onClickSearchPanel,
             modifier = Modifier.weight(1f),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = SauceTheme.colors.textSecondary),
         )
         Spacer(Modifier.width(5.dp))
         Row(

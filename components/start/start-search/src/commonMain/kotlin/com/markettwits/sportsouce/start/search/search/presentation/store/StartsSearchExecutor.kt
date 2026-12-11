@@ -34,6 +34,10 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
                 onDeleteHistoryItem(intent.value)
             }
 
+            is Intent.OnRestoreHistoryItem -> {
+                onRestoreHistoryItem(intent.value)
+            }
+
             is Intent.OnFilterApply -> {
                 dispatch(Message.FilterApply(intent.filter, intent.sorted))
                 starts(
@@ -71,6 +75,13 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
         scope.launch {
             repository.deleteFromHistory(value)
             dispatch(Message.DeleteHistoryItem(value))
+        }
+    }
+
+    private fun onRestoreHistoryItem(value: String) {
+        scope.launch {
+            repository.addToHistory(value)
+            dispatch(Message.RestoreHistoryItem(value))
         }
     }
 

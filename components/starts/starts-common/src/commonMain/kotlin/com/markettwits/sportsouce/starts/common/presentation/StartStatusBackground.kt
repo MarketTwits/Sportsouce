@@ -1,7 +1,8 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 
 /**
@@ -13,13 +14,14 @@ import com.markettwits.core_ui.items.theme.SportSouceColor
  * @param 5 - The start is taking place
  * @param 6 - Start ended
  */
+@Composable
 fun startStatusBackground(statusCode: Int): Color =
     when (statusCode) {
-        1 -> SportSouceColor.SportSouceLightRed
-        2 -> SportSouceColor.SportSouceRegistryCommingSoonYellow
-        3 -> SportSouceColor.SportSouceRegistryOpenGreen
-        4 -> SportSouceColor.SportSouceRegistryCommingSoonYellow
-        5 -> SportSouceColor.SportSouceRegistryOpenGreen
-        6 -> SportSouceColor.SportSouceStartEndedPink
-        else -> SportSouceColor.SportSouceBlue
+        1 -> SauceTheme.colors.danger.container
+        2 -> SauceTheme.colors.warning.container
+        3 -> SauceTheme.colors.success.container
+        4 -> SauceTheme.colors.warning.container
+        5 -> SauceTheme.colors.success.container
+        6 -> SauceTheme.colors.neutral.container
+        else -> SauceTheme.colors.brandContainer
     }

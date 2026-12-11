@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +26,7 @@ import com.markettwits.core_ui.items.components.textField.CalendarTextFiled
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi.Key
@@ -36,8 +38,10 @@ import kotlin.time.Clock
 
 @Composable
 internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
+    val haptics = rememberSauceHaptics()
     fun pick(key: Key, value: String, single: Boolean = true) {
         val group = filter.item(key) ?: return
+        if (!single || group.selected.firstOrNull().orEmpty() != value) haptics.selection()
         onEvent(Intent.OnItemSelected(value, filter.items.indexOf(group), single))
     }
 
@@ -115,6 +119,10 @@ private fun FilterSection(title: String, content: @Composable ColumnScope.() -> 
 
 @Composable
 private fun StartDateFields(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
+    val haptics = rememberSauceHaptics()
+    LaunchedEffect(filter.hasInvalidPeriod) {
+        if (filter.hasInvalidPeriod) haptics.error()
+    }
     val from: @Composable (Modifier) -> Unit = { modifier ->
         StartDateField("Дата начала", filter.fromDate, modifier, filter.hasInvalidPeriod) { onEvent(Intent.SetFromDate(it)) }
     }

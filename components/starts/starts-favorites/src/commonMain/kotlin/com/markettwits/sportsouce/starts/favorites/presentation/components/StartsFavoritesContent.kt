@@ -47,8 +47,7 @@ internal fun StartsFavoritesContent(
                         .fillMaxSize()
                 ) {
                     FavoritesEmptyCard(
-                        modifier = modifier
-                            .padding(16.dp)
+                        onRefresh = onRefresh,
                     )
                 }
             }

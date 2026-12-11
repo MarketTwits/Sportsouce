@@ -28,19 +28,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
+import com.markettwits.core_ui.items.components.navigation.LocalSauceTabReselect
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
+import com.markettwits.core_ui.items.components.navigation.SauceTabReselectController
 import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
@@ -63,7 +64,7 @@ internal fun BottomBarContent(
 ) {
     val isLarge = currentWindowSizeClass().isLarge
     val colors = SauceTheme.colors
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberSauceHaptics()
     val hazeState = rememberHazeState()
     val reservedBottomInsets = if (isLarge) systemBottomInsets.only(WindowInsetsSides.Bottom) else WindowInsets(0)
     val navigationViewport = remember(reservedBottomInsets) { NavigationViewport(reservedBottomInsets) }
@@ -73,8 +74,12 @@ internal fun BottomBarContent(
     var navigationHeight by remember { mutableIntStateOf(0) }
     var noticeHeight by remember { mutableIntStateOf(0) }
     val inheritedScrollPadding = LocalScrollContentBottomPadding.current
+    val tabReselect = remember { SauceTabReselectController() }
     val select: (BottomBarConfiguration) -> Unit = {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        haptics.selection()
+        if (it == selectedTab) {
+            tabReselect.dispatch()
+        }
         onClickTab(it)
     }
     // The wide layout has no bottom dock to account for the Android taskbar.
@@ -101,6 +106,7 @@ internal fun BottomBarContent(
                 CompositionLocalProvider(
                     LocalNavigationViewport provides navigationViewport,
                     LocalScrollContentBottomPadding provides inheritedScrollPadding + with(density) { noticeHeight.toDp() },
+                    LocalSauceTabReselect provides tabReselect,
                 ) {
                     Row(Modifier.fillMaxSize().consumeWindowInsets(padding)) {
                         if (showRail) WideScreenNavigation(

@@ -25,6 +25,9 @@ object StartsSearchReducer : Reducer<State, Message> {
             is Message.Loading -> copy(isLoading = true, error = null)
             is Message.FilterApply -> copy(filter = msg.filter, sorted = msg.sorted)
             is Message.DeleteHistoryItem -> copy(searchHistory = searchHistory.filter { it != msg.value })
+            is Message.RestoreHistoryItem -> copy(
+                searchHistory = listOf(msg.value) + searchHistory.filterNot { it == msg.value },
+            )
         }
     }
 }

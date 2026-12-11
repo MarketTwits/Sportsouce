@@ -7,23 +7,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
@@ -31,10 +25,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.list.SauceListStateCard
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
-import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
@@ -61,54 +52,34 @@ fun SearchResultColumn(
         label = "search_results",
     ) { hasResults ->
         if (hasResults) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                SauceTopBarSection {
-                    Text(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        text = "РЕЗУЛЬТАТЫ ПОИСКА",
-                        color = MaterialTheme.colorScheme.outline,
-                        fontFamily = FontNunito.bold(),
-                        fontSize = 14.sp,
-                        overflow = TextOverflow.Visible,
-                    )
-                    if (isRefreshing) {
-                        SauceLinearProgressIndicator(
-                            label = "Обновление результатов",
-                            progress = null,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-                PullToRefreshScreen(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    showIndicatorWhileRefreshing = false,
-                ) {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val columns = if (maxWidth >= 680.dp) 2 else 1
-                        SauceLazyVerticalGrid(
-                            modifier = Modifier.fillMaxSize(),
-                            columns = GridCells.Fixed(columns),
-                        ) {
-                            if (refreshError != null) {
-                                item(key = "refresh-error", span = { GridItemSpan(maxLineSpan) }) {
-                                    refreshError.SauceErrorNotice(
-                                        title = "Не удалось обновить результаты",
-                                        description = "Показаны предыдущие результаты. ${refreshError.mapToString()}",
-                                        onClickRetry = onRefresh,
-                                        compact = true,
-                                        modifier = Modifier.padding(16.dp),
-                                    )
-                                }
-                            }
-                            items(starts, key = { it.id }) { startItem ->
-                                StartCardV2(
-                                    modifier = Modifier.animateItem(fadeInSpec = tween(600)),
-                                    start = startItem,
-                                    onItemClick = { onClickStart(it, startItem.name) },
+            PullToRefreshScreen(
+                modifier = Modifier.fillMaxSize(),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+            ) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val columns = if (maxWidth >= 680.dp) 2 else 1
+                    SauceLazyVerticalGrid(
+                        modifier = Modifier.fillMaxSize(),
+                        columns = GridCells.Fixed(columns),
+                    ) {
+                        if (refreshError != null) {
+                            item(key = "refresh-error", span = { GridItemSpan(maxLineSpan) }) {
+                                refreshError.SauceErrorNotice(
+                                    title = "Не удалось обновить результаты",
+                                    description = "Показаны предыдущие результаты. ${refreshError.mapToString()}",
+                                    onClickRetry = onRefresh,
+                                    compact = true,
+                                    modifier = Modifier.padding(16.dp),
                                 )
                             }
+                        }
+                        items(starts, key = { it.id }) { startItem ->
+                            StartCardV2(
+                                modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                                start = startItem,
+                                onItemClick = { onClickStart(it, startItem.name) },
+                            )
                         }
                     }
                 }

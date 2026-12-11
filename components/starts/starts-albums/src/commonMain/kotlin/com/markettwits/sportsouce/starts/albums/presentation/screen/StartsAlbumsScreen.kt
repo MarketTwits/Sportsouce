@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
@@ -24,20 +25,23 @@ import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
+import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
 import com.markettwits.core_ui.items.components.filter.SauceFilterSummaryBar
 import com.markettwits.core_ui.items.components.list.SauceListStateCard
 import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
-import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.albums.domain.StartAlbumsItem
 import com.markettwits.sportsouce.starts.albums.presentation.component.StartsAlbumsComponent
 import com.markettwits.sportsouce.starts.albums.presentation.components.*
 import com.markettwits.sportsouce.starts.albums.presentation.store.StartsAlbumsStore
+import kotlinx.coroutines.launch
 
 @Composable
 fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
@@ -117,26 +121,27 @@ internal fun StartsAlbumsContent(
     val refreshing = refreshState is LoadState.Loading
     val skeletonActive = (refreshing && items.itemCount == 0) || appendState is LoadState.Loading
     Column(Modifier.fillMaxSize()) {
-        if (refreshing && items.itemCount > 0) {
-            SauceTopBarSection {
-                SauceLinearProgressIndicator(
-                    label = "Обновление фотоархива",
-                    progress = null,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
-        }
         PullToRefreshScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             isRefreshing = refreshing && items.itemCount > 0,
             onRefresh = items::refresh,
-            showIndicatorWhileRefreshing = false,
         ) {
             SauceSkeletonGroup(
                 modifier = Modifier.fillMaxSize(),
                 contentDescription = "Загрузка фотоархива",
                 active = skeletonActive,
             ) {
+                val gridState = rememberLazyGridState()
+                val scope = rememberCoroutineScope()
+                ObserveTabReselect {
+                    if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
+                        gridState.animateScrollToItem(0)
+                    }
+                }
+                val showScrollToTop = rememberScrollToTopVisibility(
+                    scrolledPastThreshold = gridState.firstVisibleItemIndex >= 4,
+                    isScrollInProgress = gridState.isScrollInProgress,
+                )
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val gutter = 16.dp
                     val gap = 12.dp
@@ -144,6 +149,7 @@ internal fun StartsAlbumsContent(
                     val showStartInCard = columns > 1
                     SauceLazyVerticalGrid(
                         columns = GridCells.Fixed(columns),
+                        state = gridState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(gutter),
                         verticalArrangement = Arrangement.spacedBy(gap),
@@ -209,6 +215,14 @@ internal fun StartsAlbumsContent(
                             )
                         }
                     }
+                    ScrollToTopBabButton(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(SauceSpacing.large),
+                        visible = showScrollToTop,
+                        onClick = { scope.launch { gridState.animateScrollToItem(0) } },
+                    )
                 }
             }
         }

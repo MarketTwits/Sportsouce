@@ -35,6 +35,7 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
+import com.markettwits.core_ui.items.extensions.showUndoSnackbar
 import com.markettwits.sportsouce.start.search.search.presentation.component.StartsSearchComponent
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStore
 import kotlinx.coroutines.launch
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun StartsSearchScreen(component: StartsSearchComponent) {
     val state by component.model.collectAsState()
+    val filterSummary = state.filter.selectedSummary()
     val focusManager = LocalFocusManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -88,7 +90,7 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                     },
                 )
                 AnimatedVisibility(
-                    visible = !state.filter.filterIsEmpty(),
+                    visible = filterSummary.isNotBlank(),
                     enter = expandVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
                         fadeIn(animationSpec = tween(220)),
                     exit = shrinkVertically(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
@@ -96,11 +98,7 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                 ) {
                     SearchFilterContent(
                         modifier = Modifier.widthIn(max = 1350.dp),
-                        filter = state.filter,
-                        onClickPanel = {
-                            focusManager.clearFocus()
-                            component.obtainEvent(StartsSearchStore.Intent.OnClickFilter)
-                        },
+                        summary = filterSummary,
                         onClickRemoveFilter = {
                             component.obtainEvent(StartsSearchStore.Intent.OnClickRemoveFilter)
                         },
@@ -153,8 +151,13 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                                     onClick = {
                                         component.obtainEvent(StartsSearchStore.Intent.OnClickHistoryItem(it))
                                     },
-                                    onDelete = {
-                                        component.obtainEvent(StartsSearchStore.Intent.OnDeleteHistoryItem(it))
+                                    onDelete = { historyItem ->
+                                        component.obtainEvent(StartsSearchStore.Intent.OnDeleteHistoryItem(historyItem))
+                                        scope.launch {
+                                            snackbar.showUndoSnackbar("Запрос «$historyItem» удалён") {
+                                                component.obtainEvent(StartsSearchStore.Intent.OnRestoreHistoryItem(historyItem))
+                                            }
+                                        }
                                     },
                                 )
                             } else {

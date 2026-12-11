@@ -34,7 +34,6 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.Shapes
@@ -166,7 +165,7 @@ fun StartCardV3(
                                     Text(
                                         text = organizer.name,
                                         color = Color.White,
-                                        fontFamily = FontNunito.medium(),
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

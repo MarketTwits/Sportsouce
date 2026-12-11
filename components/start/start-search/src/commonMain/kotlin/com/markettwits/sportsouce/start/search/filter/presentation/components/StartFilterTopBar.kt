@@ -6,15 +6,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.extensions.noRippleClickable
-import com.markettwits.core_ui.items.theme.FontNunito
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
 fun StartFilterTopBar(modifier: Modifier = Modifier, title: String, goBack: () -> Unit) {
@@ -28,20 +28,20 @@ fun StartFilterTopBar(modifier: Modifier = Modifier, title: String, goBack: () -
             modifier = modifier
                 .align(Alignment.TopStart)
                 .padding(10.dp)
-                .noRippleClickable {
+                .sauceClickable {
                     goBack()
                 },
             imageVector = Icons.Default.ArrowBackIosNew,
             contentDescription = "back",
-            tint = SportSouceColor.SportSouceBlue,
+            tint = SauceTheme.colors.action,
         )
         Text(
             modifier = modifier
                 .align(Alignment.Center)
                 .padding(start = 30.dp),
             text = title,
-            color = SportSouceColor.SportSouceBlue,
-            fontFamily = FontNunito.bold(),
+            color = SauceTheme.colors.action,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             fontSize = 18.sp
         )
     }

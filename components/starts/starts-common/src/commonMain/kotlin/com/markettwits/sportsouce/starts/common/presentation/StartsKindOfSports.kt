@@ -7,12 +7,14 @@ import androidx.compose.material.icons.filled.DownhillSkiing
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 
+@Composable
 fun startKindOfSportsColor(kindOfSports: StartsListItem.KindOfSport): Color {
     return when (kindOfSports.name.lowercase()) {
         "велоспорт" -> Color(0xFFBA1EE5)
@@ -20,7 +22,7 @@ fun startKindOfSportsColor(kindOfSports: StartsListItem.KindOfSport): Color {
         "плавание" -> Color(0xFF00ACC1)
         "бег" -> Color(0xFF43A047)
         "гонка с препятствиями" -> Color(0xFFF4511E)
-        "лыжные гонки" -> SportSouceColor.SportSouceLighBlue
+        "лыжные гонки" -> SauceTheme.colors.action
         else -> Color.Gray
     }
 }

@@ -2,6 +2,9 @@ package com.markettwits.sportsouce.start.support
 
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.IntentAction
+import com.markettwits.core_ui.items.event.EventContent
+import com.markettwits.core_ui.items.event.StateEventWithContentTriggered
+import com.markettwits.core_ui.items.event.isTriggered
 import com.markettwits.sportsouce.start.support.domain.CachedStartRegistration
 import com.markettwits.sportsouce.start.support.domain.StartDonationCheck
 import com.markettwits.sportsouce.start.support.domain.StartSupportUseCase
@@ -116,6 +119,55 @@ class DonationCheckStoreTest {
         } finally { store.dispose() }
     }
 
+    @Test fun paymentOpensOnlyOnSuccessfulHandoffAndChecksTheStateInTheBackgroundOnReturn() = runTest {
+        val useCase = FakeUseCase().apply { response.complete(Result.success(unpaid)) }
+        val urls = mutableListOf<String>()
+        var canOpenBrowser = false
+        val store = store(useCase, urls, canOpenBrowser = { canOpenBrowser })
+        val paid = unpaid.copy(risk = "none", registration = unpaid.registration!!.copy(paymentStatus = 1))
+        try {
+            store.accept(Intent.ApplyStartId(326))
+            store.accept(Intent.OnOpen)
+            advanceUntilIdle()
+            assertEquals(listOf(true), useCase.freshChecks)
+            store.accept(Intent.OnPayRegistration)
+            runCurrent()
+            useCase.payment.complete(Result.success("https://payments.example.test/registration"))
+            advanceUntilIdle()
+            assertTrue(store.state.isOpen, "The form must remain available when the browser cannot open")
+            assertEquals(StateEventWithContentTriggered(EventContent(false,
+                "Не удалось открыть страницу оплаты. Попробуйте ещё раз.")), store.state.eventWithContent)
+            assertFalse(store.state.isLoading)
+            assertTrue(urls.isEmpty())
+
+            canOpenBrowser = true
+            store.accept(Intent.OnPayRegistration)
+            advanceUntilIdle()
+            assertEquals(listOf("https://payments.example.test/registration"), urls)
+            assertEquals(listOf(52803), useCase.payments)
+            assertFalse(store.state.isOpen)
+            assertFalse(store.state.eventWithContent.isTriggered())
+
+            useCase.response = CompletableDeferred()
+            store.accept(Intent.OnWindowFocused)
+            runCurrent()
+            assertEquals(unpaid, store.state.registrationCheck)
+            assertEquals(CheckState.Idle, store.state.checkState)
+            assertFalse(store.state.isLoading)
+            assertEquals(listOf(true, true), useCase.freshChecks)
+            useCase.response.complete(Result.success(paid))
+            advanceUntilIdle()
+            assertEquals(paid, store.state.registrationCheck)
+            assertFalse(store.state.eventWithContent.isTriggered())
+
+            store.accept(Intent.OnWindowFocused)
+            runCurrent()
+            assertEquals(listOf(true, true), useCase.freshChecks)
+        } finally {
+            store.dispose()
+        }
+    }
+
     @Test fun failedCheckMustRetryAndClosingOrChangingStartDiscardsLateResponses() = runTest {
         val useCase = FakeUseCase().apply { response.complete(Result.failure(Exception("offline"))) }
         val urls = mutableListOf<String>()
@@ -187,9 +239,18 @@ class DonationCheckStoreTest {
         } finally { collector.cancel(); store.dispose() }
     }
 
-    private fun store(useCase: StartSupportUseCase, urls: MutableList<String>): StartSupportStore =
+    private fun store(
+        useCase: StartSupportUseCase,
+        urls: MutableList<String>,
+        canOpenBrowser: () -> Boolean = { true },
+    ): StartSupportStore =
         StartSupportStoreFactory(DefaultStoreFactory(), useCase, object : IntentAction {
             override fun openWebPage(url: String) { urls += url }
+            override fun tryOpenWebPage(url: String): Boolean {
+                if (!canOpenBrowser()) return false
+                openWebPage(url)
+                return true
+            }
             override fun openPhone(phone: String) = Unit
             override fun shareImage(byteArray: ByteArray, filename: String) = Unit
             override fun saveImage(byteArray: ByteArray, filename: String) = Unit
@@ -204,10 +265,12 @@ class DonationCheckStoreTest {
         var payment = CompletableDeferred<Result<String>>()
         var donation = CompletableDeferred<Result<String>>()
         val checks = mutableListOf<Int>()
+        val freshChecks = mutableListOf<Boolean>()
         val payments = mutableListOf<Int>()
         var donations = 0
         override suspend fun checkDonation(startId: Int, refreshRegistrations: Boolean): Result<StartDonationCheck> {
             checks += startId
+            freshChecks += refreshRegistrations
             val captured = response
             // Simulate an HTTP transport completing despite cancellation.
             return withContext(NonCancellable) { captured.await() }

@@ -8,9 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.event.EventEffect
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.FullImageScreen
@@ -18,12 +20,14 @@ import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentsCompactPanel
 import com.markettwits.sportsouce.start.presentation.start.component.toCommentData
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
+import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenComponent
 import com.markettwits.sportsouce.start.presentation.start.components.StartSupport
 import com.markettwits.sportsouce.start.presentation.start.components.StartDetailsBody
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
+import com.markettwits.sportsouce.start.support.presentation.store.StartSupportStore
 
 @Composable
 fun StartScreen(
@@ -33,12 +37,27 @@ fun StartScreen(
 ) {
     val state by startComponent.start.collectAsState()
     val supportState by startSupportComponent.state.collectAsState()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(startSupportComponent, isActive, windowFocused) {
+        if (isActive && windowFocused) {
+            startSupportComponent.obtainEvent(StartSupportStore.Intent.OnWindowFocused)
+        }
+    }
     val navigationOverlap = bottomNavigationOverlap()
     var fullImage by rememberSaveable(state.startItem?.id) {
         mutableStateOf(false)
     }
     val coverAnchor = remember(state.startItem?.id, state.startItem?.image) { PhotoTransitionAnchor() }
     val snackBarHostState = remember { SnackbarHostState() }
+    val haptics = rememberSauceHaptics()
+    var addingToFavorites by remember(state.startItem?.id) { mutableStateOf(false) }
+    val favoriteState = state.favoriteState
+    LaunchedEffect(favoriteState) {
+        if (addingToFavorites && favoriteState is StartFavoriteState.Default) {
+            addingToFavorites = false
+            if (favoriteState.isFavorite) haptics.confirm()
+        }
+    }
 
     val isShowRegButton = state.startItem?.startStatus?.code == 3
     Scaffold(
@@ -114,14 +133,6 @@ fun StartScreen(
                                 onClickSponsorUrl = { url ->
                                     startComponent.obtainEvent(StartScreenStore.Intent.OnClickUrl(url))
                                 },
-                                eventContent = {
-                                    startComponent.obtainEvent(
-                                        StartScreenStore.Intent.TriggerEvent(
-                                            it.message,
-                                            it.success
-                                        )
-                                    )
-                                }
                             )
                         },
                         comments = { modifier ->
@@ -172,6 +183,7 @@ fun StartScreen(
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickShare)
                         },
                         onClickAddToFavourites = {
+                            addingToFavorites = !favoriteState.isFavorite
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickFavorite)
                         }
                     )

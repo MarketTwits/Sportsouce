@@ -27,7 +27,6 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 @Composable
@@ -127,7 +126,7 @@ private fun ImageCard(
                     Text(
                         text = item.date,
                         color = MaterialTheme.colorScheme.secondary,
-                        fontFamily = FontNunito.semiBoldBold(),
+                        style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -139,7 +138,7 @@ private fun ImageCard(
                     color = MaterialTheme.colorScheme.onBackground,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
-                    fontFamily = FontNunito.bold(),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                     fontSize = 16.sp,
                     lineHeight = 20.sp
                 )
@@ -153,7 +152,7 @@ private fun ImageCard(
                         text = item.distance.ifEmpty { item.description },
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         fontSize = 13.sp,
-                        fontFamily = FontNunito.regular(),
+                        style = MaterialTheme.typography.bodyMedium,
                         lineHeight = 16.sp,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()

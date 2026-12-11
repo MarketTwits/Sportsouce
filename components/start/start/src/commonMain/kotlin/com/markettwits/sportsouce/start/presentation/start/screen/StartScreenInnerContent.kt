@@ -140,7 +140,7 @@ internal fun StartScreenInnerContent(
         )
         donations(innerModifier)
         StartInsurancePanel(innerModifier, onClickUrl)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(SauceSpacing.large))
         comments(Modifier)
         Spacer(modifier = Modifier.height(16.dp))
     }

@@ -108,7 +108,7 @@ internal fun OrganizerContactContent(person: Organizer, onClickUrl: (String) -> 
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 networks.forEach { social ->
                     val label = when (social.code) { "vk" -> "ВКонтакте"; "telegram" -> "Telegram"; else -> social.code.ifBlank { "Ссылка" } }
-                    val color = when (social.code) { "vk" -> SportSouceColor.VkIcon; "telegram" -> SportSouceColor.TelegramIcon; else -> SauceTheme.colors.surfaceSubtle }
+                    val color = when (social.code) { "vk" -> SauceTheme.colors.vkBrand; "telegram" -> SauceTheme.colors.telegramBrand; else -> SauceTheme.colors.surfaceSubtle }
                     val icon = when (social.code) { "vk" -> IconVk; "telegram" -> IconTelegram; else -> Icons.AutoMirrored.Filled.OpenInNew }
                     Surface(onClick = { social.url?.let(onClickUrl) }, modifier = Modifier.size(SauceSizes.touchTarget),
                         shape = SauceShapes.field, color = color) {

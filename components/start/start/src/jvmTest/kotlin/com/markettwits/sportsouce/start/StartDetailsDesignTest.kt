@@ -3,17 +3,26 @@ package com.markettwits.sportsouce.start
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.*
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.event.EventContent
+import com.markettwits.core_ui.items.event.consumed
+import com.markettwits.core_ui.items.event.triggered
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentsCompactPanel
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import com.markettwits.sportsouce.start.cloud.model.start.fields.*
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.StartParticipantInfo
@@ -25,11 +34,10 @@ import com.markettwits.sportsouce.start.presentation.start.screen.StartScreenInn
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
 import com.markettwits.sportsouce.start.support.presentation.store.StartSupportStore
 import com.markettwits.sportsouce.start.support.domain.StartDonationCheck
-import com.markettwits.core_ui.items.event.EventContent
-import com.markettwits.core_ui.items.event.triggered
 import androidx.compose.ui.text.AnnotatedString
 import kotlin.test.*
 
@@ -60,7 +68,7 @@ class StartDetailsDesignTest {
         val message = "Обновлено: Уточнено время старта и место выдачи номеров"
         for ((width, scale) in listOf(320 to 1f, 320 to 2f, 768 to 1f)) {
             var clicks = 0
-            ImageComposeScene(width = width, height = 300, density = Density(1f, scale)) {
+            startDetailsScene(width = width, height = 300, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = scale == 2f) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(16.dp)) {
                         StartLatestUpdate(Modifier, StartParticipantInfo.Update("30 ноября 2026",
@@ -98,18 +106,28 @@ class StartDetailsDesignTest {
             ReviewCriterionScore("Вероятность рекомендации друзьям", 8.0),
         )
         val state = StartItem.ReviewState.Rated(StartItem.ReviewScores(6.29, 10, 1, criteria))
-        for (scale in listOf(1f, 2f)) {
-            ImageComposeScene(width = 320, height = 1250, density = Density(1f, scale)) {
-                SauceTheme { StartReviewPanel(reviewState = state) }
+        for ((dark, scale) in listOf(false to 1f, true to 1f, false to 2f, true to 2f)) {
+            startDetailsScene(width = 320, height = 1250, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartReviewPanel(reviewState = state)
+                    }
+                }
             }.use { scene ->
                 scene.settle()
                 assertTrue("6,29 из 10" in scene.texts())
                 assertTrue("1 отзыв" in scene.texts())
                 val bars = scene.nodes().filter { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
                 assertEquals(7, bars.size)
-                assertEquals(0.525f, bars[1].config[SemanticsProperties.ProgressBarRangeInfo].current)
+                criteria.zip(bars).forEach { (criterion, bar) ->
+                    assertEquals(listOf(criterion.title), bar.config[SemanticsProperties.ContentDescription])
+                    assertEquals((criterion.score / 10).toFloat(),
+                        bar.config[SemanticsProperties.ProgressBarRangeInfo].current)
+                    assertFalse(bar.config.contains(SemanticsActions.RequestFocus))
+                }
                 assertEquals("5,25/10", bars[1].config[SemanticsProperties.StateDescription])
-                if (scale == 1f) scene.save("start-ten-point-review")
+                scene.assertTextFits()
+                if (!dark && scale == 1f) scene.save("start-ten-point-review")
             }
         }
     }
@@ -141,7 +159,7 @@ class StartDetailsDesignTest {
         )
         for ((width, scale) in listOf(320 to 1f, 390 to 1f, 320 to 2f, 768 to 1f)) {
             var selected by mutableStateOf(StartParticipantSection.Program)
-            ImageComposeScene(width = width, height = 720, density = Density(1f, scale)) {
+            startDetailsScene(width = width, height = 720, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = scale == 2f) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(horizontal = 16.dp)) {
                         StartParticipantInfoPanels(
@@ -210,9 +228,9 @@ class StartDetailsDesignTest {
     @Test
     fun sectionsKeepLongTextReadableInBothThemesAndAtLargeFontSizes() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
-            ImageComposeScene(width = 390, height = 1800, density = Density(1f, scale)) {
+            startDetailsScene(width = 390, height = 1800, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
-                    Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).verticalScroll(rememberScrollState()).padding(16.dp),
+                    Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).sauceVerticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         StartTitle(title = "Кросс трейл Альбатрос — осенний старт")
                         StartExtraFieldsPanel(place = "Новосибирск, Горнолыжный комплекс Альбатрос", organizers = listOf(person), startDate = "20 сентября 2026")
@@ -244,7 +262,7 @@ class StartDetailsDesignTest {
     @Test
     fun entryRowsKeepOneActionAndOriginalCountsAndHideWhenEmpty() {
         var participants = 0; var results = 0
-        ImageComposeScene(width = 320, height = 650, density = Density(1f, 2f)) {
+        startDetailsScene(width = 320, height = 650, density = Density(1f, 2f)) {
             SauceTheme { Column {
                 StartEntryActions(membersCount = 0, resultsCount = 0,
                     onClickMembers = { error("Empty action clicked") }, onClickResults = { error("Empty action clicked") })
@@ -263,7 +281,7 @@ class StartDetailsDesignTest {
     @Test
     fun fileExpansionAndLinksKeepTheirExactPayloads() {
         val opened = mutableListOf<String>()
-        ImageComposeScene(width = 320, height = 1600, density = Density(1f, 2f)) {
+        startDetailsScene(width = 320, height = 1600, density = Density(1f, 2f)) {
             SauceTheme { StartAllFiles(results = files, conditionFile = StartItem.ConditionFile.Base("https://example.com/rules.pdf")) { opened += it } }
         }.use { scene ->
             scene.settle(); scene.assertTextFits()
@@ -278,7 +296,7 @@ class StartDetailsDesignTest {
 
     @Test
     fun distanceExpansionAndChartValuesKeepTheOriginalGroupingIncludingTeams() {
-        ImageComposeScene(width = 320, height = 1400, density = Density(1f, 2f)) {
+        startDetailsScene(width = 320, height = 1400, density = Density(1f, 2f)) {
             SauceTheme { StartDistanceInfo(distances = distances, membersUi = members) }
         }.use { scene ->
             scene.settle(); scene.assertTextFits()
@@ -296,7 +314,7 @@ class StartDetailsDesignTest {
     @Test
     fun contactTargetsKeepPhoneAndSocialUrlsAndRemainAtLeast48Dp() {
         val opened = mutableListOf<String>(); val phones = mutableListOf<String>()
-        ImageComposeScene(width = 320, height = 1000, density = Density(1f, 2f)) {
+        startDetailsScene(width = 320, height = 1000, density = Density(1f, 2f)) {
             SauceTheme(darkTheme = true) { OrganizerContactContent(person, { opened += it }, { phones += it }) }
         }.use { scene ->
             scene.settle(); scene.assertTextFits(); assertEquals(4, scene.targets().size)
@@ -310,7 +328,7 @@ class StartDetailsDesignTest {
     @Test
     fun eachOrganizerHasOneFullWidthActionIncludingAvatarNameAndArrow() {
         val other = person.copy(id = 2, isMain = false, name = "Второй организатор", phone = "+7 999 111-11-11")
-        ImageComposeScene(width = 390, height = 1000) {
+        startDetailsScene(width = 390, height = 1000) {
             SauceTheme { StartOrganizers(organizer = listOf(other, person), onClickUrl = {}, onClickPhone = {}) }
         }.use { scene ->
             scene.settle()
@@ -335,7 +353,7 @@ class StartDetailsDesignTest {
     @Test
     fun conditionDocumentKeepsItsHtmlAndFileAction() {
         var opened = ""
-        ImageComposeScene(width = 320, height = 1000, density = Density(1f, 2f)) {
+        startDetailsScene(width = 320, height = 1000, density = Density(1f, 2f)) {
             SauceTheme { ConditionDetailContent("<p>Условия участия</p><ul><li>Документы участника</li></ul>",
                 StartItem.ConditionFile.Base("https://example.com/statement.pdf"), onClickFile = { opened = it }) }
         }.use { scene ->
@@ -349,8 +367,8 @@ class StartDetailsDesignTest {
     fun readySectionsAppearTogetherWithoutTheOldStaggerAndSlotsArePreserved() {
         var partial by mutableStateOf(true)
         val start = startItem()
-        ImageComposeScene(width = 390, height = 1400) {
-            SauceTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
+        startDetailsScene(width = 390, height = 1400) {
+            SauceTheme { Column(Modifier.sauceVerticalScroll(rememberScrollState())) {
                 StartScreenInnerContent(Modifier, start, recommendedStarts = emptyList(), seriesStarts = emptyList(), isPartialData = partial,
                     onClickMembers = {}, onClickMembersResults = {}, onClickFullAlbum = {}, onClickUrl = {}, onClickPhone = {},
                     onClickRetry = {}, onClickRelatedStarts = {}, onClickRecommendedStart = {},
@@ -366,15 +384,63 @@ class StartDetailsDesignTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun reviewSummaryFollowsOrganizersAndKeepsCommentsReachableByKeyboard() {
+        val comments = StartItem.Comments(315, listOf(StartCommentsStoreTest.row(2, review = true)),
+            postingAvailable = false)
+        val start = startItem().copy(reviewState = rating, commentsRemote = comments)
+        for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            var opened = 0
+            startDetailsScene(width = 320, height = 2600, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Column(Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState())) {
+                            StartScreenInnerContent(Modifier, start, recommendedStarts = emptyList(),
+                                seriesStarts = emptyList(), onClickMembers = {}, onClickMembersResults = {},
+                                onClickFullAlbum = {}, onClickUrl = {}, onClickPhone = {}, onClickRetry = {},
+                                onClickRelatedStarts = {}, onClickRecommendedStart = {},
+                                donations = { Text("DONATIONS_SLOT") },
+                                comments = { modifier ->
+                                    StartCommentsCompactPanel(modifier, comments, onClickViewAll = { opened++ },
+                                        onClickReply = { _, _ -> }, onClickShowReplies = {}, onClickTextField = {})
+                                })
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun label(value: String) = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value }
+                }
+                val lastBar = scene.nodes().last { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertTrue(label("Контактное лицо").positionInRoot.y < label("Рейтинг").positionInRoot.y)
+                assertTrue(lastBar.positionInRoot.y < label("DONATIONS_SLOT").positionInRoot.y)
+                assertTrue(lastBar.positionInRoot.y < label("Комментарии").positionInRoot.y)
+                val viewAll = label("Все · 1")
+                var action = viewAll
+                while (!action.config.contains(SemanticsActions.RequestFocus)) {
+                    action = checkNotNull(action.parent)
+                }
+                assertTrue(action.config[SemanticsActions.RequestFocus].action?.invoke() == true)
+                scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(1, opened)
+            }
+        }
+    }
+
     @Test
     fun recommendationsScrollThroughTheScreenGuttersAndKeepOnlyOuterItemPadding() {
         val items = List(5) { i -> StartsListItem(i + 1, "Рекомендуемый старт $i", "", "25 октября 2026",
             StartsListItem.StatusCode(3, "Регистрация"), "", "", "Новосибирск", false, "4 км", views = 0) }
         for (width in listOf(320, 390, 800)) {
             var opened: StartsListItem? = null
-            ImageComposeScene(width, 1000, density = Density(1f)) {
+            startDetailsScene(width, 1000, density = Density(1f)) {
                 SauceTheme {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState())) {
                         StartScreenInnerContent(Modifier, startItem(), recommendedStarts = items, seriesStarts = emptyList(),
                             onClickMembers = {}, onClickMembersResults = {}, onClickFullAlbum = {}, onClickUrl = {}, onClickPhone = {},
                             onClickRetry = {}, onClickRelatedStarts = {}, onClickRecommendedStart = { opened = it },
@@ -414,9 +480,9 @@ class StartDetailsDesignTest {
     fun insuranceFollowsSupportAndOpensTheWebsiteFromItsWholeCard() {
         for (width in listOf(320, 390, 800)) for (scale in listOf(1f, 2f)) for (dark in listOf(false, true)) {
             val opened = mutableListOf<String>()
-            ImageComposeScene(width, 900, density = Density(1f, scale)) {
+            startDetailsScene(width, 900, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
-                    Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).sauceVerticalScroll(rememberScrollState())) {
                         StartScreenInnerContent(Modifier, startItem(), recommendedStarts = emptyList(), seriesStarts = emptyList(),
                             onClickMembers = {}, onClickMembersResults = {}, onClickFullAlbum = {}, onClickUrl = { opened += it },
                             onClickPhone = {}, onClickRetry = {}, onClickRelatedStarts = {}, onClickRecommendedStart = {},
@@ -473,14 +539,13 @@ class StartDetailsDesignTest {
                         isOpen = true, sheetSession = state.value.sheetSession + 1,
                         checkState = StartSupportStore.CheckState.Ready(StartDonationCheck("none", null, null)))
                     if (intent == StartSupportStore.Intent.OnClose) state.value = state.value.copy(isOpen = false)
-                    if (intent == StartSupportStore.Intent.OnClickSupport) state.value = state.value.copy(
-                        eventWithContent = triggered(EventContent(true, "https://example.com/donation")))
+                    if (intent == StartSupportStore.Intent.OnClickSupport) state.value = state.value.copy(isOpen = false)
                 }
             }
-            ImageComposeScene(390, 1000, density = Density(1f, scale)) {
+            startDetailsScene(390, 1000, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
                     Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(16.dp)) {
-                        StartSupport(Modifier, component, shownSponsors, { urls += it }, {})
+                        StartSupport(Modifier, component, shownSponsors, { urls += it })
                         StartInsurancePanel(Modifier.padding(top = 16.dp)) {}
                     }
                 }
@@ -533,7 +598,8 @@ class StartDetailsDesignTest {
                             sheetSession = state.value.sheetSession + 1,
                             checkState = StartSupportStore.CheckState.Loading, donationConfirmed = false)
                         StartSupportStore.Intent.OnRetryCheck -> state.value = state.value.copy(checkState = StartSupportStore.CheckState.Loading)
-                        StartSupportStore.Intent.OnClose -> state.value = state.value.copy(isOpen = false)
+                        StartSupportStore.Intent.OnClose -> state.value = state.value.copy(isOpen = false, eventWithContent = consumed())
+                        StartSupportStore.Intent.OnConsumedEvent -> state.value = state.value.copy(eventWithContent = consumed())
                         StartSupportStore.Intent.OnConfirmDonation -> state.value = state.value.copy(donationConfirmed = true)
                         is StartSupportStore.Intent.OnChangeValue -> state.value = state.value.copy(cost = intent.value)
                         StartSupportStore.Intent.OnClickSupport -> state.value = state.value.copy(isLoading = true)
@@ -541,8 +607,12 @@ class StartDetailsDesignTest {
                     }
                 }
             }
-            ImageComposeScene(390, 1600, density = Density(1f, scale)) {
-                SauceTheme(darkTheme = dark) { StartSupport(Modifier.padding(16.dp), component, eventContent = {}) }
+            startDetailsScene(390, 1600, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartSupport(Modifier.padding(16.dp), component)
+                    }
+                }
             }.use { scene ->
                 scene.settle(); scene.click("Поддержать проект")
                 fun fields() = scene.nodes(unmerged = true).filter { it.config.contains(SemanticsActions.SetText) }
@@ -573,9 +643,17 @@ class StartDetailsDesignTest {
                 assertTrue(scene.nodes().any { "Закрыть" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() },
                     "The sheet must stay open until the payment URL is received")
                 assertFalse(StartSupportStore.Intent.OnClose in events)
-                component.state.value = component.state.value.copy(isLoading = false, isError = true, message = "Не удалось перейти к оплате. Попробуйте ещё раз.")
+                val paymentError = "Не удалось перейти к оплате. Попробуйте ещё раз."
+                component.state.value = component.state.value.copy(isLoading = false,
+                    eventWithContent = triggered(EventContent(false, paymentError)))
                 scene.settle()
-                assertTrue(scene.texts().contains(component.state.value.message))
+                assertEquals(1, scene.texts().count { it == paymentError })
+                val dismissMessage = scene.nodes().single {
+                    "Закрыть сообщение" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                assertTrue(dismissMessage.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.save("donation-payment-error-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.clickDescription("Закрыть")
                 scene.click("Поддержать проект")
                 assertTrue(fields().isEmpty(), "Reopening must recheck and reset donation consent")
@@ -594,6 +672,13 @@ class StartDetailsDesignTest {
         distanceInfoNew = distances, conditionDetails = emptyList(), distanceMapNew = emptyList(), paymentType = "", organizers = listOf(person),
         membersResults = emptyList(), conditionFile = StartItem.ConditionFile.Empty, commentsRemote = StartItem.Comments(315, emptyList()),
         result = files, usefulLinks = emptyList(), startTimes = StartItem.StartTimes("", "", "", ""))
+
+    private fun startDetailsScene(
+        width: Int,
+        height: Int,
+        density: Density = Density(1f),
+        content: @Composable () -> Unit,
+    ) = ImageComposeScene(width, height, density = density, coroutineContext = StandardTestDispatcher(), content = content)
 
     private var time = System.nanoTime()
     private fun ImageComposeScene.settle(frames: Int = 14, step: Long = 100_000_000L) { repeat(frames) { time += step; render(time).close() } }

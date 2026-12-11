@@ -20,7 +20,6 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -35,7 +34,6 @@ internal fun StartSupport(
     component: StartSupportComponent,
     sponsors: List<StartItem.Sponsor> = emptyList(),
     onClickSponsorUrl: (String) -> Unit = {},
-    eventContent: (EventContent) -> Unit,
     isActive: Boolean = true,
 ) {
     val state by component.state.collectAsState()
@@ -66,11 +64,7 @@ internal fun StartSupport(
     if (state.isOpen && isActive) key(state.sheetSession) {
         DefaultModalBottomSheet(title = "Поддержка проекта",
             onDismissRequest = { component.obtainEvent(StartSupportStore.Intent.OnClose) }) {
-            StartSupportScreen(
-                component = component,
-                event = eventContent,
-                onClickDismiss = { component.obtainEvent(StartSupportStore.Intent.OnClose) },
-            )
+            StartSupportScreen(component = component)
         }
     }
 }

@@ -20,7 +20,7 @@ import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -37,7 +37,7 @@ internal fun StartDetailsBody(
     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
         when {
             hasData -> content()
-            isLoading || error == null -> LoadingFullScreen(onClickBack = onClickBack)
+            isLoading || error == null -> SauceLoadingScreen(onClickBack = onClickBack)
             else -> Box(Modifier.fillMaxSize()) {
                 BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp).navigationBarsPadding()) {
                     Column(

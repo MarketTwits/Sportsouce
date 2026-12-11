@@ -36,8 +36,6 @@ internal fun StartSupportPanel(
     Column(modifier = modifier.fillMaxWidth().sauceVerticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StartSupportInfoCard()
-        if (state.isError) Text(state.message, style = MaterialTheme.typography.bodyMedium,
-            color = SauceTheme.colors.danger.content, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         val check = (state.checkState as? StartSupportStore.CheckState.Ready)?.result
         when (state.checkState) {
             StartSupportStore.CheckState.Idle, StartSupportStore.CheckState.Loading -> {

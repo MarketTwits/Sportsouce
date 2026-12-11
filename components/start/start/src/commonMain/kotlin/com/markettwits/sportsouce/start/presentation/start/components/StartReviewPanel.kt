@@ -43,7 +43,7 @@ private fun RatedReviewContent(scores: StartItem.ReviewScores) {
             }
         }
         val metrics: @Composable (Modifier) -> Unit = { modifier ->
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 scores.criteria.forEach { ReviewMetricRow(it, scores.scale) }
             }
         }

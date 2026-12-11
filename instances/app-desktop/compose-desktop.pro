@@ -37,7 +37,7 @@
 
 # Suppress known desktop/JVM-only noise from optional Android/debug integrations.
 # Preview is a design-time annotation excluded from the packaged runtime classpath.
--dontwarn org.jetbrains.compose.ui.tooling.preview.Preview
+-dontwarn androidx.compose.ui.tooling.preview.Preview
 -dontwarn android.util.**
 -dontwarn io.ktor.utils.io.jvm.javaio.PollersKt
 -dontwarn kotlin.Deprecated$Container

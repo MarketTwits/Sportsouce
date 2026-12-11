@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import coil3.compose.setSingletonImageLoaderFactory
 import com.markettwits.core.theme.component.ThemeComponent
+import com.markettwits.core.theme.components.ThemeChangeAnimationHost
 import com.markettwits.core.theme.components.forLegacyScreens
 import com.markettwits.core.theme.components.isDark
 import com.markettwits.core.theme.components.resolveSauceColors
@@ -27,7 +28,9 @@ fun SportSauceTheme(
         context.asyncImageLoader()
     }
     SauceTheme(colors = palette, darkTheme = isDark, materialColors = legacyColors) {
-        SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+        ThemeChangeAnimationHost(theme = settings.theme, systemIsDark = systemIsDark) {
+            SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+        }
     }
 }
 

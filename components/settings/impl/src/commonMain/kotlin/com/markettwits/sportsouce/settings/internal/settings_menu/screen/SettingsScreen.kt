@@ -23,12 +23,16 @@ import com.markettwits.sportsouce.settings.internal.settings_menu.store.Settings
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 
 @Composable
-fun SettingsScreen(component: SettingsComponent) {
-    SettingsScreen(component, showAdvancedSettings = isHapticFeedbackSettingAvailable)
+fun SettingsScreen(component: SettingsComponent, themeRowModifier: Modifier = Modifier) {
+    SettingsScreen(component, isHapticFeedbackSettingAvailable, themeRowModifier)
 }
 
 @Composable
-internal fun SettingsScreen(component: SettingsComponent, showAdvancedSettings: Boolean) {
+internal fun SettingsScreen(
+    component: SettingsComponent,
+    showAdvancedSettings: Boolean,
+    themeRowModifier: Modifier = Modifier,
+) {
     val isDarkTheme = LocalDarkOrLightTheme.current
     val state by component.state.collectAsState()
     val applicationItems = defaultApplicationElements(isDarkTheme, showAdvancedSettings, state.theme)
@@ -48,6 +52,7 @@ internal fun SettingsScreen(component: SettingsComponent, showAdvancedSettings: 
             socialMenu = defaultSocialElements(),
             versionName = state.version?.versionName ?: "",
             versionBuildNumber = state.version?.versionBuildNumber ?: "",
+            themeRowModifier = themeRowModifier,
             onClickMenu = {
                 if (it.id == ADVANCED_SETTINGS_ITEM_ID) advancedSettingsOpen = true
                 else component.obtainEvent(SettingsStore.Intent.OnClickItemMenu(it.id))

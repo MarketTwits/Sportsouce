@@ -45,7 +45,7 @@ internal fun defaultApplicationElements(
             isDarkTheme -> "Включена"
             else -> "Выключена"
         },
-        id = 0,
+        id = THEME_SETTINGS_ITEM_ID,
         title = "Темная тема",
         icon = Icons.Outlined.NightsStay,
     ))
@@ -63,6 +63,7 @@ internal fun defaultApplicationElements(
     }
 }
 
+internal const val THEME_SETTINGS_ITEM_ID = 0
 internal const val DATA_AND_CACHE_ITEM_ID = 1
 internal const val ADVANCED_SETTINGS_ITEM_ID = 2
 

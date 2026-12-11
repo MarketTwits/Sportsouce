@@ -27,6 +27,7 @@ kotlin {
             implementation(projects.components.core.cache)
             implementation(projects.components.core.errors)
             implementation(projects.components.core.ui)
+            implementation(projects.components.core.theme)
             implementation(libs.koin.core)
             implementation(projects.components.core.koin)
             implementation(libs.kotlinx.coroutines.core)

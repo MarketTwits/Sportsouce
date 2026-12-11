@@ -5,6 +5,7 @@ import com.markettwits.IntentAction
 import com.markettwits.sportsouce.settings.api.api.MutableSettingsRepository
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsOutput
 import com.markettwits.sportsouce.settings.internal.settings_menu.components.DATA_AND_CACHE_ITEM_ID
+import com.markettwits.sportsouce.settings.internal.settings_menu.components.THEME_SETTINGS_ITEM_ID
 import com.markettwits.sportsouce.settings.internal.settings_menu.components.isHapticFeedbackSettingAvailable
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore.*
 import com.markettwits.version.ApplicationVersionManager
@@ -52,7 +53,7 @@ class SettingsExecutor(
 
     private fun obtainMenu(itemId: Int) {
         when (itemId) {
-            0 -> publish(Label.OutPut(SettingsOutput.ChangeTheme))
+            THEME_SETTINGS_ITEM_ID -> publish(Label.OutPut(SettingsOutput.ChangeTheme))
             DATA_AND_CACHE_ITEM_ID -> publish(Label.OutPut(SettingsOutput.DataAndCache))
             4 -> intentAction.openWebPage(SPORT_SAUCE_GROUP)
             5 -> intentAction.openWebPage(GIT_HUB_WEB_PAGE)

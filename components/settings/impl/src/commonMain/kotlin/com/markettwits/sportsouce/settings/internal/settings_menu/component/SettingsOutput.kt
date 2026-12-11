@@ -9,6 +9,12 @@ sealed interface SettingsOutput {
         }
     }
 
+    data object DataAndCache : SettingsOutput {
+        override fun handleOutput(handleSettingsMenu: HandleSettingsMenu) {
+            handleSettingsMenu.openDataAndCacheScreen()
+        }
+    }
+
     data object CheckUpdates : SettingsOutput {
         override fun handleOutput(handleSettingsMenu: HandleSettingsMenu) {
             handleSettingsMenu.openCheckUpdatesScreen()

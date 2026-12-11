@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.settings.internal.settings_menu.screen
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,10 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.components.buttons.SauceButton
-import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.dialog.SauceDialog
-import com.markettwits.core_ui.items.components.dialog.SauceDialogContent
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -37,7 +31,7 @@ fun SettingsScreen(component: SettingsComponent) {
 internal fun SettingsScreen(component: SettingsComponent, showAdvancedSettings: Boolean) {
     val isSystemInDarkTheme = LocalDarkOrLightTheme.current
     val state by component.state.collectAsState()
-    val applicationItems = defaultApplicationElements(isSystemInDarkTheme, state.cacheSize, showAdvancedSettings)
+    val applicationItems = defaultApplicationElements(isSystemInDarkTheme, showAdvancedSettings)
     var advancedSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -68,28 +62,5 @@ internal fun SettingsScreen(component: SettingsComponent, showAdvancedSettings: 
             onHapticFeedbackChanged = { component.obtainEvent(SettingsStore.Intent.SetHapticFeedbackEnabled(it)) },
             onDismiss = { advancedSettingsOpen = false },
         )
-    }
-
-    if (state.showClearCacheDialog) {
-        val dismiss = { component.obtainEvent(SettingsStore.Intent.HideClearCacheDialog) }
-        SauceDialog(onDismissRequest = dismiss) {
-            SauceDialogContent(
-                title = "Очистить кеш?",
-                actions = {
-                    SauceButton(
-                        "Очистить",
-                        onClick = { component.obtainEvent(SettingsStore.Intent.ClearCache) },
-                        variant = SauceButtonVariant.Destructive,
-                    )
-                    SauceButton("Отмена", dismiss, variant = SauceButtonVariant.Text)
-                },
-            ) {
-                Text(
-                    text = "Будут удалены временные файлы приложения. Размер кеша: ${state.cacheSize}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = SauceTheme.colors.textSecondary,
-                )
-            }
-        }
     }
 }

@@ -28,6 +28,8 @@ kotlin {
         namespace = "org.markettwits.core.core.ui"
     }
 
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
 
         all {
@@ -62,6 +64,15 @@ kotlin {
             implementation(projects.components.core.time)
         }
         
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(projects.components.core.cache)
+            }
+        }
+        androidMain.get().dependsOn(jvmSharedMain)
+        jvmMain.get().dependsOn(jvmSharedMain)
+
         jvmMain.dependencies {
             api(libs.compose.animation)
             api(libs.ktor.client.okhttp)

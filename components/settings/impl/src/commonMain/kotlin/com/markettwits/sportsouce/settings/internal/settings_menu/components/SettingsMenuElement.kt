@@ -34,7 +34,6 @@ sealed interface SettingsMenuElement {
 
 internal fun defaultApplicationElements(
     isDarkTheme: Boolean,
-    cacheSize: String = "Загрузка...",
     showAdvancedSettings: Boolean = isHapticFeedbackSettingAvailable,
 ): List<SettingsMenuElement> = buildList {
     add(SettingsMenuElement.WithDescription(
@@ -43,10 +42,9 @@ internal fun defaultApplicationElements(
         title = "Темная тема",
         icon = Icons.Outlined.NightsStay,
     ))
-    add(SettingsMenuElement.WithDescription(
-        description = cacheSize,
-        id = 1,
-        title = "Очистить кеш",
+    add(SettingsMenuElement.Base(
+        id = DATA_AND_CACHE_ITEM_ID,
+        title = "Данные и кэш",
         icon = Icons.Outlined.Storage,
     ))
     if (showAdvancedSettings) {
@@ -58,6 +56,7 @@ internal fun defaultApplicationElements(
     }
 }
 
+internal const val DATA_AND_CACHE_ITEM_ID = 1
 internal const val ADVANCED_SETTINGS_ITEM_ID = 2
 
 internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(

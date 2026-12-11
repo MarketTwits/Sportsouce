@@ -8,8 +8,6 @@ import com.markettwits.version.ApplicationVersion
 interface SettingsStore : Store<Intent, State, Label> {
     data class State(
         val version: ApplicationVersion?,
-        val cacheSize: String = "Загрузка...",
-        val showClearCacheDialog: Boolean = false,
         val hapticFeedbackEnabled: Boolean? = null,
         val hapticFeedbackSaveFailed: Boolean = false,
     )
@@ -17,16 +15,11 @@ interface SettingsStore : Store<Intent, State, Label> {
     sealed interface Intent {
         data object GoBack : Intent
         data class OnClickItemMenu(val itemId: Int) : Intent
-        data object ShowClearCacheDialog : Intent
-        data object HideClearCacheDialog : Intent
-        data object ClearCache : Intent
         data class SetHapticFeedbackEnabled(val enabled: Boolean) : Intent
     }
 
     sealed interface Message {
         data class CurrentVersion(val version: ApplicationVersion) : Message
-        data class CacheSizeUpdated(val size: String) : Message
-        data class ShowClearCacheDialog(val show: Boolean) : Message
         data class HapticFeedbackChanged(val enabled: Boolean) : Message
         data class HapticFeedbackSaveFailed(val failed: Boolean) : Message
     }

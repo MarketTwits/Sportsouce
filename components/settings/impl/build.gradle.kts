@@ -14,6 +14,7 @@ kotlin {
     sourceSets {
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.haze.glass)
         }
         commonMain.dependencies {
             implementation(projects.components.core.intent.api)
@@ -24,6 +25,7 @@ kotlin {
             implementation(projects.components.settings.api)
             implementation(libs.kotlinx.serialization.json)
             implementation(projects.components.core.cache)
+            implementation(projects.components.core.errors)
             implementation(projects.components.core.ui)
             implementation(libs.koin.core)
             implementation(projects.components.core.koin)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.selfupdater.components.selft_update.screen.SelfUpdateScreen
 import com.markettwits.sportsouce.settings.internal.change_theme.components.ChangeThemeScreen
+import com.markettwits.sportsouce.settings.internal.data_cache.DataAndCacheScreen
 import com.markettwits.sportsouce.settings.internal.settings_menu.screen.SettingsScreen
 
 @Composable
@@ -27,6 +28,7 @@ fun RootSettingsScreen(component: RootSettingsComponent) {
     ) {
         when (val child = it.instance) {
             is RootSettingsComponent.StackChild.SettingsMenu -> SettingsScreen(component = child.component)
+            is RootSettingsComponent.StackChild.DataAndCache -> DataAndCacheScreen(child.settings, component::popBackStack)
             is RootSettingsComponent.StackChild.SelfUpdate -> SelfUpdateScreen(component = child.component)
         }
     }

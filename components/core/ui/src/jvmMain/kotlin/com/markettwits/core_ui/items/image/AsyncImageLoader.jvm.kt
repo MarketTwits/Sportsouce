@@ -9,6 +9,7 @@ import io.ktor.client.engine.okhttp.*
 actual fun PlatformContext.asyncImageLoader(): ImageLoader =
     ImageLoader
         .Builder(this)
+        .withManagedImageCache()
         .components {
             add(KtorNetworkFetcherFactory(httpClient = { HttpClient(OkHttp) }))
         }

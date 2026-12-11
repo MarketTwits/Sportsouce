@@ -77,6 +77,8 @@ class RootSettingsComponentBase(
                 )
             )
 
+            RootSettingsComponent.StackConfig.DataAndCache -> RootSettingsComponent.StackChild.DataAndCache(scope.get())
+
             RootSettingsComponent.StackConfig.SelfUpdate -> RootSettingsComponent.StackChild.SelfUpdate(
                 SelfUpdateComponentBase(
                     componentContext = componentContext,
@@ -100,6 +102,10 @@ class RootSettingsComponentBase(
                 )
             )
         }
+
+    override fun openDataAndCacheScreen() {
+        stackNavigation.pushNew(RootSettingsComponent.StackConfig.DataAndCache)
+    }
 
     override fun openChangeThemeScreen() {
         slotNavigation.activate(RootSettingsComponent.SlotConfig.ChangeTheme)

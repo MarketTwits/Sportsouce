@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -50,7 +49,7 @@ fun OrderPromocodeCard(
             Text(
                 text = "Промокод",
                 fontSize = 16.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -110,13 +109,13 @@ private fun PromoCodeActiveCard(promocode: String) {
             Text(
                 text = promocode,
                 fontSize = 16.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = "Промокод применен",
                 fontSize = 12.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -157,13 +156,13 @@ private fun PromoCodeEmptyCard() {
             Text(
                 text = "Нет промокода",
                 fontSize = 16.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
             Text(
                 text = "Скидка не применена",
                 fontSize = 12.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodySmall,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )

@@ -25,7 +25,6 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
@@ -112,7 +111,7 @@ private fun ImageCardInfo(
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
             lineHeight = 16.sp,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             fontSize = 14.sp,
             textAlign = TextAlign.Start
         )
@@ -124,7 +123,7 @@ private fun ImageCardInfo(
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
             lineHeight = 14.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodySmall,
             fontSize = 12.sp,
             textAlign = TextAlign.Start
         )
@@ -136,7 +135,7 @@ private fun ImageCardInfo(
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
             lineHeight = 14.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodySmall,
             fontSize = 12.sp,
             textAlign = TextAlign.Start
         )

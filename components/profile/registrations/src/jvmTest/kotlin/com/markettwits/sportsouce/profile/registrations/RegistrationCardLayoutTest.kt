@@ -4,17 +4,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.arkivanov.decompose.value.MutableValue
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.cloud.model.registrations.ExternalRegistration
 import com.markettwits.sportsouce.profile.cloud.model.registrations.RegistrationOption
 import com.markettwits.sportsouce.profile.cloud.model.registrations.RegistrationOptions
@@ -24,7 +30,11 @@ import com.markettwits.sportsouce.profile.registrations.presentation.detail.comp
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderMembersTab
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderPaymentTab
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.store.StartOrderStore.StartPriceResult
+import com.markettwits.sportsouce.profile.registrations.presentation.list.component.RegistrationsComponent
+import com.markettwits.sportsouce.profile.registrations.presentation.list.components.filter.FilterItem
 import com.markettwits.sportsouce.profile.registrations.presentation.list.components.starts.RegistrationsStart
+import com.markettwits.sportsouce.profile.registrations.presentation.list.screen.MyRegistrationsScreen
+import com.markettwits.sportsouce.profile.registrations.presentation.list.store.RegistrationsStore
 import com.markettwits.sportsouce.profile.registrations.presentation.management.ExternalRegistrationForm
 import com.markettwits.sportsouce.profile.registrations.presentation.management.ExternalRegistrationList
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent
@@ -32,6 +42,11 @@ import com.markettwits.sportsouce.profile.registrations.presentation.management.
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent.Command
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationOptionsCheckout
 import com.markettwits.sportsouce.profile.registrations.presentation.management.optionsPaymentBody
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.serialization.json.*
 import java.io.File
 import kotlin.test.*
@@ -345,6 +360,127 @@ class RegistrationCardLayoutTest {
                     assertNotNull(scene.text(label))
                 }
                 if (scale == 1f) scene.save("registration-details-members")
+            }
+        }
+    }
+
+    @Test
+    fun emptyFilteredRegistrationsResetsFiltersViaAction() {
+        var resets = 0
+        val existing = order(StartOrderPaymentStatus.Free())
+        ImageComposeScene(width = 390, height = 800) {
+            SauceTheme {
+                Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                    RegistrationsStart(
+                        modifier = Modifier.fillMaxSize(),
+                        withoutFilterStarts = listOf(existing),
+                        withFilterStarts = emptyList(),
+                        filter = listOf(FilterItem("Не оплачен", checked = true)),
+                        onClick = {},
+                        onResetFilters = { resets++ },
+                    )
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.assertTextFits()
+            assertNotNull(scene.text("Нет результатов"))
+            scene.click("Сбросить фильтры")
+            scene.settle()
+            assertEquals(1, resets)
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class, ExperimentalCoroutinesApi::class)
+    @Test
+    fun participantsAndPaymentAreSelectedAndResetInTheSameSheet() {
+        val user = SharedUser(42, "", "Даниил", "Кулаков", "", "")
+        val paid = order(StartOrderPaymentStatus.Success())
+        val mine = paid.copy(members = paid.members.map { it.copy(id = 1, participantUserId = user.id) })
+        val others = paid.copy(id = paid.id + 1, members = paid.members.map { it.copy(id = 2, participantUserId = 43) })
+        val orders = listOf(mine, others, others.copy(id = paid.id + 2, payment = StartOrderPaymentStatus.NotPaid()))
+        for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            val component = object : RegistrationsComponent {
+                override val value = MutableStateFlow(RegistrationsStore.State(
+                    base = orders,
+                    sharedUser = user,
+                    filter = orders.map { FilterItem(it.payment.title, checked = false) }.distinct(),
+                    isSuccess = true,
+                ))
+                override val showFilterDialog = MutableValue(false)
+                override fun openFilter() { showFilterDialog.value = true }
+                override fun closeFilter() { showFilterDialog.value = false }
+                override fun obtainEvent(event: RegistrationsStore.Intent) = Unit
+                override fun toggleFilter(item: FilterItem) {
+                    val filters = value.value.filter.map { if (it.value == item.value) it.copy(checked = !it.checked) else it }
+                    val selected = filters.filter { it.checked }.map { it.value }
+                    value.value = value.value.copy(
+                        filter = filters,
+                        filtered = orders.filter { selected.isEmpty() || it.payment.title in selected },
+                    )
+                }
+            }
+
+            ImageComposeScene(width = 360, height = 1000, density = Density(1f, scale),
+                coroutineContext = StandardTestDispatcher()) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        MyRegistrationsScreen(component)
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNotNull(scene.text("Регистрации: 3"))
+                for (label in listOf("Все", "Мои", "Другие участники")) assertNull(scene.text(label))
+
+                fun clickAction(node: SemanticsNode) {
+                    val action = generateSequence(node) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }
+                    assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                    scene.settle()
+                }
+
+                val openFilters = scene.nodes().single {
+                    "Фильтры" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                clickAction(openFilters)
+                assertNotNull(scene.text("Участники"))
+                assertNotNull(scene.text("Статус оплаты"))
+                fun chip(label: String) = scene.nodes().asSequence().filter { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                }.mapNotNull { node ->
+                    generateSequence(node) { it.parent }.firstOrNull { it.config.contains(SemanticsProperties.Selected) }
+                }.first()
+
+                assertTrue(chip("Все").config[SemanticsProperties.Selected])
+                val othersChip = chip("Другие участники")
+                assertTrue(othersChip.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertTrue(chip("Другие участники").config[SemanticsProperties.Selected])
+                assertFalse(chip("Все").config[SemanticsProperties.Selected])
+                clickAction(chip("Оплачено"))
+                assertTrue(chip("Оплачено").config[SemanticsProperties.Selected])
+                scene.save("registration-filters-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
+                clickAction(assertNotNull(scene.text("Готово")))
+                assertNotNull(scene.text("Регистрации: 1"))
+                assertNull(scene.text("Другие участники"))
+                assertNull(scene.text("Оплачено · Другие участники"))
+                assertNull(scene.text("Сбросить"))
+                assertNotNull(scene.text("2"))
+                scene.save("registration-filter-indicator-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
+
+                clickAction(openFilters)
+                clickAction(chip("Мои"))
+                assertTrue(chip("Мои").config[SemanticsProperties.Selected])
+                clickAction(assertNotNull(scene.text("Сбросить")))
+                assertTrue(chip("Все").config[SemanticsProperties.Selected])
+                assertFalse(chip("Оплачено").config[SemanticsProperties.Selected])
+                clickAction(assertNotNull(scene.text("Готово")))
+                assertNotNull(scene.text("Регистрации: 3"))
+                assertNull(scene.text("Мои"))
+                assertNull(scene.text("2"))
             }
         }
     }

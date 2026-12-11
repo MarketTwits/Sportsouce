@@ -31,6 +31,8 @@ fun RegistrationsStart(
     user: SharedUser? = null,
     header: (@Composable () -> Unit)? = null,
     orderExtras: (@Composable (StartOrderInfo) -> Unit)? = null,
+    onResetFilters: (() -> Unit)? = null,
+    onFindRegistrations: (() -> Unit)? = null,
     gridState: LazyGridState = rememberLazyGridState(),
     topContentPadding: Dp = 0.dp,
 ) {
@@ -65,13 +67,15 @@ fun RegistrationsStart(
         if (withoutFilterStarts.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RegistrationsAbsolutelyEmpty(
-                    modifier = Modifier
+                    modifier = Modifier,
+                    onFindRegistrations = onFindRegistrations,
                 )
             }
         } else if (withFilterStarts.isEmpty() && (activeFiltersCount > 0 || ownerFiltered)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RegistrationsEmptyFiltered(
-                    modifier = Modifier
+                    modifier = Modifier,
+                    onResetFilters = onResetFilters,
                 )
             }
         } else {

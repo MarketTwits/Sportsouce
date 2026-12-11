@@ -28,7 +28,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember
 
@@ -64,7 +63,7 @@ internal fun OrderMembersCard(
             Text(
                 text = "Участники",
                 fontSize = 18.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -80,7 +79,7 @@ internal fun OrderMembersCard(
                 Text(
                     text = "${startOrderMembers.size}",
                     fontSize = 12.sp,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -148,7 +147,7 @@ private fun RegistrationsCardMemberInfo(
                     Text(
                         text = fullName,
                         fontSize = 16.sp,
-                        fontFamily = FontNunito.bold(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -156,7 +155,7 @@ private fun RegistrationsCardMemberInfo(
                     Text(
                         text = "${member.ageGroupName} • ${member.distanceName}",
                         fontSize = 14.sp,
-                        fontFamily = FontNunito.medium(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -231,7 +230,7 @@ private fun RegistrationsCardMemberInfo(
                 Text(
                     text = "Результат",
                     fontSize = 10.sp,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiary
                 )
             }
@@ -261,7 +260,7 @@ private fun RegistrationsMemberMiniature(
             text = initials,
             color = MaterialTheme.colorScheme.onSecondary,
             fontSize = 12.sp,
-            fontFamily = FontNunito.semiBoldBold()
+            style = MaterialTheme.typography.labelMedium
         )
     }
 }
@@ -275,10 +274,10 @@ internal fun RegistrationsCardInfoStatusInfoText(
     Text(
         modifier = modifier.padding(2.dp),
         text = buildAnnotatedString {
-            withStyle(style = SpanStyle(fontFamily = FontNunito.bold())) {
+            withStyle(style = SpanStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)) {
                 append(label)
             }
-            withStyle(style = SpanStyle(fontFamily = FontNunito.medium())) {
+            withStyle(style = SpanStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.bodyMedium.fontWeight)) {
                 append(value)
             }
         },
@@ -286,7 +285,7 @@ internal fun RegistrationsCardInfoStatusInfoText(
         minLines = 1,
         fontSize = 14.sp,
         overflow = TextOverflow.Ellipsis,
-        fontFamily = FontNunito.medium(),
+        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
         color = MaterialTheme.colorScheme.outline
     )
 }

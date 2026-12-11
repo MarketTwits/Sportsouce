@@ -23,9 +23,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.progress.shimmer
-import com.markettwits.core_ui.items.extensions.noRippleClickable
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
@@ -48,7 +47,7 @@ fun OrderDetailCard(
                 )
             )
             .padding(20.dp)
-            .noRippleClickable(onClick = onClick),
+            .sauceClickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header with image and basic info
@@ -102,7 +101,7 @@ fun OrderDetailCard(
                 Text(
                     text = orderInfo.name,
                     fontSize = 18.sp,
-                    fontFamily = FontNunito.bold(),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -110,7 +109,7 @@ fun OrderDetailCard(
                 Text(
                     text = orderInfo.startTitle,
                     fontSize = 14.sp,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -194,7 +193,7 @@ private fun DetailInfoCard(
         Text(
             text = title,
             fontSize = 12.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -203,7 +202,7 @@ private fun DetailInfoCard(
         Text(
             text = value,
             fontSize = 14.sp,
-            fontFamily = FontNunito.semiBoldBold(),
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -225,13 +224,13 @@ private fun DetailRow(
         Text(
             text = label,
             fontSize = 14.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
         Text(
             text = value,
             fontSize = 14.sp,
-            fontFamily = FontNunito.semiBoldBold(),
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onBackground
         )
     }

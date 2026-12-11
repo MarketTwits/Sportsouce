@@ -7,9 +7,11 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,7 +23,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.menu.SauceActionMenu
+import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -63,16 +72,35 @@ internal fun ExternalRegistrationList(
     ) {
         item(key = "external-header", span = { GridItemSpan(maxLineSpan) }) {
             when {
-                state.external?.isEmpty() == true && state.externalError == null -> RegistrationPanel("Внешних регистраций пока нет") {
-                    SheetText("Добавьте старт, на который зарегистрировались на другом сайте.")
-                    SauceButton("Добавить регистрацию", onClick = add)
-                }
+                state.external?.isEmpty() == true && state.externalError == null -> SauceListStateCard(
+                    title = "Внешних регистраций пока нет",
+                    description = "Добавьте старт, на который зарегистрировались на другом сайте.",
+                    icon = Icons.AutoMirrored.Outlined.EventNote,
+                    primaryAction = SauceStateAction(
+                        label = "Добавить регистрацию",
+                        onClick = add,
+                        variant = SauceButtonVariant.Primary,
+                    ),
+                    compact = true,
+                )
                 else -> SauceButton("Добавить регистрацию",
                     variant = SauceButtonVariant.Soft, onClick = add)
             }
         }
         if (state.externalLoading && state.external == null) item(key = "external-loading", span = { GridItemSpan(maxLineSpan) }) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            SauceSkeletonGroup(
+                modifier = Modifier.fillMaxWidth(),
+                contentDescription = "Загрузка внешних регистраций",
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    repeat(3) {
+                        SauceListPlaceholder(
+                            variant = SauceSkeletonVariant.HorizontalItem,
+                            showSecondaryLine = true,
+                        )
+                    }
+                }
+            }
         }
         if (state.externalError != null && !state.externalRetryMore) item(key = "external-error", span = { GridItemSpan(maxLineSpan) }) {
             ExternalRegistrationListError(state.externalError) { onIntent(Intent.ExternalList()) }
@@ -86,8 +114,11 @@ internal fun ExternalRegistrationList(
                     ExternalRegistrationListError(state.externalError) { onIntent(Intent.ExternalList(more = true)) }
                 }
                 state.externalLoading -> item(key = "external-page-loading", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().padding(SauceSpacing.small), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    SauceSkeletonGroup(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = SauceSpacing.small),
+                        contentDescription = "Загрузка следующих регистраций",
+                    ) {
+                        SauceListPlaceholder(variant = SauceSkeletonVariant.HorizontalItem)
                     }
                 }
             }
@@ -97,10 +128,20 @@ internal fun ExternalRegistrationList(
 
 @Composable
 private fun ExternalRegistrationListError(message: String, retry: () -> Unit) {
-    RegistrationPanel("Не удалось загрузить регистрации") {
-        InlineRegistrationError(message)
-        SauceButton("Повторить", variant = SauceButtonVariant.Outlined, onClick = retry)
-    }
+    val colors = SauceTheme.colors
+    SauceListStateCard(
+        title = "Не удалось загрузить регистрации",
+        description = message,
+        icon = Icons.Outlined.ErrorOutline,
+        iconTint = colors.textMuted,
+        iconContainerColor = colors.surfaceSubtle,
+        primaryAction = SauceStateAction(
+            label = "Повторить",
+            onClick = retry,
+            variant = SauceButtonVariant.Outlined,
+        ),
+        compact = true,
+    )
 }
 
 @Composable
@@ -121,17 +162,23 @@ private fun ExternalRegistrationCard(entry: ExternalRegistration, accept: (Inten
                         IconButton(onClick = { showActions = true }) {
                             Icon(Icons.Default.MoreVert, "Действия с регистрацией", tint = colors.textSecondary)
                         }
-                        DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
-                            DropdownMenuItem(text = { Text("Редактировать") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = {
-                                showActions = false
-                                accept(Intent.Open(Sheet.External(entry)))
-                            })
-                            DropdownMenuItem(text = { Text("Удалить", color = colors.danger.content) },
-                                leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = colors.danger.content) }, onClick = {
-                                    showActions = false
-                                    accept(Intent.Open(Sheet.Delete(entry)))
-                                })
-                        }
+                        SauceActionMenu(
+                            expanded = showActions,
+                            onDismissRequest = { showActions = false },
+                            items = listOf(
+                                SauceActionMenuItem(
+                                    title = "Редактировать",
+                                    onClick = { accept(Intent.Open(Sheet.External(entry))) },
+                                    icon = Icons.Default.Edit,
+                                ),
+                                SauceActionMenuItem(
+                                    title = "Удалить",
+                                    onClick = { accept(Intent.Open(Sheet.Delete(entry))) },
+                                    icon = Icons.Default.DeleteOutline,
+                                    destructive = true,
+                                ),
+                            ),
+                        )
                     }
                 }
                 SheetText("${entry.distanceName} · ${displayRegistrationDate(entry.startDate.take(10))}")

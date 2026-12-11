@@ -10,10 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
 import com.markettwits.core_ui.items.components.selection.SauceGlassTabs
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
@@ -21,7 +24,6 @@ import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffol
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.profile.registrations.presentation.list.component.RegistrationsComponent
@@ -33,7 +35,6 @@ import com.markettwits.sportsouce.profile.registrations.presentation.management.
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent.Intent
 import com.markettwits.sportsouce.profile.registrations.presentation.management.RegistrationManagementComponent.Sheet
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MyRegistrationsScreen(component: RegistrationsComponent) {
     val state by component.value.collectAsState()
@@ -45,15 +46,22 @@ fun MyRegistrationsScreen(component: RegistrationsComponent) {
     val siteScroll = rememberLazyGridState()
     val externalScroll = rememberLazyGridState()
     var owner by rememberSaveable { mutableStateOf(RegistrationOwner.All) }
+    val selectedOwner = owner.takeIf { state.sharedUser != null }
+    val activeOwner = selectedOwner?.takeUnless { it == RegistrationOwner.All }
     val selectedFilters = state.filter.filter { it.checked }
+    val activeFilterCount = selectedFilters.size + if (activeOwner != null) 1 else 0
+    val resetAllFilters: () -> Unit = {
+        selectedFilters.forEach(component::toggleFilter)
+        owner = RegistrationOwner.All
+    }
+    val onFindRegistrations = management?.let { manager ->
+        { manager.accept(Intent.Open(Sheet.Find)) }
+    }
 
-    val orders = remember(state.filtered, state.sharedUser, owner, refunded) {
-        val filtered = when (owner) {
-            RegistrationOwner.All -> state.filtered
-            RegistrationOwner.Mine, RegistrationOwner.Others -> state.filtered.filter { order ->
-                order.members.any { member ->
-                    member.id != null && member.isCurrentUser(state.sharedUser) == (owner == RegistrationOwner.Mine)
-                }
+    val orders = remember(state.filtered, state.sharedUser, activeOwner, refunded) {
+        val filtered = if (activeOwner == null) state.filtered else state.filtered.filter { order ->
+            order.members.any { member ->
+                member.id != null && member.isCurrentUser(state.sharedUser) == (activeOwner == RegistrationOwner.Mine)
             }
         }
         filtered.map { if (it.id in refunded) it.copy(isRefunded = true) else it }
@@ -65,7 +73,7 @@ fun MyRegistrationsScreen(component: RegistrationsComponent) {
             state = rememberCollapsingToolbarScaffoldState(),
             scrollStrategy = ScrollStrategy.EnterAlwaysCollapsed,
             toolbar = {
-                RegistrationsToolbar(component = component, activeFilters = selectedFilters.size, showFilters = !external)
+                RegistrationsToolbar(component = component, activeFilters = activeFilterCount, showFilters = !external)
             },
         ) {
             @Composable
@@ -92,62 +100,83 @@ fun MyRegistrationsScreen(component: RegistrationsComponent) {
                                 },
                             ) {
                                 Box(Modifier.fillMaxSize()) {
-                                    if (state.isSuccess) {
-                                        RegistrationsStart(
-                                            modifier = Modifier.fillMaxSize(),
-                                            gridState = siteScroll,
-                                            topContentPadding = topContentPadding,
-                                            withoutFilterStarts = state.base,
-                                            withFilterStarts = orders,
-                                            filter = state.filter,
-                                            ownerFiltered = owner != RegistrationOwner.All,
-                                            user = state.sharedUser,
-                                            orderExtras = management?.let { manager ->
-                                                { order ->
-                                                    RegistrationOptionPreview(order, manager)
-                                                    RegistrationCardActions(order, manager)
-                                                }
-                                            },
-                                            onClick = { component.obtainEvent(RegistrationsStore.Intent.OnClickItem(it)) },
-                                            header = management?.let {
-                                                {
-                                                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                                                        if (selectedFilters.isNotEmpty()) {
-                                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                                                                selectedFilters.forEach { filter ->
-                                                                    FilterChipBase(
-                                                                        selected = true,
-                                                                        label = filter.value,
-                                                                        onClick = { component.toggleFilter(filter) },
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
-                                                        if (state.sharedUser != null) {
-                                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                                                                RegistrationOwner.entries.forEach { filter ->
-                                                                    FilterChipBase(
-                                                                        selected = owner == filter,
-                                                                        label = filter.label,
-                                                                        onClick = { owner = filter },
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
-                                                        SauceButton("Найти мои регистрации", variant = SauceButtonVariant.Soft,
-                                                            onClick = { management.accept(Intent.Open(Sheet.Find)) })
+                                    when {
+                                        state.base.isEmpty() && state.isLoading -> {
+                                            SauceSkeletonGroup(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(top = topContentPadding),
+                                                contentDescription = "Загрузка регистраций",
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .padding(SauceSpacing.large),
+                                                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                                                ) {
+                                                    repeat(4) {
+                                                        SauceListPlaceholder(
+                                                            variant = SauceSkeletonVariant.HorizontalItem,
+                                                            showSecondaryLine = true,
+                                                        )
                                                     }
                                                 }
-                                            },
-                                        )
+                                            }
+                                        }
+
+                                        state.exception != null && state.base.isEmpty() -> {
+                                            state.exception?.SauceErrorScreen(
+                                                modifier = Modifier.padding(top = topContentPadding),
+                                                onClickRetry = { component.obtainEvent(RegistrationsStore.Intent.LoadData) },
+                                            )
+                                        }
+
+                                        state.isSuccess || state.base.isNotEmpty() -> {
+                                            Column(Modifier.fillMaxSize()) {
+                                                state.exception?.let { refreshError ->
+                                                    refreshError.SauceErrorNotice(
+                                                        modifier = Modifier.padding(
+                                                            top = topContentPadding + SauceSpacing.small,
+                                                            start = SauceSpacing.large,
+                                                            end = SauceSpacing.large,
+                                                        ),
+                                                        title = "Не удалось обновить регистрации",
+                                                        onClickRetry = { component.obtainEvent(RegistrationsStore.Intent.LoadData) },
+                                                        compact = true,
+                                                    )
+                                                }
+
+                                                RegistrationsStart(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    gridState = siteScroll,
+                                                    topContentPadding = if (state.exception != null) SauceSpacing.extraSmall else topContentPadding,
+                                                    withoutFilterStarts = state.base,
+                                                    withFilterStarts = orders,
+                                                    filter = state.filter,
+                                                    ownerFiltered = activeOwner != null,
+                                                    user = state.sharedUser,
+                                                    orderExtras = management?.let { manager ->
+                                                        { order ->
+                                                            RegistrationOptionPreview(order, manager)
+                                                            RegistrationCardActions(order, manager)
+                                                        }
+                                                    },
+                                                    onResetFilters = resetAllFilters.takeIf { activeFilterCount > 0 },
+                                                    onFindRegistrations = onFindRegistrations,
+                                                    onClick = { component.obtainEvent(RegistrationsStore.Intent.OnClickItem(it)) },
+                                                    header = onFindRegistrations?.let { find ->
+                                                        {
+                                                            SauceButton(
+                                                                "Найти мои регистрации",
+                                                                variant = SauceButtonVariant.Soft,
+                                                                onClick = find,
+                                                            )
+                                                        }
+                                                    },
+                                                )
+                                            }
+                                        }
                                     }
-                                    if (state.base.isEmpty() && state.isLoading) {
-                                        LoadingFullScreen(Modifier.padding(top = topContentPadding))
-                                    }
-                                    state.exception?.SauceErrorScreen(
-                                        modifier = Modifier.padding(top = topContentPadding),
-                                        onClickRetry = { component.obtainEvent(RegistrationsStore.Intent.LoadData) },
-                                    )
                                 }
                             }
                         }
@@ -171,7 +200,13 @@ fun MyRegistrationsScreen(component: RegistrationsComponent) {
                 RegistrationsBody(0.dp)
             }
         }
-        RegistrationsFilterDialog(component)
+        RegistrationsFilterDialog(
+            component = component,
+            paymentFilters = state.filter,
+            selectedOwner = selectedOwner,
+            onSelectOwner = { owner = it },
+            onReset = resetAllFilters,
+        )
         SauceSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         if (management != null) RegistrationManagementFeedback(management, snackbar)
     }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,13 +44,11 @@ import com.markettwits.core_ui.items.components.selection.SauceRadioRow
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
@@ -244,7 +243,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                             Text(
                                 text = orderInfo.dateStartPreview,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = FontNunito.bold(),
+                                    fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                     color = Color.White
                                 )
                             )
@@ -263,7 +262,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                 Text(
                     text = orderInfo.name,
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = FontNunito.black(),
+                        fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
                         lineHeight = 28.sp,
                         shadow = Shadow(
@@ -296,7 +295,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                 Text(
                     text = if (hasResults) "РЕЗУЛЬТАТЫ" else "УЧАСТНИКИ",
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = FontNunito.extraBold(),
+                        fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.9f),
                         letterSpacing = 1.sp
                     )
@@ -345,8 +344,8 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
 
                                                         else -> Brush.linearGradient(
                                                             colors = listOf(
-                                                                SportSouceColor.SportSouceLighBlue,
-                                                                SportSouceColor.SportSouceRegistryOpenGreen
+                                                                SauceTheme.colors.action,
+                                                                SauceTheme.colors.success.content
                                                             )
                                                         )
                                                     },
@@ -358,7 +357,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                             Text(
                                                 text = "${result.place}",
                                                 style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontFamily = FontNunito.extraBold(),
+                                                    fontWeight = FontWeight.Bold,
                                                     color = Color.White
                                                 )
                                             )
@@ -368,7 +367,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                             Text(
                                                 text = "${member.name} ${member.surname}",
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = FontNunito.bold(),
+                                                    fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                                     color = Color.White
                                                 ),
                                                 maxLines = 1,
@@ -377,7 +376,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                             Text(
                                                 text = member.ageGroupName,
                                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = FontNunito.medium(),
+                                                    fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                                                     color = Color.White.copy(alpha = 0.85f)
                                                 )
                                             )
@@ -387,7 +386,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                     Text(
                                         text = result.result,
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = FontNunito.black(),
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = Color.White
                                         )
                                     )
@@ -413,8 +412,8 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                     .background(
                                         Brush.linearGradient(
                                             colors = listOf(
-                                                SportSouceColor.SportSouceLighBlue,
-                                                SportSouceColor.SportSouceRegistryOpenGreen
+                                                SauceTheme.colors.action,
+                                                SauceTheme.colors.success.content
                                             )
                                         ),
                                         CircleShape
@@ -425,7 +424,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = "${member.name.firstOrNull()}${member.surname.firstOrNull()}",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = FontNunito.extraBold(),
+                                        fontWeight = FontWeight.Bold,
                                         color = Color.White
                                     )
                                 )
@@ -435,7 +434,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = "${member.name} ${member.surname}",
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontNunito.bold(),
+                                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                         color = Color.White
                                     ),
                                     maxLines = 1,
@@ -444,7 +443,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = member.ageGroupName,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontNunito.medium(),
+                                        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                                         color = Color.White.copy(alpha = 0.85f)
                                     )
                                 )
@@ -461,7 +460,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                     Text(
                         text = "+${orderInfo.members.size - 3} ${if (hasResults) "результатов" else "участников"}",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = FontNunito.bold(),
+                            fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                             color = Color.White.copy(alpha = 0.8f)
                         )
                     )
@@ -531,7 +530,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                 Text(
                     text = orderInfo.dateStartPreview,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontNunito.bold(),
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 )
@@ -542,7 +541,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
             Text(
                 text = orderInfo.name,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = FontNunito.black(),
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimary,
                     lineHeight = 22.sp
                 ),
@@ -617,7 +616,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                             Text(
                                 text = "ЛУЧШИЙ РЕЗУЛЬТАТ",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontNunito.extraBold(),
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     letterSpacing = 0.3.sp,
                                     fontSize = 10.sp
@@ -667,7 +666,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                     Text(
                                         text = "${topResult.place}",
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontFamily = FontNunito.black(),
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = Color.White
                                         )
                                     )
@@ -679,7 +678,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                     Text(
                                         text = "${topMember.name} ${topMember.surname}",
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = FontNunito.bold(),
+                                            fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                                             fontSize = 12.sp
                                         ),
@@ -689,7 +688,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                     Text(
                                         text = "${topMember.ageGroupName}",
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = FontNunito.medium(),
+                                            fontWeight = MaterialTheme.typography.bodySmall.fontWeight,
                                             color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
                                             fontSize = 10.sp
                                         ),
@@ -702,7 +701,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                             Text(
                                 text = topResult.result,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = FontNunito.black(),
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
                             )
@@ -727,7 +726,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                     Text(
                         text = "УЧАСТНИКИ",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontNunito.extraBold(),
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             letterSpacing = 0.5.sp,
                             fontSize = 10.sp
@@ -752,7 +751,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = "${member.name.firstOrNull()}${member.surname.firstOrNull()}",
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = FontNunito.extraBold(),
+                                        fontWeight = FontWeight.Bold,
                                         color = Color.White,
                                         fontSize = 11.sp
                                     )
@@ -763,7 +762,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = "${member.name} ${member.surname}",
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontNunito.bold(),
+                                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         fontSize = 12.sp
                                     ),
@@ -773,7 +772,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                                 Text(
                                     text = member.ageGroupName,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontNunito.medium(),
+                                        fontWeight = MaterialTheme.typography.bodySmall.fontWeight,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
                                         fontSize = 10.sp
                                     )
@@ -790,7 +789,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                         Text(
                             text = "+${orderInfo.members.size - 3} участников",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontNunito.bold(),
+                                fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
                                 fontSize = 10.sp
                             )
@@ -826,7 +825,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                 Text(
                     text = orderInfo.dateStartPreview,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontNunito.bold(),
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     ),
                     textAlign = TextAlign.Center
@@ -971,14 +970,14 @@ private fun InfoCard(
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = FontNunito.black(),
+                fontWeight = FontWeight.ExtraBold,
                 color = if (isCleanCard) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
             )
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = FontNunito.medium(),
+                fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                 color = if (isCleanCard)
                     MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
                 else

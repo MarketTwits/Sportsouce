@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -19,9 +19,9 @@ import kotlin.math.sin
 @Composable
 fun rememberAnimatedPaymentGradient(
     colors: List<Color> = listOf(
-        SportSouceColor.SportSouceRegistryOpenGreen,
-        SportSouceColor.SportSouceLighBlue,
-        SportSouceColor.SportSouceBlue
+        SauceTheme.colors.success.content,
+        SauceTheme.colors.action,
+        SauceTheme.colors.brand
     ),
     direction: GradientDirection = GradientDirection.Horizontal,
     animationDurationMillis: Int = 3000,
@@ -87,9 +87,9 @@ fun Modifier.animatedFabGradient(
     direction: GradientDirection = GradientDirection.Diagonal,
 ): Modifier {
     val fabColors = listOf(
-        SportSouceColor.SportSouceLightBlueForDarkTheme,
-        SportSouceColor.SportSouceRegistryOpenGreen,
-        SportSouceColor.SportSouceLighBlue
+        SauceTheme.colors.brand,
+        SauceTheme.colors.success.content,
+        SauceTheme.colors.action
     )
 
     val gradientBrush = rememberAnimatedPaymentGradient(

@@ -29,9 +29,9 @@ fun SettingsScreen(component: SettingsComponent) {
 
 @Composable
 internal fun SettingsScreen(component: SettingsComponent, showAdvancedSettings: Boolean) {
-    val isSystemInDarkTheme = LocalDarkOrLightTheme.current
+    val isDarkTheme = LocalDarkOrLightTheme.current
     val state by component.state.collectAsState()
-    val applicationItems = defaultApplicationElements(isSystemInDarkTheme, showAdvancedSettings)
+    val applicationItems = defaultApplicationElements(isDarkTheme, showAdvancedSettings, state.theme)
     var advancedSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(

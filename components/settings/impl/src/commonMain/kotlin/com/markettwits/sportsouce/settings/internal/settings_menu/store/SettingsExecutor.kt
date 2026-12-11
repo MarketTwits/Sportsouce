@@ -26,10 +26,11 @@ class SettingsExecutor(
 
     override fun executeAction(action: Unit) {
         dispatch(Message.CurrentVersion(versionManager.currentDistribution()))
-        if (isHapticFeedbackSettingAvailable) {
-            scope.launch {
-                settingsRepository.observeSettings().collect {
-                    dispatch(Message.HapticFeedbackChanged(it.hapticFeedbackEnabled))
+        scope.launch {
+            settingsRepository.observeSettings().collect { settings ->
+                dispatch(Message.ThemeChanged(settings.theme))
+                if (isHapticFeedbackSettingAvailable) {
+                    dispatch(Message.HapticFeedbackChanged(settings.hapticFeedbackEnabled))
                 }
             }
         }

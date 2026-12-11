@@ -25,6 +25,7 @@ data class SauceColors(
     val warning: SauceStatusColors,
     val danger: SauceStatusColors,
     val neutral: SauceStatusColors,
+    val imageBackdropTintEnabled: Boolean = true,
 ) {
     val action get() = material.primary
     val onAction get() = material.onPrimary
@@ -45,8 +46,79 @@ data class SauceColors(
 
 val LightSauceColors: SauceColors = createSauceColors(dark = false)
 val DarkSauceColors: SauceColors = createSauceColors(dark = true)
+val DeepBlackSauceColors: SauceColors = createDeepBlackSauceColors()
 
 fun sauceColors(dark: Boolean): SauceColors = if (dark) DarkSauceColors else LightSauceColors
+
+private fun createDeepBlackSauceColors(): SauceColors {
+    val surface = Color(0xFF0E1015)
+    val raised = Color(0xFF171A21)
+    val subtle = Color(0xFF21252E)
+    val text = Color(0xFFE4E7EF)
+    val secondaryText = Color(0xFFB3BAC9)
+    val muted = Color(0xFF929BAD)
+    val controlBorder = Color(0xFF818A9D)
+    val action = Color(0xFFA7B9F2)
+    val actionContainer = Color(0xFF1B2A4B)
+    val onActionContainer = Color(0xFFC4D0FC)
+    val brand = Color(0xFFB9C9E6)
+    val brandContainer = Color(0xFF242D41)
+    val onBrandContainer = Color(0xFFD4E1FA)
+    val danger = SauceStatusColors(Color(0xFFF3ABB0), Color(0xFF391C20))
+
+    return SauceColors(
+        // Fixed color roles continue to match their counterparts across themes.
+        material = DarkSauceColors.material.copy(
+            primary = action,
+            onPrimary = Color(0xFF132554),
+            primaryContainer = actionContainer,
+            onPrimaryContainer = onActionContainer,
+            inversePrimary = Color(0xFF3453A0),
+            secondary = Color(0xFFB0BEDA),
+            onSecondary = Color(0xFF242E45),
+            secondaryContainer = Color(0xFF262E42),
+            onSecondaryContainer = Color(0xFFD0D9EE),
+            tertiary = brand,
+            onTertiary = Color(0xFF222D43),
+            tertiaryContainer = brandContainer,
+            onTertiaryContainer = onBrandContainer,
+            background = Color.Black,
+            onBackground = text,
+            surface = surface,
+            onSurface = text,
+            surfaceVariant = subtle,
+            onSurfaceVariant = secondaryText,
+            surfaceBright = raised,
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF090B0E),
+            surfaceContainer = surface,
+            surfaceContainerHigh = raised,
+            surfaceContainerHighest = subtle,
+            surfaceDim = Color.Black,
+            outline = controlBorder,
+            outlineVariant = Color(0xFF333947),
+            inverseSurface = text,
+            inverseOnSurface = Color(0xFF242731),
+            scrim = Color.Black,
+            error = danger.content,
+            onError = Color(0xFF43181E),
+            errorContainer = danger.container,
+            onErrorContainer = danger.content,
+        ),
+        textMuted = muted,
+        controlBorder = controlBorder,
+        disabledContent = Color(0xFF828998),
+        disabledContainer = Color(0xFF242832),
+        brand = brand,
+        brandContainer = brandContainer,
+        onBrandContainer = onBrandContainer,
+        success = SauceStatusColors(Color(0xFF91CDB5), Color(0xFF142D25)),
+        warning = SauceStatusColors(Color(0xFFE3C38E), Color(0xFF342716)),
+        danger = danger,
+        neutral = SauceStatusColors(secondaryText, subtle),
+        imageBackdropTintEnabled = false,
+    )
+}
 
 private fun createSauceColors(dark: Boolean): SauceColors {
     val background = Color(if (dark) 0xFF111722 else 0xFFFAFBFC)

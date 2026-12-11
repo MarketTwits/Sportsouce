@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 private val ReviewMenuDarkSurface = Color(0xFF171A20)
 
@@ -34,13 +35,16 @@ fun ReviewMenuButton(
     onClick : () -> Unit,
 ) {
     val isDark = LocalDarkOrLightTheme.current
-    val darkAdaptedAccent = lerp(start = accentColor, stop = Color.White, fraction = 0.62f)
-    val iconColor = if (isDark) darkAdaptedAccent else accentColor
-    val textColor = if (isDark) darkAdaptedAccent else accentColor
-    val containerColor = if (isDark) {
-        accentColor.copy(alpha = 0.26f).compositeOver(ReviewMenuDarkSurface)
-    } else {
-        backgroundColor
+    val colors = SauceTheme.colors
+    val (contentColor, containerColor) = when {
+        colors.background == Color.Black -> {
+            val content = lerp(accentColor, colors.textPrimary, 0.72f)
+            val container = accentColor.copy(alpha = 0.13f).compositeOver(colors.surface)
+            content to container
+        }
+        isDark -> lerp(accentColor, Color.White, 0.62f) to
+            accentColor.copy(alpha = 0.26f).compositeOver(ReviewMenuDarkSurface)
+        else -> accentColor to backgroundColor
     }
 
     Row(
@@ -55,13 +59,13 @@ fun ReviewMenuButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = iconColor,
+            tint = contentColor,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
-            color = textColor,
+            color = contentColor,
             maxLines = 1,
             fontSize = 15.sp,
             overflow = TextOverflow.Ellipsis,

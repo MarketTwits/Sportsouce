@@ -1,9 +1,15 @@
 package com.markettwits.core.theme.components
 
+import androidx.compose.ui.graphics.Color
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.sauceColors
+import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class LegacyColorsTest {
     @Test
@@ -28,7 +34,23 @@ class LegacyColorsTest {
             assertEquals(palette.material.surfaceTint, scheme.surfaceTint)
             assertEquals(palette.material.scrim, scheme.scrim)
         }
-        assertNotEquals(LightColorScheme.surface, DarkColorScheme.surface)
-        assertNotEquals(LightColorScheme.errorContainer, DarkColorScheme.errorContainer)
+        assertNotEquals(LightSauceColors.surface, DarkSauceColors.surface)
+        assertNotEquals(LightSauceColors.material.errorContainer, DarkSauceColors.material.errorContainer)
+    }
+
+    @Test
+    fun deepBlackUsesDarkBehaviorAndTheSameBlackBackgroundInBothPalettes() {
+        for (systemIsDark in listOf(false, true)) {
+            val colors = resolveSauceColors(ColorTheme.DeepBlack, systemIsDark)
+            assertEquals(DeepBlackSauceColors, colors)
+            assertTrue(isDark(ColorTheme.DeepBlack, systemIsDark))
+            assertEquals(Color.Black, colors.background)
+            assertEquals(Color.Black, colors.forLegacyScreens().background)
+            assertEquals(colors.surface, colors.forLegacyScreens().primary)
+            assertEquals(sauceColors(systemIsDark), resolveSauceColors(ColorTheme.System, systemIsDark))
+            assertEquals(systemIsDark, isDark(ColorTheme.System, systemIsDark))
+            assertEquals(DarkSauceColors, resolveSauceColors(ColorTheme.DarkTheme, systemIsDark))
+            assertEquals(LightSauceColors, resolveSauceColors(ColorTheme.LightTheme, systemIsDark))
+        }
     }
 }

@@ -21,9 +21,17 @@ fun SauceTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     materialColors: ColorScheme = sauceColors(darkTheme).material,
     content: @Composable () -> Unit,
+) = SauceTheme(colors = sauceColors(darkTheme), darkTheme = darkTheme, materialColors = materialColors, content = content)
+
+@Composable
+fun SauceTheme(
+    colors: SauceColors,
+    darkTheme: Boolean,
+    materialColors: ColorScheme = colors.material,
+    content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalSauceColors provides sauceColors(darkTheme),
+        LocalSauceColors provides colors,
         LocalDarkOrLightTheme provides darkTheme,
     ) {
         MaterialTheme(

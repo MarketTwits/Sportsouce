@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsOutput
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore.*
 import com.markettwits.version.ApplicationVersion
@@ -8,6 +9,7 @@ import com.markettwits.version.ApplicationVersion
 interface SettingsStore : Store<Intent, State, Label> {
     data class State(
         val version: ApplicationVersion?,
+        val theme: ColorTheme = ColorTheme.System,
         val hapticFeedbackEnabled: Boolean? = null,
         val hapticFeedbackSaveFailed: Boolean = false,
     )
@@ -20,6 +22,7 @@ interface SettingsStore : Store<Intent, State, Label> {
 
     sealed interface Message {
         data class CurrentVersion(val version: ApplicationVersion) : Message
+        data class ThemeChanged(val theme: ColorTheme) : Message
         data class HapticFeedbackChanged(val enabled: Boolean) : Message
         data class HapticFeedbackSaveFailed(val failed: Boolean) : Message
     }

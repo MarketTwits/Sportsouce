@@ -8,6 +8,7 @@ object SettingsReducer : Reducer<State, Message> {
     override fun State.reduce(msg: Message): State {
         return when (msg) {
             is Message.CurrentVersion -> copy(version = msg.version)
+            is Message.ThemeChanged -> copy(theme = msg.theme)
             is Message.HapticFeedbackChanged -> copy(hapticFeedbackEnabled = msg.enabled)
             is Message.HapticFeedbackSaveFailed -> copy(hapticFeedbackSaveFailed = msg.failed)
         }

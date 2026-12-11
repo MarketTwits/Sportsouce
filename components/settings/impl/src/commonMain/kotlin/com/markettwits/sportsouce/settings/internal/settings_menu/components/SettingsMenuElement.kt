@@ -9,6 +9,8 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
+import com.markettwits.sportsouce.settings.internal.change_theme.components.DEEP_BLACK_TITLE
 
 @Stable
 sealed interface SettingsMenuElement {
@@ -35,9 +37,14 @@ sealed interface SettingsMenuElement {
 internal fun defaultApplicationElements(
     isDarkTheme: Boolean,
     showAdvancedSettings: Boolean = isHapticFeedbackSettingAvailable,
+    theme: ColorTheme = ColorTheme.System,
 ): List<SettingsMenuElement> = buildList {
     add(SettingsMenuElement.WithDescription(
-        description = if (isDarkTheme) "Включена" else "Выключена",
+        description = when {
+            theme == ColorTheme.DeepBlack -> DEEP_BLACK_TITLE
+            isDarkTheme -> "Включена"
+            else -> "Выключена"
+        },
         id = 0,
         title = "Темная тема",
         icon = Icons.Outlined.NightsStay,

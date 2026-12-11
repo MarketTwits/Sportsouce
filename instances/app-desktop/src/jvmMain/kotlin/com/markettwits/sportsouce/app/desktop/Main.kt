@@ -35,7 +35,6 @@ import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
@@ -173,7 +172,7 @@ private fun StartupErrorContent(
                     Text(
                         text = "Ошибка запуска",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontFamily = FontNunito.bold(),
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -181,7 +180,7 @@ private fun StartupErrorContent(
                     Text(
                         text = "Приложение не завершает работу, чтобы можно было просмотреть и скопировать стек ошибки.",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontNunito.regular(),
+                        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
@@ -193,7 +192,7 @@ private fun StartupErrorContent(
                     ) {
                         Text(
                             text = "Скопировать ошибку",
-                            fontFamily = FontNunito.bold()
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))

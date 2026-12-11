@@ -3,10 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.kmp.compose.convention)
 }
 
-// The architecture test protects every production source set, including platform entry points.
+// Architecture tests protect every production source set, including platform entry points.
 // Track these inputs so a change in another module cannot leave this test incorrectly up to date.
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     systemProperty("sportsauce.repositoryRoot", rootProject.projectDir.absolutePath)
+    inputs.file(rootProject.file("settings.gradle.kts"))
+        .withPropertyName("architectureSettings")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(
         rootProject.fileTree("components") {
             include("**/src/*Main/**/*.kt", "**/src/main/**/*.kt")

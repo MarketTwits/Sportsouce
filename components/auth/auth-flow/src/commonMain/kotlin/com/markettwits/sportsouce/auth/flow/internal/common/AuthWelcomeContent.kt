@@ -12,7 +12,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 
 
@@ -40,7 +39,7 @@ internal fun AuthWelcomeContent(content: String = "Добро пожаловат
         Text(
             modifier = Modifier.padding(bottom = 15.dp),
             text = content,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.headlineSmall,
             fontSize = 24.sp,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground

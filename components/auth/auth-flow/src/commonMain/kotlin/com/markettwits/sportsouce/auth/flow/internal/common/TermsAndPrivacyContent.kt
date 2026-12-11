@@ -15,7 +15,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import com.markettwits.buildkonfig.SportsauceRuntime
-import com.markettwits.core_ui.items.theme.FontNunito
 
 @Composable
 fun TermsAndPrivacyContent(
@@ -26,7 +25,7 @@ fun TermsAndPrivacyContent(
     val link = LinkAnnotation.Url(
         url = privacyUrl,
         styles = TextLinkStyles(SpanStyle(
-            fontFamily = FontNunito.regular(),
+            fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
             color = MaterialTheme.colorScheme.secondary,
             textDecoration = TextDecoration.Underline,
         )),
@@ -35,7 +34,7 @@ fun TermsAndPrivacyContent(
     val annotatedText = buildAnnotatedString {
         withStyle(
             style = SpanStyle(
-                fontFamily = FontNunito.regular(),
+                fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                 color = MaterialTheme.colorScheme.outline
             )
         ) {
@@ -48,7 +47,7 @@ fun TermsAndPrivacyContent(
 
         withStyle(
             style = SpanStyle(
-                fontFamily = FontNunito.regular(),
+                fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                 color = MaterialTheme.colorScheme.outline
             )
         ) {

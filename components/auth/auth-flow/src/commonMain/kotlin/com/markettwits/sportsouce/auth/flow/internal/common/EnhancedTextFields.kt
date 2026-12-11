@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.components.textField.SaucePasswordField
-import com.markettwits.core_ui.items.theme.FontNunito
 
 @Composable
 fun EnhancedEmailOrPhoneTextField(
@@ -56,7 +55,7 @@ fun EnhancedEmailOrPhoneTextField(
                     text = errorMessage,
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
-                    fontFamily = FontNunito.regular()
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         } else if (!hintMessage.isNullOrBlank()) {
@@ -65,7 +64,7 @@ fun EnhancedEmailOrPhoneTextField(
                     text = hintMessage,
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 12.sp,
-                    fontFamily = FontNunito.regular()
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         } else null,
@@ -107,7 +106,7 @@ fun EnhancedPasswordTextField(
                 text = errorMessage,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
-                fontFamily = FontNunito.regular(),
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp)
             )
         }

@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.extensions.noRippleClickable
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
 
 @Composable
 fun AuthAlreadySomeActionBox(
@@ -43,7 +43,7 @@ fun AuthAlreadySomeActionBox(
             color = MaterialTheme.colorScheme.outline
         )
         Text(
-            modifier = Modifier.noRippleClickable(onClick = onClick),
+            modifier = Modifier.sauceClickable(onClick = onClick),
             text = actionText,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,

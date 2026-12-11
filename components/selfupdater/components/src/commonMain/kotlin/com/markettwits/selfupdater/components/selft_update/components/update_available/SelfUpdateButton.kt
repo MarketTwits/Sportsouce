@@ -3,15 +3,13 @@ package com.markettwits.selfupdater.components.selft_update.components.update_av
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.ButtonContentBase
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
 fun SelfUpdateButton(
@@ -21,8 +19,8 @@ fun SelfUpdateButton(
 ) {
     ButtonContentBase(
         modifier = modifier.fillMaxWidth(),
-        containerColor = SportSouceColor.SportSouceLightRed,
-        textColor = Color.White,
+        containerColor = SauceTheme.colors.danger.container,
+        textColor = SauceTheme.colors.danger.content,
         title = "Обновить приложение",
         onClick = { onClickStartUpdate() },
         showContent = isLoading,
@@ -31,7 +29,7 @@ fun SelfUpdateButton(
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
                     .size(24.dp),
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = SauceTheme.colors.danger.content,
                 strokeCap = StrokeCap.Round
             )
         })

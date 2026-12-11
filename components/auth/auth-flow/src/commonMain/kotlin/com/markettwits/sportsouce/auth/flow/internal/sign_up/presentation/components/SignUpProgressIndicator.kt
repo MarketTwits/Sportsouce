@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpStage
 
 @Composable
@@ -75,7 +74,7 @@ private fun StageIndicator(
     ) {
         Text(
             text = stageNumber.toString(),
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = when {

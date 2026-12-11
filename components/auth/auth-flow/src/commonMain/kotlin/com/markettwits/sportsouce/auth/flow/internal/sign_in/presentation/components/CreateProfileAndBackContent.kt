@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.auth.flow.internal.common.AuthConsumeRowContent
 import com.markettwits.sportsouce.auth.flow.internal.common.TermsAndPrivacyContent
 
@@ -85,7 +84,7 @@ private fun OrRowContent(modifier: Modifier = Modifier) {
                     .align(Alignment.Center)
                     .padding(10.dp),
                 text = "или",
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.outline
             )

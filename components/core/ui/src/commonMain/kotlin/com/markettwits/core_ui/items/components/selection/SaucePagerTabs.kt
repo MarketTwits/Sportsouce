@@ -32,12 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
@@ -108,7 +107,7 @@ fun SaucePagerTabs(
     trailingContent: (@Composable (Int) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberSauceHaptics()
     val maxIndex = (labels.size - 1).coerceAtLeast(0)
     val selectedIndex = pagerState.currentPage.coerceIn(0, maxIndex)
     val pagePosition = remember(pagerState, labels.size) {
@@ -121,7 +120,7 @@ fun SaucePagerTabs(
         position = pagePosition,
         select = { index ->
             if (pagerState.targetPage != index) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.selection()
                 scope.launch {
                     pagerState.animateScrollToPage(index, animationSpec = spring(stiffness = Spring.StiffnessMedium))
                 }
@@ -148,7 +147,7 @@ fun SauceGlassTabs(
         coercedIndex.toFloat(),
         tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
     )
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberSauceHaptics()
     GlassTabs(
         labels = labels,
         selectedIndex = coercedIndex,
@@ -156,7 +155,7 @@ fun SauceGlassTabs(
         position = position,
         select = { index ->
             if (index != coercedIndex) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.selection()
                 onSelected(index)
             }
         },

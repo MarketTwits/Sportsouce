@@ -1,0 +1,195 @@
+package com.markettwits.core_ui.items.components.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.use
+import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+class SauceComposerBarTest {
+
+    @Test
+    fun sendButtonKeepsGeometryAcrossStatesAndThemesWithOrWithoutBlur() {
+        val configs = listOf(
+            false to false,
+            true to false,
+            false to true,
+            true to true,
+        )
+        for ((dark, reduceTransparency) in configs) {
+            var text by mutableStateOf("")
+            var sending by mutableStateOf(false)
+            val sent = mutableListOf<String>()
+            ImageComposeScene(width = 390, height = 360, density = Density(1f)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                            reduceTransparency = reduceTransparency,
+                            reducedTransparencyFallbackColor = SauceTheme.colors.surface,
+                        ),
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            SauceComposerBar(
+                                value = text,
+                                onValueChange = { text = it },
+                                onSend = { sent += it },
+                                isSending = sending,
+                            )
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val initialBounds = scene.sendButton().boundsInRoot
+                assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+
+                text = "Отличный старт"
+                scene.settle()
+                assertEquals(initialBounds, scene.sendButton().boundsInRoot)
+                assertFalse(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+
+                sending = true
+                scene.settle()
+                assertEquals(initialBounds, scene.sendButton().boundsInRoot)
+                assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+                assertTrue(
+                    scene.editor().config.getOrNull(SemanticsProperties.StateDescription) == "Отправка комментария",
+                )
+
+                sending = false
+                scene.settle()
+                scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+                assertEquals(listOf("Отличный старт"), sent)
+            }
+        }
+    }
+
+    @Test
+    fun replyBannerShowsQuoteAndCancelsByButtonAndEscape() {
+        var replyActive by mutableStateOf(true)
+        ImageComposeScene(width = 390, height = 360) {
+            SauceTheme {
+                SauceComposerBar(
+                    value = "",
+                    onValueChange = {},
+                    onSend = {},
+                    reply = if (replyActive) {
+                        SauceComposerReply(
+                            author = "Елена",
+                            quote = "Во сколько открывается камера хранения?",
+                            onCancel = { replyActive = false },
+                        )
+                    } else {
+                        null
+                    },
+                    header = { Text("Режим комментария") },
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            assertNotNull(scene.text("Ответ: Елена"))
+            assertNotNull(scene.text("Во сколько открывается камера хранения?"))
+            val cancel = scene.description("Отменить ответ")
+            cancel.config[SemanticsActions.OnClick].action!!.invoke()
+            scene.settle()
+            assertFalse(replyActive)
+
+            replyActive = true
+            scene.settle()
+            scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke()
+            scene.settle()
+            scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
+            scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
+            scene.settle()
+            assertFalse(replyActive)
+        }
+    }
+
+    @Test
+    fun ctrlAndCmdEnterSubmitAndCounterBlocksOverflow() {
+        var text by mutableStateOf("Короткий")
+        val sent = mutableListOf<String>()
+        ImageComposeScene(width = 390, height = 360) {
+            SauceTheme {
+                SauceComposerBar(
+                    value = text,
+                    onValueChange = { text = it },
+                    onSend = { sent += it },
+                    maxLength = 10,
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            assertNotNull(scene.text("8 / 10"))
+            scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke()
+            scene.settle()
+            scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown, isCtrlPressed = true))
+            scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp, isCtrlPressed = true))
+            scene.settle()
+            assertEquals(listOf("Короткий"), sent)
+            assertEquals("Короткий", text)
+
+            scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown, isMetaPressed = true))
+            scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp, isMetaPressed = true))
+            scene.settle()
+            assertEquals(listOf("Короткий", "Короткий"), sent)
+
+            scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Слишком длинный"))
+            scene.settle()
+            assertNotNull(scene.text("15 / 10"))
+            assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
+        }
+    }
+
+    private var time = System.nanoTime()
+    private fun ImageComposeScene.settle() {
+        repeat(10) { time += 100_000_000L; render(time).close() }
+    }
+
+    private fun ImageComposeScene.nodes(): List<SemanticsNode> {
+        fun walk(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::walk)
+        return semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+    }
+
+    private fun ImageComposeScene.editor() = nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+
+    private fun ImageComposeScene.sendButton() = nodes().single {
+        it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+            it.config.contains(SemanticsActions.OnClick) &&
+            it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Отправить комментарий") == true
+    }
+
+    private fun ImageComposeScene.text(label: String) = nodes().firstOrNull {
+        it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true
+    }
+
+    private fun ImageComposeScene.description(label: String) = nodes().single {
+        it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
+    }
+}

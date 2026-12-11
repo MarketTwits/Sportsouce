@@ -16,6 +16,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +34,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionGlass
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionSize
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionSurface
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /**
@@ -49,6 +54,7 @@ fun PullToRefreshScreen(
 ) {
     if (isUsingPullToRefreshAvailable) {
         val state = rememberPullToRefreshState()
+        PullToRefreshThresholdFeedback(state, isRefreshing)
         PullToRefreshBox(
             modifier = modifier,
             isRefreshing = isRefreshing,
@@ -68,6 +74,17 @@ fun PullToRefreshScreen(
         ) { content() }
     } else {
         Column(modifier = modifier) { content() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PullToRefreshThresholdFeedback(state: PullToRefreshState, isRefreshing: Boolean) {
+    val haptics = rememberSauceHaptics()
+    val refreshing by rememberUpdatedState(isRefreshing)
+    LaunchedEffect(state, haptics) {
+        snapshotFlow { !refreshing && !state.isAnimating && state.distanceFraction >= 1f }
+            .collect { reached -> if (reached) haptics.selection() }
     }
 }
 

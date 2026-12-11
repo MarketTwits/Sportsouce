@@ -2,6 +2,7 @@ package com.markettwits.core_ui.items.components.filter
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.checkbox.SauceAppliedFilterChip
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -30,13 +32,16 @@ fun SauceFilterSummaryBar(
     modifier: Modifier = Modifier,
     activeCount: Int = 0,
     resetLabel: String = "Сбросить",
+    trailingAction: (@Composable (compact: Boolean) -> Unit)? = null,
 ) {
     val colors = SauceTheme.colors
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large),
     ) {
-        val stacked = maxWidth < 260.dp * density.fontScale
+        val stacked = trailingAction == null && maxWidth < 260.dp * density.fontScale
+        val compactSort = maxWidth < 384.dp * density.fontScale
+        val compactReset = trailingAction != null && maxWidth < 300.dp * density.fontScale
         val chip: @Composable () -> Unit = {
             SauceAppliedFilterChip(
                 label = summary,
@@ -63,20 +68,28 @@ fun SauceFilterSummaryBar(
                 } else null,
             )
         }
-        val reset: @Composable (Modifier) -> Unit = { buttonModifier ->
-            SauceButton(
-                title = resetLabel,
-                onClick = onReset,
-                modifier = buttonModifier,
-                variant = SauceButtonVariant.Text,
-                fillWidth = false,
-            )
+        val reset: @Composable () -> Unit = {
+            if (compactReset) {
+                SauceIconButton(onClick = onReset, label = resetLabel) {
+                    Icon(Icons.Default.Close, contentDescription = null, tint = colors.action)
+                }
+            } else {
+                SauceButton(
+                    title = resetLabel,
+                    onClick = onReset,
+                    variant = SauceButtonVariant.Text,
+                    fillWidth = false,
+                )
+            }
         }
 
         if (stacked) {
-            Column(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+            ) {
                 chip()
-                reset(Modifier.align(Alignment.End))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { reset() }
             }
         } else {
             Row(
@@ -85,7 +98,8 @@ fun SauceFilterSummaryBar(
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { chip() }
-                reset(Modifier)
+                trailingAction?.invoke(compactSort)
+                reset()
             }
         }
     }

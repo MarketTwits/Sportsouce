@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.app.desktop
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.use
 import androidx.compose.ui.unit.Density
@@ -12,46 +13,54 @@ import org.jetbrains.skia.EncodedImageFormat
 fun main(args: Array<String>) {
     val output = File(args.firstOrNull() ?: "build/design-system").apply { mkdirs() }
     for (dark in listOf(false, true)) {
-        for (largeText in listOf(false, true)) {
-            ImageComposeScene(
-                width = if (largeText) 360 else 440,
-                height = if (largeText) 3200 else 1440,
-                density = Density(1f, fontScale = if (largeText) 2f else 1f),
-            ) { SauceComponentCatalog(darkTheme = dark) }.use { scene ->
-                // Let initial resource/layout effects complete, then render a deterministic frame.
-                scene.render(0).close()
-                scene.render(1_000_000_000).use { image ->
-                    val data = checkNotNull(image.encodeToData(EncodedImageFormat.PNG))
-                    val name = (if (dark) "dark" else "light") + (if (largeText) "-large-text" else "") + ".png"
-                    data.use { File(output, name).writeBytes(it.bytes) }
-                }
-            }
-        }
-        ImageComposeScene(width = 440, height = 960) {
-            SauceComponentCatalog(darkTheme = dark, initialSheetOpen = true)
-        }.use { scene ->
-            val time = System.nanoTime()
-            repeat(12) { frame -> scene.render(time + frame * 100_000_000L).close() }
-            scene.render(time + 1_500_000_000L).use { image ->
-                checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { data ->
-                    File(output, if (dark) "sheet-dark.png" else "sheet-light.png").writeBytes(data.bytes)
-                }
-            }
-        }
+        val theme = if (dark) "dark" else "light"
         for (blur in listOf(true, false)) {
-            ImageComposeScene(width = 440, height = 760) {
-                SauceSearchFlowCatalog(darkTheme = dark, blurEnabled = blur)
-            }.use { scene ->
-                val time = System.nanoTime()
-                repeat(12) { frame -> scene.render(time + frame * 100_000_000L).close() }
-                scene.render(time + 1_500_000_000L).use { image ->
-                    checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { data ->
-                        val suffix = (if (blur) "" else "-no-blur") + (if (dark) "-dark" else "-light")
-                        File(output, "search-flow$suffix.png").writeBytes(data.bytes)
-                    }
+            val mode = if (blur) theme else "$theme-no-blur"
+            for (scale in listOf(1f, 2f)) {
+                val name = if (scale == 1f) mode else "$mode-large-text"
+                val width = if (scale == 1f) 440 else 390
+                val fullCatalogHeight = if (scale == 1f) 3900 else 9000
+                renderCatalog(output, "$name.png", width, fullCatalogHeight, scale) {
+                    SauceComponentCatalog(darkTheme = dark, blurEnabled = blur)
+                }
+                renderCatalog(output, "start-actions-$name.png", width, if (scale == 1f) 640 else 980, scale) {
+                    SauceComponentCatalog(darkTheme = dark, blurEnabled = blur, interactionsOnly = true)
                 }
             }
+
+            val searchSuffix = if (blur) theme else "no-blur-$theme"
+            renderCatalog(output, "search-flow-$searchSuffix.png", 440, 760) {
+                SauceSearchFlowCatalog(darkTheme = dark, blurEnabled = blur)
+            }
+        }
+
+        renderCatalog(output, "sheet-$theme.png", 440, 960) {
+            SauceComponentCatalog(darkTheme = dark, initialSheetOpen = true)
+        }
+        renderCatalog(output, "search-flow-wide-$theme.png", 1280, 900) {
+            SauceSearchFlowCatalog(
+                darkTheme = dark, blurEnabled = false, initialSheetOpen = true, initialFilters = emptySet(),
+            )
         }
     }
     println("Compose component catalog rendered to ${output.absolutePath}")
+}
+
+private fun renderCatalog(
+    output: File,
+    name: String,
+    width: Int,
+    height: Int,
+    scale: Float = 1f,
+    content: @Composable () -> Unit,
+) {
+    ImageComposeScene(width, height, density = Density(1f, fontScale = scale), content = content).use { scene ->
+        val time = System.nanoTime()
+        repeat(12) { frame -> scene.render(time + frame * 100_000_000L).close() }
+        scene.render(time + 1_500_000_000L).use { image ->
+            checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { data ->
+                File(output, name).writeBytes(data.bytes)
+            }
+        }
+    }
 }

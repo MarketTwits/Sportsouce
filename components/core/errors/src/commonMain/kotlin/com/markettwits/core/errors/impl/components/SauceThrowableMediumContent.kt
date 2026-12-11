@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
-import com.markettwits.core_ui.items.theme.FontNunito
 
 @Composable
 internal fun SauceThrowableMediumContent(
@@ -63,7 +62,7 @@ internal fun SauceThrowableMediumContent(
             Text(
                 text = "Возникла ошибка",
                 color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center
             )
@@ -73,7 +72,7 @@ internal fun SauceThrowableMediumContent(
             Text(
                 text = sauceError.mapToString(),
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.regular(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 textAlign = TextAlign.Center
@@ -95,7 +94,7 @@ internal fun SauceThrowableMediumContent(
                     ) {
                         Text(
                             text = "Повторить попытку",
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onTertiary
                         )
@@ -110,7 +109,7 @@ internal fun SauceThrowableMediumContent(
                 ) {
                     Text(
                         text = "Сообщить об ошибке",
-                        fontFamily = FontNunito.medium(),
+                        style = MaterialTheme.typography.bodyMedium,
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.secondary
                     )

@@ -37,6 +37,10 @@ data class SauceColors(
     val textPrimary get() = material.onSurface
     val textSecondary get() = material.onSurfaceVariant
     val border get() = material.outlineVariant
+    val telegramBrand get() = Color(0xFF039BE5)
+    val vkBrand get() = Color(0xFF0078FF)
+    val instagramBrand get() = Color(0xFFF75C96)
+    val whatsappBrand get() = Color(0xFF13990A)
 }
 
 val LightSauceColors: SauceColors = createSauceColors(dark = false)

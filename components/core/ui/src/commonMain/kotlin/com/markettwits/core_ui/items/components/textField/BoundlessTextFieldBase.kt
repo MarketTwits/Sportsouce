@@ -35,6 +35,7 @@ fun BoundlessTextFieldBase(
     inputTransformation: InputTransformation? = null,
     readOnly: Boolean = false,
     onClick: (() -> Unit)? = null,
+    transparentContainer: Boolean = false,
     onValueChange: (String) -> Unit
 ) {
     FormTextFieldState(value, onValueChange, onKeyboardAction) { state, keyboardAction ->
@@ -55,6 +56,7 @@ fun BoundlessTextFieldBase(
             inputTransformation = inputTransformation,
             readOnly = readOnly,
             onClick = onClick,
+            transparentContainer = transparentContainer,
         )
     }
 }
@@ -77,8 +79,25 @@ fun BoundlessTextFieldBase(
     inputTransformation: InputTransformation? = null,
     readOnly: Boolean = false,
     onClick: (() -> Unit)? = null,
+    transparentContainer: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
+    val baseColors = defaultOutlineTextFiledColors().copy(
+        disabledIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        focusedIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+    )
+    val resolvedColors = if (transparentContainer) {
+        baseColors.copy(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+        )
+    } else {
+        baseColors
+    }
     TextField(
         enabled = isEnabled,
         readOnly = readOnly || onClick != null,
@@ -91,12 +110,7 @@ fun BoundlessTextFieldBase(
         trailingIcon = trailingIcon,
         placeholder = placeholder,
         supportingText = supportingText,
-        colors = defaultOutlineTextFiledColors().copy(
-            disabledIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-        ),
+        colors = resolvedColors,
         shape = SauceShapes.field,
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,

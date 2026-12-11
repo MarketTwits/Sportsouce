@@ -68,6 +68,7 @@ fun SauceListStateCard(
                 }
                 Text(
                     text = title,
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
@@ -75,6 +76,7 @@ fun SauceListStateCard(
                 if (!description.isNullOrBlank()) {
                     Text(
                         text = description,
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center,

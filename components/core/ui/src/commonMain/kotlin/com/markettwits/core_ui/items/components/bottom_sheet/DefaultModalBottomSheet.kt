@@ -41,7 +41,7 @@ fun DefaultModalBottomSheet(
         onDismissRequest = dismiss,
         edgeToEdgeContent = edgeToEdgeContent,
     ) {
-        if (dragHandle == null) SheetHeader(dismiss = dismiss, title = title)
+        if (dragHandle == null) SheetHeader(dismiss = dismiss, title = title, enabled = canDismiss)
         ProvideTextStyle(MaterialTheme.typography.bodyLarge) { content() }
     }
 }

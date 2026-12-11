@@ -12,26 +12,37 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
 import com.markettwits.core_ui.items.components.textField.FormTextFieldState
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -45,17 +56,28 @@ fun SauceSearchBar(
     searchLabel: String = placeholder,
     onSearch: KeyboardActionHandler? = null,
     onVoiceSearch: (() -> Unit)? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
-    SauceSearchBarRow(modifier, onBack) {
+    val searchFocus = remember { FocusRequester() }
+    var fieldFocused by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    SauceSearchBarRow(
+        modifier.sauceKeyboardShortcuts(
+            onSearch = { searchFocus.requestFocus() },
+            onEscape = { keyboard?.hide() },
+            allowSlash = { !fieldFocused },
+        ),
+        onBack,
+    ) {
         Row(
             modifier = Modifier.weight(1f)
                 .heightIn(min = SauceSizes.touchTarget)
                 .sauceLiquidGlassSurface(shadowElevation = 0.dp)
                 .sauceFocusOutline(interactions, SauceShapes.button, colors.action)
-                .padding(start = 12.dp, end = 4.dp),
+                .padding(start = SauceSpacing.medium, end = SauceSpacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -63,9 +85,12 @@ fun SauceSearchBar(
             FormTextFieldState(query, onQueryChange, onSearch) { state, submit ->
                 BasicTextField(
                     state = state,
-                    modifier = Modifier.weight(1f).semantics { contentDescription = searchLabel },
+                    modifier = Modifier.weight(1f)
+                        .focusRequester(searchFocus)
+                        .onFocusChanged { fieldFocused = it.isFocused }
+                        .semantics { contentDescription = searchLabel },
                     interactionSource = interactions,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+                    textStyle = textStyle.copy(color = colors.textPrimary),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     cursorBrush = SolidColor(colors.action),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -76,7 +101,7 @@ fun SauceSearchBar(
                                 Text(
                                     text = placeholder,
                                     modifier = Modifier.fillMaxWidth(),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = textStyle,
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -122,6 +147,7 @@ fun SauceSearchLink(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
@@ -137,7 +163,7 @@ fun SauceSearchLink(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SearchIcon()
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary,
+        Text(label, style = textStyle, color = textStyle.color.takeOrElse { colors.textPrimary },
             maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -149,10 +175,7 @@ private fun SearchIcon() {
 
 @Composable
 private fun SearchAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(SauceSizes.touchTarget).semantics { contentDescription = label },
-    ) {
+    SauceIconButton(onClick = onClick, label = label) {
         Icon(icon, contentDescription = null, tint = SauceTheme.colors.textSecondary)
     }
 }

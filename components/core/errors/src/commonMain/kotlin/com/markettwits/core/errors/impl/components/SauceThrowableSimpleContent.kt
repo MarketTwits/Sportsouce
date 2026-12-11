@@ -20,8 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core.errors.impl.supcomponents.mapSauceErrorImage
-import com.markettwits.core_ui.items.extensions.noRippleClickable
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
 
 @Composable
 internal fun SauceThrowableSimpleContent(
@@ -49,20 +48,20 @@ internal fun SauceThrowableSimpleContent(
                 text = sauceError.mapToString(),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.regular(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
         if (onClickRetry != null) {
             Text(
-                modifier = Modifier.noRippleClickable {
+                modifier = Modifier.sauceClickable {
                     onClickRetry()
                 },
                 text = "Повторить",
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.secondary,
-                fontFamily = FontNunito.regular(),
+                style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp
             )
         }

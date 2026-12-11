@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -54,22 +56,31 @@ fun ClosableDragHandle(modifier: Modifier = Modifier, dismiss: () -> Unit, title
 
 /** Kept outside Material's clickable drag handle so tapping a heading never dismisses the sheet. */
 @Composable
-internal fun SheetHeader(dismiss: () -> Unit, title: String?) {
+internal fun SheetHeader(
+    dismiss: () -> Unit,
+    title: String?,
+    closeLabel: String = "Закрыть",
+    enabled: Boolean = true,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = SauceSpacing.large, end = SauceSpacing.small, bottom = SauceSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (title == null) Spacer(Modifier.weight(1f))
         else Text(title, Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, color = SauceTheme.colors.textPrimary)
-        SheetCloseButton(dismiss)
+        SheetCloseButton(dismiss, closeLabel, enabled)
     }
 }
 
 @Composable
-private fun SheetCloseButton(dismiss: () -> Unit) {
-    IconButton(onClick = dismiss, modifier = Modifier.size(48.dp)) {
-        Icon(Icons.Default.Close, contentDescription = "Закрыть", tint = SauceTheme.colors.textSecondary,
-            modifier = Modifier.size(20.dp))
+private fun SheetCloseButton(dismiss: () -> Unit, label: String = "Закрыть", enabled: Boolean = true) {
+    SauceIconButton(onClick = dismiss, label = label, enabled = enabled) {
+        Icon(
+            Icons.Default.Close,
+            contentDescription = null,
+            tint = if (enabled) SauceTheme.colors.textSecondary else SauceTheme.colors.disabledContent,
+            modifier = Modifier.size(SauceSizes.icon),
+        )
     }
 }

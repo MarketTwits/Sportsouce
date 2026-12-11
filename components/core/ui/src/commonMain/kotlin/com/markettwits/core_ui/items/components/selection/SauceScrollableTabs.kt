@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.*
 
 /** Navigation tabs. Equal-width rows wrap when the labels need more room. */
@@ -35,6 +36,13 @@ fun SauceScrollableTabs(
 ) {
     require(labels.isNotEmpty() && selectedIndex in labels.indices) { "Selected tab must exist" }
     val colors = SauceTheme.colors
+    val haptics = rememberSauceHaptics()
+    val select: (Int) -> Unit = { index ->
+        if (index != selectedIndex) {
+            haptics.selection()
+            onSelected(index)
+        }
+    }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = if (equalWidth && compact) MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
@@ -68,14 +76,14 @@ fun SauceScrollableTabs(
         Tab(
             selected = selected,
             enabled = enabled,
-            onClick = { if (!selected) onSelected(index) },
+            onClick = { select(index) },
             selectedContentColor = if (enabled) colors.action else colors.disabledContent,
             unselectedContentColor = if (enabled) colors.textMuted else colors.disabledContent,
             interactionSource = interactions,
             modifier = Modifier.heightIn(min = tabMinHeight)
                 .sauceFocusOutline(interactions, SauceShapes.field, colors.action, enabled)
                 .focusRequester(focus[index])
-                .tabArrowNavigation(index, focus, enabled, rtl, columns, onSelected),
+                .tabArrowNavigation(index, focus, enabled, rtl, columns, select),
         ) {
             Row(Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically,

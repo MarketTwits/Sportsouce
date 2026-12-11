@@ -1,6 +1,7 @@
 package com.markettwits.core_ui.items.components.snackbar
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
@@ -10,6 +11,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -20,9 +24,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -65,13 +68,28 @@ fun SauceSnackbarHost(
             actionContentColor = status.content,
             dismissActionContentColor = status.content,
             action = data.visuals.actionLabel?.let { label -> {
-                TextButton(onClick = data::performAction, modifier = Modifier.heightIn(min = 48.dp)) {
+                val actionInteractions = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = data::performAction,
+                    interactionSource = actionInteractions,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .sauceFocusOutline(actionInteractions, SauceShapes.button, status.content),
+                ) {
                     Text(label, color = status.content)
                 }
             } },
             dismissAction = if (data.visuals.withDismissAction) {
                 {
-                    IconButton(onClick = data::dismiss, modifier = Modifier.size(48.dp).clip(SauceShapes.button)) {
+                    val dismissInteractions = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = data::dismiss,
+                        interactionSource = dismissInteractions,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(SauceShapes.button)
+                            .sauceFocusOutline(dismissInteractions, SauceShapes.button, status.content),
+                    ) {
                         Icon(Icons.Default.Close, contentDescription = "Закрыть сообщение", tint = status.content)
                     }
                 }

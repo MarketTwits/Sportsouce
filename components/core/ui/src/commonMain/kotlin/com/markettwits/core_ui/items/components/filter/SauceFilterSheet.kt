@@ -3,15 +3,19 @@ package com.markettwits.core_ui.items.components.filter
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
+import com.markettwits.core_ui.items.components.bottom_sheet.SheetHeader
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Unified modal filter bottom sheet with consistent header, scrollable body, and pinned action bar. */
@@ -29,7 +33,7 @@ fun SauceFilterSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DefaultModalBottomSheet(
-        modifier = modifier,
+        modifier = modifier.sauceKeyboardShortcuts(onEscape = onDismissRequest),
         title = title,
         onDismissRequest = onDismissRequest,
         edgeToEdgeContent = false,
@@ -43,6 +47,26 @@ fun SauceFilterSheet(
             applyLabel = applyLabel,
             content = content,
         )
+    }
+}
+
+@Composable
+fun SauceFilterSidePanel(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "Фильтры",
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.width(SauceSizes.filterPanelWidth).fillMaxHeight(),
+        color = SauceTheme.colors.surface,
+        contentColor = SauceTheme.colors.textPrimary,
+    ) {
+        Column(Modifier.fillMaxSize().sauceKeyboardShortcuts(onEscape = onDismissRequest)) {
+            SheetHeader(dismiss = onDismissRequest, title = title, closeLabel = "Закрыть фильтры")
+            HorizontalDivider(color = SauceTheme.colors.border)
+            content()
+        }
     }
 }
 

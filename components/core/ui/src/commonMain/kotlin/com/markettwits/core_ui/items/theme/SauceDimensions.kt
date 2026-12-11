@@ -17,6 +17,8 @@ object SauceSizes {
     val touchTarget = 48.dp
     val fieldMinHeight = 56.dp
     val icon = 24.dp
+    val wideFilterBreakpoint = 1024.dp
+    val filterPanelWidth = 384.dp
 }
 
 object SauceShapes {
@@ -24,6 +26,7 @@ object SauceShapes {
     val badge = RoundedCornerShape(10.dp)
     val field = RoundedCornerShape(14.dp)
     val card = RoundedCornerShape(cardCornerRadius)
+    val drawer = RoundedCornerShape(topEnd = cardCornerRadius, bottomEnd = cardCornerRadius)
     val button = CircleShape
     val sheet = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 }

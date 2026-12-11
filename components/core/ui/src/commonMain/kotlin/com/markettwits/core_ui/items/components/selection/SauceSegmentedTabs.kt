@@ -28,6 +28,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.*
 
 /** Short, equal-width groups. Long navigation lists belong in scrollable tabs. */
@@ -42,6 +43,13 @@ fun SauceSegmentedTabs(
     require(labels.size in 2..3) { "Segmented tabs require two or three labels" }
     require(selectedIndex in labels.indices) { "Selected tab must exist" }
     val colors = SauceTheme.colors
+    val haptics = rememberSauceHaptics()
+    val select: (Int) -> Unit = { index ->
+        if (index != selectedIndex) {
+            haptics.selection()
+            onSelected(index)
+        }
+    }
     val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val visibility = remember(labels.size) { List(labels.size) { BringIntoViewRequester() } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -89,10 +97,10 @@ fun SauceSegmentedTabs(
                         .sauceFocusOutline(interactions, SauceShapes.button, colors.action, enabled)
                         .bringIntoViewRequester(visibility[index])
                         .focusRequester(focus[index])
-                        .tabArrowNavigation(index, focus, enabled, rtl, onSelected = onSelected)
+                        .tabArrowNavigation(index, focus, enabled, rtl, onSelected = select)
                         .selectable(selected, enabled = enabled, role = Role.Tab,
                             interactionSource = interactions, indication = androidx.compose.material3.ripple(),
-                            onClick = { if (!selected) onSelected(index) })
+                            onClick = { select(index) })
                         .padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
                     contentAlignment = Alignment.Center,
                 ) {

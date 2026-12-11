@@ -2,19 +2,27 @@ package com.markettwits.sportsouce.profile
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponent
+import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileExtraInfoContent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileRegistrationsBlock
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileInfoTopBar
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.screen.AuthorizedProfileScreen
@@ -184,6 +192,43 @@ class ProfileDesignTest {
                 payments.forEach { assertNotNull(scene.text(it.title)) }
                 scene.assertTextFits()
                 scene.save("profile-summary-${if (dark) "dark" else "light"}-$width-${(scale * 100).toInt()}")
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun profileWebsiteLinksKeepTheirOrderAndOpenByKeyboardAtLargeFontSize() {
+        val titles = listOf("Контакты", "Оплата", "Возврат", "Страхование", "Политика конфиденциальности")
+        for (dark in listOf(false, true)) {
+            val opened = mutableListOf<String>()
+            val uriHandler = object : UriHandler {
+                override fun openUri(uri: String) {
+                    opened += uri
+                }
+            }
+            ImageComposeScene(width = 320, height = 560, density = Density(1f, 2f)) {
+                Palette(dark) {
+                    CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                        ProfileExtraInfoContent()
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val offsets = titles.map { clickable(checkNotNull(scene.text(it))).positionInRoot.y }
+                assertTrue(offsets.zipWithNext().all { (above, below) -> above < below })
+                scene.assertTextFits()
+                for (title in listOf("Возврат", "Страхование")) {
+                    val button = clickable(checkNotNull(scene.text(title)))
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    assertTrue(clickable(checkNotNull(scene.text(title))).config[SemanticsProperties.Focused])
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                    scene.settle()
+                }
+                val environment = SportsauceRuntime.environment
+                assertEquals(listOf(environment.websiteUrl("return"), environment.websiteUrl("insurance")), opened)
             }
         }
     }

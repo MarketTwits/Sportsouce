@@ -15,6 +15,7 @@ data class StartRegistrationAdditionalField(
     val description: String? = null,
     val expectedAnswerId: Int? = null,
     val expectedAnswerUuid: String? = null,
+    val imageUrls: List<String> = emptyList(),
 ){
     @Serializable
     enum class Type(val value : String){

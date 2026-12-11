@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationPriceResult

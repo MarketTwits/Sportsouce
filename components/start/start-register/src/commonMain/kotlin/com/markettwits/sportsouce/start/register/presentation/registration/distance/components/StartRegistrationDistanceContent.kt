@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.domain.StartStatement
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationStatementAnswer
@@ -68,7 +67,7 @@ private fun StartRegistrationMemberContent(
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onPrimary,
-                fontFamily = FontNunito.semiBoldBold(),
+                style = MaterialTheme.typography.titleSmall,
                 fontSize = 18.sp,
                 overflow = TextOverflow.Ellipsis
             )
@@ -76,7 +75,7 @@ private fun StartRegistrationMemberContent(
                 Text(
                     text = "* Данные для регистрации не заполнены",
                     color = if (isValidationError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelLarge,
                     fontSize = 13.sp,
                     overflow = TextOverflow.Ellipsis
                 )

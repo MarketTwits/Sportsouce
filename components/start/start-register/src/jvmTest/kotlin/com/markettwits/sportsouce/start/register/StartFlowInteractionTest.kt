@@ -7,6 +7,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
@@ -167,6 +170,42 @@ class StartFlowInteractionTest {
             scene.save("registration-additional-fields-dark")
             assertTrue(description.top - selected.bottom >= 8f, "Selected option: $selected, description: $description")
             assertTrue(nextLabel.top - description.bottom >= 16f, "Description: $description, next field: $nextLabel")
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun additionalFieldPhotoAppearsUnderTheDescriptionAndOpensWithTheKeyboard() {
+        val title = "Мерч стартового пакета"
+        val description = "На фото показан пример мерча 2026 года"
+        val photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZsAAAAASUVORK5CYII="
+        val merch = field.copy(field = field.field.copy(title = title, description = description, imageUrls = listOf(photo)))
+
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 320, height = 560, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = dark) {
+                    RenderAdditionalFields(fields = listOf(merch), onFieldChanged = { fail("Opening a photo changed the answer") })
+                }
+            }.use { scene ->
+                fun photoButton() = scene.nodes().first { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Фото: $title") == true
+                }
+                scene.settle()
+                val descriptionNode = scene.nodes(unmerged = true).first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == description } == true
+                }
+                assertTrue(photoButton().boundsInRoot.top > descriptionNode.boundsInRoot.bottom)
+                assertEquals(Role.Button, photoButton().config[SemanticsProperties.Role])
+                assertTrue(photoButton().config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(photoButton().config[SemanticsProperties.Focused])
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertTrue(scene.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Закрыть фото") == true
+                })
+            }
         }
     }
 

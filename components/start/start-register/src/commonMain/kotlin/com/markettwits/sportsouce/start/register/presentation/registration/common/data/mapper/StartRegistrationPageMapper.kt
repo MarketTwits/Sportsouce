@@ -231,6 +231,9 @@ class StartRegistrationPageMapper(
                 description = field.description?.trim()?.takeIf { it.isNotEmpty() },
                 expectedAnswerId = field.expected_answer_id,
                 expectedAnswerUuid = field.expected_answer_uuid,
+                imageUrls = field.images.map { it.fullPath.trim() }.filter { url ->
+                    url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+                }.distinct(),
             )
         }
     }

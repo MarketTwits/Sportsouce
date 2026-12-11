@@ -21,7 +21,6 @@ import com.markettwits.core_ui.items.components.textField.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMember
 import com.markettwits.sportsouce.start.register.domain.StartStatement
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidEmail
@@ -78,7 +77,7 @@ fun MemberScreenContent(
                         text = "Участник ${userNumber + 1}",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimary,
-                        fontFamily = FontNunito.bold(),
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                     )
                 }
                 if (LocalDensity.current.fontScale > 1.3f) {
@@ -116,7 +115,7 @@ fun MemberScreenContent(
                             text = "Быстрый выбор",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.secondary,
-                            fontFamily = FontNunito.bold(),
+                            fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
 
@@ -168,7 +167,7 @@ fun MemberScreenContent(
                         text = "Основная информация",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.secondary,
-                        fontFamily = FontNunito.bold()
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
                     OutlinedTextFieldBase(
@@ -306,7 +305,7 @@ fun MemberScreenContent(
                         text = "Контактная информация",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.secondary,
-                        fontFamily = FontNunito.bold()
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
                     Text(
@@ -316,7 +315,7 @@ fun MemberScreenContent(
                             "Для неконтактного участника поля необязательны",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
-                        fontFamily = FontNunito.medium()
+                        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight
                     )
 
                     OutlinedTextFieldBase(
@@ -374,7 +373,7 @@ fun MemberScreenContent(
                         text = "Дополнительная информация",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.secondary,
-                        fontFamily = FontNunito.bold()
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
                     CityFiled(
@@ -524,7 +523,7 @@ private fun FieldSupportingText(validation: FieldValidation) {
         text = validation.message,
         color = if (validation.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
         style = MaterialTheme.typography.bodySmall,
-        fontFamily = FontNunito.medium()
+        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight
     )
 }
 

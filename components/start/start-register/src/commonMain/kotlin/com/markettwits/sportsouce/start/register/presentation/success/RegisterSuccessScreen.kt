@@ -21,7 +21,6 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import androidx.compose.foundation.layout.*
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.success.icon.SuccessPaymantIc
 
 @Composable

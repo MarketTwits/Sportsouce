@@ -22,6 +22,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,17 +37,37 @@ private val fieldJson = Json { explicitNulls = false }
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistrationAdditionalFieldsTest {
     private val timeMapper = BaseTimeMapper()
+    private val merchPhoto = "https://cdn.sportsauce.ru/live/merch.png"
     private val fields = fieldJson.decodeFromString<List<AdditionalField>>(
         """[
            {"id":284,"uuid":"plan","name":"План на гонку","type":"Текст","description":"Пример: 24 круга или 100 км",
             "is_optional":false,"is_public":false,"options":[]},
            {"id":285,"uuid":"merch","name":"Мерч стартового пакета","type":"Синглселект",
             "description":"На фото показан пример мерча 2026 года","is_optional":false,"is_public":false,
+            "images":[{"id":13813,"fullPath":"$merchPhoto","extension":"png"}],
             "options":[{"id":372,"uuid":"tank","title":"Майка танк"},{"id":373,"uuid":"shirt","title":"Футболка"}],
             "dependent_fields":[{"id":286,"uuid":"size","name":"Размер","type":"Синглселект","parent_id":285,
               "is_optional":false,"is_public":false,"options":[{"id":377,"title":"M"}]}]}
         ]""",
     )
+
+    @Test
+    fun registrationUsesImageUrlsFromStartDetailsAndAcceptsDistanceImageIds() {
+        val merch = fields.last()
+        val encoded = fieldJson.encodeToJsonElement(merch).jsonObject
+        val restored = fieldJson.decodeFromJsonElement<AdditionalField>(encoded)
+        val distance = distance(distanceFields = listOf(restored), stageFields = listOf(restored))
+        assertEquals(listOf(merchPhoto), distance.answers.single().field.imageUrls)
+        assertEquals(listOf(merchPhoto), distance.stages.single().stage.additionalFields.single().field.imageUrls)
+
+        for (images in listOf("\"[13813]\"", "[13813]", "null", "[{\"fullPath\":\"\"}]")) {
+            val payload = JsonObject(encoded + ("images" to fieldJson.parseToJsonElement(images)))
+            val field = fieldJson.decodeFromJsonElement<AdditionalField>(payload)
+            val answer = distance(distanceFields = listOf(field)).answers.single().field
+            assertEquals(emptyList(), answer.imageUrls)
+            assertEquals(merch.options, answer.options)
+        }
+    }
 
     @Test
     fun merchSelectionRequiresSizeAndIncludesItInPriceAndRegistrationRequests() = runTest {

@@ -23,7 +23,7 @@ import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.component.StartDistanceComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.components.StartStage
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.component.StartPayComponent
@@ -61,7 +61,7 @@ fun StartRegistrationPage(
 
         AdaptivePane(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).imePadding()) {
             when {
-                state.pagesState.isLoading -> LoadingFullScreen(Modifier.fillMaxSize())
+                state.pagesState.isLoading -> SauceLoadingScreen(Modifier.fillMaxSize())
                 state.pagesState.error != null -> state.pagesState.error?.SauceErrorScreen()
                 else -> Children(
                     stack = pages,

@@ -12,7 +12,6 @@ import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidEmail
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidPhone
 
@@ -46,7 +45,7 @@ internal fun AddMemberToProfileDialog(
             Text(
                 text = "Добавить участника в профиль",
                 color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold()
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
             )
         },
         text = {
@@ -61,14 +60,14 @@ internal fun AddMemberToProfileDialog(
                         modifier = Modifier.padding(10.dp),
                         text = "Заполните недостающие данные",
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontFamily = FontNunito.medium()
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Кем приходится участник?",
                     color = MaterialTheme.colorScheme.tertiary,
-                    fontFamily = FontNunito.semiBoldBold()
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(Modifier.selectableGroup()) {
@@ -83,7 +82,7 @@ internal fun AddMemberToProfileDialog(
                     Text(
                         text = dialogErrorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        fontFamily = FontNunito.semiBoldBold()
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
@@ -92,7 +91,7 @@ internal fun AddMemberToProfileDialog(
                     Text(
                         text = "Для сохранения в профиль заполните контакты",
                         color = MaterialTheme.colorScheme.tertiary,
-                        fontFamily = FontNunito.semiBoldBold()
+                        style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextFieldBase(
@@ -104,7 +103,7 @@ internal fun AddMemberToProfileDialog(
                                 Text(
                                     text = "Введите корректный email",
                                     color = MaterialTheme.colorScheme.error,
-                                    fontFamily = FontNunito.medium()
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         } else null,
@@ -120,7 +119,7 @@ internal fun AddMemberToProfileDialog(
                                 Text(
                                     text = "Введите корректный номер телефона",
                                     color = MaterialTheme.colorScheme.error,
-                                    fontFamily = FontNunito.medium()
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         } else null,

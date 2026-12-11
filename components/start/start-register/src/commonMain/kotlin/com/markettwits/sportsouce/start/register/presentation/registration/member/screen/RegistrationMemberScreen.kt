@@ -16,7 +16,6 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.registration.member.component.RegistrationMemberComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberContinueButton
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberScreenContent
@@ -97,14 +96,14 @@ fun RegistrationMemberScreen(
                     Text(
                         text = "Добавить участника в профиль?",
                         color = MaterialTheme.colorScheme.tertiary,
-                        fontFamily = FontNunito.bold()
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
                     )
                 },
                 text = {
                     Text(
                         text = "Этот участник ещё не сохранён в вашем профиле. Добавить его перед продолжением?",
                         color = MaterialTheme.colorScheme.onPrimary,
-                        fontFamily = FontNunito.medium()
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 confirmButton = {

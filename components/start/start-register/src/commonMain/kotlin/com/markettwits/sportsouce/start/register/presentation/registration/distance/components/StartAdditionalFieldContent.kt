@@ -36,7 +36,12 @@ internal fun RenderAdditionalFields(
             )
             fields.visibleAdditionalFieldAnswers().forEach { field ->
                 key(field.field.id, field.field.type) {
-                    RenderAdditionalField(field = field, onFieldChanged = onFieldChanged)
+                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                        RenderAdditionalField(field = field, onFieldChanged = onFieldChanged)
+                        if (field.field.imageUrls.isNotEmpty()) {
+                            AdditionalFieldImages(title = field.field.title, imageUrls = field.field.imageUrls)
+                        }
+                    }
                 }
             }
         }

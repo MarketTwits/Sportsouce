@@ -36,7 +36,6 @@ import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.extensions.formatPrice
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Distance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
@@ -219,7 +218,7 @@ private fun DistanceItem(
                         modifier = Modifier.weight(1f),
                         text = if (isExpanded) "Скрыть детали" else "Показать детали",
                         fontSize = 14.sp,
-                        fontFamily = FontNunito.medium(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = SauceTheme.colors.action
                     )
                     Icon(
@@ -254,13 +253,13 @@ private fun DistanceItem(
                             ) {
                                 Text(
                                     text = "Описание",
-                                    fontFamily = FontNunito.bold(),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                                     fontSize = 12.sp,
                                     color = SauceTheme.colors.textSecondary
                                 )
                                 HtmlText(
                                     text = item.detailedDescription.orEmpty(),
-                                    fontFamily = FontNunito.regular(),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     fontSize = 13.sp,
                                     color = SauceTheme.colors.textPrimary
                                 )
@@ -331,13 +330,13 @@ private fun DistanceFileCard(
             ) {
                 Text(
                     text = title,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     fontSize = 12.sp,
                     color = SauceTheme.colors.textSecondary
                 )
                 Text(
                     text = fileName,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 13.sp,
                     color = SauceTheme.colors.textPrimary
                 )

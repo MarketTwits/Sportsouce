@@ -39,7 +39,6 @@ import coil3.compose.SubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.ClickableText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
@@ -105,7 +104,7 @@ fun StartCommentsCompactPanel(
                         .padding(vertical = 16.dp),
                     text = "Комментариев пока нет",
                     fontSize = 15.sp,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
@@ -224,7 +223,7 @@ internal fun StartCommentCard(
                     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.action, colors.actionSoft)) {
                         SelectionContainer {
                             ClickableText(text = message, fontSize = 14.sp, lineHeight = 21.sp,
-                                fontFamily = FontNunito.regular(), color = colors.textPrimary)
+                                style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                         }
                     }
                     if (isReview && reviewCriteria.isNotEmpty()) {

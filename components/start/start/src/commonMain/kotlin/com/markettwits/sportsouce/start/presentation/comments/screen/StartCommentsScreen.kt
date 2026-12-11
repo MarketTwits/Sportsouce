@@ -16,16 +16,21 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
+import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
@@ -33,6 +38,7 @@ import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.CRITERIA_REVIEW_SCALE
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
@@ -85,64 +91,79 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
         if (state.sentCommentVersion > 0) keyboard?.hide()
     }
     SauceScaffold(
-        modifier = Modifier.imePadding(),
         topBar = {
             TopBarBase(title = title,
                 goBack = { onIntent(StartCommentsStore.Intent.OnClickGoBack) })
         },
         snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
-            when {
-                reviewDraft != null -> Surface(color = SauceTheme.colors.surface) {
-                    Column(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val average = reviewDraft.grades()?.map { it.score }?.average()
-                        Text(
-                            if (average != null) "Средняя оценка ${average.asRatingText()} из $CRITERIA_REVIEW_SCALE"
-                            else "Оценено ${reviewDraft.scores.count { it != null }} из ${reviewDraft.criteria.size}",
-                            style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary,
-                        )
-                        reviewError?.let {
+            val showComposerFooter = reviewDraft != null ||
+                (showingReviews && showReviewAction) ||
+                (!showingReviews && state.comments.postingAvailable)
+            if (showComposerFooter) {
+                SauceActionFooter {
+                    HorizontalDivider(color = SauceTheme.colors.border)
+                    when {
+                        reviewDraft != null -> Column(
+                            Modifier.fillMaxWidth().padding(SauceSpacing.large),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                        ) {
+                            val average = reviewDraft.grades()?.map { it.score }?.average()
                             Text(
-                                it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.danger.content,
+                                if (average != null) "Средняя оценка ${average.asRatingText()} из $CRITERIA_REVIEW_SCALE"
+                                else "Оценено ${reviewDraft.scores.count { it != null }} из ${reviewDraft.criteria.size}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SauceTheme.colors.textSecondary,
+                            )
+                            reviewError?.let {
+                                Text(
+                                    it,
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SauceTheme.colors.danger.content,
+                                )
+                            }
+                            SauceButton(
+                                title = if (reviewDraft.isEditing) "Сохранить отзыв" else "Опубликовать отзыв",
+                                onClick = { onIntent(StartCommentsStore.Intent.SaveReview) },
+                                enabled = state.canSaveReview,
+                                loading = state.isSavingReview,
                             )
                         }
-                        SauceButton(
-                            title = if (reviewDraft.isEditing) "Сохранить отзыв" else "Опубликовать отзыв",
-                            onClick = { onIntent(StartCommentsStore.Intent.SaveReview) },
-                            enabled = state.canSaveReview,
-                            loading = state.isSavingReview,
+
+                        showingReviews && showReviewAction -> ReviewAction(
+                            state = state,
+                            onIntent = onIntent,
+                            modifier = Modifier.padding(SauceSpacing.large),
                         )
-                    }
-                }
-                showingReviews && showReviewAction -> Surface(color = SauceTheme.colors.surface) {
-                    ReviewAction(state, onIntent, Modifier.navigationBarsPadding().padding(16.dp))
-                }
-                !showingReviews && state.comments.postingAvailable -> Surface(color = SauceTheme.colors.surface) {
-                    Column(Modifier.navigationBarsPadding()) {
-                        if (state.mode is CommentMode.Base) {
-                            SauceCheckboxRow(
-                                checked = state.isQuestion,
-                                enabled = !state.isLoadingSendComment,
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                                onCheckedChange = { onIntent(StartCommentsStore.Intent.OnQuestionChanged(it)) },
-                                label = { Text("Нужен ответ администратора", style = MaterialTheme.typography.bodyMedium) },
-                            )
-                        }
-                        StartCommentTextField(
+
+                        !showingReviews && state.comments.postingAvailable -> StartCommentTextField(
                             comment = state.comment,
                             onCommentChanged = { onIntent(StartCommentsStore.Intent.OnCommentChanged(it)) },
                             mode = state.mode,
                             isLoading = state.isLoadingSendComment,
                             onClickCloseReply = { onIntent(StartCommentsStore.Intent.OnClickCloseReply) },
                             sendComment = { onIntent(StartCommentsStore.Intent.OnClickSendComment(it)) },
+                            header = if (state.mode is CommentMode.Base) {
+                                {
+                                    SauceCheckboxRow(
+                                        checked = state.isQuestion,
+                                        enabled = !state.isLoadingSendComment,
+                                        onCheckedChange = { onIntent(StartCommentsStore.Intent.OnQuestionChanged(it)) },
+                                        label = {
+                                            Text(
+                                                "Нужен ответ администратора",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                        },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
-                else -> Unit
             }
         },
     ) { padding ->
@@ -191,20 +212,55 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                         }
                         if (state.error != null) {
                             item(key = "refresh_error", span = { GridItemSpan(maxLineSpan) }) {
-                                Column {
-                                    Text("Не удалось обновить комментарии", color = SauceTheme.colors.danger.content,
-                                        style = MaterialTheme.typography.bodyMedium)
-                                    SauceButton("Повторить", { onIntent(StartCommentsStore.Intent.OnRefresh) }, variant = SauceButtonVariant.Text)
-                                }
+                                state.error.SauceErrorNotice(
+                                    title = "Не удалось обновить комментарии",
+                                    onClickRetry = { onIntent(StartCommentsStore.Intent.OnRefresh) },
+                                    compact = true,
+                                )
                             }
                         }
                         if (state.isLoadingComments && state.comments.rows.isEmpty() && state.mode is CommentMode.Base) {
-                            items(3) { CommentSkeleton() }
+                            item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
+                                SauceSkeletonGroup(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentDescription = "Загрузка комментариев",
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                                        repeat(3) {
+                                            SauceListPlaceholder(
+                                                variant = SauceSkeletonVariant.HorizontalItem,
+                                                showSecondaryLine = true,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         } else when (val mode = state.mode) {
                             is CommentMode.Base -> {
                                 if (state.visibleComments.isEmpty()) {
                                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                                        EmptyCommentsView(state.filter, state.comments.postingAvailable)
+                                        SauceListStateCard(
+                                            title = when (state.filter) {
+                                                StartCommentsFilter.All -> "Комментариев пока нет"
+                                                StartCommentsFilter.Unanswered -> "Нет вопросов без ответа"
+                                                StartCommentsFilter.Reviews -> "Отзывов пока нет"
+                                                StartCommentsFilter.Answered -> "Отвеченных вопросов пока нет"
+                                            },
+                                            description = if (state.filter == StartCommentsFilter.All && state.comments.postingAvailable) {
+                                                "Оставьте комментарий или задайте вопрос о старте"
+                                            } else {
+                                                null
+                                            },
+                                            icon = Icons.Default.ChatBubbleOutline,
+                                            primaryAction = if (state.filter != StartCommentsFilter.All) {
+                                                SauceStateAction(
+                                                    label = "Показать все",
+                                                    onClick = { onIntent(StartCommentsStore.Intent.OnFilterChanged(StartCommentsFilter.All)) },
+                                                )
+                                            } else {
+                                                null
+                                            },
+                                        )
                                     }
                                 }
                                 items(state.visibleComments, key = { "comment_${it.id}" }) { comment ->
@@ -249,8 +305,16 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                                     )
                                 }
                                 if (parent.replies.isEmpty()) item(key = "no_replies", span = { GridItemSpan(maxLineSpan) }) {
-                                    Text("Ответов пока нет", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
-                                        color = SauceTheme.colors.textMuted)
+                                    SauceListStateCard(
+                                        title = "Ответов пока нет",
+                                        description = if (state.comments.postingAvailable) {
+                                            "Напишите первый ответ в этой ветке"
+                                        } else {
+                                            null
+                                        },
+                                        icon = Icons.Default.ChatBubbleOutline,
+                                        compact = true,
+                                    )
                                 }
                             }
                         }
@@ -309,36 +373,5 @@ internal fun StartCommentsFilters(
                 onClick = { onSelected(filter) },
             )
         }
-    }
-}
-
-@Composable
-private fun CommentSkeleton() {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SauceSkeleton(Modifier.size(36.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SauceSkeleton(Modifier.width(120.dp).height(14.dp))
-                SauceSkeleton(Modifier.width(90.dp).height(10.dp))
-            }
-        }
-        SauceSkeleton(Modifier.fillMaxWidth().height(14.dp))
-        SauceSkeleton(Modifier.fillMaxWidth(.7f).height(14.dp))
-    }
-}
-
-@Composable
-private fun EmptyCommentsView(filter: StartCommentsFilter, postingAvailable: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(Icons.Default.ChatBubbleOutline, null, Modifier.size(36.dp), tint = SauceTheme.colors.textMuted)
-        Text(when (filter) {
-            StartCommentsFilter.All -> "Комментариев пока нет"
-            StartCommentsFilter.Unanswered -> "Нет вопросов без ответа"
-            StartCommentsFilter.Reviews -> "Отзывов пока нет"
-            StartCommentsFilter.Answered -> "Отвеченных вопросов пока нет"
-        }, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary, textAlign = TextAlign.Center)
-        if (filter == StartCommentsFilter.All && postingAvailable) Text("Оставьте комментарий или задайте вопрос о старте",
-            style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textMuted, textAlign = TextAlign.Center)
     }
 }

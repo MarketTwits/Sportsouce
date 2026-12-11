@@ -24,6 +24,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.*
+import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -34,6 +35,8 @@ import com.markettwits.sportsouce.start.presentation.comments.store.StartComment
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsFilters
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsScreen
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsFilter
+import com.markettwits.sportsouce.start.presentation.start.component.CommentData
+import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.*
@@ -311,6 +314,78 @@ class StartCommentsDesignTest {
             scene.settle()
             assertEquals(304f, chips().last().boundsInRoot.right, .5f)
         }
+    }
+
+    @Test fun unifiedStatesAndReplyQuoteEmitExpectedIntents() {
+        val loadingIntents = mutableListOf<StartCommentsStore.Intent>()
+        ImageComposeScene(width = 390, height = 800, density = Density(1f)) {
+            SauceTheme {
+                StartCommentsContent(StartCommentsStore.State(isLoadingComments = true), loadingIntents::add)
+            }
+        }.use { scene ->
+            scene.settle()
+            assertTrue(scene.nodes().any {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Загрузка комментариев") == true
+            })
+        }
+
+        val emptyIntents = mutableListOf<StartCommentsStore.Intent>()
+        ImageComposeScene(width = 390, height = 800, density = Density(1f)) {
+            SauceTheme {
+                StartCommentsContent(
+                    StartCommentsStore.State(
+                        filter = StartCommentsFilter.Unanswered,
+                        comments = StartItem.Comments(315, emptyList(), postingAvailable = true),
+                    ),
+                    emptyIntents::add,
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            assertTrue("Нет вопросов без ответа" in scene.texts())
+            scene.clickText("Показать все")
+            assertEquals(StartCommentsStore.Intent.OnFilterChanged(StartCommentsFilter.All), emptyIntents.last())
+        }
+
+        val existingRow = StartCommentsStoreTest.row(7, review = false).copy(comment = "Сохранённый комментарий")
+        val refreshIntents = mutableListOf<StartCommentsStore.Intent>()
+        ImageComposeScene(width = 390, height = 800, density = Density(1f)) {
+            SauceTheme {
+                StartCommentsContent(
+                    StartCommentsStore.State(
+                        comments = StartItem.Comments(315, listOf(existingRow), postingAvailable = true),
+                        error = SauceError.Connection(IllegalStateException("offline")),
+                        mode = CommentMode.Reply(
+                            replier = "Иван",
+                            messageId = 7,
+                            parentComment = CommentData("Иван", "", "Сохранённый комментарий", "Сегодня", emptyList()),
+                            focusEditor = false,
+                        ),
+                    ),
+                    refreshIntents::add,
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            assertTrue("Сохранённый комментарий" in scene.texts())
+            assertTrue("Не удалось обновить комментарии" in scene.texts())
+            assertTrue("Ответ: Иван" in scene.texts())
+            scene.clickText("Повторить")
+            scene.settle()
+            assertEquals(StartCommentsStore.Intent.OnRefresh, refreshIntents.last())
+            val cancel = scene.nodes().single {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Отменить ответ") == true
+            }
+            cancel.config[SemanticsActions.OnClick].action!!.invoke()
+            scene.settle()
+            assertEquals(StartCommentsStore.Intent.OnClickCloseReply, refreshIntents.last())
+        }
+    }
+
+    private fun ImageComposeScene.clickText(label: String) {
+        var node = nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
+        while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
+        node.config[SemanticsActions.OnClick].action!!.invoke()
     }
 
     @Composable private fun Comment(isQuestion: Boolean = false, isAnswered: Boolean = false, isReply: Boolean = false,

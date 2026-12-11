@@ -22,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.extensions.noRippleClickable
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
 
 
 @Composable
@@ -32,7 +32,7 @@ internal fun SearchFilterContent(
     onClickPanel: () -> Unit,
     onClickRemoveFilter: () -> Unit,
 ) {
-    Column(modifier = modifier.noRippleClickable(onClickPanel)) {
+    Column(modifier = modifier.sauceClickable(onClick = onClickPanel)) {
         Row(
             modifier = Modifier
                 .background(SauceTheme.colors.surface)

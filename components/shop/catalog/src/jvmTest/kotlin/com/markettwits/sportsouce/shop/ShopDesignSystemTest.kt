@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -15,6 +20,8 @@ import androidx.paging.PagingData
 import androidx.paging.LoadStates
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core_ui.items.components.commerce.*
+import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
+import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.shop.orders.presentation.components.ShopUserOrdersContent
 import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersReducer
@@ -58,9 +65,12 @@ import com.markettwits.sportsouce.shop.order.presentation.screen.ShopCreateOrder
 import com.markettwits.sportsouce.shop.order.presentation.store.ShopCreateOrderStore
 import com.markettwits.sportsouce.shop.order.domain.model.*
 import com.markettwits.sportsouce.shop.search.presentation.components.publish.ShopSearchBar
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
@@ -249,6 +259,45 @@ class ShopDesignSystemTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun filterActionsStayPinnedWhileOptionsScroll() {
+        val options = (1..18).map { index ->
+            val group = "group-$index"
+            ShopOptionInfo(true, "Параметр $index", group, listOf(ShopOptionInfo.Value("Вариант $index", group, "value-$index")))
+        }
+        for (sidePanel in listOf(false, true)) for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            val filter = FakeFilter(ShopFilterStore.State(options = options))
+            ImageComposeScene(width = 390, height = 760, density = Density(1f, scale),
+                coroutineContext = StandardTestDispatcher()) {
+                Palette(dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        ShopFilterScreen(component = filter, sidePanel = sidePanel, onClickApplyFilter = {})
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val applyBounds = scene.button("Применить").boundsInRoot
+                val resetBounds = scene.button("Сбросить").boundsInRoot
+                val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(scroll.boundsInRoot.bottom <= minOf(applyBounds.top, resetBounds.top))
+                assertEquals(744f, maxOf(applyBounds.bottom, resetBounds.bottom), 1f)
+                val lastOption = options.last().values.single().name
+                assertTrue(scene.text(lastOption)?.boundsInRoot?.isEmpty != false)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 20_000f))
+                scene.settle()
+                assertFalse(assertNotNull(scene.text(lastOption)).boundsInRoot.isEmpty)
+                assertEquals(applyBounds, scene.button("Применить").boundsInRoot)
+                assertEquals(resetBounds, scene.button("Сбросить").boundsInRoot)
+                val apply = scene.button("Применить")
+                assertTrue(apply.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(listOf<ShopFilterStore.Intent>(ShopFilterStore.Intent.OnClickApplyFilter), filter.events)
+            }
+        }
+    }
+
     @Test fun checkoutPreservesDeliveryPaymentAndBusyStates() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             val order = FakeOrder(product)
@@ -331,6 +380,77 @@ class ShopDesignSystemTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun catalogueCartKeepsItsPositionDuringLoadingAndRefresh() {
+        val noLoad = LoadState.NotLoading(false)
+        val loading = LoadStates(LoadState.Loading, noLoad, noLoad)
+        val ready = LoadStates(noLoad, noLoad, noLoad)
+        for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            val catalogue = FakeCatalogue()
+            val paging = MutableStateFlow(PagingData.from(emptyList<ShopItem>(), sourceLoadStates = loading))
+            catalogue.state.value = catalogue.state.value.copy(shopItems = paging)
+            val filter = FakeFilter(ShopFilterStore.State(isLoading = true))
+            var opened = 0
+            val cart = object : ShopCartCatalogComponent {
+                override val state = MutableStateFlow<ShopCartCatalogComponent.State>(ShopCartCatalogComponent.State.Expanded("2 290"))
+                override fun onClickCart() { opened++ }
+            }
+            val viewport = NavigationViewport()
+            var viewportCoordinates: LayoutCoordinates? = null
+            var navigationOverlap = 96
+            ImageComposeScene(width = 390, height = 840, density = Density(1f, scale),
+                coroutineContext = StandardTestDispatcher()) {
+                Palette(dark) {
+                    Box(Modifier.fillMaxSize().onGloballyPositioned {
+                        viewportCoordinates = it
+                        viewport.update(it, navigationOverlap)
+                    }) {
+                        CompositionLocalProvider(
+                            LocalNavigationViewport provides viewport,
+                            LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) },
+                        ) {
+                            ShopCatalogScreen(catalogComponent = catalogue, cartComponent = cart, filterComponent = filter)
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNull(scene.label("Корзина"), "The cart must stay clear of the outgoing bottom dock")
+
+                navigationOverlap = 0
+                viewport.update(checkNotNull(viewportCoordinates), navigationOverlap)
+                scene.settle()
+                fun cartAction() = scene.clickable(assertNotNull(scene.label("Корзина")))
+                val initial = cartAction().boundsInRoot
+                assertEquals(824f, initial.bottom, .5f)
+                assertEquals(374f, initial.right, .5f)
+                assertNull(scene.text(product.visual.displayName))
+
+                paging.value = PagingData.from(listOf(product), sourceLoadStates = ready)
+                scene.settle()
+                assertNotNull(scene.text(product.visual.displayName))
+                assertEquals(initial, cartAction().boundsInRoot)
+                paging.value = PagingData.from(listOf(product), sourceLoadStates = loading)
+                scene.settle()
+                assertNotNull(scene.text(product.visual.displayName))
+                assertEquals(initial, cartAction().boundsInRoot)
+
+                val button = cartAction()
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(1, opened)
+                assertEquals(initial, cartAction().boundsInRoot)
+
+                scene.pointerClick(scene.clickable(assertNotNull(scene.label("Фильтры"))))
+                assertNull(scene.label("Корзина"))
+                scene.pointerClick(scene.clickable(assertNotNull(scene.label("Закрыть фильтры"))))
+                assertEquals(initial, cartAction().boundsInRoot)
+            }
+        }
+    }
+
     @Test fun filterDrawerCanCloseAndReopenWithoutLeavingTheCatalogue() {
         val catalogue = FakeCatalogue()
         val cart = object : ShopCartCatalogComponent {
@@ -361,6 +481,48 @@ class ShopDesignSystemTest {
             }
             assertEquals(6, catalogue.events.count { it == ShopCatalogStore.Intent.OnClickFilter })
             assertFalse(catalogue.events.contains(ShopCatalogStore.Intent.OnClickGoBack))
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun wideFiltersKeepTheCatalogueVisibleAndEscapeClosesThePanel() {
+        for (dark in listOf(false, true)) {
+            val catalogue = FakeCatalogue()
+            val cart = object : ShopCartCatalogComponent {
+                override val state = MutableStateFlow<ShopCartCatalogComponent.State>(ShopCartCatalogComponent.State.Empty)
+                override fun onClickCart() {}
+            }
+            val filter = FakeFilter(ShopFilterStore.State())
+            ImageComposeScene(1024, 1000, density = Density(1f, 2f),
+                coroutineContext = StandardTestDispatcher()) {
+                Palette(dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        ShopCatalogScreen(catalogComponent = catalogue, cartComponent = cart, filterComponent = filter)
+                    }
+                }
+            }.use { scene ->
+                fun press(key: Key) {
+                    scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(key, KeyEventType.KeyUp))
+                    scene.settle()
+                }
+                scene.settle()
+                press(Key.Slash)
+                assertEquals(ShopCatalogStore.Intent.OnClickSearch, catalogue.events.single())
+                val filterButton = scene.clickable(assertNotNull(scene.label("Фильтры")))
+                assertTrue(filterButton.config[SemanticsActions.OnClick].action?.invoke() == true)
+                scene.settle()
+                val close = scene.clickable(assertNotNull(scene.label("Закрыть фильтры")))
+                assertEquals(48, close.size.width)
+                val results = assertNotNull(scene.text("По вашему запросу не были найдены данные"))
+                assertTrue(results.boundsInRoot.right < close.boundsInRoot.left)
+                assertTrue(close.config[SemanticsActions.RequestFocus].action?.invoke() == true)
+                scene.settle()
+                assertTrue(scene.label("Закрыть фильтры")?.config?.getOrNull(SemanticsProperties.Focused) == true)
+                press(Key.Escape)
+                assertFalse(catalogue.state.value.isShowFilter)
+                assertNull(scene.label("Закрыть фильтры"))
+            }
         }
     }
 

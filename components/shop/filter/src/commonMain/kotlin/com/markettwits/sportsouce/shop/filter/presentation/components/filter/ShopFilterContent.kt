@@ -1,33 +1,40 @@
 package com.markettwits.sportsouce.shop.filter.presentation.components.filter
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
-import com.markettwits.core_ui.items.components.progress.CircularProgressIndicatorBase
+import androidx.compose.ui.draw.clipToBounds
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
+import com.markettwits.core_ui.items.components.filter.SauceFilterSidePanel
+import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
+import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopCategoryItem
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopOptionInfo
 import com.markettwits.sportsouce.shop.filter.presentation.store.ShopFilterStore
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 
 @Composable
 internal fun ShopFilterContent(
     modifier: Modifier = Modifier,
     state: ShopFilterStore.State,
+    sidePanel: Boolean,
+    keyboardActive: Boolean,
     onClickGoBack: () -> Unit,
     onClickRetry: () -> Unit,
     onClickReset: () -> Unit,
@@ -37,48 +44,90 @@ internal fun ShopFilterContent(
     onClickCategory: (ShopCategoryItem?) -> Unit,
     onClickApplyFilter: () -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier,
-        containerColor = SauceTheme.colors.surface,
-        topBar = { ShopFilterTopBar(onClickBack = onClickGoBack) },
-        bottomBar = {
-            if (!state.isLoading && state.error == null) SauceActionFooter {
-                ShopFilterApplyButton(
-                    onClickApply = onClickApplyFilter,
-                    onClickReset = onClickReset
-                )
-            }
-        },
-    ) { paddingValues ->
-        val contentModifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
+    val haptics = rememberSauceHaptics()
+    val body: @Composable (Modifier) -> Unit = { contentModifier ->
         val error = state.error
         when {
-            state.isLoading -> Box(contentModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicatorBase(Modifier.semantics { contentDescription = "Загрузка фильтров" })
+            state.isLoading -> SauceSkeletonGroup(
+                modifier = contentModifier
+                    .fillMaxSize()
+                    .padding(SauceSpacing.large),
+                contentDescription = "Загрузка фильтров",
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                ) {
+                    repeat(4) {
+                        SauceSkeleton(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(SauceSizes.fieldMinHeight),
+                            shape = SauceShapes.field,
+                        )
+                    }
+                }
             }
+
             error != null -> error.SauceErrorScreen(
                 modifier = contentModifier,
                 onClickRetry = onClickRetry,
             )
-            else -> Column(contentModifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+
+            else -> Column(
+                modifier = contentModifier
+                    .fillMaxSize()
+                    .sauceVerticalScroll(rememberScrollState())
+                    .padding(SauceSpacing.large),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
+            ) {
                 ShopFilterCategories(
                     categories = state.categories,
                     currentPath = state.selectedCategoryPath,
-                    onClickCategory = onClickCategory,
+                    onClickCategory = {
+                        haptics.selection()
+                        onClickCategory(it)
+                    },
                 )
-                Spacer(modifier = Modifier.height(16.dp))
                 ShopFilterPriceSlider(
                     shopFilterPrice = state.selectedPrice,
                     onMaxPriceChange = onMaxPriceChange,
                     onMinPriceChange = onMinPriceChange,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
                 ShopFilterOptions(
                     options = state.options,
                     selectedOptions = state.selectedOptionUID,
-                    onOptionClick = onOptionClick,
+                    onOptionClick = {
+                        haptics.selection()
+                        onOptionClick(it)
+                    },
                 )
             }
+        }
+    }
+
+    val actions: @Composable () -> Unit = {
+        if (!state.isLoading && state.error == null) {
+            SauceActionFooter {
+                HorizontalDivider(color = SauceTheme.colors.border)
+                ShopFilterApplyButton(onClickReset = onClickReset, onClickApply = onClickApplyFilter)
+            }
+        }
+    }
+
+    if (sidePanel) {
+        SauceFilterSidePanel(onDismissRequest = onClickGoBack, modifier = modifier) {
+            body(Modifier.weight(1f).clipToBounds())
+            actions()
+        }
+    } else {
+        Scaffold(
+            modifier = modifier.sauceKeyboardShortcuts(onEscape = onClickGoBack.takeIf { keyboardActive }),
+            containerColor = SauceTheme.colors.surface,
+            topBar = { ShopFilterTopBar(onClickBack = onClickGoBack) },
+            bottomBar = actions,
+        ) { paddingValues ->
+            body(Modifier.padding(paddingValues).consumeWindowInsets(paddingValues))
         }
     }
 }

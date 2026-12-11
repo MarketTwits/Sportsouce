@@ -1,22 +1,46 @@
 package com.markettwits.sportsouce.shop.catalog.presentation.screen
 
-import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
-import com.markettwits.core_ui.items.theme.SauceTheme
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.focusable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
+import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.screens.AdaptivePane
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.cart.presentation.catalog.component.ShopCartCatalogComponent
 import com.markettwits.sportsouce.shop.cart.presentation.catalog.components.ShopCartCatalogWidget
 import com.markettwits.sportsouce.shop.catalog.presentation.component.ShopCatalogComponent
@@ -35,97 +59,120 @@ fun ShopCatalogScreen(
     cartComponent: ShopCartCatalogComponent,
     filterComponent: ShopFilterComponent,
 ) {
-
     val state by catalogComponent.state.collectAsState()
-
     val shopItems = state.shopItems.collectAsLazyPagingItems()
-
-    val backgroundColor = SauceTheme.colors.background
-
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-
-    val coroutineScope = rememberCoroutineScope()
-    var wasDrawerOpen by remember { mutableStateOf(false) }
-    // Drawer gestures and Back must update the same visibility flag as the toolbar action.
-    LaunchedEffect(drawerState.currentValue) {
-        if (drawerState.currentValue == DrawerValue.Open) {
-            wasDrawerOpen = true
-            if (!state.isShowFilter) catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter)
-        }
-        else if (wasDrawerOpen) {
-            wasDrawerOpen = false
-            if (state.isShowFilter) catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter)
-        }
-    }
-
-    Scaffold(
-        modifier = modifier,
-        floatingActionButtonPosition = FabPosition.End,
-        containerColor = backgroundColor,
-        floatingActionButton = {
-            AnimatedVisibility(!drawerState.isOpen) {
-                ShopCartCatalogWidget(component = cartComponent)
-            }
-        }, topBar = {
-            ShopSearchBar(
-                query = state.queryState,
-                isShowFilter = true,
-                onClickSearchPanel = {
-                    catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickSearch)
-                }, onClickFilter = {
-                    catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter)
-                },
-                onBrushClicked = {
-                    catalogComponent.obtainEvent(ShopCatalogStore.Intent.ApplyQuery(""))
-                },
-                onClickBack = {
-                    catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickGoBack)
+    val colors = SauceTheme.colors
+    val systemBottomInset = WindowInsets.safeDrawing.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding()
+    val dockCleared = bottomNavigationOverlap() <= systemBottomInset
+    val openSearch = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickSearch) }
+    val toggleFilter = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter) }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val wide = maxWidth >= SauceSizes.wideFilterBreakpoint
+        val catalogue: @Composable BoxScope.() -> Unit = {
+            AdaptivePane(backgroundColor = colors.background) {
+                Column {
+                    SauceTopBarSection { SelectedFilterParams(component = filterComponent) }
+                    ShopItemsContent(items = shopItems, onClickItem = {
+                        catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickItem(it))
+                    })
                 }
-            )
-        }
-    ) { paddingValues ->
-        LaunchedEffect(state.isShowFilter) {
-            if (state.isShowFilter) {
-                drawerState.open()
-            } else {
-                drawerState.close()
+            }
+            // The shop hides the root dock. Wait for it to clear before showing the fixed cart.
+            if (dockCleared) {
+                AnimatedVisibility(
+                    visible = wide || !state.isShowFilter,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(
+                        end = SauceSpacing.large,
+                        bottom = systemBottomInset + SauceSpacing.large,
+                    ),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    ShopCartCatalogWidget(component = cartComponent)
+                }
             }
         }
-        ModalNavigationDrawer(
-            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-            drawerState = drawerState,
-            drawerContent = {
-                ModalDrawerSheet(
-                    drawerState = drawerState,
-                    modifier = Modifier.width(400.dp),
-                    drawerShape = RoundedCornerShape(bottomEnd = 20.dp, topEnd = 20.dp),
-                    drawerContainerColor = backgroundColor,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                ) {
-                    ShopFilterScreen(
-                        // The drawer requests initial focus; keep it off editable price fields.
-                        modifier = Modifier.focusable(),
-                        component = filterComponent,
-                        onClickGoBack = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter) },
-                        onClickApplyFilter = { coroutineScope.launch { drawerState.close() } },
+
+        SauceScaffold(
+            modifier = Modifier.sauceKeyboardShortcuts(onSearch = openSearch.takeUnless { state.isShowFilter }),
+            containerColor = colors.background,
+            topBar = {
+                ShopSearchBar(
+                    query = state.queryState,
+                    isShowFilter = true,
+                    onClickSearchPanel = openSearch,
+                    onClickFilter = toggleFilter,
+                    onBrushClicked = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.ApplyQuery("")) },
+                    onClickBack = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickGoBack) },
+                )
+            },
+        ) { paddingValues ->
+            Box(Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())) {
+                if (wide) {
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), content = catalogue)
+                        if (state.isShowFilter) {
+                            ShopFilterScreen(
+                                component = filterComponent,
+                                onClickGoBack = toggleFilter,
+                                onClickApplyFilter = {},
+                                sidePanel = true,
+                            )
+                        }
+                    }
+                } else {
+                    ShopFilterDrawer(
+                        visible = state.isShowFilter,
+                        filterComponent = filterComponent,
+                        onToggleFilter = toggleFilter,
+                        content = { Box(Modifier.fillMaxSize(), content = catalogue) },
                     )
                 }
-            },
-            content = {
-                AdaptivePane(
-                    backgroundColor = backgroundColor
-                ) {
-                    Column {
-                        SauceTopBarSection {
-                            SelectedFilterParams(component = filterComponent)
-                        }
-
-                        ShopItemsContent(items = shopItems, onClickItem = {
-                            catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickItem(it))
-                        })
-                    }
-                }
             }
-        )
+        }
     }
+}
+
+@Composable
+private fun ShopFilterDrawer(
+    visible: Boolean,
+    filterComponent: ShopFilterComponent,
+    onToggleFilter: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val drawerState = rememberDrawerState(if (visible) DrawerValue.Open else DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val latestVisible by rememberUpdatedState(visible)
+    var wasOpen by remember { mutableStateOf(drawerState.isOpen) }
+    LaunchedEffect(drawerState.currentValue) {
+        val open = drawerState.isOpen
+        if (open != wasOpen) {
+            wasOpen = open
+            if (open != latestVisible) onToggleFilter()
+        }
+    }
+    LaunchedEffect(visible) {
+        if (visible) drawerState.open() else drawerState.close()
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerState = drawerState,
+                modifier = Modifier.width(SauceSizes.filterPanelWidth),
+                drawerShape = SauceShapes.drawer,
+                drawerContainerColor = SauceTheme.colors.surface,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                ShopFilterScreen(
+                    component = filterComponent,
+                    onClickGoBack = onToggleFilter,
+                    onClickApplyFilter = { scope.launch { drawerState.close() } },
+                    keyboardActive = visible || drawerState.isOpen,
+                )
+            }
+        },
+        content = content,
+    )
 }

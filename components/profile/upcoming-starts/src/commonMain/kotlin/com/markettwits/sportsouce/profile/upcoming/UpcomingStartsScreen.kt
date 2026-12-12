@@ -283,12 +283,14 @@ private fun NextStartCard(
                 }
             }
             TicketDivider()
-            Row(
-                Modifier.fillMaxWidth().background(colors.actionSoft).padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                Modifier.fillMaxWidth().background(colors.actionSoft)
+                    .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.padding(end = SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (ongoing) "До завершения" else "До старта",
                         style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                     AnimatedContent(
@@ -296,11 +298,15 @@ private fun NextStartCard(
                         transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(100)) },
                         label = "Start countdown",
                     ) { time ->
-                        Text(time, color = colors.action, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        val label = remember(time) { time.replace(Regex("([0-9]) "), "$1\u00A0") }
+                        Text(label, color = colors.action, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("Регистрация", color = colors.action, style = MaterialTheme.typography.labelLarge)
-                ForwardIcon()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Моя регистрация", Modifier.weight(1f, fill = false),
+                        color = colors.action, style = MaterialTheme.typography.labelLarge)
+                    ForwardIcon()
+                }
             }
         }
     }

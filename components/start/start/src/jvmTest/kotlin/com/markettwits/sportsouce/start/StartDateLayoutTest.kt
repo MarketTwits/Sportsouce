@@ -3,7 +3,7 @@ package com.markettwits.sportsouce.start
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
@@ -27,7 +27,7 @@ class StartDateLayoutTest {
                     slots = StartsListItem.Slots("25", "200", true), dateRange = range)
                 ImageComposeScene(width = width, height = 1800, density = Density(1f, scale)) {
                     SauceTheme(darkTheme = dark) {
-                        Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).sauceVerticalScroll(rememberScrollState())) {
                             StartExtraFieldsPanel(Modifier.padding(16.dp), start.place, emptyList(), range)
                             StartCardV2(start = start, onItemClick = {})
                             StartCardV3(start = start, onItemClick = {})
@@ -43,6 +43,10 @@ class StartDateLayoutTest {
                     val details = mutableListOf<TextLayoutResult>()
                     dates.first().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(details)
                     assertTrue(details.single().size.height >= details.single().multiParagraph.height - 1)
+                    val listDate = mutableListOf<TextLayoutResult>()
+                    dates[1].config[SemanticsActions.GetTextLayoutResult].action!!.invoke(listDate)
+                    val layout = listDate.single()
+                    assertFalse(layout.hasVisualOverflow, "Truncated $range at width=$width, fontScale=$scale")
                     val date = dates.last().parent!!
                     val slots = texts("25/200").single().parent!!
                     assertFalse(date.boundsInRoot.overlaps(slots.boundsInRoot), "Date overlaps slots: $range, width=$width font=$scale")

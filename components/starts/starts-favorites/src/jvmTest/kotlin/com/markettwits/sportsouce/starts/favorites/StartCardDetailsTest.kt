@@ -14,6 +14,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
@@ -27,7 +29,7 @@ import kotlin.test.*
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCardDetailsTest {
     @Test
-    fun moreButtonPreservesCardSizeAndOpensDetailsWithoutNavigating() {
+    fun moreButtonKeepsStandardSizeAndOpensDetailsAtBothScales() {
         for ((width, fontScale, dark) in listOf(Triple(390, 1f, false), Triple(390, 1f, true), Triple(320, 2f, false))) {
             val favorites = Favorites()
             val opened = mutableListOf<StartsListItem>()
@@ -36,17 +38,19 @@ class StartCardDetailsTest {
                 val title = scene.text(start.name)
                 val card = title.clickableAncestor()
                 val more = scene.moreButton()
-                assertEquals(170f, card.boundsInRoot.height)
+                if (fontScale == 1f) assertEquals(170f, card.boundsInRoot.height)
+                else assertTrue(card.boundsInRoot.height > 170f)
                 assertTrue(more.boundsInRoot.height >= 48f && more.boundsInRoot.width >= 48f)
                 assertFalse(title.boundsInRoot.overlaps(more.boundsInRoot))
                 if (fontScale > 1f) assertTrue(more.boundsInRoot.right <= title.boundsInRoot.left)
                 assertTrue(scene.text(start.displayDate).boundsInRoot.height > 0)
                 assertTrue(scene.text(start.place).boundsInRoot.height > 0)
-                if (fontScale == 1f) {
-                    val preview = scene.distanceTexts().single()
-                    assertFalse(preview.hasLinks())
-                    assertFalse(preview.spanStyles.any { it.item.textDecoration == TextDecoration.Underline })
-                }
+                val preview = scene.distanceTexts().single()
+                assertFalse(preview.hasLinks())
+                assertFalse(preview.spanStyles.any { it.item.textDecoration == TextDecoration.Underline })
+                assertTrue(more.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.moreButton().config[SemanticsProperties.Focused])
                 assertEquals(0, favorites.reads)
                 scene.save("start-list-${width}-${if (dark) "dark" else "light"}")
 
@@ -239,7 +243,10 @@ class StartCardDetailsTest {
     ) = ImageComposeScene(width, 850, density = Density(1f, fontScale)) {
         SauceTheme(darkTheme = dark) {
             Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                CompositionLocalProvider(LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current)) {
+                CompositionLocalProvider(
+                    LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current),
+                    LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(fontScale == 1f) },
+                ) {
                     StartCardDetailsHost(favorites) { StartCardV2(start = item, onItemClick = onOpen) }
                 }
             }

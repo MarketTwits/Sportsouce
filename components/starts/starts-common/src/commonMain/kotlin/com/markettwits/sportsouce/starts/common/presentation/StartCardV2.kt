@@ -38,7 +38,6 @@ import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 val LocalOpenStartCardDetails = staticCompositionLocalOf<((StartsListItem) -> Unit)?> { null }
@@ -50,37 +49,71 @@ fun StartCardV2(
     onItemClick: (StartsListItem) -> Unit,
 ) {
     val openDetails = LocalOpenStartCardDetails.current
-    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     val onMoreClick = openDetails?.let { { it(start) } }
     val interactions = remember { MutableInteractionSource() }
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(height = 190.dp)
             .padding(10.dp)
-            .clip(Shapes.medium)
-            .sauceFocusOutline(interactions, Shapes.medium, SauceTheme.colors.action)
+            .clip(SauceShapes.field)
+            .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
             .clickable(
                 interactionSource = interactions,
                 indication = LocalIndication.current,
                 role = Role.Button,
-            ) {
-                onItemClick(start)
-            }
+            ) { onItemClick(start) }
     ) {
-        StartPoster(
-            image = start.image,
-            statusCode = start.statusCode.id,
-            largeText = largeText,
-            onMoreClick = onMoreClick.takeIf { largeText },
-        )
-        StartCardInfo(
-            modifier = Modifier.weight(1f),
-            start = start,
-            largeText = largeText,
-            onMoreClick = onMoreClick.takeUnless { largeText },
-        )
+        val menuOnPoster = largeText || maxWidth < 340.dp
+        val poster: @Composable () -> Unit = {
+            StartPoster(
+                image = start.image,
+                statusCode = start.statusCode.id,
+                largeText = largeText,
+                onMoreClick = onMoreClick.takeIf { menuOnPoster },
+            )
+        }
+        if (largeText) {
+            Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    poster()
+                    StartTitle(start.name, Modifier.weight(1f).padding(start = SauceSpacing.medium), maxLines = 3)
+                }
+                StartMetadata(start, showStatus = true)
+                StartLocationAndDistance(start)
+            }
+        } else {
+            Row {
+                poster()
+                Column(
+                    Modifier.weight(1f).padding(start = SauceSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                ) {
+                    Box(Modifier.fillMaxWidth()) {
+                        val showMenu = !menuOnPoster && onMoreClick != null
+                        StartTitle(start.name, Modifier.padding(end = if (showMenu) SauceSizes.touchTarget else SauceSpacing.small))
+                        if (onMoreClick != null && !menuOnPoster) {
+                            StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
+                        }
+                    }
+                    StartMetadata(start, showStatus = false)
+                    StartLocationAndDistance(start)
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun StartTitle(name: String, modifier: Modifier, maxLines: Int = 2) {
+    Text(
+        text = name,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        color = SauceTheme.colors.textPrimary,
+    )
 }
 
 @Composable
@@ -93,9 +126,9 @@ private fun StartPoster(
     val colors = SauceTheme.colors
     val fallback = DefaultImages.EmptyImageStart()
     Box(
-        modifier = Modifier.width(130.dp).fillMaxHeight()
-            .clip(Shapes.large)
-            .border(1.dp, colors.border, Shapes.large),
+        modifier = (if (largeText) Modifier.size(88.dp) else Modifier.size(130.dp, 170.dp))
+            .clip(SauceShapes.card)
+            .border(1.dp, colors.border, SauceShapes.card),
     ) {
         AsyncImage(
             model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
@@ -107,12 +140,13 @@ private fun StartPoster(
             fallback = fallback,
             error = fallback,
         )
-        StartStatusBadge(
-            statusCode = statusCode,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall).heightIn(min = 32.dp),
-            compact = true,
-            singleLine = largeText,
-        )
+        if (!largeText) {
+            StartStatusBadge(
+                statusCode = statusCode,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall).heightIn(min = 32.dp),
+                compact = true,
+            )
+        }
         if (onMoreClick != null) {
             StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd), overPoster = true)
         }
@@ -134,134 +168,112 @@ private fun StartCardMoreButton(onClick: () -> Unit, modifier: Modifier, overPos
 }
 
 @Composable
-private fun StartCardInfo(
-    modifier: Modifier = Modifier,
-    start: StartsListItem,
-    largeText: Boolean,
-    onMoreClick: (() -> Unit)?,
-) {
+private fun StartMetadata(start: StartsListItem, showStatus: Boolean) {
+    if (!showStatus && start.displayDate.isBlank() && !start.hasAlbums && !start.hasResults) return
+    val colors = SauceTheme.colors
+    val typography = MaterialTheme.typography
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+    ) {
+        if (showStatus) {
+            StartStatusBadge(start.statusCode.id, Modifier.heightIn(min = SauceSpacing.section), compact = true)
+        }
+        if (start.displayDate.isNotBlank()) {
+            Text(
+                text = start.displayDate,
+                modifier = Modifier.width(IntrinsicSize.Max)
+                    .background(colors.surfaceSubtle, SauceShapes.badge)
+                    .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
+                style = typography.labelMedium,
+                color = colors.textSecondary,
+            )
+        }
+        if (start.hasAlbums) {
+            Row(
+                modifier = Modifier
+                    .background(colors.actionSoft, SauceShapes.badge)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PhotoLibrary,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                    tint = colors.onActionSoft,
+                )
+                Text(
+                    text = "Фото",
+                    style = typography.labelSmall,
+                    color = colors.onActionSoft,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (start.hasResults) {
+            Row(
+                modifier = Modifier
+                    .background(colors.success.container, SauceShapes.badge)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.EmojiEvents,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                    tint = colors.success.content,
+                )
+                Text(
+                    text = "Протокол",
+                    style = typography.labelSmall,
+                    color = colors.success.content,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartLocationAndDistance(start: StartsListItem) {
     val colors = SauceTheme.colors
     val typography = MaterialTheme.typography
     Column(
-        modifier = modifier.padding(start = SauceSpacing.medium),
+        modifier = Modifier.padding(end = SauceSpacing.small),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(end = if (onMoreClick != null) SauceSizes.touchTarget else SauceSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+        if (start.place.isNotBlank()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = Icons.Outlined.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = colors.textMuted,
+                )
                 Text(
-                    text = start.name,
-                    style = typography.titleSmall,
+                    text = start.place,
+                    style = typography.bodySmall,
+                    color = colors.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    color = colors.textPrimary,
                 )
-                if (start.displayDate.isNotBlank() || (!largeText && (start.hasAlbums || start.hasResults))) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                    ) {
-                        if (start.displayDate.isNotBlank()) {
-                            Text(
-                                text = start.displayDate,
-                                modifier = Modifier
-                                    .background(colors.surfaceSubtle, SauceShapes.badge)
-                                    .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
-                                style = typography.labelMedium,
-                                color = colors.textSecondary,
-                                maxLines = if (largeText) 1 else 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (!largeText && start.hasAlbums) {
-                            Row(
-                                modifier = Modifier
-                                    .background(colors.actionSoft, SauceShapes.badge)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.PhotoLibrary,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(12.dp),
-                                    tint = colors.onActionSoft,
-                                )
-                                Text(
-                                    text = "Фото",
-                                    style = typography.labelSmall,
-                                    color = colors.onActionSoft,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                        if (!largeText && start.hasResults) {
-                            Row(
-                                modifier = Modifier
-                                    .background(colors.success.container, SauceShapes.badge)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.EmojiEvents,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(12.dp),
-                                    tint = colors.success.content,
-                                )
-                                Text(
-                                    text = "Протокол",
-                                    style = typography.labelSmall,
-                                    color = colors.success.content,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (onMoreClick != null) {
-                StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
             }
         }
-        Column(
-            modifier = Modifier.padding(end = SauceSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-        ) {
-            if (start.place.isNotBlank()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = colors.textMuted,
-                    )
-                    Text(
-                        text = start.place,
-                        style = typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (start.distance.isNotBlank() && (!largeText || start.place.isBlank())) {
-                HtmlText(
-                    text = start.distance,
-                    style = typography.bodySmall,
-                    maxLines = if (largeText) 1 else 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = colors.textSecondary,
-                    showImages = false,
-                    showLinks = false,
-                )
-            }
+        if (start.distance.isNotBlank()) {
+            HtmlText(
+                text = start.distance,
+                style = typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = colors.textSecondary,
+                showImages = false,
+                showLinks = false,
+            )
         }
     }
 }

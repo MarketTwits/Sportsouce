@@ -7,7 +7,7 @@ import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.SignInUseCase
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore.*
 
-class SignInStoreFactory(
+internal class SignInStoreFactory(
     private val storeFactory: StoreFactory,
     private val useCase: SignInUseCase,
     private val exceptionTracker: ExceptionTracker,

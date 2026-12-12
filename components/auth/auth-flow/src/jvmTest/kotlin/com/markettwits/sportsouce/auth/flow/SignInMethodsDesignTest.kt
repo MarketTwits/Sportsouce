@@ -10,6 +10,7 @@ import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.LoginMethod
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.component.SignInScreen
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.components.SignInContent
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore
+import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore.VkStage
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 import kotlin.test.*
@@ -20,11 +21,15 @@ class SignInMethodsDesignTest {
         for (dark in listOf(false, true)) for ((width, scale) in listOf(390 to 1f, 320 to 2f)) {
             var viewState by mutableStateOf(SignInStore.State(emailOrPhone = "ivan@example.ru", password = "secret123"))
             var registrations = 0
+            var vkLogins = 0
+            var lastIntent: SignInStore.Intent? = null
             val component = object : SignInScreen {
                 override val state = MutableStateFlow(SignInStore.State())
                 override fun obtainEvent(intent: SignInStore.Intent) {
+                    lastIntent = intent
                     when (intent) {
                         is SignInStore.Intent.SetLoginMethod -> viewState = viewState.copy(loginMethod = intent.method)
+                        SignInStore.Intent.LoginWithVk -> vkLogins++
                         SignInStore.Intent.SignUp -> registrations++
                         else -> Unit
                     }
@@ -47,11 +52,14 @@ class SignInMethodsDesignTest {
                 }
                 settle()
                 assertEquals(2, nodes().count { it.config.contains(SemanticsProperties.EditableText) })
+                assertFalse(nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Войти с VK ID" }
+                })
                 clickTab(1)
                 assertEquals(LoginMethod.VK, viewState.loginMethod)
                 assertEquals(0, nodes().count { it.config.contains(SemanticsProperties.EditableText) })
                 val texts = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
-                assertTrue("Вход через ВКонтакте сейчас недоступен" in texts)
+                assertTrue("Войти с VK ID" in texts)
                 assertFalse(texts.any { "SMS" in it || "СМС" in it || "Забыли пароль" in it })
                 for (node in nodes()) {
                     val layouts = mutableListOf<TextLayoutResult>()
@@ -65,8 +73,37 @@ class SignInMethodsDesignTest {
                 } }
                 val signup = nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Зарегистрироваться" } }
                 fun clickable(n: SemanticsNode): SemanticsNode = if (n.config.contains(SemanticsActions.OnClick)) n else clickable(n.parent!!)
+                val vk = nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Войти с VK ID" } }
+                assertTrue(clickable(vk).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, vkLogins)
                 assertTrue(clickable(signup).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, registrations)
+
+                fun displayStage(stage: VkStage): List<String> {
+                    viewState = viewState.copy(
+                        vkStage = stage,
+                        isLoading = stage == VkStage.AUTHORIZING || stage == VkStage.FINISHING,
+                    )
+                    settle()
+                    return nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                }
+                fun clickAction(label: String) {
+                    val node = nodes().first { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                    }
+                    assertTrue(clickable(node).config[SemanticsActions.OnClick].action!!.invoke())
+                }
+                assertTrue("Повторить" in displayStage(VkStage.UNAVAILABLE))
+                clickAction("Повторить")
+                assertEquals(SignInStore.Intent.RetryVkConfig, lastIntent)
+                val awaiting = displayStage(VkStage.AUTHORIZING)
+                assertFalse("Зарегистрироваться" in awaiting)
+                clickAction("Отменить вход")
+                assertEquals(SignInStore.Intent.CancelVkLogin, lastIntent)
+                val finishing = displayStage(VkStage.FINISHING)
+                assertFalse("Отменить вход" in finishing)
+                assertTrue(finishing.any { "Загружаем профиль" in it })
+                displayStage(VkStage.READY)
                 clickTab(0)
                 assertEquals(2, nodes().count { it.config.contains(SemanticsProperties.EditableText) })
                 assertEquals("ivan@example.ru", viewState.emailOrPhone); assertEquals("secret123", viewState.password)

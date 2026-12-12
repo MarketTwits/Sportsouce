@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.auth.service.api
 
 import com.markettwits.sportsouce.auth.cloud.model.change.ChangeProfileInfoRequest
 import com.markettwits.sportsouce.auth.cloud.model.sign_in.response.User
+import com.markettwits.sportsouce.auth.cloud.model.sign_in.response.VkLoginConfig
 import com.markettwits.sportsouce.auth.cloud.model.sign_up.SignUpRequest
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,10 @@ interface AuthDataSource {
      */
     suspend fun logIn(emailOrPhone: String, password: String): Result<User>
 
+    suspend fun vkLoginConfig(): VkLoginConfig
+
+    suspend fun logInWithVk(vkAccessToken: String): Result<User>
+
     /**
      * Updates the password of the current user.
      *
@@ -40,12 +45,8 @@ interface AuthDataSource {
      */
     suspend fun updateToken(): Result<String>
 
-    /**
-     * Observes changes in the authenticated user's data.
-     *
-     * @return a Flow of Result objects containing the user data
-     */
-    suspend fun observeUser(): Flow<User>
+    /** Emits the cached profile, including null when the session is cleared. */
+    suspend fun observeUser(): Flow<User?>
 
     /**
      * Retrieves the authenticated user's data.

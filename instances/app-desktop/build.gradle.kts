@@ -104,6 +104,7 @@ compose.desktop {
                 "java.instrument",
                 "java.management",
                 "java.scripting",
+                "jdk.httpserver",
                 "jdk.unsupported"
             )
 

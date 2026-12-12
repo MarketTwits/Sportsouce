@@ -20,9 +20,9 @@ internal class TokenManagerBase : TokenManager {
     }
 
     @OptIn(ExperimentalTime::class)
-    override fun isExpired(expired: Long): Boolean {
+    override fun isValid(expiry: Long): Boolean {
         val time = Clock.System.now().epochSeconds
-        return expired > time
+        return expiry > time
     }
 
 }

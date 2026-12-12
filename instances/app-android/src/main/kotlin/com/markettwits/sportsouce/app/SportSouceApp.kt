@@ -13,6 +13,7 @@ import com.markettwits.crashlitics.configuration.AnalyticsConfigurationBase
 import com.markettwits.initKoin
 import com.markettwits.sportsauce.deeplink.impl.di.deepLinkModule
 import com.markettwits.sportsouce.BuildConfig
+import com.markettwits.sportsouce.auth.flow.api.VkSignIn
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 
@@ -26,6 +27,7 @@ class SportSouceApp : Application(), AnalyticsConfiguration by AnalyticsConfigur
     override fun onCreate() {
         super.onCreate()
         CurrentActivityHolder.register(this)
+        if (BuildConfig.VK_ID_SDK_ENABLED) VkSignIn.initialize(this)
         configureLogging()
         InStorageCacheDirectory.path = cacheDir.path
         InStorageFileDirectory.path = filesDir.path

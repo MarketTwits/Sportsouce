@@ -4,17 +4,25 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
+import com.markettwits.sportsouce.auth.cloud.model.sign_in.response.User
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.InputType
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.LoginMethod
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.SignInUseCase
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.ValidationUtils
+import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.VkClient
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore.*
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
-class SignInExecutor(
+internal class SignInExecutor(
     private val useCase: SignInUseCase,
     private val exceptionTracker: ExceptionTracker,
 ) : CoroutineExecutor<Intent, Unit, State, SignInReducer.Message, Label>() {
+    private var vkClient: VkClient? = null
+    private var vkJob: Job? = null
 
     /**
      * Helper method to detect input type internally without storing in state
@@ -24,9 +32,12 @@ class SignInExecutor(
     }
 
     override fun executeIntent(intent: Intent) {
-        if (state().isLoading && intent != Intent.MessageHasBeenShowed) return
+        if (state().isLoading && intent != Intent.MessageHasBeenShowed && intent != Intent.CancelVkLogin) return
         when (intent) {
             is Intent.Login -> login()
+            is Intent.RetryVkConfig -> if (state().vkStage == VkStage.UNAVAILABLE) prepareVkSignIn()
+            is Intent.LoginWithVk -> loginWithVk()
+            is Intent.CancelVkLogin -> cancelVkLogin()
             is Intent.UpdateEmailOrPhone -> updateEmailOrPhone(intent.input)
             is Intent.UpdatePassword -> updatePassword(intent.password)
             is Intent.SetLoginMethod -> setLoginMethod(intent.method)
@@ -39,6 +50,54 @@ class SignInExecutor(
 
     private fun login() {
         if (state().loginMethod == LoginMethod.PASSWORD) loginWithPassword()
+    }
+
+    private fun prepareVkSignIn() {
+        dispatch(SignInReducer.Message.VkStageChanged(VkStage.PREPARING))
+        vkJob = scope.launch {
+            val result = useCase.prepareVkSignIn()
+            ensureActive()
+            vkClient = result.getOrNull()
+            val stage = if (result.isSuccess) VkStage.READY else VkStage.UNAVAILABLE
+            dispatch(SignInReducer.Message.VkStageChanged(stage))
+        }
+    }
+
+    private fun loginWithVk() {
+        if (state().loginMethod != LoginMethod.VK || state().vkStage != VkStage.READY) return
+        val client = vkClient ?: return
+        dispatch(SignInReducer.Message.VkStageChanged(VkStage.AUTHORIZING))
+        // The Web SDK needs the browser's user activation from this click.
+        vkJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = useCase.signInWithVk(client) {
+                ensureActive()
+                dispatch(SignInReducer.Message.VkStageChanged(VkStage.FINISHING))
+            }
+            ensureActive()
+            result.fold(
+                onSuccess = { user ->
+                    if (user == null) dispatch(SignInReducer.Message.Success) else completeLogin(user)
+                },
+                onFailure = { failure ->
+                    // VK responses can include OAuth parameters, so don't forward raw failures to telemetry.
+                    val message = (failure as? AuthException)?.exception
+                        ?: "Не удалось войти через VK ID. Попробуйте ещё раз."
+                    dispatch(SignInReducer.Message.Error(message))
+                },
+            )
+        }
+    }
+
+    private fun cancelVkLogin() {
+        if (state().vkStage != VkStage.AUTHORIZING) return
+        vkJob?.cancel()
+        dispatch(SignInReducer.Message.Success)
+    }
+
+    private fun completeLogin(user: User) {
+        dispatch(SignInReducer.Message.Success)
+        exceptionTracker.setUserId(user.id.toString())
+        publish(Label.GoProfile)
     }
 
     private fun loginWithPassword() {
@@ -58,11 +117,8 @@ class SignInExecutor(
             }
 
             useCase.signIn(emailOrPhone, currentState.password).fold(
-                onSuccess = {
-                    dispatch(SignInReducer.Message.Success)
-                    exceptionTracker.setUserId(it.id.toString())
-                    publish(Label.GoProfile)
-                }, onFailure = {
+                onSuccess = ::completeLogin,
+                onFailure = {
                     val message = it.mapToSauceError().mapToString()
                     exceptionTracker.reportException(it, key = "#SignInExecutor#loginWithPassword")
                     dispatch(SignInReducer.Message.Error(message))
@@ -104,8 +160,12 @@ class SignInExecutor(
     }
 
     private fun setLoginMethod(method: LoginMethod) {
+        if (method == state().loginMethod) return
+        vkJob?.cancel()
+        vkClient = null
         dispatch(SignInReducer.Message.SetLoginMethod(method))
         updateButtonState()
+        if (method == LoginMethod.VK) prepareVkSignIn()
     }
 
     private fun setEmailOrPhoneFocus(focused: Boolean) {

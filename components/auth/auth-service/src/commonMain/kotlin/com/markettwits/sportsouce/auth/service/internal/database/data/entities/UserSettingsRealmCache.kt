@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 internal data class CredentialRealmCache(
     val userId: Long,
     val email: String,
-    val password: String,
+    val password: String? = null,
     val accessToken: String,
     val refreshToken: String,
 )

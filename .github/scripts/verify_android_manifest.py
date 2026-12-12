@@ -1,5 +1,6 @@
 """Check the merged Android manifest for the chosen distribution channel."""
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -31,6 +32,42 @@ def configured_host(path: Path, key: str) -> str:
     return host
 
 
+SDK_REDIRECT = "com.vk.id.internal.auth.RedirectUriReceiverActivity"
+SDK_AUTH = "com.vk.id.internal.auth.AuthActivity"
+
+
+def verify_vk_sdk(manifest: ET.Element, variant: str, config: Path) -> None:
+    prefix = "SPORTSAUCE_DEV_VK_ID" if variant.startswith("dev") else "SPORTSAUCE_PROD_VK_ID"
+    client_id = os.getenv(f"{prefix}_CLIENT_ID", read_property(config, "vkid.client.id") or "54660228").strip()
+    secret = os.getenv(f"{prefix}_CLIENT_SECRET", read_property(config, "vkid.client.secret")).strip()
+    activities = manifest.findall("./application/activity")
+    receivers = [a for a in activities if a.get(ANDROID + "name") == SDK_REDIRECT]
+    auth = [a for a in activities if a.get(ANDROID + "name") == SDK_AUTH]
+    if len(receivers) != 1 or len(auth) != 1 or auth[0].get(ANDROID + "exported") != "false":
+        raise ValueError(f"Invalid VK ID SDK activities for {variant}")
+
+    receiver = receivers[0]
+    filters = receiver.findall("intent-filter")
+    data = receiver.findall("intent-filter/data")
+    categories = {e.get(ANDROID + "name") for e in receiver.findall("intent-filter/category")}
+    if (receiver.get(ANDROID + "enabled") != str(bool(secret)).lower()
+            or receiver.get(ANDROID + "exported") != "true" or len(filters) != 1 or len(data) != 1
+            or categories != {"android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"}
+            or not any(a.get(ANDROID + "name") == "android.intent.action.VIEW" for a in filters[0].findall("action"))
+            or data[0].get(ANDROID + "scheme") != f"vk{client_id}" or data[0].get(ANDROID + "host") != "vk.ru"
+            or data[0].get(ANDROID + "path") != "/blank.html"):
+        raise ValueError(f"Invalid native VK ID callback for {variant}")
+
+    metadata = {e.get(ANDROID + "name"): e.get(ANDROID + "value") for e in auth[0].findall("meta-data")}
+    expected = {"VKIDClientID": client_id, "VKIDClientSecret": secret,
+                "VKIDRedirectScheme": f"vk{client_id}", "VKIDRedirectHost": "vk.ru"}
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError(f"Invalid VK ID SDK configuration for {variant}")
+    actions = {e.get(ANDROID + "name") for e in manifest.findall("./queries/intent/action")}
+    if "com.vk.silentauth.action.GET_INFO" not in actions:
+        raise ValueError(f"Missing VK ID app discovery for {variant}")
+
+
 def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], expected_hosts: set[str]) -> None:
     channel, expects_install_permission = CHANNELS[variant]
     manifest = ET.parse(manifest_path).getroot()
@@ -54,10 +91,37 @@ def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], expe
     if (manifest.get(ANDROID + "versionName"), manifest.get(ANDROID + "versionCode")) != (expected_name, version_code):
         raise ValueError(f"Unexpected version in manifest for {variant}. Expected {expected_name} ({version_code})")
 
-    link_hosts = {entry.get(ANDROID + "host") for entry in manifest.findall("./application/activity/intent-filter/data")
-                  if entry.get(ANDROID + "host")}
+    link_hosts = {entry.get(ANDROID + "host") for activity in manifest.findall("./application/activity")
+                  if activity.get(ANDROID + "name") != SDK_REDIRECT
+                  for entry in activity.findall("intent-filter/data") if entry.get(ANDROID + "host")}
     if link_hosts != expected_hosts:
         raise ValueError(f"Unexpected app links for {variant}: {link_hosts}")
+
+    # VK must never claim all links on the website, including news and start pages.
+    website = next(host for host in expected_hosts if f"shop.{host}" in expected_hosts)
+    activities = manifest.findall("./application/activity")
+    callback = "com.markettwits.sportsouce.auth.flow.api.VkBrowserCallbackActivity"
+    tab = "com.markettwits.sportsouce.auth.flow.api.VkAuthTabActivity"
+    receivers = [entry for entry in activities if entry.get(ANDROID + "name") == callback]
+    tabs = [entry for entry in activities if entry.get(ANDROID + "name") == tab]
+    if len(receivers) != 1 or len(tabs) != 1 or tabs[0].get(ANDROID + "exported") != "false":
+        raise ValueError(f"Expected one VK ID callback and a private auth tab for {variant}")
+    activity = receivers[0]
+    filters = activity.findall("intent-filter")
+    entries = activity.findall("intent-filter/data")
+    categories = {entry.get(ANDROID + "name") for entry in activity.findall("intent-filter/category")}
+    if (activity.get(ANDROID + "enabled") == "false" or activity.get(ANDROID + "exported") != "true"
+            or activity.get(ANDROID + "taskAffinity") != "" or activity.get(ANDROID + "excludeFromRecents") != "true"
+            or len(filters) != 1 or filters[0].get(ANDROID + "autoVerify") != "true" or len(entries) != 1
+            or categories != {"android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"}
+            or not any(a.get(ANDROID + "name") == "android.intent.action.VIEW" for a in filters[0].findall("action"))
+            or entries[0].get(ANDROID + "scheme") != "https" or entries[0].get(ANDROID + "host") != website
+            or entries[0].get(ANDROID + "path") != "/blank.html"):
+        raise ValueError(f"Unexpected VK ID callback for {variant}")
+    for parent in manifest.iter():
+        if parent.get(ANDROID + "name") != SDK_AUTH and any(
+                entry.get(ANDROID + "name") == "VKIDClientSecret" for entry in parent.findall("meta-data")):
+            raise ValueError(f"Unexpected VK ID secret in {variant}")
 
     for provider in providers:
         if provider.get(ANDROID + "authorities") != f"{package}.selfupdater.files":
@@ -135,6 +199,7 @@ def main() -> None:
     website = configured_host(properties, "com.sportsauce.website")
     hosts = {website, f"shop.{website}"}
     verify(path, args.variant, read_version(), hosts)
+    verify_vk_sdk(ET.parse(path).getroot(), args.variant, properties)
     if args.verify_tracer:
         source = (Path("instances/app-android/build/generated/source/tracerManifest") / args.variant
                   / "com/markettwits/sportsouce/TracerApplicationManifest.java")

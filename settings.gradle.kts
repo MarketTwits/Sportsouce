@@ -13,6 +13,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://nexus-external.vkteam.ru/repository/maven/") {
+            content { includeGroupAndSubgroups("com.vk.id") }
+        }
         maven("https://jitpack.io")
         maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
         maven("https://artifactory-external.vkpartner.ru/artifactory/maven/")

@@ -1,8 +1,10 @@
 import tempfile
 import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from verify_android_manifest import config_file, configured_host, expected_tracer_token, verify, verify_packaged_tracer, verify_tracer
+from verify_android_manifest import config_file, configured_host, expected_tracer_token, verify, verify_packaged_tracer, verify_tracer, verify_vk_sdk
 
 
 class VerifyManifestTest(unittest.TestCase):
@@ -19,10 +21,12 @@ class VerifyManifestTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / "AndroidManifest.xml"
 
-            def write(channel, permission, provider, dev=False, version_code="10425"):
+            def write(channel, permission, provider, dev=False, version_code="10425", vk_hosts=None):
                 package = "com.markettwits.sportsouce" + (".dev" if dev else "")
                 version_name = "2.1.0-dev" if dev else "2.1.0"
                 hosts = ["dev.sportsauce.ru", "shop.dev.sportsauce.ru"] if dev else ["sportsauce.ru", "shop.sportsauce.ru"]
+                if vk_hosts is None:
+                    vk_hosts = [hosts[0]]
                 manifest.write_text(
                     f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}" '
                     f'android:versionName="{version_name}" android:versionCode="{version_code}">'
@@ -31,6 +35,16 @@ class VerifyManifestTest(unittest.TestCase):
                     + ('<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/>' if dev else '')
                     + '<activity><intent-filter>' + ''.join(f'<data android:host="{host}"/>' for host in hosts)
                     + '</intent-filter></activity>'
+                    + '<activity android:name="com.markettwits.sportsouce.auth.flow.api.VkAuthTabActivity" android:exported="false"/>'
+                    + ''.join('<activity android:name="com.markettwits.sportsouce.auth.flow.api.VkBrowserCallbackActivity" '
+                              'android:exported="true" android:taskAffinity="" android:excludeFromRecents="true">'
+                              '<intent-filter android:autoVerify="true">'
+                              '<action android:name="android.intent.action.VIEW"/>'
+                              '<category android:name="android.intent.category.DEFAULT"/>'
+                              '<category android:name="android.intent.category.BROWSABLE"/>'
+                              '<data android:scheme="https" '
+                              f'android:host="{host}" android:path="/blank.html"/></intent-filter></activity>'
+                              for host in vk_hosts)
                     + (f'<provider android:name="com.markettwits.selfupdater.thirdparty.api.SelfUpdaterFileProvider" '
                        f'android:authorities="{package}.selfupdater.files"/>' if provider else '')
                     + '</application></manifest>',
@@ -54,11 +68,65 @@ class VerifyManifestTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexpected version"):
                 verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
 
+            for vk_hosts in ([], ["shop.sportsauce.ru"], ["sportsauce.ru", "sportsauce.ru"]):
+                write("googlePlay", False, False, vk_hosts=vk_hosts)
+                with self.assertRaisesRegex(ValueError, "VK ID callback"):
+                    verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+
+            write("googlePlay", False, False)
+            valid = manifest.read_text()
+            for old, new in [
+                ('android:path="/blank.html"', 'android:pathPrefix="/"'),
+                ('android:exported="false"', 'android:exported="true"'),
+                ('android:exported="true"', 'android:exported="false"'),
+                ('android:taskAffinity=""', ''),
+                ('android.intent.category.BROWSABLE', 'android.intent.category.LAUNCHER'),
+                ('<application>', '<application><meta-data android:name="VKIDClientSecret" android:value="test"/>'),
+            ]:
+                manifest.write_text(valid.replace(old, new))
+                with self.assertRaisesRegex(ValueError, "VK ID"):
+                    verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+
             write("github", True, True, dev=True)
             verify(manifest, "devGithubRelease", ("2.1.0", "10425"), {"dev.sportsauce.ru", "shop.dev.sportsauce.ru"})
             with self.assertRaises(ValueError):
                 verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
 
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_native_vk_requires_matching_callback_credentials_and_provider_discovery(self):
+        xml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <queries><intent><action android:name="com.vk.silentauth.action.GET_INFO"/></intent></queries>
+            <application>
+                <activity android:name="com.vk.id.internal.auth.AuthActivity" android:exported="false">
+                    <meta-data android:name="VKIDClientID" android:value="42"/>
+                    <meta-data android:name="VKIDClientSecret" android:value="test-credential"/>
+                    <meta-data android:name="VKIDRedirectHost" android:value="vk.ru"/>
+                    <meta-data android:name="VKIDRedirectScheme" android:value="vk42"/>
+                </activity>
+                <activity android:name="com.vk.id.internal.auth.RedirectUriReceiverActivity"
+                          android:exported="true" android:enabled="true">
+                    <intent-filter>
+                        <action android:name="android.intent.action.VIEW"/>
+                        <category android:name="android.intent.category.DEFAULT"/>
+                        <category android:name="android.intent.category.BROWSABLE"/>
+                        <data android:host="vk.ru" android:scheme="vk42" android:path="/blank.html"/>
+                    </intent-filter>
+                </activity>
+            </application>
+        </manifest>"""
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "secrets.dev.properties"
+            config.write_text("vkid.client.id=42\nvkid.client.secret=test-credential\n")
+            verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+            for before, after in [("vk42", "vk43"), ("vk.ru", "sportsauce.ru"), ("GET_INFO", "OTHER"),
+                                  ("test-credential", "wrong"), ('enabled="true"', 'enabled="false"')]:
+                with self.assertRaises(ValueError) as failure:
+                    verify_vk_sdk(ET.fromstring(xml.replace(before, after)), "devGithubRelease", config)
+                self.assertNotIn("test-credential", str(failure.exception))
+            config.write_text("vkid.client.id=42\n")
+            disabled = xml.replace('enabled="true"', 'enabled="false"').replace("test-credential", "")
+            verify_vk_sdk(ET.fromstring(disabled), "devGithubRelease", config)
 
     def test_tracer_checks_environment_without_exposing_credentials(self):
         with tempfile.TemporaryDirectory() as directory:

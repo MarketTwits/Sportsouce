@@ -13,7 +13,9 @@ internal class AuthCacheDataSourceBase(
     }
 
     override suspend fun updatePassword(password: String) {
-        userCache.get()?.copy(password = password)?.let { userCache.set(value = it) }
+        userCache.get()?.takeIf { it.password != null }?.let {
+            userCache.set(value = it.copy(password = password))
+        }
     }
 
     override suspend fun read(): CredentialRealmCache =

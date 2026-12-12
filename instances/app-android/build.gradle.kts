@@ -1,7 +1,9 @@
 import com.markettwits.sportsouce.extensions.SPORTSAUCE_DEV_VERSION_SUFFIX
 import com.markettwits.sportsouce.extensions.sportsauceDevUpdatePort
 import com.markettwits.sportsouce.extensions.sportsauceConfig
+import com.android.build.api.dsl.ApplicationProductFlavor
 import java.net.URI
+import java.util.Properties
 
 plugins {
     id("android.application.convention")
@@ -10,8 +12,27 @@ plugins {
 
 val localDevSigning = android.signingConfigs.findByName("dev") ?: android.signingConfigs.getByName("debug")
 val devConfig = sportsauceConfig("dev")
+val prodConfig = sportsauceConfig("prod")
 val devWebsiteHost = URI(devConfig.getProperty("com.sportsauce.website")).host.lowercase()
-val prodWebsiteHost = URI(sportsauceConfig("prod").getProperty("com.sportsauce.website")).host.lowercase()
+val prodWebsiteHost = URI(prodConfig.getProperty("com.sportsauce.website")).host.lowercase()
+
+fun ApplicationProductFlavor.configureVkId(config: Properties) {
+    val prefix = "SPORTSAUCE_${name.uppercase()}_VK_ID"
+    val clientId = providers.environmentVariable("${prefix}_CLIENT_ID").orNull
+        ?.trim() ?: config.getProperty("vkid.client.id", "54660228").trim()
+    val secret = providers.environmentVariable("${prefix}_CLIENT_SECRET").orNull
+        ?.trim() ?: config.getProperty("vkid.client.secret", "").trim()
+    require(clientId.toIntOrNull()?.let { it > 0 && it.toString() == clientId } == true) {
+        "Invalid vkid.client.id for $name"
+    }
+    val enabled = secret.isNotEmpty()
+    manifestPlaceholders["VKIDClientID"] = clientId
+    manifestPlaceholders["VKIDClientSecret"] = secret
+    manifestPlaceholders["VKIDRedirectScheme"] = "vk$clientId"
+    manifestPlaceholders["VKIDRedirectHost"] = "vk.ru"
+    manifestPlaceholders["sportsauceVkSdkEnabled"] = enabled.toString()
+    buildConfigField("boolean", "VK_ID_SDK_ENABLED", enabled.toString())
+}
 
 android {
     buildFeatures.buildConfig = true
@@ -20,6 +41,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "environment"
+            configureVkId(devConfig)
             applicationIdSuffix = ".dev"
             versionNameSuffix = SPORTSAUCE_DEV_VERSION_SUFFIX
             manifestPlaceholders["sportsauceDevUpdatePort"] = devConfig.sportsauceDevUpdatePort.toString()
@@ -30,6 +52,7 @@ android {
         }
         create("prod") {
             dimension = "environment"
+            configureVkId(prodConfig)
             signingConfig = signingConfigs.findByName("release")
             manifestPlaceholders["sportsauceWebsiteHost"] = prodWebsiteHost
             manifestPlaceholders["sportsauceShopHost"] = "shop.$prodWebsiteHost"
@@ -50,6 +73,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(projects.components.auth.authFlow)
     implementation(projects.components.core.theme)
     implementation(projects.components.core.ui)
     implementation(projects.components.root)

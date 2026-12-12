@@ -16,6 +16,8 @@ kstore = "1.1.0" # https://github.com/xxfast/KStore/releases
 kermit = "2.2.0" # https://github.com/touchlab/Kermit/releases
 koin = "4.2.2" # https://github.com/InsertKoinIO/koin/releases
 ktor = "3.6.2" # https://github.com/ktorio/ktor/releases
+vkid = "2.7.3" # https://github.com/VKCOM/vkid-android-sdk/releases
+vkidWeb = "2.6.5" # https://www.npmjs.com/package/@vkid/sdk?activeTab=versions | https://github.com/VKCOM/vkid-web-sdk/releases
 playAppUpdate = "2.1.0" # https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_updates
 junit4 = "4.13.2" # https://github.com/junit-team/junit4/releases
 robolectric = "4.18.1" # https://github.com/robolectric/robolectric/releases
@@ -39,6 +41,7 @@ desktopProguard = "7.10.0" # https://github.com/Guardsquare/proguard/releases
 buildConfigPlugin = "6.1.2" # https://github.com/gmazzo/gradle-buildconfig-plugin/releases
 compose-activity = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
 appcompat = "1.8.0" # https://developer.android.com/jetpack/androidx/releases/appcompat
+androidxBrowser = "1.10.0" # https://developer.android.com/jetpack/androidx/releases/browser
 androidxCredentials = "1.6.0" # https://developer.android.com/jetpack/androidx/releases/credentials
 decompose = "3.6.2" # https://github.com/arkivanov/Decompose/releases
 reaktive = "2.4.0" # https://github.com/badoo/Reaktive/releases
@@ -52,6 +55,7 @@ haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidxCredentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidxCredentials" }
 compose-activity = { group = "androidx.activity", name = "activity-compose", version.ref = "compose-activity" }
@@ -97,6 +101,7 @@ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "kto
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+vkid = { module = "com.vk.id:vkid", version.ref = "vkid" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
 
 junit4 = { module = "junit:junit", version.ref = "junit4" }

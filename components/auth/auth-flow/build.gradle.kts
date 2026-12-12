@@ -8,6 +8,16 @@ kotlin {
 
     android {
         namespace = "com.markettwits.auth_flow"
+        withHostTest {}
+    }
+
+    applyDefaultHierarchyTemplate()
+    sourceSets {
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(commonMain.get())
+        }
+        androidMain.get().dependsOn(jvmSharedMain)
+        jvmMain.get().dependsOn(jvmSharedMain)
     }
 
     sourceSets.commonMain.dependencies {
@@ -18,6 +28,7 @@ kotlin {
         implementation(projects.components.core.koin)
         implementation(projects.components.core.errors)
         implementation(libs.koin.core)
+        implementation(libs.ktor.http)
         implementation(libs.compose.components.resources)
         implementation(libs.bundles.decompose.compose)
         implementation(libs.bundles.mviKotlin)
@@ -26,11 +37,19 @@ kotlin {
 
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlin.test)
+        implementation(libs.kotlinx.serialization.json)
         implementation(libs.kotlinx.coroutines.test)
+    }
+
+    sourceSets.jsMain.dependencies {
+        npm("@vkid/sdk", libs.versions.vkidWeb.get())
     }
 
     sourceSets.androidMain.dependencies {
         implementation(projects.components.core.activityholder)
+        implementation(libs.compose.activity)
+        implementation(libs.androidx.browser)
+        implementation(libs.vkid)
         implementation(libs.androidx.credentials)
         implementation(libs.androidx.credentials.play.services.auth)
     }

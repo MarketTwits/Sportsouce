@@ -31,6 +31,8 @@ internal class ProfileAuth : AuthDataSource {
     override suspend fun sharedUser(): Result<SharedUser> = error("Unexpected sharedUser")
     override suspend fun register(signUpRequest: SignUpRequest): Result<Unit> = error("Unexpected register")
     override suspend fun logIn(emailOrPhone: String, password: String): Result<User> = error("Unexpected login")
+    override suspend fun vkLoginConfig() = error("Unexpected VK configuration request")
+    override suspend fun logInWithVk(vkAccessToken: String) = error("Unexpected VK login")
     override suspend fun updatePassword(password: String) = error("Unexpected password change")
     override suspend fun updateUser(request: ChangeProfileInfoRequest): Result<Unit> = error("Unexpected profile change")
     override suspend fun clear() = error("Unexpected clear")

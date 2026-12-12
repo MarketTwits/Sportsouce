@@ -44,13 +44,13 @@ internal fun SignInContent(
         snackbarHost = { SauceSnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            AuthAlreadySomeActionBox(
+            if (!state.isLoading) AuthAlreadySomeActionBox(
                 onClick = {
                     component.obtainEvent(SignInStore.Intent.SignUp)
                     focusManager.clearFocus()
                 },
                 actionText = "Зарегистрироваться",
-                descriptionText = "Ещё нет аккаунт ?"
+                descriptionText = "Ещё нет аккаунта?"
             )
         },
     ) { paddingValues ->
@@ -63,9 +63,8 @@ internal fun SignInContent(
                     .padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AuthWelcomeContent()
+                AuthWelcomeContent(content = "Добро пожаловать\nв СпортСоюз!")
 
-                // Login method toggle
                 SignInLoginMethodToggle(
                     currentLoginMethod = state.loginMethod,
                     onLoginMethodChange = {
@@ -89,7 +88,12 @@ internal fun SignInContent(
                     label = "Login method",
                 ) { method ->
                     when (method) {
-                        LoginMethod.VK -> VkSignInUnavailableContent()
+                        LoginMethod.VK -> VkSignInContent(
+                            stage = state.vkStage,
+                            onClick = { component.obtainEvent(SignInStore.Intent.LoginWithVk) },
+                            onRetry = { component.obtainEvent(SignInStore.Intent.RetryVkConfig) },
+                            onCancel = { component.obtainEvent(SignInStore.Intent.CancelVkLogin) },
+                        )
                         LoginMethod.PASSWORD -> Column {
                             EnhancedEmailOrPhoneTextField(
                                 label = "Телефон или почта",
@@ -139,7 +143,7 @@ internal fun SignInContent(
                 snackbarHostState.showSauceSnackbar(event)
             }
 
-            BackFloatingActionButton(back = {
+            if (state.vkStage != SignInStore.VkStage.FINISHING) BackFloatingActionButton(back = {
                 component.back()
                 focusManager.clearFocus()
             })

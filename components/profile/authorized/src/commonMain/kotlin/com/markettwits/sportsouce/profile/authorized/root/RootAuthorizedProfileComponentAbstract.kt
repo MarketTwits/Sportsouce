@@ -3,6 +3,10 @@ package com.markettwits.sportsouce.profile.authorized.root
 import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filter
+import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
+import com.markettwits.sportsouce.auth.service.api.AuthDataSource
 
 import com.markettwits.sportsouce.notification.api.NotificationApi
 
@@ -40,10 +44,20 @@ abstract class RootAuthorizedProfileComponentAbstract(
         listOf(rootProfileModule)
     )
 
-    private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val componentScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     init {
-        lifecycle.doOnResume { notificationScope.launch { notifications.refreshUnreadCount() } }
-        lifecycle.doOnDestroy { notificationScope.cancel() }
+        lifecycle.doOnResume { componentScope.launch { notifications.refreshUnreadCount() } }
+        lifecycle.doOnDestroy { componentScope.cancel() }
+        componentScope.launch(Dispatchers.Main) {
+            val auth = scope.get<AuthDataSource>()
+            auth.observeUser()
+                .filter { it == null }
+                .catch { /* A cache read failure does not invalidate a session. */ }
+                .collect {
+                    if (auth.cachedUserId().exceptionOrNull() is AuthException) signOut()
+                }
+        }
     }
 
     private val navigation = StackNavigation<RootAuthorizedProfileComponent.Config>()

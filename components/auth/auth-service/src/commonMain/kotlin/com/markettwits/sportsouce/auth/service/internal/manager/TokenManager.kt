@@ -5,6 +5,6 @@ internal interface TokenManager {
 
     fun decode(token: String): Payload
 
-    fun isExpired(expired : Long) : Boolean
+    fun isValid(expiry: Long): Boolean
 
 }

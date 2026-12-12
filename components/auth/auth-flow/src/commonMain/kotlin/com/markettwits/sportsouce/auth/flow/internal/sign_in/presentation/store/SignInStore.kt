@@ -9,8 +9,13 @@ import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.
 
 interface SignInStore : Store<Intent, State, Label> {
 
+    enum class VkStage {
+        PREPARING, READY, UNAVAILABLE, AUTHORIZING, FINISHING
+    }
+
     data class State(
         val isLoading: Boolean = false,
+        val vkStage: VkStage = VkStage.READY,
         val emailOrPhone: String = "",
         val password: String = "",
         val enabled: Boolean = false,
@@ -24,6 +29,9 @@ interface SignInStore : Store<Intent, State, Label> {
 
     sealed interface Intent {
         data object Login : Intent
+        data object RetryVkConfig : Intent
+        data object LoginWithVk : Intent
+        data object CancelVkLogin : Intent
         data class UpdateEmailOrPhone(val input: String) : Intent
         data class UpdatePassword(val password: String) : Intent
         data class SetLoginMethod(val method: LoginMethod) : Intent

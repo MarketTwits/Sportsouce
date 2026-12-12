@@ -17,6 +17,42 @@
             android:supportsRtl="true"
             android:theme="@style/Theme.Sportsouce.Splash"
             tools:targetApi="36">
+        <!-- The SDK callback is independent of HTTPS App Links and the website relay. -->
+        <activity
+                android:name="com.vk.id.internal.auth.RedirectUriReceiverActivity"
+                android:enabled="${sportsauceVkSdkEnabled}"
+                android:exported="true"
+                tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                        android:scheme="${VKIDRedirectScheme}"
+                        android:host="${VKIDRedirectHost}"
+                        android:path="/blank.html"/>
+            </intent-filter>
+        </activity>
+        <activity
+                android:name="com.markettwits.sportsouce.auth.flow.api.VkAuthTabActivity"
+                android:exported="false"
+                android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity
+                android:name="com.markettwits.sportsouce.auth.flow.api.VkBrowserCallbackActivity"
+                android:exported="true"
+                android:taskAffinity=""
+                android:excludeFromRecents="true"
+                android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                        android:scheme="https"
+                        android:host="${sportsauceWebsiteHost}"
+                        android:path="/blank.html"/>
+            </intent-filter>
+        </activity>
         <activity
                 android:name="com.markettwits.sportsouce.app.MainActivity"
                 android:exported="true"

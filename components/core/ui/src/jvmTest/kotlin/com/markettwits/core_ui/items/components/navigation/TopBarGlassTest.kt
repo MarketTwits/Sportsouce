@@ -73,6 +73,41 @@ class TopBarGlassTest {
     }
 
     @Test
+    fun subtitleSharesTheGlassAndKeepsTheScrollViewportFlushWithTheToolbar() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 390, height = 400) {
+                SauceTheme(darkTheme = dark) {
+                    SauceScaffold(topBar = {
+                        TopBarBase(
+                            title = "ДУТ",
+                            isStatusBarHandle = false,
+                            subtitle = { Text("Шаг 1 из 2", style = androidx.compose.material3.MaterialTheme.typography.labelMedium) },
+                            goBack = {},
+                        )
+                    }) { padding ->
+                        Box(Modifier.fillMaxSize().padding(padding)) {
+                            Column(Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState())) {
+                                repeat(20) { RowItem(it) }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val subtitle = scene.text("Шаг 1 из 2").boundsInRoot
+                assertTrue(scene.text("ДУТ").boundsInRoot.bottom <= subtitle.top)
+                assertTrue(subtitle.bottom <= 56f)
+                assertEquals(56f, scene.text("Item 0").boundsInRoot.top, 1f)
+                val before = scene.renderImage().getRGB(370, 36)
+                assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 160f))
+                scene.settle()
+                assertEquals(subtitle, scene.text("Шаг 1 из 2").boundsInRoot)
+                assertTrue(rgbDifference(before, scene.renderImage().getRGB(370, 36)) > 15)
+            }
+        }
+    }
+
+    @Test
     fun collapsingToolbarUsesSameBackdropAndPreservesItsScrollState() {
         for (strategy in listOf(ScrollStrategy.EnterAlways, ScrollStrategy.EnterAlwaysCollapsed, ScrollStrategy.ExitUntilCollapsed)) {
             var color by mutableStateOf(Color(0xFFFF5030))

@@ -25,6 +25,7 @@ fun TopBarBase(
     isStatusBarHandle: Boolean = true,
     titleMaxLines: Int = 2,
     endAction: (@Composable () -> Unit)? = null,
+    subtitle: (@Composable () -> Unit)? = null,
     goBack: () -> Unit,
 ) {
     val containerColor = sauceTopBarContainerColor()
@@ -48,18 +49,23 @@ fun TopBarBase(
             }
             (maxWidth - titleInset - with(density) { widestWord.toDp() }).coerceIn(0.dp, titleInset)
         } else titleInset
-        Text(
-            modifier = Modifier
-                .align(Alignment.Center)
+        Column(
+            modifier = Modifier.align(Alignment.Center)
                 .padding(start = titleInset, end = endInset)
                 .fillMaxWidth(),
-            text = title,
-            color = SauceTheme.colors.textPrimary,
-            style = titleStyle,
-            textAlign = TextAlign.Center,
-            maxLines = titleMaxLines,
-            overflow = TextOverflow.Ellipsis
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = title,
+                color = SauceTheme.colors.textPrimary,
+                style = titleStyle,
+                textAlign = TextAlign.Center,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+            subtitle?.invoke()
+        }
 
         if (endAction != null) {
             Box(Modifier.align(Alignment.CenterEnd)) { endAction() }

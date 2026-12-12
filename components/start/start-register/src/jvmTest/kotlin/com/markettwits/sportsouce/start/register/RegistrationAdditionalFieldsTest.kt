@@ -14,6 +14,12 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.visibleAdditionalFieldAnswers
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.component.StartDistanceFeature
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.StartRegistrationStagePage
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.hasRegistrationChanges
+import com.markettwits.sportsouce.start.register.presentation.registration.distance.components.fields.registrationTitle
+import com.markettwits.sportsouce.start.register.presentation.registration.pay.components.price.singlePaidOption
+import com.markettwits.sportsouce.start.register.domain.ageLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,10 +32,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
-import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
-import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
-import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.hasRegistrationChanges
-import com.markettwits.sportsouce.start.register.domain.ageLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -92,11 +94,22 @@ class RegistrationAdditionalFieldsTest {
             feature.onClickGoNext { completed = it }
             assertNull(completed)
 
+            assertEquals(286, feature.state.value.missingFields.single().fieldId)
             val size = visible.last()
             feature.onChangeAnswer(size.copy(answer = size.answer.copy(singleSelect = 377)), isDistanceAnswer = true)
             runCurrent()
             feature.onClickGoNext { completed = it }
+            assertTrue(feature.state.value.missingFields.isEmpty())
             val updatedDistance = assertNotNull(completed).distance
+            val priceOptions = merch.field.options.map { if (it.id == 372) it.copy(price = 50000) else it }
+            assertEquals("Майка танк (+500 ₽)", priceOptions.first().registrationTitle(priceOptions))
+            assertEquals("Футболка · Включено", priceOptions.last().registrationTitle(priceOptions))
+            val paid = updatedDistance.copy(answers = updatedDistance.answers.map {
+                if (it.field.id == 285) it.copy(field = it.field.copy(options = priceOptions)) else it
+            })
+            assertEquals("Майка танк · M", listOf(paid).singlePaidOption(50000))
+            assertNull(listOf(paid).singlePaidOption(20000))
+            assertNull(listOf(paid, paid).singlePaidOption(100000))
             for (withoutPayment in listOf(null, false)) {
                 val answers = outgoingAnswers(updatedDistance, withoutPayment)
                 assertEquals(listOf(284, 285, 286), answers.map { it.additionalFieldId })

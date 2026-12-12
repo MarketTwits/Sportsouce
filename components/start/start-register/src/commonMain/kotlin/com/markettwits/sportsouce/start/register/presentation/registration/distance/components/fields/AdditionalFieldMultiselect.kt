@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
-import com.markettwits.core_ui.items.extensions.formatPrice
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Option
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationStatementAnswer
@@ -26,9 +25,7 @@ internal fun AdditionalFieldMultiselect(
         )
         options.forEach { option ->
             val isSelected = selectedOptions.contains(option.id)
-            val text = if (option.price != null)
-                "${option.title} + (${option.price.formatPrice()} ₽)"
-            else option.title
+            val text = option.registrationTitle(options)
             SauceCheckboxRow(label = text, checked = isSelected, onCheckedChange = {
                 onChange(isSelected, option, field, selectedOptions, onFieldChanged)
             })

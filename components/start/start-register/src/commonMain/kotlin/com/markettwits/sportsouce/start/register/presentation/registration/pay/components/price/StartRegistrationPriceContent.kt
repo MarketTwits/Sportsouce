@@ -19,7 +19,7 @@ import com.markettwits.core_ui.items.extensions.formatPrice
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationPriceResult
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.*
 import kotlin.math.max
 
 private data class TotalPriceUiModel(val currentPrice: Int, val previousPrice: Int?, val discountPercent: Int?)
@@ -29,6 +29,7 @@ internal fun StartRegistrationPriceContent(
     modifier: Modifier = Modifier,
     priceResponse: StartRegistrationPriceResult,
     isLoading: Boolean,
+    distances: List<StartRegistrationDistance> = emptyList(),
     onClickPromo: () -> Unit,
 ) {
     Column(
@@ -45,6 +46,7 @@ internal fun StartRegistrationPriceContent(
                 defaultPrice = priceResponse.priceWithoutDiscount,
                 discountCount = (priceResponse.priceWithoutDiscount + priceResponse.additionalFieldsPrice) - priceResponse.totalPrice,
                 optionsPrice = priceResponse.additionalFieldsPrice,
+                optionTitle = distances.singlePaidOption(priceResponse.additionalFieldsPrice),
                 finalPrice = priceResponse.totalPrice,
             )
         }
@@ -72,6 +74,7 @@ internal fun OrderPriceInfo(
     discountCount: Int,
     optionsPrice: Int,
     finalPrice: Int,
+    optionTitle: String? = null,
 ) {
     val totalPriceWithoutDiscount = defaultPrice + optionsPrice
     val hasDiscount = discountCount > 0 && totalPriceWithoutDiscount > finalPrice
@@ -85,7 +88,9 @@ internal fun OrderPriceInfo(
             AnimatedVisibility(visible = hasDiscount) {
                 PriceLine("Сумма скидки:") { AnimatedPrice(discountCount, "− ") }
             }
-            PriceLine("Дополнительные опции:") { AnimatedPrice(optionsPrice) }
+            if (optionsPrice != 0) {
+                PriceLine(optionTitle ?: "Дополнительные опции:") { AnimatedPrice(optionsPrice) }
+            }
             BaseDivider()
             PriceLine("Итого:", total = true) {
                 AnimatedContent(
@@ -164,4 +169,26 @@ private fun AnimatedPrice(value: Int, prefix: String = "") {
 @Composable
 private fun PricePlaceholder() {
     Box(Modifier.size(64.dp, 16.dp).background(SauceTheme.colors.surfaceSubtle, SauceShapes.badge))
+}
+
+// Keep the server total and the generic label unless exactly one option explains the surcharge.
+internal fun List<StartRegistrationDistance>.singlePaidOption(amount: Int): String? {
+    if (amount <= 0) return null
+    val groups = flatMap { distance ->
+        listOf(distance.answers) + distance.stages.map { it.stage.additionalFields }
+    }
+    return groups.flatMap { fields ->
+        val visible = fields.visibleAdditionalFieldAnswers()
+        visible.flatMap { entry ->
+            entry.field.options.filter { option ->
+                (option.price ?: 0) > 0 && (option.id == entry.answer.singleSelect || option.id in entry.answer.multiSelect.orEmpty())
+            }.map { option ->
+                val size = visible.singleOrNull { child ->
+                    child.field.title.trim().equals("Размер", ignoreCase = true) &&
+                        entry.field.dependentFields.any { it.id == child.field.id }
+                }?.let { child -> child.field.options.find { it.id == child.answer.singleSelect }?.title }
+                option.price to listOfNotNull(option.title, size).joinToString(" · ")
+            }
+        }
+    }.singleOrNull()?.takeIf { it.first == amount }?.second
 }

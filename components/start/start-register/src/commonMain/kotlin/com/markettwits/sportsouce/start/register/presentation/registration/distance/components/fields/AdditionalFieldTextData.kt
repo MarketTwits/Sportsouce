@@ -11,6 +11,7 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 internal fun AdditionalFieldTextData(
     modifier: Modifier = Modifier,
     field: StartRegistrationStatementAnswer,
+    errorMessage: String? = null,
     onFieldChanged: (StartRegistrationStatementAnswer) -> Unit
 ) {
     val timeMapper = BaseTimeMapper()
@@ -28,6 +29,7 @@ internal fun AdditionalFieldTextData(
             AdditionalFieldInput(
                 modifier = it,
                 field = field.field,
+                errorMessage = errorMessage,
                 value = text,
                 placeholder = "Выберите дату",
             )

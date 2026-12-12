@@ -23,6 +23,7 @@ internal fun StartStage(
         StartRegistrationDistanceContent(
             distance = state.distance,
             invalidStageIds = state.invalidStageIds,
+            missingFields = state.missingFields,
             validationAttemptTick = state.validationAttemptTick,
             onClickStartStatement = {
                 component.onClickStartMember(it)

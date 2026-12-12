@@ -34,6 +34,8 @@ import com.markettwits.sportsouce.start.register.presentation.registration.regis
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File as LocalFile
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -229,6 +231,41 @@ class StartFlowInteractionTest {
             assertTrue(updated.config[SemanticsProperties.Text].any { it.text == "XL" })
             updated.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
             assertEquals(777, answers.last().answer.singleSelect)
+        }
+    }
+
+    @Test
+    fun submitRevealsAndFocusesMissingSelectorAndClearsItsError() {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            var attempt by mutableIntStateOf(0)
+            var current by mutableStateOf(field.field.copy(title = "Размер").emptyAnswer())
+            ImageComposeScene(width = 320, height = 440, density = Density(1f, scale)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(darkTheme = dark) {
+                        RegistrationStageViewport {
+                            Spacer(Modifier.height(680.dp))
+                            val missing = attempt > 0 && current.answer.singleSelect == null
+                            RenderAdditionalFields(
+                                fields = listOf(current),
+                                missingIds = if (missing) listOf(8) else emptyList(),
+                                firstMissingId = if (missing) 8 else null,
+                                validationAttemptTick = attempt,
+                                onFieldChanged = { current = it },
+                            )
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                attempt++
+                scene.settle()
+                assertTrue(scene.scrollNode().config[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                assertTrue(scene.nodes(true).any { it.config.getOrNull(SemanticsProperties.Error) == "Выберите размер" })
+                current = current.copy(answer = current.answer.copy(singleSelect = 51))
+                scene.settle()
+                assertFalse(scene.nodes(true).any { it.config.contains(SemanticsProperties.Error) })
+            }
         }
     }
 

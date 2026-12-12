@@ -8,11 +8,13 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 internal fun AdditionalFieldText(
     modifier: Modifier = Modifier,
     field: StartRegistrationStatementAnswer,
+    errorMessage: String? = null,
     onFieldChanged: (StartRegistrationStatementAnswer) -> Unit
 ) {
     AdditionalFieldInput(
         modifier = modifier,
         field = field.field,
+        errorMessage = errorMessage,
         value = field.answer.string ?: "",
         onValueChange = {
             onFieldChanged(

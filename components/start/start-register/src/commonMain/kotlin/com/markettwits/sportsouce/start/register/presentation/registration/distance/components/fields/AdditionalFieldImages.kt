@@ -1,12 +1,9 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.distance.components.fields
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.Icon
@@ -41,27 +38,33 @@ internal fun AdditionalFieldImages(title: String, imageUrls: List<String>) {
         imageUrls.forEachIndexed { index, url ->
             val label = if (imageUrls.size == 1) "Фото: $title" else "Фото ${index + 1} из ${imageUrls.size}: $title"
             SauceClickTarget(
-                modifier = Modifier.width(SauceSizes.touchTarget * 2).height(SauceSizes.touchTarget * 1.5f)
-                    .background(colors.surfaceSubtle, SauceShapes.badge)
-                    .semantics { contentDescription = label },
+                modifier = Modifier.semantics { contentDescription = label },
                 shape = SauceShapes.badge,
                 onClickLabel = "Открыть фото",
                 onClick = { selectedImage = index },
             ) {
-                AlbumImage(
-                    url = url,
-                    size = AlbumImageSize.Grid,
-                    modifier = Modifier.matchParentSize().clip(SauceShapes.badge),
-                    contentScale = ContentScale.Fit,
-                )
-                Icon(
-                    Icons.Outlined.ZoomIn,
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(SauceSpacing.extraSmall)
-                        .size(SauceSizes.icon).background(colors.surface, SauceShapes.badge)
-                        .padding(SauceSpacing.extraSmall),
-                    tint = colors.textPrimary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    Box(Modifier.width(SauceSizes.touchTarget * 2).height(SauceSizes.touchTarget * 1.5f)
+                        .background(colors.surfaceSubtle, SauceShapes.badge)) {
+                        AlbumImage(
+                            url = url,
+                            size = AlbumImageSize.Grid,
+                            modifier = Modifier.matchParentSize().clip(SauceShapes.badge),
+                            contentScale = ContentScale.Fit,
+                        )
+                        Icon(
+                            Icons.Outlined.ZoomIn,
+                            contentDescription = null,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(SauceSpacing.extraSmall)
+                                .size(SauceSizes.icon).background(colors.surface, SauceShapes.badge)
+                                .padding(SauceSpacing.extraSmall),
+                            tint = colors.textPrimary,
+                        )
+                    }
+                    if (imageUrls.size == 1) {
+                        Text("Посмотреть фото", style = MaterialTheme.typography.labelLarge, color = colors.action)
+                    }
+                }
             }
         }
     }

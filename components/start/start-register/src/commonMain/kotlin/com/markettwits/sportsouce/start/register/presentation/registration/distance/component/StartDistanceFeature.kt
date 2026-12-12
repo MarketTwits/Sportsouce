@@ -9,6 +9,7 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.visibleAdditionalFieldAnswers
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.RegistrationMemberValidatorBase
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.StartRegistrationStagePage
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.MissingField
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,65 +43,40 @@ class StartDistanceFeature(
                     updateDistanceAnswers(startRegisterAnswer)
                 else
                     updateStageAdditionalFields(startRegisterAnswer)
-            state.emit(newState)
+            val remaining = if (newState.missingFields.isEmpty()) emptyList() else
+                newState.requiredAnswersMissing().filter { it in newState.missingFields }
+            state.emit(newState.copy(missingFields = remaining))
         }
     }
 
     fun onClickGoNext(
         onGoNext : (StartRegistrationStagePage.Registration) -> Unit,
     ) {
-        validateStartStatements(
-            page = state.value,
-            onSuccess = {
-                coroutineScope.launch {
-                    state.emit(state.value.copy(invalidStageIds = emptySet()))
-                }
-            validateAnswers(
-                page = state.value,
-                onSuccess = {
-                    onGoNext(state.value)
-                },
-                onMessage = {
-                    onMessage(it)
-                }
-            )
-            },
+        val page = state.value
+        val validator = RegistrationMemberValidatorBase()
+        val invalidMembers = page.distance.stages.mapNotNull {
+            validator.validateFields(it.statement).exceptionOrNull()?.let { error -> it.stage.id to error }
+        }
+        val missing = page.requiredAnswersMissing()
+        val invalid = invalidMembers.isNotEmpty() || missing.isNotEmpty()
+        val validated = page.copy(
+            invalidStageIds = invalidMembers.map { it.first }.toSet(),
+            missingFields = missing,
+            validationAttemptTick = if (invalid) page.validationAttemptTick + 1 else 0,
         )
+        state.value = validated
+        if (!invalid) onGoNext(validated)
+        invalidMembers.firstOrNull()?.second?.message?.let { onMessage(EventContent(false, it)) }
     }
 
-    private fun emitValidationErrorState(page: StartRegistrationStagePage.Registration, invalidStageIds: Set<Int>) {
-        coroutineScope.launch {
-            state.emit(
-                page.copy(
-                    invalidStageIds = invalidStageIds,
-                    validationAttemptTick = page.validationAttemptTick + 1
-                )
-            )
+    private fun StartRegistrationStagePage.Registration.requiredAnswersMissing(): List<MissingField> = buildList {
+        fun checkFields(stageId: Int?, fields: List<StartRegistrationStatementAnswer>) {
+            fields.visibleAdditionalFieldAnswers().forEach {
+                if (!it.field.isOptional && !it.hasValue()) add(MissingField(stageId, it.field.id))
+            }
         }
-    }
-
-    private fun validateStartStatements(
-        page: StartRegistrationStagePage.Registration,
-        onSuccess: () -> Unit,
-    ) {
-        val stageResults = page.distance.stages.map { stageWithStatement ->
-            stageWithStatement.stage.id to RegistrationMemberValidatorBase().validateFields(stageWithStatement.statement)
-        }
-        val invalidStageIds = stageResults
-            .filter { it.second.isFailure }
-            .map { it.first }
-            .toSet()
-
-        if (invalidStageIds.isEmpty()) {
-            onSuccess()
-        } else {
-            emitValidationErrorState(page = page, invalidStageIds = invalidStageIds)
-            stageResults.firstOrNull { it.second.isFailure }
-                ?.second
-                ?.exceptionOrNull()
-                ?.message
-                ?.let { onMessage(EventContent(false, it)) }
-        }
+        distance.stages.forEach { checkFields(it.stage.id, it.stage.additionalFields) }
+        checkFields(null, distance.answers)
     }
 
     private fun updateStartStatement(
@@ -171,19 +147,4 @@ class StartDistanceFeature(
             else -> answers
         }
     }
-
-    private fun validateAnswers(
-        page: StartRegistrationStagePage.Registration,
-        onSuccess: () -> Unit,
-        onMessage: (EventContent) -> Unit,
-    ) {
-        val visibleAnswers = page.distance.answers.visibleAdditionalFieldAnswers() +
-            page.distance.stages.flatMap { it.stage.additionalFields.visibleAdditionalFieldAnswers() }
-        if (visibleAnswers.all { it.field.isOptional || it.hasValue() }) {
-            onSuccess()
-        } else {
-            onMessage(EventContent(false, "Заполните обязательные дополнительные поля"))
-        }
-    }
-
 }

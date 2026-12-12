@@ -104,6 +104,9 @@ private fun StageIndicatorItem(
 }
 
 @Serializable
+data class MissingField(val stageId: Int?, val fieldId: Int)
+
+@Serializable
 sealed interface StartRegistrationStagePage {
 
     val id: Int
@@ -129,6 +132,7 @@ sealed interface StartRegistrationStagePage {
         val distance: StartRegistrationDistance,
         val invalidStageIds: Set<Int> = emptySet(),
         val validationAttemptTick: Int = 0,
+        val missingFields: List<MissingField> = emptyList(),
     ) : StartRegistrationStagePage
 
     @Serializable

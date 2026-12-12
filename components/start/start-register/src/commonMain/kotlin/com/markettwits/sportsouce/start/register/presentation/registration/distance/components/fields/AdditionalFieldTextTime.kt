@@ -12,6 +12,7 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 internal fun AdditionalFieldTextTime(
     modifier: Modifier = Modifier,
     field: StartRegistrationStatementAnswer,
+    errorMessage: String? = null,
     onFieldChanged: (StartRegistrationStatementAnswer) -> Unit
 ) {
     val time = field.answer.string ?: ""
@@ -36,6 +37,7 @@ internal fun AdditionalFieldTextTime(
             AdditionalFieldInput(
                 modifier = it,
                 field = field.field,
+                errorMessage = errorMessage,
                 value = time,
                 placeholder = "Выберите время",
             )

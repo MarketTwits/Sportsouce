@@ -49,6 +49,7 @@ internal fun StartPay(
     Column(modifier = modifier) {
         StartRegistrationPriceContent(
             priceResponse = state.state.price,
+            distances = state.state.distances,
             isLoading = state.isLoading,
             onClickPromo = component::onClickPromo
         )

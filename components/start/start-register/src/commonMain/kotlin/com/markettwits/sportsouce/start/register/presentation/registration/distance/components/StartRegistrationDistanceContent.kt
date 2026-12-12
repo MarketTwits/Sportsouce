@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.MissingField
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.start.register.domain.StartStatement
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationStatementAnswer
@@ -21,15 +21,23 @@ internal fun StartRegistrationDistanceContent(
     modifier: Modifier = Modifier,
     distance: StartRegistrationDistance,
     invalidStageIds: Set<Int>,
+    missingFields: List<MissingField>,
     validationAttemptTick: Int,
     onClickStartStatement: (StartStatement) -> Unit,
     onChangeStatementField: (StartRegistrationStatementAnswer) -> Unit,
     onChangeDistanceField: (StartRegistrationStatementAnswer) -> Unit,
 ) {
     Column(modifier = modifier) {
+        val firstMember = distance.stages.firstOrNull { stage ->
+            stage.stage.id in invalidStageIds || missingFields.any { it.stageId == stage.stage.id }
+        }?.stage?.id?.takeIf { it in invalidStageIds }
+        val firstField = missingFields.firstOrNull()?.takeIf { firstMember == null }
         distance.stages.forEach {
             StartRegistrationMemberContent(
+                memberModifier = Modifier.revealValidationError(firstMember == it.stage.id, validationAttemptTick),
                 title = it.stage.name,
+                missingIds = missingFields.filter { field -> field.stageId == it.stage.id }.map { field -> field.fieldId },
+                firstMissingId = firstField?.takeIf { field -> field.stageId == it.stage.id }?.fieldId,
                 additionalFields = it.stage.additionalFields,
                 startStatement = it.statement,
                 isValidationError = invalidStageIds.contains(it.stage.id),
@@ -39,8 +47,11 @@ internal fun StartRegistrationDistanceContent(
             )
         }
         RenderAdditionalFields(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
             fields = distance.answers,
+            missingIds = missingFields.filter { it.stageId == null }.map { it.fieldId },
+            firstMissingId = firstField?.takeIf { it.stageId == null }?.fieldId,
+            validationAttemptTick = validationAttemptTick,
             onFieldChanged = onChangeDistanceField
         )
     }
@@ -48,48 +59,51 @@ internal fun StartRegistrationDistanceContent(
 
 @Composable
 private fun StartRegistrationMemberContent(
-    modifier: Modifier = Modifier,
+    memberModifier: Modifier,
     title: String,
+    missingIds: List<Int>,
+    firstMissingId: Int?,
     startStatement: StartStatement,
     additionalFields: List<StartRegistrationStatementAnswer>,
     isValidationError: Boolean,
     validationAttemptTick: Int,
     onClickStartStatement: (StartStatement) -> Unit,
     onChangeAdditionalField: (StartRegistrationStatementAnswer) -> Unit,
-
-    ) {
+) {
     val isMemberValid = RegistrationMemberValidatorBase().validateFields(startStatement).isSuccess
-    Column(modifier = modifier) {
+    Column {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
         ) {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.titleSmall,
-                fontSize = 18.sp,
+                color = SauceTheme.colors.textPrimary,
+                style = MaterialTheme.typography.titleMedium,
                 overflow = TextOverflow.Ellipsis
             )
             if (!isMemberValid) {
                 Text(
                     text = "* Данные для регистрации не заполнены",
-                    color = if (isValidationError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                    color = if (isValidationError) SauceTheme.colors.danger.content else SauceTheme.colors.textMuted,
                     style = MaterialTheme.typography.labelLarge,
-                    fontSize = 13.sp,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
         StartRegistrationMemberCard(
+            modifier = memberModifier,
             startStatement = startStatement,
             isValidationError = isValidationError,
             validationAttemptTick = validationAttemptTick,
             onClickStartStatement = onClickStartStatement
         )
         RenderAdditionalFields(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
             fields = additionalFields,
+            missingIds = missingIds,
+            firstMissingId = firstMissingId,
+            validationAttemptTick = validationAttemptTick,
             onFieldChanged = onChangeAdditionalField
         )
     }

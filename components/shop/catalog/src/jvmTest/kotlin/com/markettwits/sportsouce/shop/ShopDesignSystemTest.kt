@@ -285,6 +285,32 @@ class ShopDesignSystemTest {
         }
     }
 
+    @Test fun focusedPriceFieldScrollsClearOfPinnedButtons() {
+        for ((dark, scale) in listOf(false to 1.5f, true to 2f)) {
+            val filter = FakeFilter(ShopFilterStore.State())
+            ImageComposeScene(width = 390, height = 440, density = Density(1f, scale)) {
+                Palette(dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        ShopFilterScreen(component = filter, onClickApplyFilter = {})
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val footer = scene.button("Применить").boundsInRoot
+                for (label in listOf("До, ₽", "От, ₽")) {
+                    val field = assertNotNull(scene.label(label))
+                    assertTrue(field.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    val focused = assertNotNull(scene.label(label))
+                    assertEquals(true, focused.config.getOrNull(SemanticsProperties.Focused))
+                    assertTrue(focused.boundsInRoot.height >= 56f, "Clipped $label at $scale")
+                    assertTrue(focused.boundsInRoot.bottom < footer.top)
+                    assertEquals(footer, scene.button("Применить").boundsInRoot)
+                }
+            }
+        }
+    }
+
     @Test fun filtersKeepCallbacksAndRejectOversizedPriceWithoutCrashing() {
         val option = ShopOptionInfo.Value("Очень длинное название размера", "size", "size-xl")
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {

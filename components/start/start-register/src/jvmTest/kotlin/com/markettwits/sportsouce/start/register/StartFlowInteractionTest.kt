@@ -16,7 +16,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.essenty.backhandler.BackEvent
+import androidx.compose.runtime.snapshots.Snapshot
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.decompose.value.MutableValue
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -107,12 +110,85 @@ class StartFlowInteractionTest {
             }.use { scene ->
                 scene.settle()
                 val states = scene.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
-                assertEquals(2, states.count { it == "Завершён" })
-                assertEquals(1, states.count { it == "Текущий шаг" })
-                assertEquals(1, states.count { it == "Предстоящий шаг" })
-                assertTrue("Шаг 3 из 4" in states)
-                scene.assertNoClippedText()
+                assertEquals(listOf("Шаг 3 из 4"), states)
+                val step = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertEquals(3f, step.config[SemanticsProperties.ProgressBarRangeInfo].current)
+                assertTrue(step.size.height <= 20 * scale, "The caption should fit a single line")
+                assertTrue(step.size.width <= 288)
                 scene.save("start-flow-steps-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
+            }
+        }
+    }
+
+    @Test
+    fun glassToolbarPreviewsPreviousStepBeforeBackCommitsAndRestoresOnCancellation() {
+        val info = StartRegistrationInfo(1, "Старт", paymentType = "", isPaymentDisabled = false, regType = StartRegType.Default)
+        val stages = listOf(distance.copy(title = "ДУТ")).createStartStagesContent(info)
+        fun child(stage: StartRegistrationStagePage) = Child.Created<Int, StartStageComponent>(
+            stage.id, object : StartStageComponent { override val value = stage },
+        )
+        val form = child(stages.first())
+        val pay = child(stages.last())
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            val dispatcher = BackDispatcher()
+            val component = object : StartRegistrationPageComponent {
+                override val backHandler = dispatcher
+                override val pages = MutableValue(ChildStack(pay, listOf(form)))
+                override val state = MutableStateFlow(StartRegistrationPageStore.State(
+                    stages = stages, registrationInfo = info,
+                    pagesState = StartRegistrationPageStore.PagesState(isLoading = false),
+                ))
+                override fun popBackStack() { pages.value = ChildStack(form) }
+                override fun obtainEvent(intent: StartRegistrationPageStore.Intent) = Unit
+            }
+            ImageComposeScene(width = 320, height = 640, density = Density(1f, scale)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(darkTheme = dark) { StartRegistrationPage(component = component) }
+                }
+            }.use { scene ->
+                var t = System.nanoTime()
+                fun render(frames: Int) {
+                    Snapshot.sendApplyNotifications()
+                    repeat(frames) {
+                        scene.render(t).close()
+                        t += 16_000_000L
+                    }
+                }
+                fun steps() = scene.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }.toSet()
+                val event = BackEvent(swipeEdge = BackEvent.SwipeEdge.LEFT, touchY = 260f)
+                fun preview() {
+                    assertTrue(dispatcher.startPredictiveBack(event))
+                    dispatcher.progressPredictiveBack(event.copy(progress = .65f))
+                    render(4)
+                    assertEquals(setOf("Шаг 1 из 2", "Шаг 2 из 2"), steps())
+                    assertEquals(pay, component.pages.value.active)
+                }
+                render(6)
+                assertEquals(setOf("Шаг 2 из 2"), steps())
+                val step = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                val header = step.boundsInRoot
+                val title = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == info.startTitle }
+                }.boundsInRoot
+                assertTrue(header.top - title.bottom >= 4f, "Keep space between title and caption")
+                assertTrue(step.boundsInRoot.bottom <= 56 * scale, "Caption must stay inside the toolbar")
+                val back = scene.nodes().first { "Назад" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(back.boundsInRoot.right <= step.boundsInRoot.left)
+                assertTrue(back.config[SemanticsActions.RequestFocus].action!!.invoke())
+                render(2)
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                preview()
+                dispatcher.cancelPredictiveBack()
+                render(40)
+                assertEquals(setOf("Шаг 2 из 2"), steps())
+                preview()
+                assertTrue(dispatcher.back())
+                render(32)
+                assertEquals(form, component.pages.value.active)
+                assertEquals(setOf("Шаг 1 из 2"), steps())
+                val firstStep = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertEquals(header.center.y, firstStep.boundsInRoot.center.y, 1f)
+                scene.save("registration-glass-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
             }
         }
     }

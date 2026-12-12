@@ -2,18 +2,13 @@ package com.markettwits.sportsouce.start.register.presentation.registration.regi
 
 import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.stack.animation.slide
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -40,44 +35,43 @@ fun StartRegistrationPage(
     val state by component.state.collectAsState()
 
     val pages by component.pages.subscribeAsState()
-    val activeStage = pages.active.instance.value
-    val distanceTitle = (activeStage as? StartRegistrationStagePage.Registration)
-        ?.title?.takeIf { it.isNotBlank() }
-
     val snackBarHostState = remember { SnackbarHostState() }
 
-    Scaffold(
+    // Each stage owns its glass and caption, including the previous stage during a back gesture.
+    Children(
         modifier = modifier,
-        topBar = {
-            TopBarBase(
-                title = distanceTitle ?: state.registrationInfo.startTitle,
-                titleMaxLines = if (distanceTitle != null) 1 else 2,
-            ) {
-                component.obtainEvent(StartRegistrationPageStore.Intent.OnClickGoBack)
-            }
-        },
-        snackbarHost = { SauceSnackbarHost(snackBarHostState) }
-    ) { paddingValues ->
-
-        AdaptivePane(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).imePadding()) {
-            when {
-                state.pagesState.isLoading -> SauceLoadingScreen(Modifier.fillMaxSize())
-                state.pagesState.error != null -> state.pagesState.error?.SauceErrorScreen()
-                else -> Children(
-                    stack = pages,
-                    animation = sauceStackAnimation(component, component::popBackStack, animator = slide()),
-                ) { child ->
-                    val page = child.instance
-                    RegistrationStageViewport {
+        stack = pages,
+        animation = sauceStackAnimation(component, component::popBackStack, animator = slide()),
+    ) { child ->
+        val page = child.instance
+        val stage = page.value
+        val distanceTitle = (stage as? StartRegistrationStagePage.Registration)?.title?.takeIf { it.isNotBlank() }
+        Scaffold(
+            topBar = {
+                TopBarBase(
+                    title = distanceTitle ?: state.registrationInfo.startTitle,
+                    titleMaxLines = if (distanceTitle != null) 1 else 2,
+                    subtitle = {
+                        if (stage !is StartRegistrationStagePage.Empty) {
+                            StartStagesIndicatorContent(currentIndex = stage.id, startRegistrationStage = state.stages)
+                        }
+                    },
+                    goBack = { component.obtainEvent(StartRegistrationPageStore.Intent.OnClickGoBack) },
+                )
+            },
+            snackbarHost = {
+                if (page === pages.active.instance) SauceSnackbarHost(snackBarHostState)
+            },
+        ) { paddingValues ->
+            AdaptivePane(modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues).imePadding()) {
+                when {
+                    state.pagesState.isLoading -> SauceLoadingScreen(Modifier.fillMaxSize())
+                    state.pagesState.error != null -> state.pagesState.error?.SauceErrorScreen()
+                    else -> RegistrationStageViewport {
                         when (page) {
                             is StartPayComponent -> StartPay(modifier = Modifier, component = page)
                             is StartDistanceComponent -> StartStage(modifier = Modifier, component = page)
                         }
-                        StartStagesIndicatorContent(
-                            modifier = Modifier.padding(16.dp),
-                            currentIndex = page.value.id,
-                            startRegistrationStage = state.stages,
-                        )
                     }
                 }
             }

@@ -1,21 +1,24 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.registration.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.*
-import com.markettwits.core_ui.items.theme.SauceTheme
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationPriceResult
@@ -27,80 +30,36 @@ internal fun StartStagesIndicatorContent(
     currentIndex: Int,
     startRegistrationStage: List<StartRegistrationStagePage>,
 ) {
-    if (startRegistrationStage.isEmpty()) return
-    // Page IDs are persisted navigation identities and need not equal their list position.
+    // The payment page ID can differ from its position in the stack.
     val active = startRegistrationStage.indexOfFirst { it.id == currentIndex }
-    if (active < 0) return
-    val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(modifier.fillMaxWidth().semantics {
-        progressBarRangeInfo = ProgressBarRangeInfo((active + 1).toFloat(), 0f..startRegistrationStage.size.toFloat())
-        stateDescription = "Шаг ${active + 1} из ${startRegistrationStage.size}"
-    }) {
-        val vertical = maxWidth / startRegistrationStage.size < 144.dp * fontScale
-        if (vertical) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                startRegistrationStage.forEachIndexed { position, stage ->
-                    StageIndicatorItem(Modifier.fillMaxWidth(), position, stage, active, vertical = true)
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-                verticalAlignment = Alignment.Top) {
-                startRegistrationStage.forEachIndexed { position, stage ->
-                    StageIndicatorItem(Modifier.weight(1f), position, stage, active, vertical = false)
-                }
-            }
-        }
+    val stage = startRegistrationStage.getOrNull(active) ?: return
+    val count = startRegistrationStage.size
+    val step = "Шаг ${active + 1} из $count"
+    val label = when (stage) {
+        is StartRegistrationStagePage.Pay -> stage.title
+        is StartRegistrationStagePage.Registration -> if (stage.distance.stages.size > 1) "Участники" else "Участник"
+        StartRegistrationStagePage.Empty -> return
     }
-}
-
-@Composable
-private fun StageIndicatorItem(
-    modifier: Modifier,
-    position: Int,
-    stage: StartRegistrationStagePage,
-    active: Int,
-    vertical: Boolean,
-) {
     val colors = SauceTheme.colors
-    val reached = position <= active
-    val marker: @Composable () -> Unit = {
-        Box(Modifier.width(40.dp).heightIn(min = 32.dp).clip(CircleShape)
-            .background(if (reached) colors.action else colors.surfaceSubtle).padding(6.dp),
-            contentAlignment = Alignment.Center) {
-            Text((position + 1).toString(), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
-                color = if (reached) colors.onAction else colors.textSecondary)
-        }
-    }
-    val labels: @Composable (Modifier) -> Unit = { labelModifier ->
-        Column(labelModifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-            Text(stage.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge,
-                textAlign = if (vertical) TextAlign.Start else TextAlign.Center, color = colors.textPrimary)
-            if (stage.description.isNotBlank()) Text(stage.description, Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
-                textAlign = if (vertical) TextAlign.Start else TextAlign.Center)
-        }
-    }
-    val semantics = modifier.semantics(mergeDescendants = true) {
-        stateDescription = when {
-            position < active -> "Завершён"
-            position == active -> "Текущий шаг"
-            else -> "Предстоящий шаг"
-        }
-    }
-    if (vertical) {
-        Row(semantics, verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-            marker()
-            labels(Modifier.weight(1f))
-        }
-    } else {
-        Column(semantics, horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-            marker()
-            labels(Modifier.fillMaxWidth())
-        }
-    }
+    val compact = LocalDensity.current.fontScale > 1.3f
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = colors.action)) { append(step) }
+            if (!compact) append(" · $label")
+        },
+        modifier = modifier
+            .padding(top = SauceSpacing.extraSmall)
+            .sauceLiquidGlassSurface(shadowElevation = 0.dp)
+            .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall / 2)
+            .clearAndSetSemantics {
+                progressBarRangeInfo = ProgressBarRangeInfo((active + 1).toFloat(), 0f..count.toFloat())
+                stateDescription = step
+                contentDescription = label
+            },
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.textSecondary,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Serializable

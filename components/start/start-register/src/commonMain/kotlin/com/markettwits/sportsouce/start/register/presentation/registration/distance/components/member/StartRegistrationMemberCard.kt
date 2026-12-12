@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
 import com.markettwits.sportsouce.start.register.domain.StartStatement
+import com.markettwits.sportsouce.start.register.domain.ageLabel
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.RegistrationMemberValidatorBase
 
 @Composable
@@ -189,7 +192,7 @@ internal fun UserCardUnAvailable(
                         Icon(
                             modifier = Modifier.padding(10.dp),
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
+                            contentDescription = "Изменить данные участника",
                         )
                     }
                 }
@@ -260,10 +263,9 @@ internal fun UserCardAvailable(
         modifier = modifier
             .fillMaxWidth()
             .padding(16.dp),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.elevatedCardElevation(6.dp),
-        border = BorderStroke(4.dp, MaterialTheme.colorScheme.secondary),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+        shape = SauceShapes.card,
+        border = BorderStroke(1.dp, SauceTheme.colors.border),
+        colors = CardDefaults.cardColors(containerColor = SauceTheme.colors.surfaceRaised)
     ) {
         Column(
             modifier = Modifier
@@ -313,7 +315,7 @@ internal fun UserCardAvailable(
                         Dot()
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "$age лет",
+                            text = ageLabel(age),
                             color = MaterialTheme.colorScheme.outline,
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 14.sp,
@@ -331,7 +333,7 @@ internal fun UserCardAvailable(
                     Icon(
                         modifier = Modifier.padding(10.dp),
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit",
+                        contentDescription = "Изменить данные участника",
                     )
                 }
             }

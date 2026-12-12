@@ -6,6 +6,8 @@ import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.event.StateEventWithContent
 import com.markettwits.core_ui.items.event.consumed
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.hasValue
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationStatementAnswer
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationDistance
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.StartRegistrationStagePage
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore.Intent
@@ -18,7 +20,8 @@ interface StartRegistrationPageStore : Store<Intent, State, Label> {
         val stages : List<StartRegistrationStagePage>,
         val eventWithContent: StateEventWithContent<EventContent> = consumed(),
         val registrationInfo : StartRegistrationInfo,
-        val pagesState : PagesState = PagesState()
+        val pagesState : PagesState = PagesState(),
+        val initialDistances: List<StartRegistrationDistance> = emptyList(),
     )
 
     data class PagesState(
@@ -55,3 +58,24 @@ interface StartRegistrationPageStore : Store<Intent, State, Label> {
     }
 
 }
+
+// The active form still owns edits made since the last stage transition.
+internal fun StartRegistrationPageStore.State.hasRegistrationChanges(
+    active: StartRegistrationStagePage.Registration?,
+): Boolean = stages.any { stage ->
+    when (stage) {
+        is StartRegistrationStagePage.Registration -> {
+            val distance = if (stage.id == active?.id) active.distance else stage.distance
+            val original = initialDistances.firstOrNull { it.id == distance.id } ?: return@any false
+            distance.answers.filled() != original.answers.filled() ||
+                distance.stages.zip(original.stages).any { (edited, initial) ->
+                    edited.stage.additionalFields.filled() != initial.stage.additionalFields.filled() ||
+                        edited.statement != initial.statement.copy(members = edited.statement.members)
+                }
+        }
+        is StartRegistrationStagePage.Pay -> stage.startInfo.promo != registrationInfo.promo
+        StartRegistrationStagePage.Empty -> false
+    }
+}
+
+private fun List<StartRegistrationStatementAnswer>.filled() = filter { it.hasValue() }

@@ -3,6 +3,11 @@ package com.markettwits.sportsouce.start.register.root
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.*
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.essenty.backhandler.BackCallback
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.markettwits.sportsouce.start.register.presentation.registration.distance.component.StartDistanceComponent
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.hasRegistrationChanges
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.markettwits.ComponentKoinContext
 import com.markettwits.IntentAction
@@ -44,9 +49,30 @@ class RootStartRegisterBase(
 
     private val stackNavigation = StackNavigation<RootStartRegister.Config>()
 
+    override val confirmDiscard = MutableValue(false)
+
     override fun popBackStack() {
-        stackNavigation.pop()
+        when (val child = childStack.value.active.instance) {
+            is RootStartRegister.Child.StartRegistrationPage -> child.component.popBackStack()
+            is RootStartRegister.Child.RegistrationMember -> {
+                val config = childStack.value.active.configuration as RootStartRegister.Config.RegistrationMember
+                val current = child.component.model.value.value
+                requestExit(current != config.startStatement.copy(members = current.members))
+            }
+            else -> stackNavigation.pop()
+        }
     }
+
+    private fun requestExit(changed: Boolean) {
+        if (changed) confirmDiscard.value = true else stackNavigation.pop()
+    }
+
+    override fun resolveDiscard(discard: Boolean) {
+        if (!confirmDiscard.value) return
+        confirmDiscard.value = false
+        if (discard) stackNavigation.pop()
+    }
+
     private val initializedMemberContactPerson = mutableSetOf<MemberKey>()
 
     override val childStack: Value<ChildStack<*, RootStartRegister.Child>> = childStack(
@@ -60,8 +86,13 @@ class RootStartRegisterBase(
     private fun childStack(
         config: RootStartRegister.Config,
         componentContext: ComponentContext,
-    ): RootStartRegister.Child =
-        when (config) {
+    ): RootStartRegister.Child {
+        if (config is RootStartRegister.Config.StartRegistrationPage || config is RootStartRegister.Config.RegistrationMember) {
+            val callback = BackCallback(onBack = ::popBackStack)
+            componentContext.backHandler.register(callback)
+            componentContext.lifecycle.doOnDestroy { componentContext.backHandler.unregister(callback) }
+        }
+        return when (config) {
 
             RootStartRegister.Config.StartRegistrationSuccess -> RootStartRegister.Child.StartRegistrationSuccess(
                 RegisterSuccessComponentBase(
@@ -108,9 +139,7 @@ class RootStartRegisterBase(
                         }
                         stackNavigation.pop()
                     },
-                    pop = {
-                        stackNavigation.pop()
-                    }
+                    pop = ::popBackStack
                 )
             )
 
@@ -137,10 +166,13 @@ class RootStartRegisterBase(
                 )
             )
         }
+    }
 
     private inner class StartRegistrationPageComponentOutputsImpl : StartRegistrationOutput {
         override fun goBack() {
-            stackNavigation.pop()
+            val page = findRegistrationPageComponent() ?: return
+            val active = page.pages.value.active.instance as? StartDistanceComponent
+            requestExit(page.state.value.hasRegistrationChanges(active?.state?.value))
         }
 
         override fun goSuccess() {
@@ -205,7 +237,10 @@ class RootStartRegisterBase(
                 stageWithStatement
             }
         }
-        return stage.copy(distance = stage.distance.copy(stages = updatedStages))
+        return stage.copy(
+            distance = stage.distance.copy(stages = updatedStages),
+            invalidStageIds = stage.invalidStageIds.filterNot { it == updatedStatement.stageId }.toSet(),
+        )
     }
 
     private fun prepareMemberStatementForFirstOpen(

@@ -58,6 +58,29 @@ class TeamRegistrationLayoutTest {
             }
         }
     }
+    @Test
+    fun selfRegistrationUsesOneBirthdayAndHidesRedundantActions() {
+        val self = base().copy(
+            participantSource = ProfileMember.Source.Self,
+            name = "Алексей", surname = "Белов", birthday = "12.08.2005", age = "21",
+            sex = "Мужской", city = "Томск", team = "Лично",
+        )
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            ImageComposeScene(width = 320, height = 2200, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    MemberScreenContent(userNumber = 0, statement = self, members = emptyList(),
+                        onValueChanged = {}, isAddToProfileEnabled = false, onClickAddToProfile = {})
+                }
+            }.use { scene ->
+                scene.settle()
+                val labels = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue("Участник 1" in labels)
+                assertTrue("21 год" in labels)
+                assertFalse(labels.any { it in listOf("Добавить в профиль", "Возраст", "Имя заполнено", "Дата заполнена") })
+            }
+        }
+    }
+
     private fun base() = StartStatement(StartStatement.UserId.WithoutId, 491, "", "", "", "0", "", "", "", "", "", "", 0,
         cities = emptyList(), teams = emptyList(), sexList = emptyList(), members = emptyList(), paymentDisabled = false,
         yearDiscountApplied = false, distanceTitle = "Ретро кросс")

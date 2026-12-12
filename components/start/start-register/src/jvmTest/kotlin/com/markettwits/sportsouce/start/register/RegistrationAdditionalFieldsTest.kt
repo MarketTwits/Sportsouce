@@ -26,6 +26,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.hasRegistrationChanges
+import com.markettwits.sportsouce.start.register.domain.ageLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -169,6 +173,37 @@ class RegistrationAdditionalFieldsTest {
     }
 
     private fun List<StartRegistrationStatementAnswer>.visibleIds() = visibleAdditionalFieldAnswers().map { it.field.id }
+
+    @Test
+    fun onlyDraftEditsRequireExitConfirmation() {
+        val original = distance(distanceFields = fields)
+        val first = page(original)
+        val state = StartRegistrationPageStore.State(
+            stages = listOf(first),
+            registrationInfo = StartRegistrationInfo(1, "Старт", paymentType = "", isPaymentDisabled = false, regType = StartRegType.Default),
+            initialDistances = listOf(original),
+        )
+        assertTrue(!state.hasRegistrationChanges(first.copy(validationAttemptTick = 1)))
+        val edited = first.copy(distance = original.copy(answers = original.answers.map {
+            if (it.field.id == 284) it.copy(answer = it.answer.copy(string = "24")) else it
+        }))
+        assertTrue(state.hasRegistrationChanges(edited))
+        val cleared = first.copy(distance = original.copy(answers = original.answers.map {
+            if (it.field.id == 284) it.copy(answer = it.answer.copy(string = "")) else it
+        }))
+        assertTrue(!state.hasRegistrationChanges(cleared))
+        assertTrue(state.copy(stages = listOf(edited)).hasRegistrationChanges(null))
+        assertTrue(!state.copy(stages = listOf(edited)).hasRegistrationChanges(first))
+        val runner = original.stages.single()
+        val updated = runner.copy(statement = runner.statement.copy(name = "Денис"))
+        assertTrue(state.hasRegistrationChanges(first.copy(distance = original.copy(stages = listOf(updated)))))
+    }
+
+    @Test
+    fun ageUsesRussianPluralRules() {
+        assertEquals(listOf("1 год", "11 лет", "14 лет", "21 год", "22 года", "25 лет", "111 лет"),
+            listOf(1, 11, 14, 21, 22, 25, 111).map(::ageLabel))
+    }
 
     private fun outgoingAnswers(distance: StartRegistrationDistance, withoutPayment: Boolean? = null) =
         StartRegisterPriceMapper(timeMapper).mapPrice(null, 329, "", StartRegType.Default, withoutPayment, listOf(distance))

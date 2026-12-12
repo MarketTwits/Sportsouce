@@ -226,7 +226,7 @@ class RegistrationMemberExecutor(
                 val parts = birthday.split(".")
                 LocalDate(parts[2].toInt(), parts[1].toInt(), parts[0].toInt()) // LocalDate(year, month, day)
             } catch (_: Exception) {
-                return copy()
+                return copy(age = "")
             }
 
             val currentDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -238,7 +238,7 @@ class RegistrationMemberExecutor(
 
             copy(age = max(0, years).toString())
         } else {
-            copy()
+            copy(age = "")
         }
     }
 }

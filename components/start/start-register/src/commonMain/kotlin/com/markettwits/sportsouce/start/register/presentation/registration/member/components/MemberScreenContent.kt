@@ -1,6 +1,10 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.member.components
 
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.sportsouce.start.register.domain.ageLabel
+import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isPresentInProfileMembers
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,34 +70,22 @@ fun MemberScreenContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = SauceTheme.colors.surfaceRaised
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                val title: @Composable (Modifier) -> Unit = { titleModifier ->
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        modifier = titleModifier,
                         text = "Участник ${userNumber + 1}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
+                        color = SauceTheme.colors.textPrimary,
                     )
-                }
-                if (LocalDensity.current.fontScale > 1.3f) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        title(Modifier.fillMaxWidth())
-                        MemberContactFace(Modifier.fillMaxWidth(), statement.contactPerson) {
-                            onValueChanged(statement.copy(contactPerson = it))
-                        }
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        title(Modifier.weight(1f))
-                        MemberContactFace(Modifier.padding(start = 12.dp), statement.contactPerson) {
-                            onValueChanged(statement.copy(contactPerson = it))
-                        }
+                    MemberContactFace(Modifier.width(IntrinsicSize.Max), statement.contactPerson) {
+                        onValueChanged(statement.copy(contactPerson = it))
                     }
                 }
             }
@@ -104,7 +95,7 @@ fun MemberScreenContent(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = SauceTheme.colors.surfaceRaised
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
@@ -114,7 +105,7 @@ fun MemberScreenContent(
                         Text(
                             text = "Быстрый выбор",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = SauceTheme.colors.action,
                             fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
@@ -137,17 +128,18 @@ fun MemberScreenContent(
                         }
                         membersError?.let { message ->
                             Text(message, style = MaterialTheme.typography.bodySmall,
-                                color = com.markettwits.core_ui.items.theme.SauceTheme.colors.danger.content)
+                                color = SauceTheme.colors.danger.content)
                             SauceButton("Обновить участников", onRetryMembers, variant = SauceButtonVariant.Text)
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        SauceButton(
-                            title = "Добавить в профиль",
-                            enabled = isAddToProfileEnabled,
-                            onClick = onClickAddToProfile,
-                            variant = SauceButtonVariant.Outlined,
-                        )
+                        if (statement.participantSource != ProfileMember.Source.Self && !statement.isPresentInProfileMembers(members)) {
+                            Spacer(Modifier.height(SauceSpacing.small))
+                            SauceButton(
+                                title = "Добавить в профиль",
+                                enabled = isAddToProfileEnabled,
+                                onClick = onClickAddToProfile,
+                                variant = SauceButtonVariant.Outlined,
+                            )
+                        }
                     }
                 }
             }
@@ -156,7 +148,7 @@ fun MemberScreenContent(
             OnBackgroundCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = SauceTheme.colors.surfaceRaised
                 ),
             ) {
                 Column(
@@ -166,22 +158,16 @@ fun MemberScreenContent(
                     Text(
                         text = "Основная информация",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = SauceTheme.colors.action,
                         fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
                     OutlinedTextFieldBase(
                         label = "Имя",
                         value = statement.name,
-                        isError = nameValidation.isError,
-                        supportingText = {
-                            FieldSupportingText(nameValidation)
-                        },
+                        errorMessage = nameValidation.message,
                         leadingIcon = {
                             FieldLeadingIcon(Icons.Default.Person)
-                        },
-                        trailingIcon = {
-                            FieldStateIcon(nameValidation)
                         },
                         onValueChange = {
                             onValueChanged(statement.copy(name = it))
@@ -191,15 +177,9 @@ fun MemberScreenContent(
                     OutlinedTextFieldBase(
                         label = "Фамилия",
                         value = statement.surname,
-                        isError = surnameValidation.isError,
-                        supportingText = {
-                            FieldSupportingText(surnameValidation)
-                        },
+                        errorMessage = surnameValidation.message,
                         leadingIcon = {
                             FieldLeadingIcon(Icons.Default.Person)
-                        },
-                        trailingIcon = {
-                            FieldStateIcon(surnameValidation)
                         },
                         onValueChange = {
                             onValueChanged(statement.copy(surname = it))
@@ -215,55 +195,23 @@ fun MemberScreenContent(
                     )
 
                     CalendarTextFiled(
+                        value = statement.birthday,
                         textFiled = { calendarModifier ->
                             OutlinedTextFieldBase(
                                 modifier = calendarModifier,
                                 isEnabled = false,
-                                label = "День рождения",
+                                label = "Дата рождения",
                                 value = statement.birthday,
-                                isError = birthdayValidation.isError,
-                                supportingText = {
-                                    FieldSupportingText(birthdayValidation)
-                                },
-                                leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.CalendarMonth)
-                                },
-                                trailingIcon = {
-                                    FieldStateIcon(birthdayValidation)
-                                },
-                                onValueChange = {
-                                    onValueChanged(statement.copy(birthday = it))
-                                }
+                                errorMessage = birthdayValidation.message ?: ageValidation.message,
+                                supportingText = if (birthdayValidation.isError || ageValidation.isError) null else ({
+                                    Text(ageLabel(statement.getSaveAge()), style = MaterialTheme.typography.bodySmall,
+                                        color = SauceTheme.colors.textSecondary)
+                                }),
+                                leadingIcon = { FieldLeadingIcon(Icons.Default.CalendarMonth) },
+                                onValueChange = {},
                             )
                         },
-                        onValueChanged = {
-                            onValueChanged(statement.copy(birthday = it))
-                        }
-                    )
-
-                    CalendarTextFiled(
-                        textFiled = { calendarModifier ->
-                            OutlinedTextFieldBase(
-                                modifier = calendarModifier,
-                                label = "Возраст",
-                                isEnabled = false,
-                                value = statement.age,
-                                isError = ageValidation.isError,
-                                supportingText = {
-                                    FieldSupportingText(ageValidation)
-                                },
-                                leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.CalendarMonth)
-                                },
-                                trailingIcon = {
-                                    FieldStateIcon(ageValidation)
-                                },
-                                onValueChange = {}
-                            )
-                        },
-                        onValueChanged = {
-                            onValueChanged(statement.copy(birthday = it))
-                        }
+                        onValueChanged = { onValueChanged(statement.copy(birthday = it)) },
                     )
 
                     DropDownSpinner(
@@ -277,10 +225,7 @@ fun MemberScreenContent(
                             label = "Пол",
                             value = statement.sex,
                             isEnabled = false,
-                            isError = sexValidation.isError,
-                            supportingText = {
-                                FieldSupportingText(sexValidation)
-                            },
+                            errorMessage = sexValidation.message,
                             leadingIcon = {
                                 FieldLeadingIcon(Icons.Default.Person)
                             }
@@ -293,7 +238,7 @@ fun MemberScreenContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = SauceTheme.colors.surfaceRaised
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -304,7 +249,7 @@ fun MemberScreenContent(
                     Text(
                         text = "Контактная информация",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = SauceTheme.colors.action,
                         fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
@@ -314,22 +259,16 @@ fun MemberScreenContent(
                         else
                             "Для неконтактного участника поля необязательны",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = SauceTheme.colors.textMuted,
                         fontWeight = MaterialTheme.typography.bodyMedium.fontWeight
                     )
 
                     OutlinedTextFieldBase(
                         label = "Почта",
                         value = statement.email,
-                        isError = emailValidation.isError,
-                        supportingText = {
-                            FieldSupportingText(emailValidation)
-                        },
+                        errorMessage = emailValidation.message,
                         leadingIcon = {
                             FieldLeadingIcon(Icons.Default.Email)
-                        },
-                        trailingIcon = {
-                            FieldStateIcon(emailValidation)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         onValueChange = {
@@ -340,15 +279,9 @@ fun MemberScreenContent(
                     OutlinePhoneTextFiled(
                         label = "Номер телефона",
                         value = statement.phone,
-                        isError = phoneValidation.isError,
-                        supportingText = {
-                            FieldSupportingText(phoneValidation)
-                        },
+                        errorMessage = phoneValidation.message,
                         leadingIcon = {
                             FieldLeadingIcon(Icons.Default.Phone)
-                        },
-                        trailingIcon = {
-                            FieldStateIcon(phoneValidation)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         onValueChange = {
@@ -362,7 +295,7 @@ fun MemberScreenContent(
             OnBackgroundCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = SauceTheme.colors.surfaceRaised
                 ),
             ) {
                 Column(
@@ -372,7 +305,7 @@ fun MemberScreenContent(
                     Text(
                         text = "Дополнительная информация",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = SauceTheme.colors.action,
                         fontWeight = MaterialTheme.typography.headlineSmall.fontWeight
                     )
 
@@ -415,15 +348,9 @@ private fun CityFiled(
                 label = "Город",
                 isEnabled = false,
                 value = statement.city,
-                isError = validation.isError,
-                supportingText = {
-                    FieldSupportingText(validation)
-                },
+                errorMessage = validation.message,
                 leadingIcon = {
                     FieldLeadingIcon(Icons.Default.LocationOn)
-                },
-                trailingIcon = {
-                    FieldStateIcon(validation)
                 },
                 onValueChange = {
                     onValueChanged(statement.copy(city = it))
@@ -472,15 +399,9 @@ private fun TeamFiled(
                 label = "Команда",
                 value = "Лично",
                 isEnabled = false,
-                isError = validation.isError,
-                supportingText = {
-                    FieldSupportingText(validation)
-                },
+                errorMessage = validation.message,
                 leadingIcon = {
                     FieldLeadingIcon(Icons.Default.Groups)
-                },
-                trailingIcon = {
-                    FieldStateIcon(validation)
                 },
                 onValueChange = {
                     onValueChanged(statement.copy(team = it))
@@ -512,28 +433,15 @@ private fun TeamFiled(
     }
 }
 
-private data class FieldValidation(
-    val isError: Boolean,
-    val message: String,
-)
-
-@Composable
-private fun FieldSupportingText(validation: FieldValidation) {
-    Text(
-        text = validation.message,
-        color = if (validation.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight
-    )
+private data class FieldValidation(val message: String? = null) {
+    val isError get() = message != null
 }
 
 @Composable
-private fun FieldStateIcon(validation: FieldValidation) {
-    Icon(
-        imageVector = if (validation.isError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
-        contentDescription = null,
-        tint = if (validation.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
-    )
+private fun FieldSupportingText(validation: FieldValidation) {
+    validation.message?.let {
+        Text(it, color = SauceTheme.colors.danger.content, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
@@ -541,7 +449,7 @@ private fun FieldLeadingIcon(imageVector: ImageVector) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.tertiary
+        tint = SauceTheme.colors.textSecondary
     )
 }
 
@@ -549,10 +457,10 @@ private fun validateName(value: String): FieldValidation {
     val clean = value.trim()
     val nameRegex = Regex("^[А-Яа-яЁё]+$")
     return when {
-        clean.isEmpty() -> FieldValidation(true, "Заполните имя")
-        clean.length < 2 -> FieldValidation(true, "Минимум 2 символа")
-        !clean.matches(nameRegex) -> FieldValidation(true, "Только русские буквы")
-        else -> FieldValidation(false, "Имя заполнено")
+        clean.isEmpty() -> FieldValidation("Заполните имя")
+        clean.length < 2 -> FieldValidation("Минимум 2 символа")
+        !clean.matches(nameRegex) -> FieldValidation("Только русские буквы")
+        else -> FieldValidation()
     }
 }
 
@@ -560,10 +468,10 @@ private fun validateSurname(value: String): FieldValidation {
     val clean = value.trim()
     val surnameRegex = Regex("^[А-Яа-яЁё]+$")
     return when {
-        clean.isEmpty() -> FieldValidation(true, "Заполните фамилию")
-        clean.length < 2 -> FieldValidation(true, "Минимум 2 символа")
-        !clean.matches(surnameRegex) -> FieldValidation(true, "Только русские буквы")
-        else -> FieldValidation(false, "Фамилия заполнена")
+        clean.isEmpty() -> FieldValidation("Заполните фамилию")
+        clean.length < 2 -> FieldValidation("Минимум 2 символа")
+        !clean.matches(surnameRegex) -> FieldValidation("Только русские буквы")
+        else -> FieldValidation()
     }
 }
 
@@ -571,64 +479,64 @@ private fun validateBirthday(value: String): FieldValidation {
     val clean = value.trim()
     val dateRegex = Regex("^\\d{2}\\.\\d{2}\\.\\d{4}$")
     return when {
-        clean.isEmpty() -> FieldValidation(true, "Укажите дату рождения")
-        !clean.matches(dateRegex) -> FieldValidation(true, "Формат: ДД.ММ.ГГГГ")
-        else -> FieldValidation(false, "Дата заполнена")
+        clean.isEmpty() -> FieldValidation("Укажите дату рождения")
+        !clean.matches(dateRegex) -> FieldValidation("Формат: ДД.ММ.ГГГГ")
+        else -> FieldValidation()
     }
 }
 
 private fun validateSex(value: String): FieldValidation {
     return if (value.trim().isEmpty()) {
-        FieldValidation(true, "Выберите пол")
+        FieldValidation("Выберите пол")
     } else {
-        FieldValidation(false, "Пол выбран")
+        FieldValidation()
     }
 }
 
 private fun validateAge(value: String): FieldValidation {
     val age = value.toIntOrNull()
     return when {
-        value.isBlank() -> FieldValidation(true, "Возраст не рассчитан")
-        age == null -> FieldValidation(true, "Некорректный возраст")
-        age < 1 -> FieldValidation(true, "Возраст должен быть не меньше 1 года")
-        else -> FieldValidation(false, "Возраст корректный")
+        value.isBlank() -> FieldValidation("Возраст не рассчитан")
+        age == null -> FieldValidation("Некорректный возраст")
+        age < 1 -> FieldValidation("Возраст должен быть не меньше 1 года")
+        else -> FieldValidation()
     }
 }
 
 private fun validateCity(value: String): FieldValidation {
     val clean = value.trim()
     return when {
-        clean.isEmpty() -> FieldValidation(true, "Выберите город")
-        clean.length < 3 -> FieldValidation(true, "Минимум 3 символа")
-        else -> FieldValidation(false, "Город выбран")
+        clean.isEmpty() -> FieldValidation("Выберите город")
+        clean.length < 3 -> FieldValidation("Минимум 3 символа")
+        else -> FieldValidation()
     }
 }
 
 private fun validateTeam(value: String): FieldValidation {
     return if (value.trim().isEmpty()) {
-        FieldValidation(true, "Выберите команду")
+        FieldValidation("Выберите команду")
     } else {
-        FieldValidation(false, "Команда выбрана")
+        FieldValidation()
     }
 }
 
 private fun validateEmail(value: String, isContactPerson: Boolean): FieldValidation {
     val clean = value.trim()
     return when {
-        clean.isEmpty() && isContactPerson -> FieldValidation(true, "Для контактного участника email обязателен")
-        clean.isEmpty() -> FieldValidation(false, "Поле необязательное")
-        !clean.isValidEmail() -> FieldValidation(true, "Введите корректный email")
-        else -> FieldValidation(false, "Email корректный")
+        clean.isEmpty() && isContactPerson -> FieldValidation("Для контактного участника email обязателен")
+        clean.isEmpty() -> FieldValidation()
+        !clean.isValidEmail() -> FieldValidation("Введите корректный email")
+        else -> FieldValidation()
     }
 }
 
 private fun validatePhone(value: String, isContactPerson: Boolean): FieldValidation {
     val clean = value.trim()
     return when {
-        clean.isEmpty() && isContactPerson -> FieldValidation(true, "Для контактного участника телефон обязателен")
-        clean.isEmpty() -> FieldValidation(false, "Поле необязательное")
-        !clean.isValidPhone() -> FieldValidation(true, "Введите корректный номер телефона")
-        else -> FieldValidation(false, "Телефон корректный")
+        clean.isEmpty() && isContactPerson -> FieldValidation("Для контактного участника телефон обязателен")
+        clean.isEmpty() -> FieldValidation()
+        !clean.isValidPhone() -> FieldValidation("Введите корректный номер телефона")
+        else -> FieldValidation()
     }
 }
 

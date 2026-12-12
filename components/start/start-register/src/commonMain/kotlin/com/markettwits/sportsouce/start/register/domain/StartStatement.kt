@@ -57,3 +57,13 @@ data class StartStatement(
         }
     }
 }
+
+internal fun ageLabel(age: Int): String {
+    val unit = when {
+        age % 100 in 11..14 -> "лет"
+        age % 10 == 1 -> "год"
+        age % 10 in 2..4 -> "года"
+        else -> "лет"
+    }
+    return "$age $unit"
+}

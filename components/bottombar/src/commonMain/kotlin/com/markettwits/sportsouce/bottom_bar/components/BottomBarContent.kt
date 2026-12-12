@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -209,27 +211,39 @@ internal fun BottomNavigation(
 
     val colors = SauceTheme.colors
     val shape = SauceShapes.button
-    Row(modifier.padding(6.dp).fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
-        items.forEach { item ->
-            val selected = item.bottomBarConfiguration == selectedTab
-            NavigationTab(
-                item = item,
-                selected = selected,
-                shape = shape,
-                onClick = { onSelect(item.bottomBarConfiguration) },
-                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
-                highlightInset = 2.dp,
-            ) { progress ->
-                val foreground = lerp(colors.textSecondary, colors.action, progress.value)
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(SauceSpacing.extraSmall),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    CompositionLocalProvider(LocalContentColor provides foreground) {
-                        NavigationIcon(item, selected, showLabels, profilePhotoUrl)
-                        if (showLabels) {
-                            NavigationTabLabel(item.title, MaterialTheme.typography.labelMedium, foreground, progress)
+    BoxWithConstraints(modifier.padding(6.dp).fillMaxWidth()) {
+        val style = MaterialTheme.typography.labelMedium
+        // Both weights are drawn during selection. Fit the widest label once for the entire row.
+        val labelStyle = if (showLabels) {
+            val measurer = rememberTextMeasurer()
+            val bold = style.copy(fontWeight = FontWeight.SemiBold)
+            val widest = items.maxOf { measurer.measure(it.title, style = bold, softWrap = false).size.width }
+            val available = constraints.maxWidth / items.size - with(LocalDensity.current) { (SauceSpacing.extraSmall * 2).roundToPx() }
+            val scale = (available.toFloat() / (widest + 1)).coerceIn(0.5f, 1f)
+            style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+        } else style
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
+            items.forEach { item ->
+                val selected = item.bottomBarConfiguration == selectedTab
+                NavigationTab(
+                    item = item,
+                    selected = selected,
+                    shape = shape,
+                    onClick = { onSelect(item.bottomBarConfiguration) },
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
+                    highlightInset = 2.dp,
+                ) { progress ->
+                    val foreground = lerp(colors.textSecondary, colors.action, progress.value)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(SauceSpacing.extraSmall),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides foreground) {
+                            NavigationIcon(item, selected, showLabels, profilePhotoUrl)
+                            if (showLabels) {
+                                NavigationTabLabel(item.title, labelStyle, foreground, progress)
+                            }
                         }
                     }
                 }

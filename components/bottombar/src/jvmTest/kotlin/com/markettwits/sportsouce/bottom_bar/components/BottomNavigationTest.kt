@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import kotlin.test.Test
@@ -95,18 +98,32 @@ class BottomNavigationTest {
     }
 
     @Test
-    fun labelsAndTouchTargetsFitAtDoubleFontSize() {
-        ImageComposeScene(width = 360, height = 220, density = Density(1f, 2f)) {
-            SauceTheme { Column { BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, {}) } }
-        }.use { scene ->
-            settle(scene)
-            scene.saveFrame("large-text")
-            for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
-                val result = mutableListOf<TextLayoutResult>()
-                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
-                val layout = result.single()
-                assertTrue(!layout.hasVisualOverflow, "${layout.layoutInput.text.text}: size=${layout.size}, constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, right=${layout.getLineRight(layout.lineCount - 1)}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")
-                if (layout.layoutInput.text.text == "Слоты") assertEquals(1, layout.lineCount)
+    fun allNavigationLabelsFitOneLineAtLargeFontSizes() {
+        for (width in listOf(288, 328, 360)) for (scale in listOf(1.5f, 2f)) {
+            ImageComposeScene(width = width, height = 220, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = scale == 2f) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Column { BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, {}) }
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                if (width == 360 && scale == 2f) scene.saveFrame("large-text")
+                val tabs = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
+                assertEquals(4, tabs.size)
+                assertTrue(tabs.all { it.boundsInRoot.height >= 48f && it.boundsInRoot.width >= 48f })
+                assertTrue(tabs.last().config[SemanticsActions.RequestFocus].action!!.invoke())
+                settle(scene)
+                val profile = scene.nodes().single { it.id == tabs.last().id }
+                assertEquals(true, profile.config.getOrNull(SemanticsProperties.Focused))
+                assertEquals(4, scene.nodes().count { it.config.contains(SemanticsActions.GetTextLayoutResult) })
+                for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
+                    val result = mutableListOf<TextLayoutResult>()
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
+                    val layout = result.single()
+                    assertTrue(!layout.hasVisualOverflow, "${layout.layoutInput.text.text}: size=${layout.size}, constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, right=${layout.getLineRight(layout.lineCount - 1)}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")
+                    assertEquals(1, layout.lineCount, layout.layoutInput.text.text)
+                }
             }
         }
     }

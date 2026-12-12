@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -45,6 +46,7 @@ internal fun GlassBottomNavigation(
     val colors = SauceTheme.colors
     val dark = LocalDarkOrLightTheme.current
     val shape = SauceShapes.button
+    val scale = if (showLabels) LocalDensity.current.fontScale.coerceIn(1f, 2f) else 1f
     val navigationInsets = WindowInsets.navigationBars
     val style = remember(colors, dark) {
         val tint = Brush.verticalGradient(listOf(
@@ -73,7 +75,7 @@ internal fun GlassBottomNavigation(
             showLabels = showLabels,
             onSelect = onSelect,
             profilePhotoUrl = profilePhotoUrl,
-            modifier = Modifier.widthIn(max = 328.dp).fillMaxWidth()
+            modifier = Modifier.widthIn(max = 328.dp * scale).fillMaxWidth()
                 .shadow(10.dp, shape, clip = false)
                 .clip(shape)
                 .hazeBlur(HazeInput.Sources(hazeState), style)

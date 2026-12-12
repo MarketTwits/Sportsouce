@@ -22,6 +22,8 @@ fun LazyListScope.similarProductsItems(
 ) {
     val isInitialLoading = items.loadState.refresh is LoadState.Loading && items.itemCount == 0
 
+    if (!isInitialLoading && items.itemCount == 0) return
+
     item {
         Text(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

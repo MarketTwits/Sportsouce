@@ -6,18 +6,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.item.domain.models.ShopExtraOptions
 
 @Composable
 internal fun ShopItemExtraOptions(modifier: Modifier = Modifier, extraOption: List<ShopExtraOptions>, onClickOption: (String) -> Unit) {
-    Column(modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        extraOption.forEach { option ->
+    val choices = extraOption.filter { it.items.isNotEmpty() && it.fixedValue == null }
+    if (choices.isEmpty()) return
+    Column(modifier.padding(vertical = SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+        choices.forEach { option ->
             Text(option.title, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
-            FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 option.items.forEach { (id, value, selected) ->
                     FilterChipBase(selected = selected, label = value, onClick = { if (!selected) onClickOption(id) })
                 }
@@ -25,3 +27,7 @@ internal fun ShopItemExtraOptions(modifier: Modifier = Modifier, extraOption: Li
         }
     }
 }
+
+// A single alternative still needs a button if it leads to a different product.
+internal val ShopExtraOptions.fixedValue: String?
+    get() = items.singleOrNull()?.takeIf { it.isProductsValue }?.optionValue

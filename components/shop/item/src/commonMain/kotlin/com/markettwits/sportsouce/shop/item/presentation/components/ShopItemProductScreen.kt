@@ -18,6 +18,7 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
+import androidx.paging.filter
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
@@ -37,6 +38,7 @@ import com.markettwits.sportsouce.shop.item.presentation.components.panes.ShopIt
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlin.math.min
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
@@ -105,7 +107,10 @@ internal fun ShopItemProductScreen(
                 },
                 containerColor = SauceTheme.colors.background
             ) { paddingValues ->
-                val similarItems = similarProducts.collectAsLazyPagingItems()
+                val productId = item.id
+                val similarItems = remember(similarProducts, productId) {
+                    similarProducts.map { page -> page.filter { it.id != productId } }
+                }.collectAsLazyPagingItems()
                 val screenWidth = rememberScreenSizeInfo().wDP
                 val maxColumns = 4
                 val minColumnWidth = 180.dp

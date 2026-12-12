@@ -48,7 +48,8 @@ internal fun ShopItemLargePane(
             Spacer(modifier = Modifier.padding(8.dp))
             ShopItemDescriptionOrOptions(
                 description = item.visual.description,
-                options = item.options
+                options = item.options,
+                variants = options,
             )
             cartContent(
                 Modifier

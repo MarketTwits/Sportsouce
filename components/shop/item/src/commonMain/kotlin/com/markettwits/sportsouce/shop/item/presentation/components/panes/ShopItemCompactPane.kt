@@ -39,7 +39,8 @@ internal fun ShopItemCompactPane(
         )
         ShopItemDescriptionOrOptions(
             description = item.visual.description,
-            options = item.options
+            options = item.options,
+            variants = options,
         )
     }
 }

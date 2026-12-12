@@ -148,6 +148,55 @@ class ShopDesignSystemTest {
         }
     }
 
+    @Test fun productSkipsEmptyTabsCurrentRecommendationAndRedundantChoices() {
+        val idle = LoadState.NotLoading(true)
+        val ready = LoadStates(LoadState.NotLoading(false), idle, idle)
+        for ((dark, scale) in listOf(false to 1f, true to 2f)) {
+            val item = FakeItem()
+            val cart = FakeProductCart()
+            val current = product.copy(
+                visual = product.visual.copy(description = "<p>&nbsp;<br></p>"),
+                options = product.options + ShopItem.Option("color", "Цвет", "Черный"),
+            )
+            val paging = MutableStateFlow(PagingData.from(listOf(current), sourceLoadStates = ready))
+            item.state.value = item.state.value.copy(isLoading = false, shopItem = current,
+                shopItemOptions = listOf(ShopExtraOptions("Вкус/Цвет", listOf(
+                    ShopExtraOptions.OptionValue(current.id, "Черный", true)
+                ))), similarProducts = paging)
+            ImageComposeScene(width = 390, height = 1800, density = Density(1f, scale)) {
+                Palette(dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        ShopItemPageScreen(item, cart)
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNotNull(scene.text("Вкус/Цвет"))
+                assertNull(scene.text("Цвет"))
+                val color = assertNotNull(scene.text("Черный"))
+                assertFalse(generateSequence(color) { it.parent }.any { it.config.contains(SemanticsActions.OnClick) })
+                assertNull(scene.text("Описание"))
+                assertNotNull(scene.text("Полиэстер"))
+                assertNull(scene.text("Похожие товары"))
+                val other = product.copy(id = "another", visual = product.visual.copy(displayName = "Другой товар"))
+                paging.value = PagingData.from(listOf(current, other), sourceLoadStates = ready)
+                scene.settle()
+                assertNotNull(scene.text("Похожие товары"))
+                scene.click("Другой товар")
+                assertEquals(ShopItemPageStore.Intent.OnClickProduct(other), item.events.single())
+                item.state.value = item.state.value.copy(shopItem = current.copy(options = emptyList()), shopItemOptions = emptyList())
+                scene.settle()
+                assertNull(scene.text("Характеристики"))
+                item.state.value = item.state.value.copy(shopItemOptions = listOf(
+                    ShopExtraOptions("Размер", listOf(ShopExtraOptions.OptionValue("other-size", "M", false)))
+                ))
+                scene.settle()
+                scene.click("M")
+                assertEquals(ShopItemPageStore.Intent.OnClickOption("other-size"), item.events.last())
+            }
+        }
+    }
+
     @Test fun productLoadingVariantsAndStockKeepCartActionsSafe() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             val item = FakeItem()

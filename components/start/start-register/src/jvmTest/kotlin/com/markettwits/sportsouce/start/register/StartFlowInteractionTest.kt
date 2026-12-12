@@ -254,10 +254,10 @@ class StartFlowInteractionTest {
 
     @Test
     fun distanceDetailsDoNotRegisterAndSoldOutDistanceHasNoActiveSelectionTarget() {
-        val available = DistinctDistance(null, null, null, null, detailedDescription = "<p>Описание дистанции</p>", format = "", id = 10,
+        val available = DistinctDistance(null, null, null, "6,7 км", detailedDescription = "<p>Описание дистанции</p>", format = "", id = 10,
             infiniteSlots = false, name = "Длинная дистанция для командного участия с дополнительными условиями",
             openSlots = 2, orderNumber = 0, slots = 10, stages = emptyList(), staticPrice = 300000)
-        val soldOut = available.copy(id = 11, name = "Нет свободных мест", openSlots = 0)
+        val soldOut = available.copy(id = 11, name = "Нет свободных мест", description = null, openSlots = 0)
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             var selected = 0
             ImageComposeScene(width = 320, height = 1800, density = Density(1f, scale)) {
@@ -272,9 +272,12 @@ class StartFlowInteractionTest {
                 assertTrue(toggles.all { it.size.height >= 48 })
                 toggles.first().config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
                 assertEquals(0, selected)
-                val soldButton = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+                val sold = scene.nodes().single {
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Мест нет" } == true }
-                assertTrue(soldButton.config.contains(SemanticsProperties.Disabled))
+                assertFalse(sold.config.contains(SemanticsActions.OnClick))
+                assertTrue(scene.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "6,7 км" }
+                })
                 val priceButton = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Выбрать" } == true }
                 assertTrue(priceButton.size.height >= 48)

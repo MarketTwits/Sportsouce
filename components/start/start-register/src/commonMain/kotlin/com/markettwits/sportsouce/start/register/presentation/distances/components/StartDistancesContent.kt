@@ -170,6 +170,10 @@ private fun DistanceItem(
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                         color = SauceTheme.colors.textPrimary)
+                    item.description?.trim()?.takeIf { it.isNotEmpty() && !title.contains(it, ignoreCase = true) }?.let {
+                        Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
+                            color = SauceTheme.colors.textSecondary)
+                    }
                     if (item.stages.size > 1) Text("Этапов: ${item.stages.size}", Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
                 }
@@ -188,9 +192,8 @@ private fun DistanceItem(
                             Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                             color = if (enabled) SauceTheme.colors.textPrimary else SauceTheme.colors.textMuted)
                     }
-                    SauceButton(
-                        title = if (enabled) "Выбрать" else availability.label,
-                        enabled = enabled,
+                    if (enabled) SauceButton(
+                        title = "Выбрать",
                         fillWidth = false,
                         onClick = onClick,
                     )

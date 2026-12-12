@@ -72,8 +72,8 @@ class DistanceAvailabilityDesignTest {
                 assertEquals(3, choices.size)
                 choices.forEach { assertTrue(it.config[SemanticsActions.OnClick].action!!.invoke()) }
                 assertEquals(listOf(1, 3, 4), selected)
-                assertTrue(buttons.single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Мест нет" } }
-                    .config.contains(SemanticsProperties.Disabled))
+                val unavailable = nodes.single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Мест нет" } }
+                assertFalse(unavailable.config.contains(SemanticsActions.OnClick))
             }
         }
     }

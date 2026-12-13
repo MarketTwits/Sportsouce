@@ -15,6 +15,7 @@ kotlin {
 
 
     sourceSets.jvmTest.dependencies {
+        implementation(libs.haze.glass)
         runtimeOnly(libs.kotlinx.coroutines.swing)
     }
 

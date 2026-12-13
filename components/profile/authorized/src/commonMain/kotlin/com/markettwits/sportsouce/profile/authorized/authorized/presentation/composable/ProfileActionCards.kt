@@ -1,38 +1,62 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.components.list.SauceActionRow
-import com.markettwits.core_ui.items.components.list.SauceListGroup
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
+
+internal fun stackProfileActions(width: Dp, fontScale: Float) = width < SauceSizes.touchTarget * 6 * fontScale
 
 @Composable
 internal fun ProfileActionCards(
-    modifier: Modifier = Modifier,
+    onClickResults: () -> Unit,
     onClickFavorites: () -> Unit,
     onClickMembers: () -> Unit,
-    onClickResults: () -> Unit,
-    unreadNotifications: Int = 0,
-    onClickNotifications: () -> Unit = {},
 ) {
-    SauceListGroup(modifier = modifier) {
-        item {
-            SauceActionRow(
-                "Уведомления",
-                onClickNotifications,
-                icon = Icons.Outlined.Notifications,
-                count = unreadNotifications.takeIf { it > 0 }?.toString(),
-            )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = stackProfileActions(maxWidth, LocalDensity.current.fontScale)
+        @Composable
+        fun Action(modifier: Modifier, title: String, icon: ImageVector, onClick: () -> Unit) {
+            SauceClickTarget(
+                onClick, modifier.sauceLiquidGlassSurface(SauceShapes.field, shadowElevation = SauceSpacing.extraSmall),
+            ) {
+                if (stacked) {
+                    Row(Modifier.fillMaxWidth().padding(SauceSpacing.medium),
+                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, tint = SauceTheme.colors.action)
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth().padding(vertical = SauceSpacing.medium),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                        Icon(icon, null, tint = SauceTheme.colors.action)
+                        Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelMedium, color = SauceTheme.colors.textPrimary, textAlign = TextAlign.Center)
+                    }
+                }
+            }
         }
-        item { SauceActionRow("Мои результаты", onClickResults, icon = Icons.Outlined.EmojiEvents) }
-        item { SauceActionRow("Избранное", onClickFavorites, icon = Icons.Default.FavoriteBorder) }
-        item { SauceActionRow("Участники", onClickMembers, icon = Icons.Default.Groups) }
+        @Composable
+        fun Actions(modifier: Modifier) {
+            Action(modifier, "Результаты", Icons.Outlined.EmojiEvents, onClickResults)
+            Action(modifier, "Избранное", Icons.Outlined.FavoriteBorder, onClickFavorites)
+            Action(modifier, "Участники", Icons.Outlined.Groups, onClickMembers)
+        }
+        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.weight(1f)) }
     }
 }
 

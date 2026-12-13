@@ -52,7 +52,7 @@ fun AuthorizedProfileScreen(component: AuthorizedProfileComponent, unreadNotific
             onClickClub = {
                 component.obtainOutput(AuthorizedProfileComponent.Output.Club)
             },
-            oClickSettings = {
+            onClickSettings = {
                 component.obtainOutput(AuthorizedProfileComponent.Output.Settings)
             },
             onRefresh = {

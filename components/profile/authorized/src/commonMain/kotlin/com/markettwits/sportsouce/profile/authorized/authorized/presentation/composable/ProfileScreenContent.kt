@@ -1,33 +1,38 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.throwable.SauceError
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.list.SauceListGroup
-import androidx.compose.material3.MaterialTheme
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarOverlayHost
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
@@ -47,7 +52,7 @@ internal fun ProfileScreenContent(
     socialNetwork: UserProfile.SocialNetwork,
     onRefresh: () -> Unit,
     onClickMembers: () -> Unit,
-    oClickSettings: () -> Unit,
+    onClickSettings: () -> Unit,
     onClickClub: () -> Unit,
     onClickStarts: () -> Unit,
     onClickOrders: () -> Unit,
@@ -68,73 +73,94 @@ internal fun ProfileScreenContent(
     val intentAction = rememberIntentActionByPlatform()
     val scroll = rememberScrollState()
     val colors = SauceTheme.colors
-    val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
-    var headerHeight by remember { mutableIntStateOf(0) }
+    val name = userName.ifBlank { "Мой профиль" }
+    val collapseDistance = with(LocalDensity.current) { ProfileCollapseDistance.toPx() }
+    val collapse = remember(scroll, collapseDistance) {
+        { (scroll.value / collapseDistance).coerceIn(0f, 1f) }
+    }
     var avatarColor by remember(userImageUrl) { mutableStateOf(Color.Unspecified) }
-    val profileTint by rememberImageBackdropTint(avatarColor.takeOrElse { colors.brand })
-    PullToRefreshScreen(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        indicatorCenterY = sauceFloatingActionCenterY(),
-    ) {
-        Column(modifier.fillMaxSize().drawWithCache {
-            val gradientHeight = statusBarHeight + headerHeight + 44.dp.toPx()
-            val gradient = Brush.verticalGradient(
-                0f to profileTint,
-                .50f to profileTint,
-                1f to colors.background,
-                endY = gradientHeight,
-            )
-            onDrawBehind {
-                drawRect(colors.background)
-                val offset = scroll.value.toFloat()
-                if (offset < gradientHeight) translate(top = -offset) {
-                    drawRect(gradient, size = size.copy(height = gradientHeight))
+    val profileTint = rememberImageBackdropTint(avatarColor.takeOrElse { colors.brand })
+    val gutter = Modifier.padding(horizontal = SauceSpacing.large)
+    SauceTopBarOverlayHost {
+        PullToRefreshScreen(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            indicatorCenterY = sauceFloatingActionCenterY(),
+        ) {
+            Box(modifier.fillMaxSize().background(colors.background)) {
+                SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                    // Inline buttons are part of the captured content, never sample their own layer.
+                    CompositionLocalProvider(LocalSauceTopBar provides null) {
+                        Column(Modifier.fillMaxSize().sauceVerticalScroll(scroll)) {
+                            Box(Modifier.fillMaxWidth().profileBackdrop(profileTint, colors.background, colors.textSecondary)
+                                .statusBarsPadding()) {
+                                AdaptivePane(fillHeight = false) {
+                                    Column(gutter) {
+                                        ProfileIdentity(name, userPhoneNumber, socialNetwork, collapse, onClickEditProfile,
+                                            onSocialNetworkClick, onAddSocialNetwork)
+                                        Spacer(Modifier.height(SauceSpacing.small))
+                                        ProfileActionCards(onClickResults, onClickFavorites, onClickMembers)
+                                    }
+                                }
+                            }
+                            AdaptivePane(fillHeight = false) {
+                                Column(Modifier.padding(vertical = SauceSpacing.large),
+                                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraLarge)) {
+                                    if (refreshError != null) {
+                                        refreshError.SauceErrorNotice(
+                                            modifier = gutter, title = "Не удалось обновить профиль",
+                                            retryLabel = "Повторить попытку", onClickRetry = onRefresh, compact = true,
+                                        )
+                                    }
+                                    ProfileRegistrationsBlock(
+                                        registrations = userRegistrations, registrationsCount = userRegistrationsCount,
+                                        onClickRegistration = onClickRegistration, onClickViewAll = onClickStarts,
+                                    )
+                                    ProfileRecentStartsBlock(starts = recentStarts, onClickStart = onClickRecentStart)
+                                    SauceListGroup(modifier = gutter, title = "Покупки и оплаты", contentPadding = ProfileListPadding) {
+                                        item { SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2) }
+                                        item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong) }
+                                    }
+                                    ProfileSupportLinks(gutter, onClickClub) { intentAction.openWebPage(SPORTSAUCE_TG_URL) }
+                                    ProfileExtraInfoContent(gutter)
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        }.verticalScroll(scroll)) {
-            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-            AdaptivePane(fillHeight = false) {
-                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    ProfileInfoTopBar(modifier = Modifier.padding(horizontal = 16.dp).onSizeChanged { headerHeight = it.height },
-                        imageUrl = userImageUrl, userName = userName, userPhoneNumber = userPhoneNumber,
-                        socialNetwork = socialNetwork, onClickImage = { isFullImage = true }, onClickEditProfile = onClickEditProfile,
-                        onSocialNetworkClick = onSocialNetworkClick, onAddSocialNetwork = onAddSocialNetwork,
-                        onAvatarColor = { avatarColor = it }, headerTint = { profileTint },
-                        avatarTransitionAnchor = avatarAnchor)
-                    if (refreshError != null) {
-                        refreshError.SauceErrorNotice(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            title = "Не удалось обновить профиль",
-                            retryLabel = "Повторить попытку",
-                            onClickRetry = onRefresh,
-                            compact = true,
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ProfileRegistrationsBlock(registrations = userRegistrations,
-                            registrationsCount = userRegistrationsCount,
-                            onClickRegistration = onClickRegistration, onClickViewAll = onClickStarts)
-                        ProfileActionCards(modifier = Modifier.padding(horizontal = 16.dp), onClickFavorites = onClickFavorites, onClickMembers = onClickMembers, onClickResults = onClickResults, unreadNotifications = unreadNotifications, onClickNotifications = onClickNotifications)
-                    }
-                    SauceListGroup(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        title = "Покупки и оплаты",
-                        titleStyle = MaterialTheme.typography.titleMedium,
-                    ) {
-                        item { SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2) }
-                        item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong) }
-                    }
-                    ProfileRecentStartsBlock(starts = recentStarts, onClickStart = onClickRecentStart)
-                    ProfileActionCadrs(modifier = Modifier.padding(horizontal = 16.dp), onClickClub = onClickClub, onClickSettings = oClickSettings,
-                        onClickHelp = { intentAction.openWebPage(SPORTSAUCE_TG_URL) })
-                    ProfileExtraInfoContent(Modifier.padding(horizontal = 16.dp))
-                    Spacer(Modifier.height(8.dp))
-                }
+                ProfileInfoTopBar(
+                    imageUrl = userImageUrl, userName = name, unreadNotifications = unreadNotifications,
+                    collapse = collapse, onClickNotifications = onClickNotifications, onClickSettings = onClickSettings,
+                    onClickEditProfile = onClickEditProfile, onClickImage = { isFullImage = true },
+                    onAvatarColor = { avatarColor = it }, avatarTransitionAnchor = avatarAnchor,
+                )
             }
         }
     }
     if (isFullImage) FullImageScreen(image = userImageUrl, transitionAnchor = avatarAnchor) { isFullImage = false }
+}
+
+private fun Modifier.profileBackdrop(tint: State<Color>, background: Color, ink: Color) = drawWithCache {
+    val lineColor = Brush.verticalGradient(
+        listOf(ink.copy(alpha = .13f), ink.copy(alpha = 0f)), endY = size.height * .76f,
+    )
+    val w = minOf(size.width * .44f, ProfileAvatarSize.toPx() * 2)
+    val h = minOf(size.height * .8f, ProfileAvatarSize.toPx() * 2)
+    val lines = Path().apply {
+        repeat(15) { i ->
+            val x = -i * SauceSpacing.small.toPx()
+            val y = x * .84f
+            moveTo(x, y + h)
+            cubicTo(x + w * .28f, y + h * .78f, x + w * .06f, y + h * .54f, x + w * .54f, y + h * .49f)
+            cubicTo(x + w * .98f, y + h * .44f, x + w * .66f, y + h * .18f, x + w, y)
+        }
+    }
+    val stroke = Stroke(width = SauceSpacing.extraSmall.toPx() / 4)
+    onDrawBehind {
+        drawRect(Brush.verticalGradient(0f to tint.value, .28f to tint.value, 1f to background))
+        drawPath(lines, lineColor, style = stroke)
+        scale(-1f, 1f) { translate(top = -h * .08f) { drawPath(lines, lineColor, style = stroke) } }
+    }
 }
 
 private const val SPORTSAUCE_TG_URL = "https://t.me/sportsoyuznsk"

@@ -1,166 +1,195 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
+import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.extensions.formatRussianPhone
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.image.dominantImageColor
 import com.markettwits.core_ui.items.image.enableImageColorSampling
-import com.markettwits.core_ui.items.image.social_networks.*
+import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.*
-import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
+import kotlin.math.roundToInt
+
+internal val ProfileAvatarSize = SauceSizes.touchTarget * 2
+internal val ProfileCollapseDistance = SauceSizes.touchTarget + SauceSpacing.large
+
+// Both captions follow the same gesture, including a reversal halfway through a drag.
+internal fun compactNameAlpha(progress: Float): Float =
+    ((progress - .5f) * 4f).coerceIn(0f, 1f)
+
+private fun avatarTravel(progress: Float): Float {
+    // Leave space for the first letter before the compact caption starts to appear.
+    val t = (progress * 2f).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
 
 @Composable
 internal fun ProfileInfoTopBar(
-    modifier: Modifier = Modifier,
     imageUrl: String,
     userName: String,
-    userPhoneNumber: String,
-    socialNetwork: UserProfile.SocialNetwork,
-    onClickImage: (String) -> Unit,
+    unreadNotifications: Int,
+    collapse: () -> Float,
+    onClickNotifications: () -> Unit,
+    onClickSettings: () -> Unit,
     onClickEditProfile: () -> Unit,
-    onSocialNetworkClick: (String) -> Unit,
-    onAddSocialNetwork: () -> Unit,
-    onAvatarColor: ((Color) -> Unit)? = null,
-    headerTint: () -> Color = { Color.Unspecified },
-    avatarTransitionAnchor: PhotoTransitionAnchor? = null,
+    onClickImage: () -> Unit,
+    onAvatarColor: (Color) -> Unit,
+    avatarTransitionAnchor: PhotoTransitionAnchor,
 ) {
     val colors = SauceTheme.colors
-    val hasSocialLinks = with(socialNetwork) {
-        instagram.isNotBlank() || telegram.isNotBlank() || vk.isNotBlank() || whatsapp.isNotBlank()
-    }
-    OnBackgroundCard(modifier, colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = colors.textPrimary)) {
-        Column(
-            Modifier.drawBehind {
-                val backdrop = headerTint()
-                drawRect(if (backdrop == Color.Unspecified) colors.surface else lerp(colors.surface, backdrop, .45f))
-            }.padding(SauceSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-        ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 220.dp * LocalDensity.current.fontScale
-                SauceClickTarget(modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Редактировать профиль" },
-                    onClickLabel = "Редактировать профиль", onClick = onClickEditProfile) {
-                    val identityModifier = Modifier.fillMaxWidth()
-                    if (stacked) {
-                        Column(identityModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                ProfileAvatar(imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor)
-                                Spacer(Modifier.weight(1f))
-                                Icon(Icons.Default.ChevronRight, null, Modifier.size(24.dp), tint = colors.textMuted)
-                            }
-                            ProfileIdentity(userName, userPhoneNumber)
-                        }
-                    } else Row(identityModifier, verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ProfileAvatar(imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor)
-                        ProfileIdentity(userName, userPhoneNumber, Modifier.weight(1f))
-                        Icon(Icons.Default.ChevronRight, null, Modifier.size(24.dp), tint = colors.textMuted)
+    val insets = WindowInsets.statusBars
+    val showPill by remember(collapse) { derivedStateOf { compactNameAlpha(collapse()) > 0f } }
+    val compact by remember(collapse) { derivedStateOf { compactNameAlpha(collapse()) >= .5f } }
+    Box(Modifier.fillMaxWidth().drawWithCache {
+        val fade = Brush.verticalGradient(
+            0f to colors.background, .65f to colors.background, .84f to colors.background.copy(alpha = .82f),
+            1f to colors.background.copy(alpha = 0f),
+            endY = insets.getTop(this) + (SauceSizes.touchTarget + SauceSpacing.section).toPx(),
+        )
+        onDrawBehind { drawRect(fade, alpha = collapse()) }
+    }.statusBarsPadding()) {
+        AdaptivePane(fillHeight = false) {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large).padding(top = SauceSpacing.medium),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                val nameStyle = MaterialTheme.typography.titleSmall
+                val nameWidth = rememberTextMeasurer().measure(userName, style = nameStyle, maxLines = 1).size.width
+                val maxPillWidth = maxWidth - (SauceSizes.touchTarget + SauceSpacing.small) * 2
+                val textStart = SauceSizes.touchTarget + SauceSpacing.small
+                val pillWidth = (with(LocalDensity.current) { nameWidth.toDp() } + textStart + SauceSpacing.large)
+                    .coerceAtMost(maxPillWidth).coerceAtLeast(SauceSizes.touchTarget)
+                SauceGlassIconButton(
+                    onClick = onClickNotifications,
+                    modifier = Modifier.align(Alignment.TopStart).semantics {
+                        if (unreadNotifications > 0) stateDescription = "Непрочитанных: $unreadNotifications"
+                    },
+                    contentDescription = "Уведомления",
+                    badge = {
+                        if (unreadNotifications > 0) Box(
+                            Modifier.align(Alignment.TopEnd).padding(SauceSpacing.extraSmall)
+                                .size(SauceSpacing.medium).background(colors.action, SauceShapes.button)
+                                .border(SauceSpacing.extraSmall / 2, colors.surface, SauceShapes.button)
+                        )
+                    },
+                ) { Icon(Icons.Outlined.Notifications, null) }
+                if (showPill) {
+                    SauceClickTarget(
+                        onClick = onClickEditProfile,
+                        enabled = compact,
+                        onClickLabel = "Редактировать профиль",
+                        shape = SauceShapes.button,
+                        modifier = Modifier.width(pillWidth)
+                            .semantics { if (!compact) hideFromAccessibility() }
+                            .graphicsLayer { alpha = compactNameAlpha(collapse()) }
+                            .sauceLiquidGlassSurface(shadowElevation = SauceSpacing.extraSmall),
+                    ) {
+                        Text(
+                            userName, Modifier.padding(start = textStart, end = SauceSpacing.large),
+                            color = colors.textPrimary, style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-            }
-            if (hasSocialLinks) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (socialNetwork.instagram.isNotBlank()) ProfileSocialButton(InstagramIcon, "Instagram", SauceTheme.colors.instagramBrand) { onSocialNetworkClick(socialNetwork.instagram) }
-                if (socialNetwork.telegram.isNotBlank()) ProfileSocialButton(IconTelegram, "Telegram", SauceTheme.colors.telegramBrand) { onSocialNetworkClick(socialNetwork.telegram) }
-                if (socialNetwork.vk.isNotBlank()) ProfileSocialButton(IconVk, "ВКонтакте", SauceTheme.colors.vkBrand) { onSocialNetworkClick(socialNetwork.vk) }
-                if (socialNetwork.whatsapp.isNotBlank()) ProfileSocialButton(WhatsappIcon, "WhatsApp", SauceTheme.colors.whatsappBrand) {
-                    onSocialNetworkClick("https://wa.me/${socialNetwork.whatsapp.replace("+", "").replace(" ", "")}")
-                }
-                ProfileSocialButton(Icons.Default.Add, "Изменить социальные сети", colors.textSecondary, onAddSocialNetwork)
+                // Move one image between both positions. Its measured bounds also anchor the photo viewer.
+                ProfileAvatar(
+                    imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor,
+                    Modifier.layout { measurable, constraints ->
+                        val fraction = collapse()
+                        val remaining = 1f - fraction
+                        val size = (SauceSizes.touchTarget + (ProfileAvatarSize - SauceSizes.touchTarget) * remaining * remaining).roundToPx()
+                        val avatar = measurable.measure(Constraints.fixed(size, size))
+                        val shift = ((pillWidth - SauceSizes.touchTarget).toPx() * avatarTravel(fraction) / 2).roundToInt()
+                        layout(constraints.maxWidth, ProfileAvatarSize.roundToPx()) {
+                            avatar.placeRelative((constraints.maxWidth - size) / 2 - shift, 0)
+                        }
+                    },
+                )
+                SauceGlassIconButton(
+                    onClick = onClickSettings, modifier = Modifier.align(Alignment.TopEnd),
+                    contentDescription = "Настройки",
+                ) { Icon(Icons.Outlined.Settings, null) }
             }
         }
-    }
-}
-
-@Composable
-private fun ProfileSocialButton(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
-    val tint = if (LocalDarkOrLightTheme.current) lerp(color, Color.White, 0.25f) else color
-    Surface(onClick = onClick, modifier = Modifier.size(SauceSizes.touchTarget), shape = SauceShapes.field,
-        color = SauceTheme.colors.surfaceSubtle) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, label, Modifier.size(SauceSizes.icon), tint = tint)
-        }
-    }
-}
-
-@Composable
-private fun ProfileIdentity(name: String, phoneNumber: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(name.ifBlank { "Мой профиль" }, style = MaterialTheme.typography.titleMedium,
-            color = SauceTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val phone = phoneNumber.formatRussianPhone()
-        if (phone.isNotBlank()) Text(phone, style = MaterialTheme.typography.bodyMedium,
-            color = SauceTheme.colors.textSecondary)
     }
 }
 
 @Composable
 private fun ProfileAvatar(
     imageUrl: String,
-    onClick: (String) -> Unit,
-    onAvatarColor: ((Color) -> Unit)?,
-    transitionAnchor: PhotoTransitionAnchor?,
+    onClick: () -> Unit,
+    onAvatarColor: (Color) -> Unit,
+    transitionAnchor: PhotoTransitionAnchor,
+    modifier: Modifier,
 ) {
     val context = LocalPlatformContext.current
-    val sampleColor = onAvatarColor != null
-    val model = remember(context, imageUrl, sampleColor) {
-        ImageRequest.Builder(context).data(imageUrl.takeIf { it.isNotBlank() }).crossfade(true)
-            .apply { if (sampleColor) enableImageColorSampling() }
-            .build()
+    val colors = SauceTheme.colors
+    val model = remember(context, imageUrl) {
+        ImageRequest.Builder(context).data(imageUrl.takeIf { it.isNotBlank() })
+            .crossfade(true).apply { enableImageColorSampling() }.build()
     }
-    SubcomposeAsyncImage(model = model, contentDescription = "Фото профиля",
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.size(64.dp).clip(CircleShape)
-            .then(transitionAnchor?.modifier(CircleShape) ?: Modifier)
-            .then(if (imageUrl.isNotBlank()) Modifier.clickable(role = Role.Button,
-                onClickLabel = "Открыть фото профиля") { onClick(imageUrl) } else Modifier),
-        onSuccess = { transitionAnchor?.updatePainter(it.painter) },
-        loading = { SauceSkeleton(Modifier.fillMaxSize(), CircleShape) },
-        success = { state ->
-            if (onAvatarColor != null && state.result.request.data == imageUrl) {
-                val density = LocalDensity.current
-                val direction = LocalLayoutDirection.current
-                LaunchedEffect(state.painter, imageUrl) {
-                    onAvatarColor(state.painter.dominantImageColor(density, direction, sampleHeight = 32))
-                }
-            }
-            SubcomposeAsyncImageContent()
-        },
-        error = { Surface(color = SauceTheme.colors.surfaceSubtle) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Person, null, Modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
-            }
-        } })
+    val shape = SauceShapes.button
+    Box(modifier) {
+        val image: @Composable () -> Unit = {
+            SubcomposeAsyncImage(
+                model = model, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(shape).background(colors.surfaceSubtle)
+                    .then(transitionAnchor.modifier(shape)),
+                onSuccess = { transitionAnchor.updatePainter(it.painter) },
+                loading = { SauceSkeleton(Modifier.fillMaxSize(), shape) },
+                success = { state ->
+                    val density = LocalDensity.current
+                    val direction = LocalLayoutDirection.current
+                    LaunchedEffect(state.painter, imageUrl) {
+                        if (state.result.request.data == imageUrl) {
+                            onAvatarColor(state.painter.dominantImageColor(density, direction, sampleHeight = 32))
+                        }
+                    }
+                    SubcomposeAsyncImageContent()
+                },
+                error = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Person, null, Modifier.fillMaxSize(.55f), tint = colors.textMuted)
+                    }
+                },
+            )
+        }
+        val ring = Modifier.fillMaxSize().semantics { contentDescription = "Фото профиля" }.clip(shape).background(colors.surface).padding(SauceSpacing.extraSmall)
+        if (imageUrl.isBlank()) Box(ring) { image() }
+        else SauceClickTarget(onClick, Modifier.fillMaxSize(), shape, onClickLabel = "Открыть фото профиля") {
+            Box(ring) { image() }
+        }
+    }
 }

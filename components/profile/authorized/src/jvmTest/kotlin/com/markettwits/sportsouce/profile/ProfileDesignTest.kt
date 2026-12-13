@@ -18,24 +18,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileExtraInfoContent
+import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileIdentity
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileRegistrationsBlock
-import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileInfoTopBar
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.screen.AuthorizedProfileScreen
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.store.AuthorizedProfileStore
 import com.markettwits.sportsouce.profile.registrations.domain.*
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
-import kotlinx.coroutines.flow.MutableStateFlow
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.*
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProfileDesignTest {
@@ -118,18 +123,23 @@ class ProfileDesignTest {
                 assertEquals(1, scene.nodes().count { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Мои регистрации" } })
                 scene.save("profile-loaded-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.clickLabel("Редактировать профиль")
-                scene.clickLabel("Изменить социальные сети")
-                scene.click("Мои результаты")
+                scene.click("Соцсети")
+                scene.click("Изменить социальные сети")
+                scene.click("Результаты")
                 scene.click("Избранное")
                 scene.click("Мои заказы")
                 scene.click("Оплаченные квитанции")
                 scene.click("Все 6")
                 scene.scrollTo("Осенний кросс 0")
+                val date = checkNotNull(scene.text(registrations.first().dateStartPreview))
+                val status = checkNotNull(scene.text(registrations.first().payment.title))
+                assertTrue(status.positionInRoot.y >= date.positionInRoot.y + date.size.height)
+                assertTrue(status.positionInRoot.x >= date.positionInRoot.x)
                 scene.click("Осенний кросс 0")
                 scene.scrollTo("Клуб"); scene.click("Клуб")
                 scene.scrollTo(recent.name); scene.click(recent.name)
                 scene.scrollTo("Участники"); scene.click("Участники")
-                scene.scrollTo("Настройки"); scene.click("Настройки")
+                scene.clickLabel("Настройки")
                 assertEquals(listOf(AuthorizedProfileComponent.Output.EditProfile, AuthorizedProfileComponent.Output.SocialNetwork,
                     AuthorizedProfileComponent.Output.MyResults, AuthorizedProfileComponent.Output.Favorites,
                     AuthorizedProfileComponent.Output.UserOrders, AuthorizedProfileComponent.Output.PaidReceipts, AuthorizedProfileComponent.Output.AllRegistries,
@@ -173,9 +183,9 @@ class ProfileDesignTest {
             val links = mutableListOf<String>()
             ImageComposeScene(width = width, height = 1600, density = Density(1f, scale)) {
                 Palette(dark) { Column(Modifier.padding(16.dp)) {
-                    ProfileInfoTopBar(imageUrl = "", userName = "Александра Александровна Константинопольская",
-                        userPhoneNumber = "+79991234567", socialNetwork = UserProfile.SocialNetwork("insta", "telegram", "+7 999 1234567", "vk"),
-                        onClickImage = {}, onClickEditProfile = {}, onSocialNetworkClick = { links += it }, onAddSocialNetwork = {})
+                    ProfileIdentity(collapse = { 0f }, userName = "Александра Александровна Константинопольская",
+                        phoneNumber = "+79991234567", socialNetwork = UserProfile.SocialNetwork("insta", "telegram", "+7 999 1234567", "vk"),
+                        onClickEditProfile = {}, onSocialNetworkClick = { links += it }, onAddSocialNetwork = {})
                     ProfileRegistrationsBlock(registrations = registrations.take(3),
                         onClickRegistration = {}, onClickViewAll = {})
                     ProfileRegistrationsBlock(registrations = registrations.drop(3),
@@ -184,9 +194,12 @@ class ProfileDesignTest {
             }.use { scene ->
                 scene.settle()
                 for (label in listOf("Instagram", "Telegram", "ВКонтакте", "WhatsApp", "Изменить социальные сети")) {
-                    val node = clickable(checkNotNull(scene.label(label)))
+                    scene.click("Соцсети")
+                    val node = clickable(checkNotNull(scene.text(label)) { label })
                     assertTrue(node.size.height >= 48 && node.size.width >= 48)
                     assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
+                    scene.settle()
+                    assertNull(scene.text("Telegram"))
                 }
                 assertEquals(listOf("insta", "telegram", "vk", "https://wa.me/79991234567"), links)
                 payments.forEach { assertNotNull(scene.text(it.title)) }
@@ -234,7 +247,7 @@ class ProfileDesignTest {
     }
 
     @Test
-    fun profileCarouselsScrollToThePaneEdgesWithOnlyOuterContentPadding() {
+    fun registrationCarouselKeepsOuterGuttersAndRecentRowsExpandInPlace() {
         for (width in listOf(320, 390)) {
             val fake = FakeProfile().apply {
                 state.value = AuthorizedProfileStore.State(user = user,
@@ -244,30 +257,168 @@ class ProfileDesignTest {
                 Palette(false) { AuthorizedProfileScreen(fake) }
             }.use { scene ->
                 scene.settle()
-                for ((header, first, last) in listOf(
-                    Triple("Мои регистрации", "Осенний кросс 0", "Осенний кросс 2"),
-                    Triple("Вы смотрели", "Просмотренный старт 0", "Просмотренный старт 2"),
-                )) {
-                    var viewport = checkNotNull(scene.text(first)).parent
-                    while (viewport != null && !viewport.config.contains(SemanticsProperties.HorizontalScrollAxisRange)) {
-                        viewport = viewport.parent
-                    }
-                    val scroll = checkNotNull(viewport)
-                    assertEquals(0f, scroll.positionInRoot.x, 0.5f)
-                    assertEquals(width, scroll.size.width)
-                    assertEquals(16f, checkNotNull(scene.text(header)).positionInRoot.x, 0.5f)
-                    assertEquals(16f, clickable(checkNotNull(scene.text(first))).positionInRoot.x, 0.5f)
-                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
-                    scene.settle()
-                    val card = clickable(checkNotNull(scene.text(first)))
-                    assertEquals(6f, card.positionInRoot.x, 0.5f)
-                    assertEquals(6f, card.boundsInRoot.left, 0.5f, "The card must remain visible inside the gutter")
-                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
-                    scene.settle()
-                    val lastCard = clickable(checkNotNull(scene.text(last)))
-                    assertEquals(width - 16f, lastCard.positionInRoot.x + lastCard.size.width, 0.5f)
-                    assertEquals(16f, checkNotNull(scene.text(header)).positionInRoot.x, 0.5f)
+                assertNull(scene.text("Просмотренный старт 2"))
+                scene.click("Все 3")
+                val rows = (0..2).map { clickable(checkNotNull(scene.text("Просмотренный старт $it"))) }
+                assertTrue(rows.zipWithNext().all { (above, below) -> above.boundsInRoot.bottom <= below.boundsInRoot.top })
+                scene.click("Просмотренный старт 2")
+                assertIs<AuthorizedProfileComponent.Output.Start>(fake.outputs.last())
+                scene.click("Свернуть")
+                assertNull(scene.text("Просмотренный старт 2"))
+                val header = "Мои регистрации"
+                val first = "Осенний кросс 0"
+                val last = "Осенний кросс 2"
+                var viewport = checkNotNull(scene.text(first)).parent
+                while (viewport != null && !viewport.config.contains(SemanticsProperties.HorizontalScrollAxisRange)) {
+                    viewport = viewport.parent
                 }
+                val scroll = checkNotNull(viewport)
+                assertEquals(0f, scroll.positionInRoot.x, 0.5f)
+                assertEquals(width, scroll.size.width)
+                assertEquals(16f, checkNotNull(scene.text(header)).positionInRoot.x, 0.5f)
+                assertEquals(16f, clickable(checkNotNull(scene.text(first))).positionInRoot.x, 0.5f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
+                scene.settle()
+                val card = clickable(checkNotNull(scene.text(first)))
+                assertEquals(6f, card.positionInRoot.x, 0.5f)
+                assertEquals(6f, card.boundsInRoot.left, 0.5f, "The card must remain visible inside the gutter")
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
+                scene.settle()
+                val lastCard = clickable(checkNotNull(scene.text(last)))
+                assertEquals(width - 16f, lastCard.positionInRoot.x + lastCard.size.width, 0.5f)
+                assertEquals(16f, checkNotNull(scene.text(header)).positionInRoot.x, 0.5f)
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun glassHeaderCollapsesAndKeepsActionsAccessibleWithoutBlurInEveryPalette() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (scale in listOf(1f, 2f)) {
+                val fake = FakeProfile().apply {
+                    state.value = AuthorizedProfileStore.State(user = user, recentStarts = listOf(recent))
+                }
+                ImageComposeScene(width = 360, height = 680, density = Density(1f, scale)) {
+                    CompositionLocalProvider(LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true)) {
+                        SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                            AuthorizedProfileScreen(fake, unreadNotifications = 7)
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val photo = checkNotNull(scene.label("Фото профиля"))
+                    val initial = photo.size.width
+                    assertTrue(initial >= 80)
+                    val quickActions = listOf("Результаты", "Избранное", "Участники").map {
+                        clickable(checkNotNull(scene.text(it))).boundsInRoot
+                    }
+                    if (scale == 1f) {
+                        assertTrue(quickActions.zipWithNext().all { (left, right) ->
+                            left.top == right.top && left.right < right.left
+                        })
+                    } else {
+                        assertTrue(quickActions.zipWithNext().all { (above, below) -> above.bottom < below.top })
+                    }
+                    val bell = checkNotNull(scene.label("Уведомления"))
+                    assertEquals("Непрочитанных: 7", bell.config[SemanticsProperties.StateDescription])
+                    scene.clickLabel("Уведомления")
+                    assertEquals(AuthorizedProfileComponent.Output.Notifications, fake.outputs.last())
+                    val settingsY = checkNotNull(scene.label("Настройки")).positionInRoot.y
+                    val scroll = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                    val move = scroll.config[SemanticsActions.ScrollBy].action!!
+                    assertTrue(move(0f, 48f))
+                    scene.settle()
+                    val middle = checkNotNull(scene.label("Фото профиля")).size.width
+                    assertTrue(move(0f, 200f))
+                    scene.settle()
+                    val small = checkNotNull(scene.label("Фото профиля")).size.width
+                    assertTrue(initial > middle && middle > small)
+                    val visibleName = scene.nodes().single { node ->
+                        !node.boundsInRoot.isEmpty && node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
+                            it.text == user.userInfo.name
+                        }
+                    }
+                    assertTrue(clickable(visibleName).config[SemanticsActions.OnClick].action!!.invoke())
+                    assertEquals(AuthorizedProfileComponent.Output.EditProfile, fake.outputs.last())
+                    val settings = clickable(checkNotNull(scene.label("Настройки")))
+                    assertEquals(settingsY, settings.positionInRoot.y, .5f)
+                    assertTrue(settings.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                    scene.settle()
+                    assertEquals(AuthorizedProfileComponent.Output.Settings, fake.outputs.last())
+                    assertTrue(move(0f, -1000f))
+                    scene.settle()
+                    assertEquals(initial, checkNotNull(scene.label("Фото профиля")).size.width)
+                    scene.assertTextFits()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun compactCaptionClearsTheAvatarThroughoutBothScrollDirections() {
+        for (name in listOf("Ия", "Александра Константинопольская")) {
+            val fake = FakeProfile().apply {
+                state.value = AuthorizedProfileStore.State(user = user.copy(userInfo = user.userInfo.copy(name = name)))
+            }
+            ImageComposeScene(width = 320, height = 620) {
+                Palette(false) { AuthorizedProfileScreen(fake) }
+            }.use { scene ->
+                scene.settle()
+                val move = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                    .config[SemanticsActions.ScrollBy].action!!
+                val start = checkNotNull(scene.label("Фото профиля")).boundsInRoot
+                var previous = 0
+                for (offset in listOf(24, 34, 40, 48, 56, 64, 56, 48, 40, 34, 24, 0)) {
+                    assertTrue(move(0f, (offset - previous).toFloat()))
+                    scene.settle()
+                    previous = offset
+                    val avatar = checkNotNull(scene.label("Фото профиля")).boundsInRoot
+                    val settings = checkNotNull(scene.label("Настройки")).boundsInRoot
+                    val bell = checkNotNull(scene.label("Уведомления")).boundsInRoot
+                    assertTrue(avatar.left > bell.right)
+                    if (offset >= 34) {
+                        // The fading large name can still intersect the bottom edge of the toolbar.
+                        val caption = scene.nodes().single { node ->
+                            settings.center.y in node.boundsInRoot.top..node.boundsInRoot.bottom &&
+                                node.config.getOrNull(SemanticsProperties.Text)
+                                .orEmpty().any { it.text == name }
+                        }
+                        assertTrue(caption.boundsInRoot.left >= avatar.right, "Avatar $avatar covers the name ${caption.boundsInRoot} at $offset")
+                        assertTrue(caption.boundsInRoot.right < settings.left)
+                    }
+                }
+                assertEquals(start, checkNotNull(scene.label("Фото профиля")).boundsInRoot)
+            }
+        }
+    }
+
+    @Test
+    fun largePrintGivesThePaymentLabelEnoughRoomForWholeWords() {
+        for (scale in listOf(1f, 2f)) {
+            ImageComposeScene(width = 320, height = 720, density = Density(1f, scale)) {
+                Palette(false) {
+                    ProfileRegistrationsBlock(registrations = registrations.take(3),
+                        onClickViewAll = {}, onClickRegistration = {})
+                }
+            }.use { scene ->
+                scene.settle()
+                val title = checkNotNull(scene.text(registrations.first().startTitle))
+                val card = clickable(title)
+                val label = checkNotNull(scene.text(registrations.first().payment.title))
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                assertEquals(1, layouts.single().lineCount)
+                if (scale == 2f) {
+                    assertEquals(12f, title.positionInRoot.x - card.positionInRoot.x, .5f)
+                    assertTrue(title.positionInRoot.y > card.positionInRoot.y + 100f)
+                } else {
+                    assertTrue(title.positionInRoot.x > card.positionInRoot.x + 80f)
+                }
+                scene.assertTextFits()
             }
         }
     }

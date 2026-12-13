@@ -6,10 +6,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
 @Composable
@@ -18,18 +18,19 @@ internal fun ProfileRegistrationsBlock(
     registrationsCount: Int = registrations.size,
     onClickRegistration: (StartOrderInfo) -> Unit, onClickViewAll: () -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.padding(horizontal = 16.dp)) {
-            ProfileSectionHeader("Мои регистрации", if (registrationsCount == 0) "Все" else "Все $registrationsCount", onClickViewAll)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+        Box(Modifier.padding(horizontal = SauceSpacing.large)) {
+            ProfileSectionHeader("Мои регистрации", if (registrationsCount == 0) "Все" else "Все $registrationsCount",
+                onClick = onClickViewAll)
         }
         if (registrations.isEmpty()) {
-            OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("Регистраций пока нет", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
+            OnBackgroundCard(Modifier.padding(horizontal = SauceSpacing.large)) {
+                Text("Регистраций пока нет", Modifier.padding(SauceSpacing.large), style = MaterialTheme.typography.bodyMedium,
                     color = SauceTheme.colors.textSecondary)
             }
         } else BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val cardWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp).coerceAtMost(280.dp)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val cardWidth = registrationWidth(maxWidth, registrations.size > 1)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = SauceSpacing.large), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                 registrations.take(3).forEach { registration ->
                     ProfilePreviewCard(registration.startTitle, registration.image, registration.dateStartPreview,
                         modifier = Modifier.width(cardWidth), onClick = { onClickRegistration(registration) }) {
@@ -39,4 +40,9 @@ internal fun ProfileRegistrationsBlock(
             }
         }
     }
+}
+
+internal fun registrationWidth(width: Dp, multiple: Boolean): Dp {
+    val inset = if (multiple) SauceSpacing.section * 2 else SauceSpacing.large * 2
+    return (width - inset).coerceIn(SauceSizes.touchTarget * 4, SauceSizes.touchTarget * 8)
 }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.review.review.presentation.components.albums
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -48,16 +49,15 @@ internal fun ReviewPhotoAlbums(
         } else BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = (maxWidth * 0.68f).coerceAtMost(340.dp)
             val skeletons = loading && items.isEmpty()
-            LazyRow(Modifier.fillMaxWidth().then(if (skeletons) Modifier.semantics {
-                contentDescription = "Загрузка фотоальбомов"
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            } else Modifier), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (skeletons) items(3, key = { "album-placeholder-$it" }) {
-                    PhotoAlbumCard(null, Modifier.width(width), null)
-                }
-                items(items, key = { it.id }) { album ->
-                    PhotoAlbumCard(album, Modifier.width(width)) { onClickAlbum(album.id) }
+            SauceSkeletonGroup(active = skeletons, contentDescription = "Загрузка фотоальбомов", reserveSpace = true) {
+                LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (skeletons) items(3, key = { "album-placeholder-$it" }) {
+                        PhotoAlbumCard(null, Modifier.width(width), null)
+                    }
+                    items(items, key = { it.id }) { album ->
+                        PhotoAlbumCard(album, Modifier.width(width)) { onClickAlbum(album.id) }
+                    }
                 }
             }
         }

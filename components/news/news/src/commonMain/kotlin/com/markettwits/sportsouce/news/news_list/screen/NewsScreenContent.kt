@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.news.news_list.screen
 
+import androidx.compose.runtime.key
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -61,7 +62,7 @@ fun NewsScreenContent(
 
         newsItems.fold(
             onLoading = {
-                resolvedState = NewsUiState.Loading
+                resolvedState = if (state.error == null) NewsUiState.Loading else NewsUiState.Error
             },
             onException = { error ->
                 resolvedState = NewsUiState.Error
@@ -152,7 +153,9 @@ fun NewsScreenContent(
                             hashtagItems.refresh()
                         }
                     ) {
-                        AnimatedContent(
+                        if (contentState.state == NewsUiState.Loading) {
+                            key(state.selectedCategoryId, state.selectedHashtag?.id) { NewsFeedLoadingList() }
+                        } else AnimatedContent(
                             targetState = contentState,
                             transitionSpec = {
                                 fadeIn(animationSpec = tween(180))
@@ -161,9 +164,7 @@ fun NewsScreenContent(
                             label = "NewsContentState"
                         ) { uiState ->
                             when (uiState.state) {
-                                NewsUiState.Loading -> {
-                                    NewsFeedLoadingList()
-                                }
+                                NewsUiState.Loading -> Unit
 
                                 NewsUiState.Success -> {
                                     NewsFeedList(

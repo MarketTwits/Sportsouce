@@ -52,7 +52,11 @@ class ReviewScreenDesignTest {
                     Palette(dark) { ReviewScreen(component, notification = {}) }
                 }
             }.use { scene ->
+                scene.advanceFrames(2)
+                assertTrue(scene.loadingLabels().isEmpty())
+                val initialMenuTop = scene.clickableForText("Популярные").boundsInRoot.top
                 scene.settle()
+                assertEquals(initialMenuTop, scene.clickableForText("Популярные").boundsInRoot.top, 2f)
                 assertEquals(setOf("Загрузка новостей", "Загрузка актуальных стартов"), scene.loadingLabels())
                 val menuTop = scene.clickableForText("Популярные").boundsInRoot.top
                 for (title in listOf("Популярные", "Новости", "Клуб", "Фотоархив", "Магазин")) {

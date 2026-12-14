@@ -5,17 +5,16 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
-import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
-import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
+import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import kotlinx.coroutines.launch
@@ -46,11 +45,6 @@ fun NewsFeedList(
             }
         }
 
-        if (items.loadState.append is LoadState.Loading) {
-            items(4) {
-                NewsFeedItemShimmer()
-            }
-        }
     }
 }
 

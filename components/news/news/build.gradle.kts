@@ -10,6 +10,10 @@ kotlin {
     }
 
     sourceSets {
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+
         commonMain.dependencies {
             api(projects.components.news.newsCommon)
             implementation(projects.components.core.ui)

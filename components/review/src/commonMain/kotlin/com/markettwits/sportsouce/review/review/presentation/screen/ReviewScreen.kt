@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.review.review.presentation.screen
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import com.markettwits.core_ui.items.theme.SauceMotion
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -54,6 +60,14 @@ fun ReviewScreen(
     }
 
     val colors = SauceTheme.colors
+    val hasContent = state.review.news.isNotEmpty() || state.review.actualStarts.isNotEmpty() ||
+        !state.review.products.isNullOrEmpty() || !state.review.merchProducts.isNullOrEmpty()
+    val reveal = remember { Animatable(if (hasContent) 1f else 0f) }
+    LaunchedEffect(hasContent) {
+        if (hasContent && reveal.value < 1f) {
+            reveal.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
+        }
+    }
     val scroll = rememberScrollState()
     val toolbarState = rememberCollapsingToolbarScaffoldState()
     var newsHeight by remember { mutableIntStateOf(0) }
@@ -108,6 +122,7 @@ fun ReviewScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll)
+                    .graphicsLayer { alpha = if (hasContent) .45f + .55f * reveal.value else 1f }
             ) {
                 ReviewContent(
                     isLoading = state.isLoading,

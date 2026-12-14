@@ -110,8 +110,9 @@ fun NewsHashtagsBottomSheet(
                 }
             }
 
-            when (val refreshState = hashtags.loadState.refresh) {
-                is LoadState.Error -> {
+            val refreshState = hashtags.loadState.refresh
+            when {
+                refreshState is LoadState.Error -> {
                     refreshState.error.rememberSauceError().SauceErrorNotice(
                         title = "Не удалось загрузить хештеги",
                         onClickRetry = { hashtags.refresh() },
@@ -122,10 +123,11 @@ fun NewsHashtagsBottomSheet(
                     )
                 }
 
-                is LoadState.Loading -> {
+                refreshState is LoadState.Loading && hashtags.itemCount == 0 -> {
                     SauceSkeletonGroup(
                         modifier = Modifier.fillMaxWidth(),
                         contentDescription = "Загрузка хештегов",
+                        reserveSpace = true,
                     ) {
                         FlowRow(
                             modifier = Modifier
@@ -186,23 +188,6 @@ fun NewsHashtagsBottomSheet(
                                     },
                                     label = hashtag.name,
                                 )
-                            }
-                            if (hashtags.loadState.append is LoadState.Loading && normalizedQuery.isBlank()) {
-                                SauceSkeletonGroup(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentDescription = "Загрузка дополнительных хештегов",
-                                ) {
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
-                                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
-                                    ) {
-                                        repeat(4) { index ->
-                                            NewsHashtagShimmerItem(
-                                                modifier = Modifier.width(shimmerChipWidths[index % shimmerChipWidths.size]),
-                                            )
-                                        }
-                                    }
-                                }
                             }
                             val appendState = hashtags.loadState.append
                             if (appendState is LoadState.Error && normalizedQuery.isBlank()) {

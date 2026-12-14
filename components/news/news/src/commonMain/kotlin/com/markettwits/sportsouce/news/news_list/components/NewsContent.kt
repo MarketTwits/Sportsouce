@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.news.news_list.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,10 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -82,17 +80,16 @@ fun NewsContent(
         val sidePadding = 16.dp.coerceAtMost((maxWidth - cardWidth) / 2)
         val pageSpacing = 16.dp
         if (isLoading && banners.isEmpty()) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().semantics {
-                    contentDescription = "Загрузка новостей"
-                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-                },
-                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = 12.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(pageSpacing),
-                userScrollEnabled = false,
-            ) {
-                items(3, key = { "loading-news-$it" }) {
-                    NewsItemCardShimmer(cardWidth = cardWidth)
+            SauceSkeletonGroup(contentDescription = "Загрузка новостей", reserveSpace = true) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = 12.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(pageSpacing),
+                    userScrollEnabled = false,
+                ) {
+                    items(3, key = { "loading-news-$it" }) {
+                        NewsItemCardShimmer(cardWidth = cardWidth)
+                    }
                 }
             }
         } else if (banners.isNotEmpty()) {

@@ -14,17 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
-import com.markettwits.core_ui.items.image.DefaultImages
+import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
@@ -55,43 +51,7 @@ fun OrderDetailCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Event image
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(Shapes.medium)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            ) {
-                SubcomposeAsyncImage(
-                    model = orderInfo.image.takeIf { it.isNotEmpty() },
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(Shapes.medium),
-                    contentScale = ContentScale.Crop,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .size(120.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                                .shimmer(
-                                    tiltAngle = 30,
-                                    gradientColors = listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-                                        Color.Transparent,
-                                    )
-                                )
-                        )
-                    },
-                    error = {
-                        SubcomposeAsyncImageContent(
-                            modifier = Modifier.fillMaxSize(),
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    }
-                )
-            }
+            SauceCoverImage(orderInfo.image, Modifier.size(120.dp).clip(SauceShapes.field))
 
             // Event title and basic info
             Column(

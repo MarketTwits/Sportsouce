@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.markettwits.IntentAction
 import com.markettwits.capturable.*
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -43,7 +42,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.selection.SauceRadioRow
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -51,7 +50,6 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
-
 import com.markettwits.sportsouce.profile.registrations.presentation.management.InlineRegistrationError
 
 private enum class ShareCardStyle(val title: String) {
@@ -917,16 +915,7 @@ private fun TicketShareCard(orderInfo: StartOrderInfo) {
 
 @Composable
 private fun ShareCover(url: String, modifier: Modifier) {
-    val fallback = DefaultImages.EmptyImageStart()
-    AsyncImage(
-        model = imageRequestCrossfade(url.takeIf(String::isNotBlank)),
-        contentDescription = null,
-        modifier = modifier.background(SauceTheme.colors.actionSoft),
-        contentScale = ContentScale.Crop,
-        placeholder = fallback,
-        fallback = fallback,
-        error = fallback,
-    )
+    SauceCoverImage(url, modifier)
 }
 
 @Composable

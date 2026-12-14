@@ -10,17 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -51,13 +48,8 @@ internal fun SeriesStartCard(
         BoxWithConstraints(Modifier.fillMaxWidth().padding(SauceSpacing.large)) {
             val stacked = maxWidth < 240.dp * LocalDensity.current.fontScale
             val posterWidth = (maxWidth * 0.35f).coerceAtMost(150.dp)
-            val placeholder = DefaultImages.EmptyImageStart()
             val poster: @Composable (Modifier) -> Unit = { imageModifier ->
-                AsyncImage(
-                    model = imageRequestCrossfade(item.image), contentDescription = null,
-                    placeholder = placeholder, error = placeholder, contentScale = ContentScale.Crop,
-                    modifier = imageModifier.clip(SauceShapes.field),
-                )
+                SauceCoverImage(item.image, imageModifier.clip(SauceShapes.field))
             }
             if (stacked) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {

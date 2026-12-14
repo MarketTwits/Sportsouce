@@ -1,5 +1,7 @@
 package com.markettwits.core_ui.items.screens
 
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -362,7 +364,8 @@ private fun ViewerImage(
             SideEffect { onImageLoaded(painter) }
             Image(painter, null, imageModifier, contentScale = ContentScale.Fit)
         } else {
-            SubcomposeAsyncImage(model = url, contentDescription = null, modifier = imageModifier,
+            SubcomposeAsyncImage(model = if (initialPainter == null) imageRequestCrossfade(url) else url,
+                contentDescription = null, modifier = imageModifier,
                 contentScale = ContentScale.Fit, filterQuality = FilterQuality.High,
                 loading = {
                     if (initialPainter != null) {
@@ -383,7 +386,14 @@ private fun ViewerImage(
         return
     }
     if (url.isBlank()) {
-        Box(imageModifier) { ViewerImageLoading() }
+        Box(imageModifier, contentAlignment = Alignment.Center) {
+            if (initialPainter != null) {
+                SideEffect { onImageLoaded(initialPainter) }
+                Image(initialPainter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            } else {
+                Text("Фото недоступно", style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
+            }
+        }
         return
     }
     AlbumImage(url, if (active || opened) AlbumImageSize.Full else AlbumImageSize.Grid,

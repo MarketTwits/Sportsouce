@@ -1,33 +1,39 @@
 package com.markettwits.core_ui.items.image
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
 import coil3.*
 import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.request.SuccessResult
-import coil3.memory.MemoryCache
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import kotlin.test.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalComposeUiApi::class)
 class AlbumImageLoadingTest {
@@ -307,6 +313,73 @@ class AlbumImageLoadingTest {
                 assertEquals(1, requests.size)
             }
         } finally { loader.shutdown() }
+    }
+
+    @Test fun coverUsesOneRequestAndKeepsTheCachedImageVisibleOnRemount() = runBlocking<Unit> {
+        val requests = ConcurrentLinkedQueue<String>()
+        val pending = CompletableDeferred<Image>()
+        val loader = loader(requests) { pending.await() }
+        var mount by mutableIntStateOf(0)
+        var sampled = Color.Unspecified
+        try {
+            ImageComposeScene(120, 160) {
+                SauceTheme(darkTheme = true) {
+                    key(mount) {
+                        SauceCoverImage(source, Modifier.fillMaxSize(), onCoverColor = { sampled = it }, imageLoader = loader)
+                    }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { requests.isNotEmpty() }
+                val surface = frames.next()[60, 80]
+                assertEquals(DarkSauceColors.surfaceSubtle, surface)
+                pending.complete(blue(256))
+                var intermediate = false
+                frames.until {
+                    val pixel = it[60, 80]
+                    if (pixel.blue > surface.blue + .02f && pixel.blue < .98f) intermediate = true
+                    pixel.blue > .99f
+                }
+                assertTrue(intermediate, "A fresh cover should fade from the theme surface")
+                assertTrue(sampled.blue > .95f, "Sample the actual image, not the loading background")
+                mount++
+                repeat(6) { assertTrue(frames.next()[60, 80].blue > .99f, "Cache hit replayed the transition") }
+                assertEquals(listOf(source), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun coverMissingAndFailedUrlsShareFallbackAndClearThePreviousPreview() = runBlocking<Unit> {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val requests = ConcurrentLinkedQueue<String>()
+            val anchor = PhotoTransitionAnchor()
+            val loader = loader(requests) { if (it == source) red(192) else throw IOException("offline") }
+            var url by mutableStateOf("  ")
+            try {
+                ImageComposeScene(96, 128, density = Density(1f, 2f)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                            SauceCoverImage(url, Modifier.fillMaxSize().then(anchor.modifier()),
+                                transitionAnchor = anchor, imageLoader = loader)
+                        }
+                    }
+                }.use { scene ->
+                    val frames = Frames(scene)
+                    val fallback = frames.next()
+                    assertTrue(requests.isEmpty())
+                    assertNull(anchor.snapshot())
+                    url = source
+                    frames.until { it[48, 64].red > .99f && it[48, 64].green < .01f }
+                    assertNotNull(anchor.snapshot())
+                    url = "https://cdn.sportsauce.ru/missing.jpg"
+                    frames.until { frame ->
+                        requests.size == 2 && (10..80 step 10).all { x -> frame[x, 64] == fallback[x, 64] }
+                    }
+                    assertNull(anchor.snapshot())
+                    assertEquals(2, requests.size)
+                }
+            } finally { loader.shutdown() }
+        }
     }
 
     private fun loader(requests: ConcurrentLinkedQueue<String>, fetch: suspend (String) -> Image) =

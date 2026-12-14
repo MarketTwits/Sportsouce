@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -90,7 +89,7 @@ private fun SponsorCard(sponsor: StartItem.Sponsor, onClick: () -> Unit) {
                         Icon(Icons.Outlined.Business, null, Modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
                     }
                 },
-                loading = { SauceSkeleton(Modifier.fillMaxSize()) },
+                loading = {},
                 success = { SubcomposeAsyncImageContent(modifier = Modifier.padding(8.dp)) },
             )
             Text(sponsor.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,

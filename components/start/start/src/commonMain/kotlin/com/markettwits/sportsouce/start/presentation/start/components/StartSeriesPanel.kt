@@ -23,17 +23,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -168,15 +165,7 @@ private fun StartTimelineEntry(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
-            val placeholder = DefaultImages.EmptyImageStart()
-            AsyncImage(
-                model = imageRequestCrossfade(item.image),
-                contentDescription = null,
-                placeholder = placeholder,
-                error = placeholder,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 48.dp, height = 72.dp).clip(SauceShapes.badge),
-            )
+            SauceCoverImage(item.image, Modifier.size(width = 48.dp, height = 72.dp).clip(SauceShapes.badge))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 Text(item.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary)

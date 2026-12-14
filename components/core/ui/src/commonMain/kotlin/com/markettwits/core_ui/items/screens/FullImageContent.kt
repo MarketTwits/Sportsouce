@@ -14,12 +14,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -45,10 +41,8 @@ fun FullImageContent(
         Box(frameModifier.clip(RectangleShape)) {
             if (isPortrait) {
                 Box(Modifier.matchParentSize()) {
-                    SubcomposeAsyncImage(
-                        model = imageRequestCrossfade(imageUrl),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                    SauceCoverImage(
+                        url = imageUrl,
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
@@ -57,9 +51,6 @@ fun FullImageContent(
                                 alpha = 1f - fraction * 0.55f
                             }
                             .blur(radius = 4.dp),
-                        error = {
-                            SubcomposeAsyncImageContent(painter = DefaultImages.EmptyImageStart())
-                        },
                     )
                     Box(
                         modifier = Modifier
@@ -81,17 +72,10 @@ fun FullImageContent(
                 shape = Shapes.large,
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
-                SubcomposeAsyncImage(
-                    model = imageRequestCrossfade(imageUrl),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                SauceCoverImage(
+                    url = imageUrl,
                     modifier = imageModifier.then(transitionAnchor?.modifier(Shapes.large) ?: Modifier),
-                    onSuccess = { transitionAnchor?.updatePainter(it.painter) },
-                    error = {
-                        SubcomposeAsyncImageContent(
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    },
+                    transitionAnchor = transitionAnchor,
                 )
             }
         }

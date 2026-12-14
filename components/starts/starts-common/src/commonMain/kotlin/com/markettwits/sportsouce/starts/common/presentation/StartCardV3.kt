@@ -15,12 +15,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -31,11 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.image.DefaultImages
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -74,19 +77,7 @@ fun StartCardV3(
                         shape = Shapes.medium
                     )
             ) {
-                AsyncImage(
-                    model = imageRequestCrossfade(start.image),
-                    filterQuality = FilterQuality.Medium,
-                    contentDescription = start.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    placeholder = ColorPainter(MaterialTheme.colorScheme.primaryContainer),
-                    error = if (start.image.isEmpty()) {
-                        DefaultImages.EmptyImageStart()
-                    } else {
-                        ColorPainter(MaterialTheme.colorScheme.primaryContainer)
-                    }
-                )
+                SauceCoverImage(start.image, Modifier.fillMaxSize(), contentDescription = start.name)
 
                 Column(
                     modifier = Modifier
@@ -172,35 +163,27 @@ fun StartCardV3(
                                     )
                                 }
 
-                                if (organizerLogo != null) {
-                                    AsyncImage(
-                                        model = imageRequestCrossfade(organizerLogo),
-                                        contentDescription = organizer.name,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(Shapes.large)
-                                            .border(
-                                                width = 1.dp,
-                                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                                shape = Shapes.large
-                                            ),
-                                        contentScale = ContentScale.Crop,
-                                        placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                                        error = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(Shapes.large)
-                                            .background(SauceTheme.colors.brandContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
+                                Box(
+                                    modifier = Modifier.size(28.dp).clip(SauceShapes.button)
+                                        .background(SauceTheme.colors.brandContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    var unavailable by remember(organizerLogo) { mutableStateOf(organizerLogo == null) }
+                                    if (unavailable) {
                                         Icon(
                                             modifier = Modifier.size(16.dp),
                                             imageVector = Icons.Default.Person,
                                             contentDescription = null,
-                                            tint = SauceTheme.colors.onBrandContainer
+                                            tint = SauceTheme.colors.onBrandContainer,
+                                        )
+                                    } else {
+                                        AsyncImage(
+                                            model = imageRequestCrossfade(organizerLogo),
+                                            contentDescription = organizer.name,
+                                            modifier = Modifier.fillMaxSize()
+                                                .border(1.dp, SauceTheme.colors.border, SauceShapes.button),
+                                            contentScale = ContentScale.Crop,
+                                            onError = { unavailable = true },
                                         )
                                     }
                                 }

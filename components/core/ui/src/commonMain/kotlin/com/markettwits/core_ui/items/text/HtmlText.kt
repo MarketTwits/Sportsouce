@@ -29,10 +29,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.shimmer
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
-import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /**
@@ -192,30 +192,18 @@ private fun ColumnScope.HtmlTextImages(
     images.forEachIndexed { index, imageUrl ->
         val anchor = transitionAnchors[index]
         SubcomposeAsyncImage(
-            model = imageUrl,
+            model = imageRequestCrossfade(imageUrl),
             contentDescription = "Изображение ${index + 1} из ${images.size}",
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(Shapes.medium)
-                .then(anchor.modifier(Shapes.medium, ContentScale.FillWidth))
+                .clip(SauceShapes.field)
+                .then(anchor.modifier(SauceShapes.field, ContentScale.FillWidth))
                 .clickable(role = Role.Button, onClickLabel = "Открыть изображение") { onClickImage(index) },
             onSuccess = { anchor.updatePainter(it.painter) },
+            onError = { anchor.updatePainter(null) },
             loading = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .shimmer(
-                            tiltAngle = 30,
-                            gradientColors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.1f),
-                                Color.Transparent,
-                            )
-                        )
-                        .background(MaterialTheme.colorScheme.primary)
-                )
+                Box(Modifier.fillMaxWidth().height(200.dp).background(SauceTheme.colors.surfaceSubtle))
             },
             success = {
                 SubcomposeAsyncImageContent()

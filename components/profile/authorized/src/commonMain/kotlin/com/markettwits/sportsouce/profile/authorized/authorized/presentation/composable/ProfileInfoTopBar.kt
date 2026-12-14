@@ -26,17 +26,13 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.image.dominantImageColor
-import com.markettwits.core_ui.items.image.enableImageColorSampling
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.*
@@ -154,12 +150,8 @@ private fun ProfileAvatar(
     transitionAnchor: PhotoTransitionAnchor,
     modifier: Modifier,
 ) {
-    val context = LocalPlatformContext.current
     val colors = SauceTheme.colors
-    val model = remember(context, imageUrl) {
-        ImageRequest.Builder(context).data(imageUrl.takeIf { it.isNotBlank() })
-            .crossfade(true).apply { enableImageColorSampling() }.build()
-    }
+    val model = imageRequestCrossfade(imageUrl.takeIf(String::isNotBlank), sampleColors = true)
     val shape = SauceShapes.button
     Box(modifier) {
         val image: @Composable () -> Unit = {
@@ -168,7 +160,8 @@ private fun ProfileAvatar(
                 modifier = Modifier.fillMaxSize().clip(shape).background(colors.surfaceSubtle)
                     .then(transitionAnchor.modifier(shape)),
                 onSuccess = { transitionAnchor.updatePainter(it.painter) },
-                loading = { SauceSkeleton(Modifier.fillMaxSize(), shape) },
+                onError = { transitionAnchor.updatePainter(null) },
+                loading = {},
                 success = { state ->
                     val density = LocalDensity.current
                     val direction = LocalLayoutDirection.current

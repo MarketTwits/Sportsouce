@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.management
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -12,14 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
@@ -174,9 +170,7 @@ internal fun ExternalRegistrationForm(
             RegistrationPanel("Постер") {
                 val preview = poster?.bytes ?: entry?.poster?.url?.takeIf { showExistingPoster }
                 if (preview != null) {
-                    AsyncImage(preview, "Предпросмотр постера",
-                        Modifier.fillMaxWidth().height(144.dp).clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle),
-                        contentScale = ContentScale.Fit)
+                    RegistrationPreviewImage(preview, "Предпросмотр постера", Modifier.fillMaxWidth().height(144.dp))
                 }
                 poster?.name?.let { SheetText(it) }
                 SheetText("JPG, PNG или WebP до 5 МБ")

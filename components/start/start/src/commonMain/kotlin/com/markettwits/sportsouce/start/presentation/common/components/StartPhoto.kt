@@ -14,7 +14,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
 
@@ -27,7 +26,7 @@ fun StartPhoto(imageUrl: String, modifier: Modifier = Modifier, showUnavailableL
     }
     SubcomposeAsyncImage(model = imageRequestCrossfade(imageUrl), contentDescription = null,
         contentScale = ContentScale.Crop, modifier = modifier.background(SauceTheme.colors.surfaceSubtle),
-        loading = { Box(Modifier.fillMaxSize().shimmer().background(SauceTheme.colors.surfaceSubtle)) },
+        loading = {},
         error = { StartPhotoPlaceholder(Modifier.fillMaxSize(), showUnavailableLabel) },
         success = {
             SideEffect { onPainter(it.painter) }

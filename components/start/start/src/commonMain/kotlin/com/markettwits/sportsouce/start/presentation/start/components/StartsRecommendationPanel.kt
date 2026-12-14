@@ -17,15 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -76,21 +72,7 @@ private fun ImageCard(
                     .height(160.dp)
                     .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             ) {
-                SubcomposeAsyncImage(
-                    model = imageRequestCrossfade(model = item.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    error = {
-                        SubcomposeAsyncImageContent(
-                            modifier = Modifier,
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    },
-                    success = {
-                        SubcomposeAsyncImageContent(modifier = Modifier)
-                    }
-                )
+                SauceCoverImage(item.image, Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

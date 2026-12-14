@@ -16,10 +16,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
-import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Product photography keeps its original light studio background in either theme. */
@@ -38,12 +36,7 @@ fun SauceProductImage(
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
             onSuccess = { transitionAnchor?.updatePainter(it.painter) },
             onError = { transitionAnchor?.updatePainter(null) },
-            loading = {
-                SauceSkeleton(
-                    Modifier.fillMaxSize(),
-                    shape = if (topContentPadding > 0.dp) RectangleShape else SauceShapes.badge,
-                )
-            },
+            loading = {},
             success = {
                 SubcomposeAsyncImageContent(Modifier.fillMaxSize().background(Color.White).padding(top = topContentPadding)
                     .then(transitionAnchor?.modifier(transitionShape, ContentScale.Fit) ?: Modifier))

@@ -4,27 +4,34 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
+import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import com.markettwits.sportsouce.starts.favorites.presentation.components.StartCardDetailsHost
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import java.io.File
+import kotlin.test.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCardDetailsTest {
@@ -109,19 +116,19 @@ class StartCardDetailsTest {
             scene.tap(scene.moreButton())
             scene.settle()
             favorites.writeFailure = IllegalStateException("Write failed")
-            scene.clickText("Добавить в избранное")
+            scene.clickText("В избранное")
             assertTrue(favorites.favorites.value.isEmpty())
             scene.text("Произошла ошибка. Попробуйте ещё раз.")
             assertTrue(feedback.isEmpty())
             favorites.writeFailure = null
-            scene.clickText("Добавить в избранное")
+            scene.clickText("В избранное")
             assertEquals(listOf(start), favorites.favorites.value)
             scene.clickText("Закрыть")
             scene.tap(scene.moreButton())
             scene.settle()
             scene.clickText("Убрать из избранного")
             assertTrue(favorites.favorites.value.isEmpty())
-            assertTrue(scene.hasText("Добавить в избранное"))
+            assertTrue(scene.hasText("В избранное"))
             assertEquals(2, favorites.reads)
             assertEquals(listOf(HapticFeedbackType.Confirm), feedback)
         }
@@ -149,11 +156,11 @@ class StartCardDetailsTest {
             scene.settle()
             scene.tap(scene.moreButton())
             scene.settle()
-            assertFalse(scene.hasText("Добавить в избранное"))
+            assertFalse(scene.hasText("В избранное"))
             favorites.failure = AuthException("Guest")
             scene.clickText("Повторить")
             scene.text("Войдите в аккаунт, чтобы сохранять старты в избранное.")
-            assertFalse(scene.hasText("Добавить в избранное"))
+            assertFalse(scene.hasText("В избранное"))
             assertTrue(scene.hasText("Закрыть"))
         }
     }
@@ -166,7 +173,7 @@ class StartCardDetailsTest {
             scene.settle()
             scene.tap(scene.moreButton())
             scene.settle()
-            val favorite = scene.text("Добавить в избранное").clickableAncestor()
+            val favorite = scene.text("В избранное").clickableAncestor()
             val originalBounds = favorite.boundsInRoot
             val click = favorite.config[SemanticsActions.OnClick].action!!
             click()
@@ -174,18 +181,103 @@ class StartCardDetailsTest {
             scene.settle()
             assertEquals(1, favorites.writes)
             assertTrue(favorites.favorites.value.isEmpty())
-            val saving = scene.text("Добавить в избранное").clickableAncestor()
+            val saving = scene.text("В избранное").clickableAncestor()
             assertEquals(originalBounds, saving.boundsInRoot)
             assertEquals("Загрузка", saving.config[SemanticsProperties.StateDescription])
 
             scene.clickText("Закрыть")
-            allowSave.complete(Unit)
-            scene.settle()
-            assertEquals(listOf(start), favorites.favorites.value)
             scene.tap(scene.moreButton())
             scene.settle()
+            scene.text("Проверяем избранное…")
+            assertEquals(1, favorites.reads)
+            allowSave.complete(Unit)
+            scene.settle()
+            assertEquals(1, favorites.writes)
+            assertEquals(listOf(start), favorites.favorites.value)
             scene.text("Убрать из избранного")
             assertEquals(1, favorites.writes)
+        }
+    }
+
+    @Test
+    fun holdingTheCardOpensOneSheetWithOneOptionalHapticAndNeverNavigatesOnRelease() {
+        for (enabled in listOf(true, false)) {
+            val feedback = mutableListOf<HapticFeedbackType>()
+            val opened = mutableListOf<StartsListItem>()
+            val favorites = Favorites()
+            scene(favorites, haptics = enabled, black = true, onOpen = opened::add, hapticFeedback = object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                    feedback += hapticFeedbackType
+                }
+            }).use { scene ->
+                scene.settle()
+                val center = scene.text(start.name).boundsInRoot.center
+                scene.sendPointerEvent(PointerEventType.Press, center, type = PointerType.Touch)
+                scene.settle()
+                Thread.sleep(650)
+                scene.settle()
+                scene.sendPointerEvent(PointerEventType.Release, center, type = PointerType.Touch)
+                scene.settle()
+                assertEquals(1, favorites.reads)
+                assertEquals(if (enabled) listOf(HapticFeedbackType.LongPress) else emptyList(), feedback)
+                assertTrue(opened.isEmpty())
+                val open = scene.text("Открыть старт").clickableAncestor().config[SemanticsActions.OnClick].action!!
+                open()
+                open()
+                scene.settle()
+                assertEquals(listOf(start), opened)
+                assertFalse(scene.hasText("Открыть старт"))
+            }
+        }
+    }
+
+    @Test
+    fun dragAndRemovingTheSourceCannotNavigate() {
+        val favorites = Favorites()
+        val visible = mutableStateOf(true)
+        scene(favorites, visible = { visible.value }, onOpen = { fail("Detached source opened") }).use { scene ->
+            scene.settle()
+            val center = scene.text(start.name).boundsInRoot.center
+            scene.sendPointerEvent(PointerEventType.Press, center, type = PointerType.Touch)
+            val outside = center + Offset(0f, 260f)
+            scene.sendPointerEvent(PointerEventType.Move, outside, type = PointerType.Touch)
+            scene.sendPointerEvent(PointerEventType.Release, outside, type = PointerType.Touch)
+            scene.settle()
+            assertEquals(0, favorites.reads)
+            scene.tap(scene.moreButton())
+            scene.settle()
+            scene.text("Открыть старт")
+            visible.value = false
+            scene.settle()
+            assertFalse(scene.hasText("Открыть старт"))
+        }
+    }
+
+    @Test
+    @OptIn(InternalComposeUiApi::class)
+    fun keyboardPreviewSharesOnlyThePublicLinkAndRestoresFocusOnEscape() {
+        for (slug in listOf(start.slug, "  ")) {
+            val shared = mutableListOf<String>()
+            val item = start.copy(slug = slug, slots = StartsListItem.Slots("", "", true, true))
+            scene(Favorites(), width = 900, item = item, onShare = shared::add, onOpen = { fail() }).use { scene ->
+                scene.settle()
+                scene.moreButton().config[SemanticsActions.RequestFocus].action!!.invoke()
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                scene.text("Количество мест не ограничено")
+                scene.clickText("Поделиться")
+                assertTrue(shared.single().endsWith("/starts/" + slug.ifBlank { item.id.toString() }))
+                assertTrue(shared.single().startsWith("https://"))
+                scene.text("Открыть старт").clickableAncestor().config[SemanticsActions.RequestFocus].action!!.invoke()
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
+                scene.settle()
+                assertFalse(scene.hasText("Открыть старт"))
+                assertTrue(scene.moreButton().config[SemanticsProperties.Focused])
+            }
         }
     }
 
@@ -240,14 +332,22 @@ class StartCardDetailsTest {
         onOpen: (StartsListItem) -> Unit = {},
         item: StartsListItem = start,
         hapticFeedback: HapticFeedback? = null,
+        haptics: Boolean = true,
+        black: Boolean = false,
+        visible: () -> Boolean = { true },
+        onShare: (String) -> Unit = {},
     ) = ImageComposeScene(width, 850, density = Density(1f, fontScale)) {
-        SauceTheme(darkTheme = dark) {
+        SauceTheme(colors = if (black) DeepBlackSauceColors else sauceColors(dark), darkTheme = dark || black) {
             Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current),
                     LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(fontScale == 1f) },
                 ) {
-                    StartCardDetailsHost(favorites) { StartCardV2(start = item, onItemClick = onOpen) }
+                    SauceHapticFeedbackProvider(haptics) {
+                        StartCardDetailsHost(favorites, onShare) {
+                            if (visible()) StartCardV2(start = item, posterList = "starts-0", onItemClick = onOpen)
+                        }
+                    }
                 }
             }
         }

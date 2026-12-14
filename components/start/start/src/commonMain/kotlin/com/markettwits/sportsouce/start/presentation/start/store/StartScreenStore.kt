@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.start.presentation.start.store
 
-import com.markettwits.buildkonfig.SportsauceRuntime
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
@@ -34,8 +33,9 @@ import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStor
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore.Label.*
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStoreFactory.Msg.TriggerEvent
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
-import kotlinx.coroutines.Job
+import com.markettwits.sportsouce.starts.common.domain.startWebsiteUrl
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -237,10 +237,9 @@ class StartScreenStoreFactory(
                 is Intent.OnClickStartRecommended -> publish(OnClickStartRecommended(intent.startId))
 
                 is Intent.OnClickShare -> {
-                    val path = state().startItem?.let { startItem ->
-                        startItem.slug.ifEmpty { startItem.id.toString() }
+                    state().startItem?.let { item ->
+                        intentAction.sharePlainText(startWebsiteUrl(item.id, item.slug))
                     }
-                    intentAction.sharePlainText(SportsauceRuntime.environment.websiteUrl("starts/$path"))
                 }
 
                 is Intent.OpenStartCommentsScreen -> {

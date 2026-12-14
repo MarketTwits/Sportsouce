@@ -1,25 +1,25 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
-import androidx.compose.runtime.mutableIntStateOf
-
-import com.markettwits.core_ui.items.theme.rememberSaucePulse
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.bottom_sheet.SauceModalBottomSheet
@@ -28,29 +28,56 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.image.CoverBackdrop
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.rememberSaucePulse
+import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.domain.startWebsiteUrl
 import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
+import com.markettwits.sportsouce.starts.common.presentation.StartCardPreview
 import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
 import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
-fun StartCardDetailsHost(favorites: StartFavoritesRepository, content: @Composable () -> Unit) {
-    var selectedStart by remember { mutableStateOf<StartsListItem?>(null) }
-    val openDetails = remember { { start: StartsListItem -> selectedStart = start } }
+fun StartCardDetailsHost(
+    favorites: StartFavoritesRepository,
+    onShare: (String) -> Unit = rememberIntentActionByPlatform()::sharePlainText,
+    content: @Composable () -> Unit,
+) {
+    var selected by remember { mutableStateOf<StartCardPreview?>(null) }
+    val openDetails = remember {
+        { preview: StartCardPreview -> if (selected == null && preview.isAttached()) selected = preview }
+    }
     val scope = rememberCoroutineScope()
+    val writes = remember(favorites) { mutableMapOf<Int, Job>() }
     CompositionLocalProvider(LocalOpenStartCardDetails provides openDetails, content = content)
 
-    selectedStart?.let { start ->
-        key(start.id) {
-            StartCardDetailsSheet(start, favorites, scope) { selectedStart = null }
+    val preview = selected ?: return
+    if (!preview.isAttached()) {
+        SideEffect { selected = null }
+        return
+    }
+    StartCardDetailsSheet(preview.start, favorites, scope, writes, onShare) { navigate ->
+        if (selected === preview) {
+            selected = null
+            scope.launch {
+                // Remove the modal before restoring focus or capturing the visible card.
+                withFrameNanos { }
+                if (selected == null && preview.isAttached()) {
+                    if (navigate) preview.open() else preview.restoreFocus()
+                }
+            }
         }
     }
 }
@@ -61,7 +88,9 @@ private fun StartCardDetailsSheet(
     start: StartsListItem,
     favorites: StartFavoritesRepository,
     scope: CoroutineScope,
-    onDismiss: () -> Unit,
+    writes: MutableMap<Int, Job>,
+    onShare: (String) -> Unit,
+    onDismiss: (navigate: Boolean) -> Unit,
 ) {
     val colors = SauceTheme.colors
     val sheetState = rememberBottomSheetState(
@@ -70,67 +99,117 @@ private fun StartCardDetailsSheet(
     )
     val dismissScope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
+    fun close(navigate: Boolean = false) {
+        if (closing) return
+        closing = true
+        dismissScope.launch {
+            try {
+                sheetState.hide()
+                if (!sheetState.isVisible) onDismiss(navigate)
+            } finally {
+                closing = false
+            }
+        }
+    }
     SauceModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onDismiss(false) },
         sheetState = sheetState,
         shape = SauceShapes.sheet,
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large).onPreviewKeyEvent {
+                if (it.key != Key.Escape) false else {
+                    if (it.type == KeyEventType.KeyDown) close()
+                    true
+                }
+            },
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
             Column(
                 modifier = Modifier.weight(1f, fill = false).fillMaxWidth().sauceVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             ) {
-                Text(
-                    text = start.name,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                ) {
-                    if (start.displayDate.isNotBlank()) {
-                        Text(
-                            text = start.displayDate,
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.textSecondary,
-                        )
+                StartPreviewHeader(start)
+                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                    FavoriteAction(start, favorites, scope, writes)
+                    PreviewAction(title = "Поделиться", onClick = {
+                        onShare(startWebsiteUrl(start.id, start.slug))
+                    }) {
+                        Icon(Icons.Rounded.Share, contentDescription = null, tint = colors.textSecondary)
                     }
-                    StartStatusBadge(statusCode = start.statusCode.id)
                 }
-                FavoriteAction(start, favorites, scope)
                 StartMetadata(start)
             }
-            SauceButton(
-                title = "Закрыть",
-                onClick = {
-                    if (!closing) {
-                        closing = true
-                        dismissScope.launch {
-                            try {
-                                sheetState.hide()
-                                if (!sheetState.isVisible) onDismiss()
-                            } finally {
-                                closing = false
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.padding(bottom = SauceSpacing.large),
-                variant = SauceButtonVariant.Outlined,
-            )
+            val footer = Modifier.fillMaxWidth().padding(bottom = SauceSpacing.medium)
+            if (LocalDensity.current.fontScale >= 1.3f) {
+                Column(footer, verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                    SauceButton("Открыть старт", { close(true) })
+                    SauceButton("Закрыть", { close() }, variant = SauceButtonVariant.Text)
+                }
+            } else {
+                Row(footer, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    SauceButton("Закрыть", { close() }, Modifier.weight(1f), variant = SauceButtonVariant.Outlined)
+                    SauceButton("Открыть старт", { close(true) }, Modifier.weight(1.5f))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepository, scope: CoroutineScope) {
+private fun StartPreviewHeader(start: StartsListItem) {
+    if (start.image.isBlank()) {
+        StartPreviewTitle(start)
+        return
+    }
+    val colors = SauceTheme.colors
+    CoverBackdrop(start.image) { tint, onColor ->
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().background(
+                Brush.horizontalGradient(listOf(tint.value, colors.surface)),
+                SauceShapes.card,
+            ).padding(SauceSpacing.medium),
+        ) {
+            val wide = maxWidth >= SauceSizes.touchTarget * 6 && LocalDensity.current.fontScale < 1.3f
+            val poster = Modifier.width(SauceSizes.touchTarget * 2.5f).aspectRatio(.8f).clip(SauceShapes.field)
+            if (wide) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SauceCoverImage(start.image, poster, onCoverColor = onColor)
+                    StartPreviewTitle(start)
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    SauceCoverImage(start.image, poster.align(Alignment.CenterHorizontally), onCoverColor = onColor)
+                    StartPreviewTitle(start)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartPreviewTitle(start: StartsListItem) {
+    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+        Text(start.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        if (start.displayDate.isNotBlank()) {
+            Text(start.displayDate, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
+        }
+        StartStatusBadge(statusCode = start.statusCode.id)
+    }
+}
+
+@Composable
+private fun FavoriteAction(
+    start: StartsListItem,
+    favorites: StartFavoritesRepository,
+    scope: CoroutineScope,
+    writes: MutableMap<Int, Job>,
+) {
     var additions by remember(start.id) { mutableIntStateOf(0) }
     val pulse = rememberSaucePulse(additions)
     var state by remember(favorites) { mutableStateOf<FavoriteState>(FavoriteState.Checking) }
@@ -140,6 +219,7 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
         when (val current = state) {
             FavoriteState.Checking -> {
                 LaunchedEffect(favorites, start.id) {
+                    writes[start.id]?.join()
                     state = favorites.isStartInFavorite(start.id).fold(
                         onSuccess = { FavoriteState.Ready(it) },
                         onFailure = { it.toFavoriteFailure() },
@@ -152,7 +232,7 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
                     if (state === current) {
                         val wasFavorite = current.isFavorite
                         state = FavoriteState.Saving(wasFavorite)
-                        scope.launch {
+                        val job = scope.launch {
                             state = try {
                                 if (wasFavorite) {
                                     favorites.remove(start)
@@ -166,6 +246,8 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
                                 error.toFavoriteFailure(wasFavorite)
                             }
                         }
+                        writes[start.id] = job
+                        job.invokeOnCompletion { writes.remove(start.id) }
                     }
                 })
                 current.saveError?.let { FavoriteError(it) }
@@ -201,15 +283,49 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
 @Composable
 private fun FavoriteRow(
     isFavorite: Boolean = false,
-    title: String = if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
+    title: String = if (isFavorite) "Убрать из избранного" else "В избранное",
     loading: Boolean = false,
     pulse: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = SauceTheme.colors
+    PreviewAction(
+        title, onClick,
+        Modifier.semantics {
+            stateDescription = when {
+                loading -> "Загрузка"
+                isFavorite -> "В избранном"
+                else -> "Не в избранном"
+            }
+        },
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                Modifier.size(SauceSizes.icon),
+                color = colors.action,
+                strokeWidth = SauceSpacing.extraSmall / 2,
+            )
+        } else {
+            Icon(
+                modifier = pulse,
+                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = null,
+                tint = if (isFavorite) colors.danger.content else colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewAction(
+    title: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    val colors = SauceTheme.colors
     SauceClickTarget(
-        modifier = Modifier.fillMaxWidth().background(colors.surfaceSubtle, SauceShapes.field)
-            .semantics { if (loading) stateDescription = "Загрузка" },
+        modifier = modifier.fillMaxWidth().background(colors.surfaceSubtle, SauceShapes.field),
         enabled = onClick != null,
         onClick = { onClick?.invoke() },
     ) {
@@ -218,16 +334,7 @@ private fun FavoriteRow(
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (loading) {
-                CircularProgressIndicator(Modifier.size(24.dp), color = colors.action, strokeWidth = 2.dp)
-            } else {
-                Icon(
-                    modifier = pulse,
-                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = null,
-                    tint = if (isFavorite) colors.danger.content else colors.textSecondary,
-                )
-            }
+            icon()
             Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
         }
     }

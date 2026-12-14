@@ -34,8 +34,17 @@ import com.markettwits.sportsouce.start.search.search.presentation.components.pu
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStore
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStoreFactory
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -48,14 +57,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalComposeUiApi::class)
 class StartsSearchFlowTest {
@@ -348,6 +349,7 @@ class StartsSearchFlowTest {
         val results = StartsSearchStore.State(query = "Трейл", starts = listOf(sampleStart(1, "Осенний трейл")))
         for ((dark, scale) in listOf(false to 1f, true to 2f)) {
             val state = MutableStateFlow(results)
+            val previews = mutableListOf<StartsListItem>()
             val events = mutableListOf<StartsSearchStore.Intent>()
             val component = object : StartsSearchComponent {
                 override val model = state
@@ -358,7 +360,10 @@ class StartsSearchFlowTest {
 
             ImageComposeScene(width = 360, height = 850, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
-                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    CompositionLocalProvider(
+                        LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) },
+                        LocalOpenStartCardDetails provides { previews += it.start },
+                    ) {
                         StartsSearchScreen(component)
                     }
                 }
@@ -378,6 +383,12 @@ class StartsSearchFlowTest {
                     assertEquals(sport in groups, scene.hasText("Сбросить"))
                 }
 
+                val card = scene.nodes().single {
+                    it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Подробнее о старте"
+                }
+                assertTrue(card.config[SemanticsActions.OnLongClick].action!!.invoke())
+                assertEquals(listOf(sampleStart(1, "Осенний трейл")), previews)
+                assertTrue(events.isEmpty())
                 val summary = scene.text("Бег")
                 val reset = scene.text("Сбросить")
                 assertEquals(summary.boundsInRoot.center.y, reset.boundsInRoot.center.y, 1f)

@@ -1,9 +1,10 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -15,13 +16,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,13 +46,22 @@ import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import kotlinx.coroutines.launch
 
-val LocalOpenStartCardDetails = staticCompositionLocalOf<((StartsListItem) -> Unit)?> { null }
+class StartCardPreview internal constructor(
+    val start: StartsListItem,
+    val isAttached: () -> Boolean,
+    val open: () -> Unit,
+    val restoreFocus: () -> Unit,
+)
+
+val LocalOpenStartCardDetails = staticCompositionLocalOf<((StartCardPreview) -> Unit)?> { null }
 
 @Composable
 fun StartCardV2(
@@ -51,16 +72,51 @@ fun StartCardV2(
 ) {
     val origin = posterList?.let { rememberPosterOrigin(it, start.id, start.image) }
     val openDetails = LocalOpenStartCardDetails.current
-    val onMoreClick = openDetails?.let { { it(start) } }
+    val menuFocus = remember { FocusRequester() }
+    val cardFocus = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current
+    val currentClick by rememberUpdatedState(onItemClick)
+    var attached by remember(start.id, posterList, origin) { mutableStateOf(true) }
+    DisposableEffect(start.id, posterList, origin) {
+        onDispose { attached = false }
+    }
+    val openStart = {
+        if (attached) origin?.open { currentClick(start) } ?: currentClick(start)
+    }
+    fun showPreview(focus: FocusRequester) {
+        if (!attached || openDetails == null) return
+        openDetails(StartCardPreview(start, { attached }, openStart) {
+            if (attached && inputMode.inputMode == InputMode.Keyboard) focus.requestFocus()
+        })
+    }
+    val onMoreClick = openDetails?.let { { showPreview(menuFocus) } }
+    val scope = rememberCoroutineScope()
+    val lift = remember(start.id) { Animatable(0f) }
+    fun onHold() {
+        showPreview(cardFocus)
+        scope.launch {
+            lift.animateTo(1f, SauceMotion.press())
+            lift.animateTo(0f, SauceMotion.feedback())
+        }
+    }
+    val supportsPreview = openDetails != null && posterList != null
     val interactions = remember { MutableInteractionSource() }
     StartCardLayout(
-        modifier = modifier.fillMaxWidth().padding(10.dp).clip(SauceShapes.field)
+        modifier = modifier.fillMaxWidth().padding(10.dp)
+            .graphicsLayer { translationY = -SauceSpacing.extraSmall.toPx() * lift.value }
+            .clip(SauceShapes.field)
+            .focusRequester(cardFocus)
             .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
-            .clickable(interactionSource = interactions, indication = LocalIndication.current, role = Role.Button) {
-                origin?.open { onItemClick(start) } ?: onItemClick(start)
-            },
+            .combinedClickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onLongClickLabel = if (supportsPreview) "Подробнее о старте" else null,
+                onLongClick = if (supportsPreview) ::onHold else null,
+                onClick = openStart,
+            ),
         poster = { large, menuOnPoster ->
-            StartPoster(origin, start.image, start.statusCode.id, large, onMoreClick.takeIf { menuOnPoster })
+            StartPoster(origin, start.image, start.statusCode.id, large, menuFocus, onMoreClick.takeIf { menuOnPoster })
         },
         title = { large, menuOnPoster ->
             if (large) StartTitle(start.name, Modifier, maxLines = 3)
@@ -68,7 +124,7 @@ fun StartCardV2(
                 val showMenu = !menuOnPoster && onMoreClick != null
                 StartTitle(start.name, Modifier.padding(end = if (showMenu) SauceSizes.touchTarget else SauceSpacing.small))
                 if (onMoreClick != null && !menuOnPoster) {
-                    StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
+                    StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd).focusRequester(menuFocus))
                 }
             }
         },
@@ -168,6 +224,7 @@ private fun StartPoster(
     image: String,
     statusCode: Int,
     largeText: Boolean,
+    menuFocus: FocusRequester,
     onMoreClick: (() -> Unit)?,
 ) {
     val colors = SauceTheme.colors
@@ -190,7 +247,7 @@ private fun StartPoster(
             )
         }
         if (onMoreClick != null) {
-            StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd), overPoster = true)
+            StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd).focusRequester(menuFocus), overPoster = true)
         }
     }
 }

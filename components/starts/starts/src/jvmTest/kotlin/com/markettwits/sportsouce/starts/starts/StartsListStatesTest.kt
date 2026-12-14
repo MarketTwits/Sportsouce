@@ -6,17 +6,32 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
+import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.decompose.value.MutableValue
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import com.markettwits.sportsouce.starts.starts.presentation.components.StartsScreenList
 import kotlin.test.Test
@@ -107,6 +122,62 @@ class StartsListStatesTest {
             scene.click("Повторить")
             scene.settle()
             assertEquals(1, retries)
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun mouseAndKeyboardOpenExactlyOneDetailWithoutPosterAndRestoreTheGrid() {
+        val start = sampleStart()
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val home = Child.Created("starts", "starts")
+            val detail = Child.Created("detail", "detail")
+            val stack = MutableValue(ChildStack(home))
+            val dispatcher = BackDispatcher()
+            val owner = object : BackHandlerOwner { override val backHandler = dispatcher }
+            val opened = mutableListOf<StartsListItem>()
+            val previews = mutableListOf<StartsListItem>()
+            ImageComposeScene(840, 840, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette !== LightSauceColors) {
+                    PosterStackChildren(stack, owner, { stack.value = ChildStack(home) },
+                        isList = { it == "starts" }, isDetail = { it == "detail" }) { child ->
+                        if (child.instance == "starts") {
+                            CompositionLocalProvider(LocalOpenStartCardDetails provides { previews += it.start }) {
+                                StartsScreenList(
+                                    page = 0, state = StartsTabUiState(items = listOf(start)),
+                                    onClickItem = { opened += it; stack.value = ChildStack(detail, listOf(home)) },
+                                    onClickRetry = {}, onLoadNext = {},
+                                )
+                            }
+                        } else Box(Modifier.fillMaxSize())
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val initial = assertNotNull(scene.text(start.name)).boundsInRoot
+                scene.sendPointerEvent(PointerEventType.Press, initial.center, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Release, initial.center, type = PointerType.Mouse)
+                scene.settle()
+                assertEquals(listOf(start), opened)
+                assertNull(scene.text(start.name))
+                assertTrue(dispatcher.back())
+                scene.settle()
+                assertEquals(initial, scene.text(start.name)?.boundsInRoot)
+                val card = scene.nodes().single { it.config.contains(SemanticsActions.OnLongClick) }
+                assertTrue(card.config[SemanticsActions.OnLongClick].action!!.invoke())
+                assertEquals(listOf(start), previews)
+                assertEquals(listOf(start), opened)
+                assertTrue(card.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(listOf(start, start), opened)
+                assertTrue(dispatcher.back())
+                scene.settle()
+                assertEquals(initial, scene.text(start.name)?.boundsInRoot)
+            }
         }
     }
 

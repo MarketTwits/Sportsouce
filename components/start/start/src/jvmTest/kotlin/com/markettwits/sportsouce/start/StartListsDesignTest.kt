@@ -58,21 +58,37 @@ class StartListsDesignTest {
 
     @Test
     fun participantsAndTeamsKeepTheirDetailsAndExpansionDoesNotLeakToAnotherItem() {
-        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+        for (color in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) for (scale in listOf(1f, 2f)) {
+            val dark = color != LightSauceColors
             var current by mutableStateOf<StartMembersUi>(single)
             ImageComposeScene(width = 320, height = 1300, density = Density(1f, scale)) {
-                SauceTheme(darkTheme = dark) { Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(16.dp)) { StartMemberCard(current) } }
+                SauceTheme(colors = color, darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(16.dp)) {
+                            StartMemberCard(current)
+                        }
+                    }
+                }
             }.use { scene ->
                 scene.settle()
                 assertTrue(scene.texts().any { it == "${single.surname} ${single.name}" }, "Full participant name must be preserved")
                 assertFalse(scene.texts().any { it.contains(single.city) })
+                assertEquals(1, scene.texts().count { it == single.team })
+                assertEquals(1, scene.texts().count { it == "Группа ${single.group}" })
+                scene.assertTextFits()
+                val action = scene.targets().single()
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.save("participants-compact-${if (color == DeepBlackSauceColors) "black" else if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.click(scene.targets().single().boundsInRoot.center)
                 assertTrue(scene.texts().any { it == "${single.surname} ${single.name}" }, "Expansion must preserve the full name")
                 assertTrue(scene.texts().any { it.contains(single.city) })
-                assertTrue(scene.texts().any { it.contains(single.team) })
+                assertEquals(1, scene.texts().count { it.contains(single.team) })
+                assertEquals(1, scene.texts().count { it.contains(single.group) })
                 scene.assertTextFits()
                 scene.save("participants-refined-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 current = team; scene.settle()
+                assertEquals(1, scene.texts().count { it == team.team })
+                assertTrue("Группа ${team.group}" in scene.texts())
                 assertTrue(scene.texts().any { it.contains("Иванова Александра") })
                 assertTrue(scene.texts().any { it.contains("Петров Константин") })
                 assertEquals("Подробности свёрнуты", scene.targets().single().config[SemanticsProperties.StateDescription])
@@ -80,6 +96,23 @@ class StartListsDesignTest {
                 assertTrue(scene.texts().any { it.contains(team.city) })
                 scene.assertTextFits()
             }
+        }
+    }
+
+    @Test
+    fun compactParticipantOmitsEmptyFieldsAndOnlyExpandsForCity() {
+        var row by mutableStateOf(single.copy(team = "  Лично ", group = " М3 ", city = " "))
+        ImageComposeScene(320, 600) {
+            SauceTheme(darkTheme = false) { StartMemberCard(row) }
+        }.use { scene ->
+            scene.settle()
+            assertTrue(scene.targets().isEmpty())
+            assertTrue("Лично" in scene.texts())
+            assertTrue("Группа М3" in scene.texts())
+            row = row.copy(distance = "", group = " ", team = "")
+            scene.settle()
+            assertEquals(listOf("${single.surname} ${single.name}"), scene.texts())
+            assertTrue(scene.targets().isEmpty())
         }
     }
 

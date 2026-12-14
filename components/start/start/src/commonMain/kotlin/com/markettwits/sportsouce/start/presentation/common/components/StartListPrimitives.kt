@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
@@ -102,11 +103,23 @@ internal fun StartListRowShimmer(modifier: Modifier = Modifier, result: Boolean 
                     if (result && inline) place()
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                         SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.78f))
-                        if (result) SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.56f))
+                        if (result) {
+                            SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.56f))
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                SauceSkeleton(Modifier.size(SauceSpacing.large), SauceShapes.button)
+                                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.52f))
+                            }
+                        }
                     }
                     SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
                 }
-                SauceSkeleton(Modifier.fillMaxWidth(.34f).height(sauceSkeletonLineHeight(type.labelMedium) + SauceSpacing.small))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SauceSkeleton(Modifier.fillMaxWidth(.34f).height(sauceSkeletonLineHeight(type.labelMedium) + SauceSpacing.small))
+                    if (!result) SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.44f))
+                }
                 if (result) {
                     HorizontalDivider(color = SauceTheme.colors.border)
                     Column {

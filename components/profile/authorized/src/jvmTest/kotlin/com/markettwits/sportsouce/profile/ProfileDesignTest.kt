@@ -192,6 +192,30 @@ class ProfileDesignTest {
     }
 
     @Test
+    fun socialSheetUsesBrandColorsInEveryPalette() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            ImageComposeScene(390, 844) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    ProfileIdentity(collapse = { 0f }, userName = "Профиль", phoneNumber = "",
+                        socialNetwork = UserProfile.SocialNetwork("insta", "telegram", "+7 999 1234567", "vk"),
+                        onClickEditProfile = {}, onSocialNetworkClick = {}, onAddSocialNetwork = {})
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.click("Соцсети")
+                scene.settle()
+                val image = scene.render(time).use { frame ->
+                    frame.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
+                }
+                val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+                for (color in listOf(colors.instagramBrand, colors.telegramBrand, colors.vkBrand, colors.whatsappBrand)) {
+                    assertTrue(pixels.count { it == color.toArgb() } >= 8, "Missing social icon color $color")
+                }
+            }
+        }
+    }
+
+    @Test
     fun socialTargetsAndAllPaymentLabelsFitNarrowScreensAndLargeFonts() {
         for (width in listOf(320, 390)) for (scale in listOf(1f, 2f)) for (dark in listOf(false, true)) {
             val links = mutableListOf<String>()

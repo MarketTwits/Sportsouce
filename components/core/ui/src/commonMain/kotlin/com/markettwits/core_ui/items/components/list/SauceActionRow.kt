@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -34,6 +35,7 @@ fun SauceActionRow(
     trailingIcon: ImageVector? = Icons.AutoMirrored.Filled.KeyboardArrowRight,
     value: String? = null,
     enabled: Boolean = true,
+    iconTint: Color? = null,
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
@@ -68,7 +70,11 @@ fun SauceActionRow(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(SauceSizes.icon),
-                        tint = if (destructive && enabled) titleColor else secondaryColor,
+                        tint = when {
+                            !enabled -> colors.disabledContent
+                            destructive -> titleColor
+                            else -> iconTint ?: secondaryColor
+                        },
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {

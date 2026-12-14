@@ -76,13 +76,13 @@ internal fun ProfileIdentity(
                 }
                 with(socialNetwork) {
                     if (instagram.isNotBlank()) SauceActionRow("Instagram", { open(instagram) },
-                        icon = InstagramIcon, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
+                        icon = InstagramIcon, iconTint = colors.instagramBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
                     if (telegram.isNotBlank()) SauceActionRow("Telegram", { open(telegram) },
-                        icon = IconTelegram, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
+                        icon = IconTelegram, iconTint = colors.telegramBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
                     if (vk.isNotBlank()) SauceActionRow("ВКонтакте", { open(vk) },
-                        icon = IconVk, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
+                        icon = IconVk, iconTint = colors.vkBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
                     if (whatsapp.isNotBlank()) SauceActionRow("WhatsApp", { open("https://wa.me/" + whatsapp.filter(Char::isDigit)) },
-                        icon = WhatsappIcon, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
+                        icon = WhatsappIcon, iconTint = colors.whatsappBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
                 }
                 HorizontalDivider(color = colors.border)
                 SauceActionRow("Изменить социальные сети", {

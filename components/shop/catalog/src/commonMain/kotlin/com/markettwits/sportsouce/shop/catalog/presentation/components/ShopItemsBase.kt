@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.shop.catalog.presentation.components
 
+import com.markettwits.core_ui.items.theme.SauceMotion
+import androidx.compose.animation.core.tween
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,18 +52,19 @@ fun ShopItemsBase(
             ) { index ->
                 items[index]?.let { shopItem ->
                     ShopItemCard(
-                        modifier = Modifier,
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(SauceMotion.feedbackMillis),
+                            placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                            fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                        ),
                         shopItem = shopItem,
                         onItemClick = onClickItem,
                     )
                 }
             }
-            if (refreshError == null) {
-                when {
-                    append is LoadState.Loading -> items(20) { ShopItemShimmer() }
-                    appendError != null -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        appendError.SauceErrorSimpleContent(Modifier, onClickRetry = items::retry)
-                    }
+            if (refreshError == null && appendError != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    appendError.SauceErrorSimpleContent(Modifier, onClickRetry = items::retry)
                 }
             }
         }

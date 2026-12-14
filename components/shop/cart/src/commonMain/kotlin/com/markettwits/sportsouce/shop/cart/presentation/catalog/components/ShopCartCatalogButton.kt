@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.shop.cart.presentation.catalog.components
 
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import com.markettwits.core_ui.items.theme.SauceSpacing
+
+import com.markettwits.core_ui.items.theme.rememberSaucePulse
+
 import androidx.compose.material3.MaterialTheme
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -21,6 +27,7 @@ import androidx.compose.ui.unit.dp
 internal fun ShopCartCatalogButton(
     modifier: Modifier = Modifier,
     price: String,
+    count: Int,
     onClick: () -> Unit
 ) {
     FloatingActionButton(
@@ -34,12 +41,18 @@ internal fun ShopCartCatalogButton(
             modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                modifier = Modifier.padding(4.dp),
-                imageVector = Icons.Default.ShoppingCart,
-                tint = SauceTheme.colors.action,
-                contentDescription = "Корзина"
-            )
+            val pulse = rememberSaucePulse(count)
+            BadgedBox(
+                modifier = Modifier.padding(start = SauceSpacing.extraSmall, end = SauceSpacing.medium),
+                badge = {
+                    if (count > 0) Badge(modifier = pulse, containerColor = SauceTheme.colors.action,
+                        contentColor = SauceTheme.colors.onAction) {
+                        Text(if (count > 99) "99+" else count.toString())
+                    }
+                },
+            ) {
+                Icon(Icons.Default.ShoppingCart, "Корзина", tint = SauceTheme.colors.action)
+            }
             Text(
                 modifier = Modifier.padding(4.dp),
                 text = "$price ₽",

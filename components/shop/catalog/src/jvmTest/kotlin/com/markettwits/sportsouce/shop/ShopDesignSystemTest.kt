@@ -130,6 +130,30 @@ class ShopDesignSystemTest {
         }
     }
 
+    @Test fun catalogueOnlyShowsTheSkeletonBeforeItsFirstProduct() {
+        val idle = LoadState.NotLoading(false)
+        for (dark in listOf(false, true)) {
+            val pages = MutableStateFlow(PagingData.from(emptyList<ShopItem>(), LoadStates(LoadState.Loading, idle, idle)))
+            ImageComposeScene(width = 390, height = 900, density = Density(1f, if (dark) 2f else 1f)) {
+                Palette(dark) { ShopItemsContent(items = pages.collectAsLazyPagingItems(), onClickItem = {}) }
+            }.use { scene ->
+                scene.render(time).close()
+                time += 100_000_000L
+                scene.render(time).close()
+                assertNull(scene.label("Загрузка товаров"))
+                scene.settle()
+                assertNotNull(scene.label("Загрузка товаров"))
+                scene.save("catalogue-loading-$dark")
+                for (states in listOf(LoadStates(LoadState.Loading, idle, idle), LoadStates(idle, idle, LoadState.Loading))) {
+                    pages.value = PagingData.from(listOf(product), states)
+                    scene.settle()
+                    assertNull(scene.label("Загрузка товаров"))
+                    assertNotNull(scene.text(product.visual.displayName))
+                }
+            }
+        }
+    }
+
     @Test fun catalogueShowsRefreshAndAppendErrorsAlongsideLoadedProducts() {
         val failure = LoadState.Error(IllegalStateException("Request failed"))
         val idle = LoadState.NotLoading(false)
@@ -467,7 +491,7 @@ class ShopDesignSystemTest {
             val filter = FakeFilter(ShopFilterStore.State(isLoading = true))
             var opened = 0
             val cart = object : ShopCartCatalogComponent {
-                override val state = MutableStateFlow<ShopCartCatalogComponent.State>(ShopCartCatalogComponent.State.Expanded("2 290"))
+                override val state = MutableStateFlow<ShopCartCatalogComponent.State>(ShopCartCatalogComponent.State.Expanded("2 290", 1))
                 override fun onClickCart() { opened++ }
             }
             val viewport = NavigationViewport()
@@ -497,6 +521,10 @@ class ShopDesignSystemTest {
                 scene.settle()
                 fun cartAction() = scene.clickable(assertNotNull(scene.label("Корзина")))
                 val initial = cartAction().boundsInRoot
+                cart.state.value = ShopCartCatalogComponent.State.Expanded("2 290", 2)
+                scene.settle()
+                assertNotNull(scene.text("2"))
+                assertEquals(initial, cartAction().boundsInRoot)
                 assertEquals(824f, initial.bottom, .5f)
                 assertEquals(374f, initial.right, .5f)
                 assertNull(scene.text(product.visual.displayName))

@@ -12,11 +12,12 @@ fun ShopCartCatalogWidget(
     component: ShopCartCatalogComponent
 ) {
     val state by component.state.collectAsState()
-    when (state) {
+    when (val current = state) {
         is ShopCartCatalogComponent.State.Empty -> {}
         is ShopCartCatalogComponent.State.Expanded -> ShopCartCatalogButton(
             modifier = modifier,
-            price = (state as ShopCartCatalogComponent.State.Expanded).cartCost,
+            price = current.cartCost,
+            count = current.count,
             onClick = component::onClickCart
         )
     }

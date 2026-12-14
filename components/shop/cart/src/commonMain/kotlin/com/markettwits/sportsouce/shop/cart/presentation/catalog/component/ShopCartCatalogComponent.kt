@@ -9,7 +9,7 @@ interface ShopCartCatalogComponent {
     fun onClickCart()
 
     sealed interface State {
-        data class Expanded(val cartCost : String) : State
+        data class Expanded(val cartCost: String, val count: Int = 0) : State
         data object Empty : State
     }
 

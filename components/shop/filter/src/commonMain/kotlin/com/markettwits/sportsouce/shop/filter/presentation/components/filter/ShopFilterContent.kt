@@ -48,7 +48,7 @@ internal fun ShopFilterContent(
     val body: @Composable (Modifier) -> Unit = { contentModifier ->
         val error = state.error
         when {
-            state.isLoading -> SauceSkeletonGroup(
+            state.isLoading && error == null && state.categories.isEmpty() && state.options.isEmpty() -> SauceSkeletonGroup(
                 modifier = contentModifier
                     .fillMaxSize()
                     .padding(SauceSpacing.large),

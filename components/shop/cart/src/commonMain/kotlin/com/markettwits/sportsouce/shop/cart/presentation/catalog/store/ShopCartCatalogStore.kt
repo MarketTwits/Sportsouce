@@ -46,7 +46,8 @@ private class ShopCartCatalogStoreBase(private val repository: ShopCartRepositor
                         item.numberPrice * item.count
                     }
                     ShopCartCatalogComponent.State.Expanded(
-                        cartCost = formatPriceWithSpaces(totalCost)
+                        cartCost = formatPriceWithSpaces(totalCost),
+                        count = items.sumOf { it.count },
                     )
                 }
             }.onEach { state ->

@@ -4,9 +4,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -26,12 +29,20 @@ fun SauceCoverImage(
     onCoverColor: ((Color) -> Unit)? = null,
     transitionAnchor: PhotoTransitionAnchor? = null,
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),
+    preview: Painter? = null,
+    onCoverPainter: ((Painter?) -> Unit)? = null,
 ) {
     val frame = modifier.background(SauceTheme.colors.surfaceSubtle)
     val fallback = DefaultImages.EmptyImageStart()
+    val failures = LocalCoverFailures.current
+    val showRunner = failures.rememberRunnerWhileLoading(url)
     if (transitionAnchor != null) {
-        DisposableEffect(transitionAnchor, url) {
-            onDispose { transitionAnchor.updatePainter(null) }
+        DisposableEffect(transitionAnchor, url, fallback) {
+            if (url.isNullOrBlank() || showRunner) transitionAnchor.posterFallback = preview ?: fallback
+            onDispose {
+                transitionAnchor.posterFallback = null
+                transitionAnchor.updatePainter(null)
+            }
         }
     }
     if (url.isNullOrBlank()) {
@@ -41,17 +52,34 @@ fun SauceCoverImage(
 
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
+    // Keep only the matching preview until Coil settles, even if the stack animation finishes first.
+    val hasPreview = remember(url, transitionAnchor) { preview != null || showRunner }
+    val placeholder = if (hasPreview) remember(url, transitionAnchor) {
+        mutableStateOf<Painter?>(preview ?: fallback)
+    } else null
     AsyncImage(
-        model = imageRequestCrossfade(url, sampleColors = onCoverColor != null),
+        model = imageRequestCrossfade(url, sampleColors = onCoverColor != null, fade = !hasPreview),
         imageLoader = imageLoader,
         contentDescription = contentDescription,
         modifier = frame,
         contentScale = ContentScale.Crop,
         filterQuality = FilterQuality.Medium,
-        error = fallback,
-        onError = { transitionAnchor?.updatePainter(null) },
+        placeholder = placeholder?.value,
+        // Keep a known good cover when the larger request fails. Never flash the runner over it.
+        error = placeholder?.value ?: fallback,
+        onError = {
+            val retained = placeholder?.value?.takeUnless { it == fallback }
+            if (retained == null) failures.failed(url)
+            transitionAnchor?.posterFallback = retained ?: fallback
+            onCoverPainter?.invoke(retained)
+            onCoverColor?.invoke(retained?.dominantImageColor(density, direction) ?: Color.Unspecified)
+        },
         onSuccess = { state ->
+            failures.loaded(url)
+            placeholder?.value = null
+            transitionAnchor?.posterFallback = null
             transitionAnchor?.updatePainter(state.painter)
+            onCoverPainter?.invoke(state.painter)
             onCoverColor?.invoke(state.painter.dominantImageColor(density, direction))
         },
     )

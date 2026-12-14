@@ -8,12 +8,12 @@ import coil3.request.crossfade
 import com.markettwits.core_ui.items.theme.SauceMotion
 
 @Composable
-fun imageRequestCrossfade(model: Any?, sampleColors: Boolean = false): ImageRequest {
+fun imageRequestCrossfade(model: Any?, sampleColors: Boolean = false, fade: Boolean = true): ImageRequest {
     val context = LocalPlatformContext.current
-    return remember(context, model, sampleColors) {
+    return remember(context, model, sampleColors, fade) {
         ImageRequest.Builder(context)
             .data(model)
-            .crossfade(SauceMotion.feedbackMillis)
+            .crossfade(if (fade) SauceMotion.feedbackMillis else 0)
             .apply { if (sampleColors) enableImageColorSampling() }
             .build()
     }

@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -12,19 +10,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.AlbumImage
-import com.markettwits.core_ui.items.image.AlbumImageSize
+import com.markettwits.core_ui.items.image.StartThumbnail
 import com.markettwits.core_ui.items.theme.*
 
 @Composable
@@ -105,18 +98,5 @@ internal fun RegistrationCardLayout(
 
 @Composable
 internal fun ProfileStartPhoto(image: String, modifier: Modifier) {
-    val frame = modifier.clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle)
-    if (image.isBlank()) {
-        Image(DefaultImages.EmptyImageStart(), null, frame, contentScale = ContentScale.Crop)
-        return
-    }
-    AlbumImage(
-        url = image,
-        size = AlbumImageSize.Grid,
-        modifier = frame,
-        loading = { SauceSkeleton(Modifier.matchParentSize(), SauceShapes.field) },
-        error = { hasPreview, _ ->
-            if (!hasPreview) Image(DefaultImages.EmptyImageStart(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        },
-    )
+    StartThumbnail(image, modifier)
 }

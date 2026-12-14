@@ -6,7 +6,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.markettwits.core_ui.items.image.CoverFailures
+import com.markettwits.core_ui.items.image.LocalCoverFailures
 
 private val LocalSauceColors = staticCompositionLocalOf { LightSauceColors }
 
@@ -32,6 +35,7 @@ fun SauceTheme(
 ) {
     CompositionLocalProvider(
         LocalSauceColors provides colors,
+        LocalCoverFailures provides remember { CoverFailures() },
         LocalDarkOrLightTheme provides darkTheme,
     ) {
         MaterialTheme(

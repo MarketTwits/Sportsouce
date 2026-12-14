@@ -1,10 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start
 
-import androidx.compose.foundation.Image
-import com.markettwits.core_ui.items.image.AlbumImage
-import com.markettwits.core_ui.items.image.AlbumImageSize
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -13,23 +9,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.sportsouce.auth.service.api.SharedUser
-import com.markettwits.sportsouce.profile.registrations.presentation.management.isCurrentUser
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
-import com.markettwits.core_ui.items.image.DefaultImages
+import com.markettwits.core_ui.items.image.StartThumbnail
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
+import com.markettwits.sportsouce.profile.registrations.presentation.management.isCurrentUser
 
 @Composable
 fun OrderStartCard(
@@ -166,14 +160,7 @@ private fun OrderStatusRow(item: StartOrderInfo, hasOptionPreview: Boolean) {
 
 @Composable
 fun RegistrationsCardImageCard(modifier: Modifier = Modifier, image: String) {
-    val frame = modifier.clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle)
-    if (image.isBlank()) {
-        Image(DefaultImages.EmptyImageStart(), null, frame, contentScale = ContentScale.Crop)
-    } else AlbumImage(image, AlbumImageSize.Grid, modifier = frame,
-        loading = { SauceSkeleton(Modifier.matchParentSize(), SauceShapes.field) },
-        error = { hasPreview, _ ->
-            if (!hasPreview) Image(DefaultImages.EmptyImageStart(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        })
+    StartThumbnail(image, modifier)
 }
 
 @Composable

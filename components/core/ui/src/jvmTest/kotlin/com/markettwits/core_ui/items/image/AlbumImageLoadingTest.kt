@@ -339,6 +339,149 @@ class AlbumImageLoadingTest {
         } finally { loader.shutdown() }
     }
 
+    @Test fun sharedPreviewSurvivesSlowLoadWithoutReplayingTheFade() = runBlocking<Unit> {
+        val requests = ConcurrentLinkedQueue<String>()
+        val pending = CompletableDeferred<Image>()
+        val loader = loader(requests) { pending.await() }
+        var showing by mutableStateOf(true)
+        try {
+            ImageComposeScene(120, 160) {
+                SauceTheme(darkTheme = true) {
+                    SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader,
+                        preview = if (showing) androidx.compose.ui.graphics.painter.ColorPainter(Color.Red) else null)
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { requests.isNotEmpty() && it[60, 80].red > .99f }
+                showing = false
+                repeat(6) { assertTrue(frames.next()[60, 80].red > .99f) }
+                pending.complete(blue(256))
+                frames.until {
+                    val pixel = it[60, 80]
+                    assertTrue(pixel.red > .99f || pixel.blue > .99f)
+                    pixel.blue > .99f
+                }
+                assertEquals(listOf(source), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun failedDetailRequestNeverReplacesTheMatchingPreviewWithTheRunner() = runBlocking<Unit> {
+        val requests = ConcurrentLinkedQueue<String>()
+        val pending = CompletableDeferred<Image>()
+        val loader = loader(requests) { pending.await() }
+        val anchor = PhotoTransitionAnchor()
+        val preview = androidx.compose.ui.graphics.painter.ColorPainter(Color.Red)
+        var showing by mutableStateOf(true)
+        try {
+            ImageComposeScene(120, 160) {
+                SauceTheme(darkTheme = true) {
+                    SauceCoverImage(source, Modifier.fillMaxSize().then(anchor.modifier()), transitionAnchor = anchor,
+                        imageLoader = loader, preview = preview.takeIf { showing })
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { requests.isNotEmpty() && it[60, 80].red > .99f }
+                showing = false
+                pending.completeExceptionally(IOException("offline"))
+                frames.until {
+                    assertEquals(Color.Red, it[60, 80])
+                    anchor.posterFallback != null
+                }
+                repeat(12) { assertEquals(Color.Red, frames.next()[60, 80]) }
+                assertEquals(listOf(source), requests.toList())
+            }
+            assertNull(anchor.posterFallback)
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun runnerStaysVisibleWhenTheCardIsRecreatedAndTheRetryIsStillPending() = runBlocking<Unit> {
+        val requests = ConcurrentLinkedQueue<String>()
+        val retry = CompletableDeferred<Image>()
+        val loader = loader(requests) {
+            if (requests.size == 1) throw IOException("offline")
+            retry.await()
+        }
+        var generation by mutableIntStateOf(0)
+        var url by mutableStateOf("")
+        val anchor = PhotoTransitionAnchor()
+        try {
+            ImageComposeScene(120, 160) {
+                SauceTheme(darkTheme = false) {
+                    key(generation) {
+                        SauceCoverImage(url, Modifier.fillMaxSize().then(anchor.modifier()),
+                            transitionAnchor = anchor, imageLoader = loader)
+                    }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                val runner = frames.next()
+                fun assertRunner(frame: PixelMap) {
+                    for (x in 12..108 step 12) assertEquals(runner[x, 80], frame[x, 80], "Runner disappeared at x=$x")
+                }
+                generation++
+                assertRunner(frames.next())
+                assertTrue(requests.isEmpty())
+                generation++
+                url = source
+                frames.until { requests.size == 1 && anchor.posterFallback != null && it[60, 80] == runner[60, 80] }
+                generation++
+                repeat(8) { assertRunner(frames.next()) }
+                assertEquals(2, requests.size)
+                retry.complete(blue(256))
+                frames.until { it[60, 80].blue > .99f }
+                assertNotNull(anchor.snapshot())
+                generation++
+                repeat(5) { assertEquals(Color.Blue, frames.next()[60, 80]) }
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun latePosterAndRepeatedFailureNeverBlankAStartCard() = runBlocking<Unit> {
+        for (small in listOf(false, true)) {
+            for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+                val requests = ConcurrentLinkedQueue<String>()
+                val first = CompletableDeferred<Image>()
+                val second = CompletableDeferred<Image>()
+                val loader = loader(requests) { if (requests.size == 1) first.await() else second.await() }
+                var generation by mutableIntStateOf(0)
+                var url by mutableStateOf("")
+                try {
+                    ImageComposeScene(120, 160, density = Density(1f, 2f)) {
+                        SauceTheme(colors = palette, darkTheme = palette !== LightSauceColors) {
+                            CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                                key(generation) {
+                                    if (small) StartThumbnail(url, Modifier.fillMaxSize(), loader)
+                                    else SauceCoverImage(url, Modifier.fillMaxSize(), imageLoader = loader)
+                                }
+                            }
+                        }
+                    }.use { scene ->
+                        val frames = Frames(scene)
+                        val runner = frames.next()
+                        suspend fun checkFrames(phase: String) {
+                            repeat(8) {
+                                val frame = frames.next()
+                                for (x in 12..108 step 12) {
+                                    assertEquals(runner[x, 80], frame[x, 80], "$phase, frame=$it, thumbnail=$small")
+                                }
+                            }
+                        }
+                        url = "https://example.org/late.jpg"
+                        checkFrames("The empty slot received a URL")
+                        first.completeExceptionally(IOException("offline"))
+                        checkFrames("First failure")
+                        generation++
+                        checkFrames("Re-entering the list")
+                        second.completeExceptionally(IOException("still offline"))
+                        checkFrames("Repeated failure")
+                        assertEquals(listOf(url, url), requests.toList())
+                    }
+                } finally { loader.shutdown() }
+            }
+        }
+    }
+
     @Test fun coverUsesOneRequestAndKeepsTheCachedImageVisibleOnRemount() = runBlocking<Unit> {
         val requests = ConcurrentLinkedQueue<String>()
         val pending = CompletableDeferred<Image>()
@@ -390,6 +533,7 @@ class AlbumImageLoadingTest {
                 }.use { scene ->
                     val frames = Frames(scene)
                     val fallback = frames.next()
+                    assertNotNull(anchor.posterSnapshot(), "The runner must remain visible during the stack transition")
                     assertTrue(requests.isEmpty())
                     assertNull(anchor.snapshot())
                     url = source
@@ -400,6 +544,7 @@ class AlbumImageLoadingTest {
                         requests.size == 2 && (10..80 step 10).all { x -> frame[x, 64] == fallback[x, 64] }
                     }
                     assertNull(anchor.snapshot())
+                    assertNotNull(anchor.posterSnapshot())
                     assertEquals(2, requests.size)
                 }
             } finally { loader.shutdown() }

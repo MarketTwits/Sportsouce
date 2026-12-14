@@ -11,6 +11,7 @@ object SauceMotion {
     const val resizeMillis = 240
     const val exitMillis = 150
     const val progressMillis = 400
+    const val darkThemeRevealMillis = 500
     val feedbackEasing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f)
     val progressEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 

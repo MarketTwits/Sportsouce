@@ -66,7 +66,7 @@ class ThemeChangeAnimationTest {
             assertEquals(1, changes)
             assertEquals(light to light, frame())
 
-            fun reveal(target: ColorTheme, inside: Color, outside: Color, end: Color) {
+            fun reveal(target: ColorTheme, inside: Color, outside: Color, end: Color): Int {
                 animation.changeTheme(target, origin) {
                     changes++
                     mode = target
@@ -76,10 +76,12 @@ class ThemeChangeAnimationTest {
                 val frames = List(36) { frame() }
                 assertTrue(inside to outside in frames, "No circular intermediate frame for $target: $frames")
                 assertEquals(end to end, frames.last())
+                return frames.indexOfFirst { it == (end to end) }
             }
 
-            reveal(ColorTheme.DarkTheme, dark, light, dark)
-            reveal(ColorTheme.DeepBlack, black, dark, black)
+            val toDark = reveal(ColorTheme.DarkTheme, dark, light, dark)
+            val toBlack = reveal(ColorTheme.DeepBlack, black, dark, black)
+            assertTrue(toDark >= toBlack + 3, "Light to dark should take a few more frames at 50 fps")
             reveal(ColorTheme.LightTheme, black, light, light)
             assertEquals(4, changes)
         }

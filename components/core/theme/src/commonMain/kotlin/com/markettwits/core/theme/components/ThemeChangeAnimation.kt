@@ -107,7 +107,10 @@ internal fun ThemeChangeAnimationHost(
                     }
                     if (updated != null && updated.colors != before.colors) {
                         withFrameNanos { }
-                        progress.animateTo(1f, tween(SauceMotion.progressMillis, easing = FastOutSlowInEasing))
+                        val duration = if (!isDark(before.theme, before.systemIsDark) && isDark(target, updated.systemIsDark)) {
+                            SauceMotion.darkThemeRevealMillis
+                        } else SauceMotion.progressMillis
+                        progress.animateTo(1f, tween(duration, easing = FastOutSlowInEasing))
                     }
                 } finally {
                     pendingCapture = null

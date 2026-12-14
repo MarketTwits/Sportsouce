@@ -247,6 +247,38 @@ class ProfileDesignTest {
     }
 
     @Test
+    fun longPressCanRemoveOneRecentStartAndClearingRequiresConfirmation() {
+        val fake = FakeProfile().apply {
+            state.value = AuthorizedProfileStore.State(
+                user = user.copy(activity = user.activity.copy(pendingRequests = true)),
+                recentStarts = listOf(recent),
+            )
+        }
+        ImageComposeScene(width = 390, height = 1300) {
+            Palette(true) { AuthorizedProfileScreen(fake) }
+        }.use { scene ->
+            scene.settle()
+            assertNotNull(scene.label("Есть входящие запросы"))
+            fun openMenu() {
+                val row = clickable(checkNotNull(scene.text(recent.name)))
+                assertTrue(row.config[SemanticsActions.OnLongClick].action!!.invoke())
+                scene.settle()
+            }
+            openMenu()
+            scene.click("Убрать из истории")
+            assertEquals(AuthorizedProfileStore.Intent.RemoveRecent(recent.id), fake.events.last())
+            openMenu()
+            scene.click("Очистить историю")
+            scene.click("Отмена")
+            assertFalse(AuthorizedProfileStore.Intent.ClearRecent in fake.events)
+            openMenu()
+            scene.click("Очистить историю")
+            scene.click("Очистить")
+            assertEquals(AuthorizedProfileStore.Intent.ClearRecent, fake.events.last())
+        }
+    }
+
+    @Test
     fun registrationCarouselKeepsOuterGuttersAndRecentRowsExpandInPlace() {
         for (width in listOf(320, 390)) {
             val fake = FakeProfile().apply {

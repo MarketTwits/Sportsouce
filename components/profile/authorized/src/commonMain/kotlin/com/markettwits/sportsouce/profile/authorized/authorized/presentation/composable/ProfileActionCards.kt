@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -26,24 +29,35 @@ internal fun ProfileActionCards(
     onClickResults: () -> Unit,
     onClickFavorites: () -> Unit,
     onClickMembers: () -> Unit,
+    pendingRequests: Boolean,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = stackProfileActions(maxWidth, LocalDensity.current.fontScale)
         @Composable
-        fun Action(modifier: Modifier, title: String, icon: ImageVector, onClick: () -> Unit) {
+        fun Action(modifier: Modifier, title: String, icon: ImageVector, onClick: () -> Unit, pending: Boolean = false) {
+            @Composable
+            fun ActionIcon() {
+                if (pending) {
+                    BadgedBox(badge = {
+                        Badge(containerColor = SauceTheme.colors.action, modifier = Modifier.semantics {
+                            contentDescription = "Есть входящие запросы"
+                        })
+                    }) { Icon(icon, null, tint = SauceTheme.colors.action) }
+                } else Icon(icon, null, tint = SauceTheme.colors.action)
+            }
             SauceClickTarget(
                 onClick, modifier.sauceLiquidGlassSurface(SauceShapes.field, shadowElevation = SauceSpacing.extraSmall),
             ) {
                 if (stacked) {
                     Row(Modifier.fillMaxWidth().padding(SauceSpacing.medium),
                         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, tint = SauceTheme.colors.action)
+                        ActionIcon()
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
                     }
                 } else {
                     Column(Modifier.fillMaxWidth().padding(vertical = SauceSpacing.medium),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        Icon(icon, null, tint = SauceTheme.colors.action)
+                        ActionIcon()
                         Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelMedium, color = SauceTheme.colors.textPrimary, textAlign = TextAlign.Center)
                     }
                 }
@@ -53,7 +67,7 @@ internal fun ProfileActionCards(
         fun Actions(modifier: Modifier) {
             Action(modifier, "Результаты", Icons.Outlined.EmojiEvents, onClickResults)
             Action(modifier, "Избранное", Icons.Outlined.FavoriteBorder, onClickFavorites)
-            Action(modifier, "Участники", Icons.Outlined.Groups, onClickMembers)
+            Action(modifier, "Участники", Icons.Outlined.Groups, onClickMembers, pendingRequests)
         }
         if (stacked) Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.fillMaxWidth()) }
         else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.weight(1f)) }

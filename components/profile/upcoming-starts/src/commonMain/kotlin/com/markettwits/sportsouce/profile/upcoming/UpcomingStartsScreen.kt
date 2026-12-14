@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.upcoming
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -33,21 +33,17 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
@@ -55,6 +51,7 @@ import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffol
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
 import com.markettwits.core_ui.items.image.*
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -167,7 +164,11 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         when (content) {
-                            Content.Loading -> item { UpcomingStartsPlaceholder() }
+                            Content.Loading -> item {
+                                SauceSkeletonGroup(contentDescription = "Загрузка ближайших стартов") {
+                                    UpcomingStartsPlaceholder()
+                                }
+                            }
                             Content.Guest -> item {
                                 NoUpcomingStarts(guest = true, onClick = { onEvent(Intent.SignIn) })
                             }
@@ -362,31 +363,7 @@ private fun RegistrationRow(
 
 @Composable
 private fun StartImage(url: String, modifier: Modifier, onCoverColor: ((Color) -> Unit)? = null) {
-    val fallback = DefaultImages.EmptyImageStart()
-    val imageUrl = url.takeIf(String::isNotBlank)
-    val context = LocalPlatformContext.current
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val model = if (onCoverColor != null) {
-        remember(context, imageUrl) {
-            ImageRequest.Builder(context).data(imageUrl).crossfade(true).enableImageColorSampling().build()
-        }
-    } else {
-        imageRequestCrossfade(imageUrl)
-    }
-    AsyncImage(
-        modifier = modifier.background(SauceTheme.colors.actionSoft),
-        model = model,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        fallback = fallback,
-        error = fallback,
-        onSuccess = { state ->
-            if (onCoverColor != null && state.result.request.data == imageUrl) {
-                onCoverColor(state.painter.dominantImageColor(density, layoutDirection))
-            }
-        },
-    )
+    SauceCoverImage(url, modifier, onCoverColor = onCoverColor)
 }
 
 @Composable

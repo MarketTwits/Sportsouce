@@ -18,6 +18,16 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileRefreshStoreTest {
+    @Test fun previewPrioritizesNearStartsWithoutChangingTheSource() {
+        val template = profileSnapshot().activity.userRegistry.single()
+        fun entry(day: Int) = template.copy(id = day, dateStartCloud = "2026-12-$day", dateEndCloud = null)
+        val orders = listOf(entry(12), entry(18), entry(14).copy(isRefunded = true), entry(15), entry(10))
+        val previews = registrationPreviews(orders, kotlinx.datetime.LocalDate(2026, 12, 14))
+        assertEquals(listOf(15, 18, 12), previews.map { it.order.id })
+        assertEquals(listOf("Завтра", "Через 4 дня", null), previews.map { it.countdown })
+        assertEquals(12, orders.first().id)
+    }
+
     @Test fun resumeAndNetworkErrorsKeepRegistrationsWithoutDuplicateLoadsOrBackgroundSpinner() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val lifecycle = LifecycleRegistry()
@@ -115,6 +125,7 @@ class ProfileRefreshStoreTest {
         val recent = object : StartRecentRepository {
             override val recentStarts = MutableStateFlow(emptyList<StartsListItem>())
             override suspend fun add(start: StartsListItem) = Unit
+            override suspend fun remove(id: Int) = Result.success(Unit)
             override suspend fun clear() = Result.success(Unit)
         }
         val tracker = Proxy.newProxyInstance(ExceptionTracker::class.java.classLoader, arrayOf(ExceptionTracker::class.java)) { _, _, _ -> null } as ExceptionTracker

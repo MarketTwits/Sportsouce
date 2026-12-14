@@ -31,6 +31,7 @@ kotlin {
         implementation(projects.components.core.errors)
         implementation(projects.components.core.koin)
         implementation(projects.components.core.time)
+        implementation(libs.kotlinx.datetime)
         implementation(projects.components.core.ui)
             implementation(projects.components.notification.api)
             implementation(projects.components.notification.impl)

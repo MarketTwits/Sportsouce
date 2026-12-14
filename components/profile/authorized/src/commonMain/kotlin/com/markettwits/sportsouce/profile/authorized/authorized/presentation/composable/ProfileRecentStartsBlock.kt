@@ -1,5 +1,12 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import com.markettwits.core_ui.items.components.menu.SauceActionMenu
+import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
+import com.markettwits.core_ui.items.components.dialog.SauceDialog
+import com.markettwits.core_ui.items.components.dialog.SauceDialogContent
+import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -20,9 +27,21 @@ private const val PreviewCount = 2
 
 @Composable
 internal fun ProfileRecentStartsBlock(
+    onRemove: (Int) -> Unit, onClear: () -> Unit,
     modifier: Modifier = Modifier, starts: List<StartsListItem>, onClickStart: (StartsListItem) -> Unit,
 ) {
     if (starts.isEmpty()) return
+    var selected by remember(starts) { mutableStateOf<Int?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) SauceDialog({ confirmClear = false }) {
+        SauceDialogContent("Очистить историю просмотров?", actions = {
+            SauceButton("Очистить", { confirmClear = false; onClear() }, variant = SauceButtonVariant.Destructive)
+            SauceButton("Отмена", { confirmClear = false }, variant = SauceButtonVariant.Outlined)
+        }) {
+            Text("Все старты исчезнут из раздела «Вы смотрели». Избранное и регистрации сохранятся.",
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val action = when {
         starts.size <= PreviewCount -> null
@@ -38,7 +57,18 @@ internal fun ProfileRecentStartsBlock(
         ) {
             (if (expanded) starts else starts.take(PreviewCount)).forEach { start ->
                 item {
-                    SauceClickTarget(onClick = { onClickStart(start) }) {
+                    SauceClickTarget(
+                        onClick = { onClickStart(start) },
+                        onLongClick = { selected = start.id },
+                        onLongClickLabel = "Управление историей",
+                    ) {
+                        if (selected == start.id) SauceActionMenu(
+                            expanded = true, onDismissRequest = { selected = null },
+                            items = listOf(
+                                SauceActionMenuItem("Убрать из истории", { onRemove(start.id) }),
+                                SauceActionMenuItem("Очистить историю", { confirmClear = true }, destructive = true),
+                            ),
+                        )
                         Row(
                             Modifier.fillMaxWidth().padding(SauceSpacing.small),
                             verticalAlignment = Alignment.CenterVertically,

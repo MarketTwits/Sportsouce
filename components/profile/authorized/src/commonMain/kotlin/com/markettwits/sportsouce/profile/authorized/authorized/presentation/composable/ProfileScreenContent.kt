@@ -48,6 +48,9 @@ internal fun ProfileScreenContent(
     userRegistrationsCount: Int,
     userRegistrations: List<StartOrderInfo>,
     recentStarts: List<StartsListItem>,
+    pendingRequests: Boolean,
+    onRemoveRecent: (Int) -> Unit,
+    onClearRecent: () -> Unit,
     userImageUrl: String,
     socialNetwork: UserProfile.SocialNetwork,
     onRefresh: () -> Unit,
@@ -99,7 +102,7 @@ internal fun ProfileScreenContent(
                                         ProfileIdentity(name, userPhoneNumber, socialNetwork, collapse, onClickEditProfile,
                                             onSocialNetworkClick, onAddSocialNetwork)
                                         Spacer(Modifier.height(SauceSpacing.small))
-                                        ProfileActionCards(onClickResults, onClickFavorites, onClickMembers)
+                                        ProfileActionCards(onClickResults, onClickFavorites, onClickMembers, pendingRequests)
                                     }
                                 }
                             }
@@ -116,7 +119,10 @@ internal fun ProfileScreenContent(
                                         registrations = userRegistrations, registrationsCount = userRegistrationsCount,
                                         onClickRegistration = onClickRegistration, onClickViewAll = onClickStarts,
                                     )
-                                    ProfileRecentStartsBlock(starts = recentStarts, onClickStart = onClickRecentStart)
+                                    ProfileRecentStartsBlock(
+                                        starts = recentStarts, onClickStart = onClickRecentStart,
+                                        onRemove = onRemoveRecent, onClear = onClearRecent,
+                                    )
                                     SauceListGroup(modifier = gutter, title = "Покупки и оплаты", contentPadding = ProfileListPadding) {
                                         item { SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2) }
                                         item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong) }

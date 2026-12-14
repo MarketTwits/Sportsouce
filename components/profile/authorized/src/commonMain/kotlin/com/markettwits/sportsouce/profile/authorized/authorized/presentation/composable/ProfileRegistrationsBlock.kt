@@ -1,5 +1,14 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import com.markettwits.core_ui.items.components.status.SauceStatusTone
+
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.registrationPreviews
+import kotlinx.datetime.*
+import kotlin.time.Clock
+import kotlinx.coroutines.delay
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,12 +38,30 @@ internal fun ProfileRegistrationsBlock(
                     color = SauceTheme.colors.textSecondary)
             }
         } else BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val today = produceState(Clock.System.todayIn(TimeZone.currentSystemDefault())) {
+                while (true) {
+                    val zone = TimeZone.currentSystemDefault()
+                    value = Clock.System.todayIn(zone)
+                    val midnight = value.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+                    delay((midnight - Clock.System.now()).inWholeMilliseconds.coerceAtLeast(1L))
+                }
+            }.value
+            val previews = remember(registrations, today) { registrationPreviews(registrations, today) }
             val cardWidth = registrationWidth(maxWidth, registrations.size > 1)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = SauceSpacing.large), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                registrations.take(3).forEach { registration ->
-                    ProfilePreviewCard(registration.startTitle, registration.image, registration.dateStartPreview,
+                previews.forEach { (registration, countdown) ->
+                    ProfilePreviewCard(registration.startTitle.ifBlank { registration.name }, registration.image, registration.dateStartPreview,
                         modifier = Modifier.width(cardWidth), onClick = { onClickRegistration(registration) }) {
-                        SauceStatusBadge(registration.payment.title, tone = registration.payment.profileTone())
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                            if (registration.isRefunded) SauceStatusBadge("Возврат оформлен", tone = SauceStatusTone.Neutral)
+                            else SauceStatusBadge(registration.payment.title, tone = when (registration.paymentCode) {
+                                3 -> SauceStatusTone.Danger
+                                7 -> SauceStatusTone.Warning
+                                else -> registration.payment.profileTone()
+                            })
+                            if (countdown != null) SauceStatusBadge(countdown, showIndicator = false)
+                        }
                     }
                 }
             }

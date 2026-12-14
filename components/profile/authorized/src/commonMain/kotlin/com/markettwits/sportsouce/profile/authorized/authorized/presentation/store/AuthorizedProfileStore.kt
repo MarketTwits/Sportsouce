@@ -19,6 +19,8 @@ interface AuthorizedProfileStore : Store<AuthorizedProfileStore.Intent, State, U
     )
 
     sealed interface Intent {
+        data class RemoveRecent(val id: Int) : Intent
+        data object ClearRecent : Intent
         data object Refresh : Intent
         data object Retry : Intent
         data class OnClickUserSocialNetwork(val intent: UserSocialNetworkIntent) : Intent

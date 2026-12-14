@@ -26,6 +26,9 @@ fun AuthorizedProfileScreen(component: AuthorizedProfileComponent, unreadNotific
             userRegistrationsCount = user.activity.userRegistry.size,
             userRegistrations = user.activity.userRegistry,
             recentStarts = state.recentStarts,
+            pendingRequests = user.activity.pendingRequests,
+            onRemoveRecent = { component.obtainEvent(AuthorizedProfileStore.Intent.RemoveRecent(it)) },
+            onClearRecent = { component.obtainEvent(AuthorizedProfileStore.Intent.ClearRecent) },
             userImageUrl = user.userInfo.photo,
             socialNetwork = user.socialNetwork,
             onClickStarts = {
@@ -78,7 +81,7 @@ fun AuthorizedProfileScreen(component: AuthorizedProfileComponent, unreadNotific
             }
         )
     }
-    if (state.isLoading && state.user == null) {
+    if (state.isLoading && state.user == null && state.error == null) {
         ProfileLoadingContent()
     }
     if (state.error != null && state.user == null) {

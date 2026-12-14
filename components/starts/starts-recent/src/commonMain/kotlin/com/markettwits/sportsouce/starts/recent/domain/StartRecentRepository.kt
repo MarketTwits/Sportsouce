@@ -9,5 +9,6 @@ interface StartRecentRepository {
 
     suspend fun add(start: StartsListItem)
 
+    suspend fun remove(id: Int): Result<Unit>
     suspend fun clear(): Result<Unit>
 }

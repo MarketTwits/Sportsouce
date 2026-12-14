@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.management
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -16,11 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.list.SauceListStateCard
@@ -28,10 +25,12 @@ import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.cloud.model.registrations.ExternalRegistration
@@ -57,69 +56,50 @@ internal fun ExternalRegistrationList(
             dispatch(Intent.ExternalList(more = true))
         }
     }
-    SauceLazyVerticalGrid(
-        columns = GridCells.Adaptive(320.dp * LocalDensity.current.fontScale),
-        state = gridState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = SauceSpacing.large,
-            top = topContentPadding + SauceSpacing.medium,
-            end = SauceSpacing.large,
-            bottom = SauceSpacing.medium,
-        ),
-        verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-    ) {
-        item(key = "external-header", span = { GridItemSpan(maxLineSpan) }) {
-            when {
-                state.external?.isEmpty() == true && state.externalError == null -> SauceListStateCard(
-                    title = "Внешних регистраций пока нет",
-                    description = "Добавьте старт, на который зарегистрировались на другом сайте.",
-                    icon = Icons.AutoMirrored.Outlined.EventNote,
-                    primaryAction = SauceStateAction(
-                        label = "Добавить регистрацию",
-                        onClick = add,
-                        variant = SauceButtonVariant.Primary,
-                    ),
-                    compact = true,
-                )
-                else -> SauceButton("Добавить регистрацию",
-                    variant = SauceButtonVariant.Soft, onClick = add)
-            }
-        }
-        if (state.externalLoading && state.external == null) item(key = "external-loading", span = { GridItemSpan(maxLineSpan) }) {
-            SauceSkeletonGroup(
-                modifier = Modifier.fillMaxWidth(),
-                contentDescription = "Загрузка внешних регистраций",
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                    repeat(3) {
-                        SauceListPlaceholder(
-                            variant = SauceSkeletonVariant.HorizontalItem,
-                            showSecondaryLine = true,
-                        )
-                    }
+    val loading = state.externalLoading && state.external == null && state.externalError == null
+    SauceSkeletonRegion(active = loading, contentDescription = "Загрузка внешних регистраций") { reveal ->
+        SauceLazyVerticalGrid(
+            columns = GridCells.Adaptive(320.dp * LocalDensity.current.fontScale),
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = SauceSpacing.large,
+                top = topContentPadding + SauceSpacing.medium,
+                end = SauceSpacing.large,
+                bottom = SauceSpacing.medium,
+            ),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+        ) {
+            item(key = "external-header", span = { GridItemSpan(maxLineSpan) }) {
+                when {
+                    state.external?.isEmpty() == true && state.externalError == null -> SauceListStateCard(
+                        title = "Внешних регистраций пока нет",
+                        description = "Добавьте старт, на который зарегистрировались на другом сайте.",
+                        icon = Icons.AutoMirrored.Outlined.EventNote,
+                        primaryAction = SauceStateAction(
+                            label = "Добавить регистрацию",
+                            onClick = add,
+                            variant = SauceButtonVariant.Primary,
+                        ),
+                        compact = true,
+                    )
+                    else -> SauceButton("Добавить регистрацию",
+                        variant = SauceButtonVariant.Soft, onClick = add)
                 }
             }
-        }
-        if (state.externalError != null && !state.externalRetryMore) item(key = "external-error", span = { GridItemSpan(maxLineSpan) }) {
-            ExternalRegistrationListError(state.externalError) { onIntent(Intent.ExternalList()) }
-        }
-        items(entries, key = { it.id }) { entry ->
-            ExternalRegistrationCard(entry, onIntent)
-        }
-        if (state.externalRetryMore) {
-            when {
-                state.externalError != null -> item(key = "external-page-error", span = { GridItemSpan(maxLineSpan) }) {
+            if (reveal != null) {
+                items(8, key = { "external-loading-$it" }) { Box(reveal) { ExternalRegistrationSkeleton() } }
+            }
+            if (state.externalError != null && !state.externalRetryMore) item(key = "external-error", span = { GridItemSpan(maxLineSpan) }) {
+                ExternalRegistrationListError(state.externalError) { onIntent(Intent.ExternalList()) }
+            }
+            items(entries, key = { it.id }) { entry ->
+                ExternalRegistrationCard(entry, onIntent)
+            }
+            if (state.externalRetryMore && state.externalError != null) {
+                item(key = "external-page-error", span = { GridItemSpan(maxLineSpan) }) {
                     ExternalRegistrationListError(state.externalError) { onIntent(Intent.ExternalList(more = true)) }
-                }
-                state.externalLoading -> item(key = "external-page-loading", span = { GridItemSpan(maxLineSpan) }) {
-                    SauceSkeletonGroup(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = SauceSpacing.small),
-                        contentDescription = "Загрузка следующих регистраций",
-                    ) {
-                        SauceListPlaceholder(variant = SauceSkeletonVariant.HorizontalItem)
-                    }
                 }
             }
         }
@@ -152,8 +132,7 @@ private fun ExternalRegistrationCard(entry: ExternalRegistration, accept: (Inten
     Surface(Modifier.fillMaxWidth(), color = colors.surface, shape = SauceShapes.card) {
         Column {
             entry.poster?.url?.let { url ->
-                AsyncImage(url, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                    .background(colors.surfaceSubtle), contentScale = ContentScale.Crop)
+                SauceCoverImage(url, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             }
             Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -189,6 +168,23 @@ private fun ExternalRegistrationCard(entry: ExternalRegistration, accept: (Inten
                         onClick = { accept(Intent.OpenUrl(link)) })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ExternalRegistrationSkeleton() {
+    Surface(Modifier.fillMaxWidth(), color = SauceTheme.colors.surface, shape = SauceShapes.card) {
+        Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    SauceSkeletonLine(MaterialTheme.typography.titleMedium, Modifier.fillMaxWidth(.82f))
+                }
+                Box(Modifier.size(SauceSizes.touchTarget), contentAlignment = Alignment.Center) {
+                    SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
+                }
+            }
+            SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.62f))
         }
     }
 }

@@ -1,5 +1,9 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start
 
+import androidx.compose.foundation.Image
+import com.markettwits.core_ui.items.image.AlbumImage
+import com.markettwits.core_ui.items.image.AlbumImageSize
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -14,17 +18,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.sportsouce.auth.service.api.SharedUser
-import com.markettwits.sportsouce.profile.registrations.presentation.management.displayRegistrationDate
 import com.markettwits.sportsouce.profile.registrations.presentation.management.isCurrentUser
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -45,11 +45,11 @@ fun OrderStartCard(
                 if (maxWidth < 240.dp * LocalDensity.current.fontScale) {
                     // Large system text gets the full card width instead of a narrow photo column.
                     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        RegistrationTitle(item.startTitle)
+                        RegistrationTitle(item.startTitle.ifBlank { item.name })
                         Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                             RegistrationsCardImageCard(image = item.image, modifier = Modifier.size(56.dp, 64.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                                RegistrationNumber(item.id)
+                                if (item.id > 0) RegistrationNumber(item.id)
                                 RegistrationDate(item.dateStartPreview, maxLines = 3)
                             }
                             RegistrationChevron(Modifier.align(Alignment.CenterVertically))
@@ -58,8 +58,8 @@ fun OrderStartCard(
                 } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                     RegistrationsCardImageCard(image = item.image, modifier = Modifier.size(72.dp, 88.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        RegistrationNumber(item.id)
-                        RegistrationTitle(item.startTitle)
+                        if (item.id > 0) RegistrationNumber(item.id)
+                        RegistrationTitle(item.startTitle.ifBlank { item.name })
                         RegistrationDate(item.dateStartPreview)
                     }
                     RegistrationChevron(Modifier.align(Alignment.CenterVertically))
@@ -116,21 +116,6 @@ private fun RegistrationMembersSummary(item: StartOrderInfo, user: SharedUser?) 
             if (distances.isNotEmpty()) Text(distances.joinToString(", "),
                 style = MaterialTheme.typography.bodySmall, color = colors.textMuted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (member != null) {
-                val metadata = listOfNotNull(
-                    member.birthday?.take(10)?.let(::displayRegistrationDate),
-                    member.teamName.takeUnless { it.isBlank() || it == "N/A" },
-                    member.ageGroupName.takeIf(String::isNotBlank),
-                    when {
-                        member.infiniteSlots -> "Слоты не ограничены"
-                        member.openSlots == 0 -> "Свободных слотов нет"
-                        member.openSlots != null -> "Свободных слотов: ${member.openSlots}"
-                        else -> null
-                    },
-                )
-                if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = colors.textMuted)
-            }
         }
     }
 }
@@ -174,20 +159,47 @@ private fun OrderStatusRow(item: StartOrderInfo, hasOptionPreview: Boolean) {
             },
         )
         if (!item.isRefunded && item.hasUnpaidOptions) SauceStatusBadge("Есть неоплаченные опции", tone = SauceStatusTone.Warning)
-        else if (item.hasPaidOptions && !hasOptionPreview) SauceStatusBadge("Дополнительные опции", showIndicator = false)
+        else if (!item.isRefunded && item.hasPaidOptions && !hasOptionPreview) SauceStatusBadge("Дополнительные опции", showIndicator = false)
         if (item.members.any { it.results.isNotEmpty() }) SauceStatusBadge("Результаты", showIndicator = false)
     }
 }
 
 @Composable
 fun RegistrationsCardImageCard(modifier: Modifier = Modifier, image: String) {
-    SubcomposeAsyncImage(
-        model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(SauceShapes.badge).background(SauceTheme.colors.surfaceSubtle),
-        loading = { SauceSkeleton(Modifier.fillMaxSize(), SauceShapes.badge) },
-        error = { SubcomposeAsyncImageContent(painter = DefaultImages.EmptyImageStart()) },
-        success = { SubcomposeAsyncImageContent() },
-    )
+    val frame = modifier.clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle)
+    if (image.isBlank()) {
+        Image(DefaultImages.EmptyImageStart(), null, frame, contentScale = ContentScale.Crop)
+    } else AlbumImage(image, AlbumImageSize.Grid, modifier = frame,
+        loading = { SauceSkeleton(Modifier.matchParentSize(), SauceShapes.field) },
+        error = { hasPreview, _ ->
+            if (!hasPreview) Image(DefaultImages.EmptyImageStart(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        })
+}
+
+@Composable
+internal fun RegistrationCardSkeleton() {
+    OnBackgroundCard {
+        Column(Modifier.fillMaxWidth().padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 240.dp * LocalDensity.current.fontScale
+                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    if (stacked) SauceSkeleton(Modifier.fillMaxWidth(.85f).height(SauceSpacing.large))
+                    Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                        SauceSkeleton(if (stacked) Modifier.size(56.dp, 64.dp) else Modifier.size(72.dp, 88.dp), SauceShapes.field)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                            SauceSkeleton(Modifier.fillMaxWidth(.35f).height(SauceSpacing.medium))
+                            if (!stacked) SauceSkeleton(Modifier.fillMaxWidth(.9f).height(SauceSpacing.large))
+                            SauceSkeleton(Modifier.fillMaxWidth(.65f).height(SauceSpacing.medium))
+                        }
+                    }
+                }
+            }
+            SauceSkeleton(Modifier.fillMaxWidth(.6f).height(SauceSpacing.large))
+            HorizontalDivider(color = SauceTheme.colors.border)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SauceSkeleton(Modifier.fillMaxWidth(.32f).height(SauceSpacing.extraLarge), SauceShapes.button)
+                SauceSkeleton(Modifier.fillMaxWidth(.25f).height(SauceSpacing.large))
+            }
+        }
+    }
 }

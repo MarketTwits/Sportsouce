@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.profile.registrations
 
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.calendarEvent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -53,6 +55,22 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class RegistrationCardLayoutTest {
+    @Test
+    fun calendarUsesInclusiveRaceDaysAndOnlyExportsTheEvent() {
+        val registration = order(StartOrderPaymentStatus.Success()).copy(
+            startId = 32, name = "Трейл, Байкал; 10 км", dateStartCloud = "2099-12-31", dateEndCloud = "2100-01-02",
+        )
+        val event = assertNotNull(registration.calendarEvent())
+        val ics = event.ics()
+        assertTrue("DTSTART;VALUE=DATE:20991231" in ics)
+        assertTrue("DTEND;VALUE=DATE:21000103" in ics)
+        assertTrue("""SUMMARY:Трейл\, Байкал\; 10 км""" in ics)
+        assertFalse("Кулаков" in ics)
+        assertNull(registration.copy(isRefunded = true).calendarEvent())
+        assertNull(registration.copy(dateStartCloud = "invalid").calendarEvent())
+        assertNull(registration.copy(startStatusCode = 6).calendarEvent())
+    }
+
     @Test
     fun compactCardsPreserveOrderIdentityPaymentAndNavigation() {
         val paymentStates = listOf(StartOrderPaymentStatus.Success(), StartOrderPaymentStatus.NotPaid(),
@@ -290,6 +308,10 @@ class RegistrationCardLayoutTest {
             scene.settle()
             assertEquals(1, requests)
             assertNull(scene.text("Показать ещё"))
+            assertTrue(scene.nodes().none {
+                "Загрузка следующих регистраций" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            })
+            assertEquals(entries.size + 1, grid.layoutInfo.totalItemsCount)
             data = data.copy(externalLoading = false, externalError = "Нет соединения")
             grid.requestScrollToItem(entries.size + 1)
             scene.settle()

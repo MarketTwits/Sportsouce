@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.screen
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,6 +71,7 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
     val registrationOptions = managementState?.optionPreviews?.get(order.id)
     val manageOptions = management?.let { manager -> { manager.accept(Intent.Open(Sheet.Options(order))) } }
     val pagerState = rememberStartOrderPagerState(order)
+    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val inheritedBottomPadding = LocalScrollContentBottomPadding.current
 
@@ -123,6 +127,11 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
                                         price = state.startPriceResult,
                                         options = registrationOptions,
                                         optionsError = managementState?.optionPreviewErrors?.get(order.id),
+                                        onCalendarError = {
+                                            scope.launch {
+                                                snackbarHostState.showSauceSnackbar("Не удалось открыть календарь", tone = SauceSnackbarTone.Error)
+                                            }
+                                        },
                                         onOpenStart = order.startId.takeIf { it > 0 }?.let { id ->
                                             { component.obtainEvent(StartOrderStore.Intent.OnClickStart(id)) }
                                         },

@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.list.components.starts
 
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.theme.SauceMotion
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -38,7 +39,7 @@ fun RegistrationsStart(
 ) {
     val activeFiltersCount = filter.count { it.checked }
 
-    LazyVerticalGrid(
+    SauceLazyVerticalGrid(
         state = gridState,
         modifier = modifier,
         columns = GridCells.Adaptive(minSize = 320.dp * LocalDensity.current.fontScale),
@@ -86,7 +87,11 @@ fun RegistrationsStart(
                 OrderStartCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem(fadeInSpec = tween(600)),
+                        .animateItem(
+                            fadeInSpec = tween(SauceMotion.feedbackMillis),
+                            placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                            fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                        ),
                     item = orderInfo,
                     user = user,
                     extraContent = orderExtras?.let { { it(orderInfo) } },

@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.list.screen
 
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.ui.platform.LocalDensity
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -14,9 +17,9 @@ import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.RegistrationCardSkeleton
 import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
 import com.markettwits.core_ui.items.components.selection.SauceGlassTabs
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
@@ -101,25 +104,21 @@ fun MyRegistrationsScreen(component: RegistrationsComponent) {
                             ) {
                                 Box(Modifier.fillMaxSize()) {
                                     when {
-                                        state.base.isEmpty() && state.isLoading -> {
+                                        state.base.isEmpty() && state.isLoading && state.exception == null -> {
                                             SauceSkeletonGroup(
                                                 modifier = Modifier
                                                     .fillMaxSize()
                                                     .padding(top = topContentPadding),
                                                 contentDescription = "Загрузка регистраций",
                                             ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .padding(SauceSpacing.large),
+                                                SauceLazyVerticalGrid(
+                                                    columns = GridCells.Adaptive(320.dp * LocalDensity.current.fontScale),
+                                                    contentPadding = PaddingValues(SauceSpacing.large),
+                                                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
                                                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                                                    userScrollEnabled = false,
                                                 ) {
-                                                    repeat(4) {
-                                                        SauceListPlaceholder(
-                                                            variant = SauceSkeletonVariant.HorizontalItem,
-                                                            showSecondaryLine = true,
-                                                        )
-                                                    }
+                                                    items(4) { RegistrationCardSkeleton() }
                                                 }
                                             }
                                         }

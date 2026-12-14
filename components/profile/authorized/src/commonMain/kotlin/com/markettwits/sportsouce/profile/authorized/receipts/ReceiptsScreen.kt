@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.receipts
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -42,7 +43,7 @@ internal fun ReceiptsContent(state: ReceiptLoadState<List<PaidReceipt>>, reload:
             }
             state.error?.let { message -> item(key = "error") { ReceiptError(message, reload, state.loading) } }
             when {
-                state.data == null && state.loading -> item(key = "loading") { ReceiptSkeletons() }
+                state.data == null && state.loading && state.error == null -> item(key = "loading") { ReceiptSkeletons() }
                 state.data?.isEmpty() == true -> item(key = "empty") {
                     OnBackgroundCard {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,17 +117,16 @@ private fun ReceiptError(message: String, reload: () -> Unit, loading: Boolean, 
 
 @Composable
 internal fun ReceiptSkeletons(document: Boolean = false) {
-    Column(Modifier.fillMaxWidth().semantics {
-        contentDescription = if (document) "Загрузка квитанции" else "Загрузка квитанций"
-        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-    }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(if (document) 1 else 4) {
-            OnBackgroundCard {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SauceSkeleton(Modifier.fillMaxWidth(0.4f).height(16.dp))
-                    SauceSkeleton(Modifier.fillMaxWidth(0.85f).height(20.dp))
-                    SauceSkeleton(Modifier.fillMaxWidth().height(if (document) 300.dp else 32.dp))
-                    SauceSkeleton(Modifier.fillMaxWidth(0.6f).height(16.dp))
+    SauceSkeletonGroup(contentDescription = if (document) "Загрузка квитанции" else "Загрузка квитанций") {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(if (document) 1 else 4) {
+                OnBackgroundCard {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SauceSkeleton(Modifier.fillMaxWidth(0.4f).height(16.dp))
+                        SauceSkeleton(Modifier.fillMaxWidth(0.85f).height(20.dp))
+                        SauceSkeleton(Modifier.fillMaxWidth().height(if (document) 300.dp else 32.dp))
+                        SauceSkeleton(Modifier.fillMaxWidth(0.6f).height(16.dp))
+                    }
                 }
             }
         }

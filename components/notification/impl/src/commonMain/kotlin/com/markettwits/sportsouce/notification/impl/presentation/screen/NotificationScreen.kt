@@ -1,5 +1,9 @@
 package com.markettwits.sportsouce.notification.impl.presentation.screen
 
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -157,6 +161,10 @@ private fun NotificationFeedPage(
     val unread = state.unreadCount
     val error = (feed.loadState.refresh as? LoadState.Error)?.error
     val guest = error is NotificationAuthRequired
+    val placeholder = rememberSauceSkeletonModifier(
+        loading = feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading,
+        requestKey = filter,
+    )
     PullToRefreshScreen(
         modifier = Modifier.fillMaxSize(),
         isRefreshing = state.refreshing && feed.itemCount > 0,
@@ -191,7 +199,9 @@ private fun NotificationFeedPage(
                 error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
                 }
-                feed.itemCount == 0 && feed.loadState.refresh is LoadState.Loading -> items(4, key = { "skeleton-$it" }) { NotificationSkeleton() }
+                placeholder != null -> items(4, key = { "skeleton-$it" }) {
+                    Box(placeholder) { NotificationSkeleton() }
+                }
                 feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading && feed.loadState.append !is LoadState.Loading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage(if (filter == NotificationFilter.Unread) "Всё прочитано" else "Пока нет уведомлений",
                         if (filter == NotificationFilter.All) "Сообщения о стартах, регистрациях и обновлениях появятся здесь."
@@ -202,7 +212,6 @@ private fun NotificationFeedPage(
                 feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
             }
             when (feed.loadState.append) {
-                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { NotificationSkeleton() }
                 is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
                     InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
                 }
@@ -273,11 +282,21 @@ private fun InboxMessage(title: String, description: String, action: String? = n
 @Composable
 private fun NotificationSkeleton() {
     OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SauceSkeleton(Modifier.size(34.dp))
-            SauceSkeleton(Modifier.fillMaxWidth(.75f).height(18.dp))
-            SauceSkeleton(Modifier.fillMaxWidth().height(44.dp))
-            SauceSkeleton(Modifier.align(Alignment.End).width(120.dp).height(40.dp))
+        val type = MaterialTheme.typography
+        Column(Modifier.fillMaxWidth().padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                SauceSkeleton(Modifier.size(34.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SauceSkeletonLine(type.labelMedium, Modifier.fillMaxWidth(.54f))
+                    SauceSkeletonLine(type.labelSmall, Modifier.fillMaxWidth(.38f))
+                }
+            }
+            SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.8f))
+            Column {
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth())
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.72f))
+            }
+            SauceSkeleton(Modifier.align(Alignment.End).width(120.dp).height(SauceSizes.touchTarget), SauceShapes.button)
         }
     }
 }

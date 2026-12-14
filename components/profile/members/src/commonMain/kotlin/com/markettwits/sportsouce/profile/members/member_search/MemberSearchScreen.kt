@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.members.member_search
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,10 +83,12 @@ internal fun MemberSearchContent(
             }
         } }
         when {
-            state.loading -> item(key = "loading") {
-                Column(Modifier.semantics { contentDescription = "Поиск участников"; progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    repeat(2) { SauceSkeleton(Modifier.fillMaxWidth().height(128.dp)) }
+            state.loading && state.result == null && state.error == null -> item(key = "loading") {
+                SauceSkeletonGroup(contentDescription = "Поиск участников") {
+                    Column(Modifier,
+                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                        repeat(2) { SauceSkeleton(Modifier.fillMaxWidth().height(128.dp)) }
+                    }
                 }
             }
             state.result != null -> {

@@ -64,7 +64,7 @@ fun MembersScreen(component: MembersListComponent) {
                                 topContentPadding = topContentPadding,
                                 team = state.team,
                                 teamError = state.teamError,
-                                refreshError = state.error?.mapToString(),
+                                refreshError = state.error?.takeUnless { state.isLoading }?.mapToString(),
                                 onRefresh = refresh,
                                 teamBusy = state.actingTeamKey != null || state.teamLoading,
                                 pendingTrustedUsers = state.trustedChangesAwaitingRefresh,
@@ -72,7 +72,7 @@ fun MembersScreen(component: MembersListComponent) {
                                 onClick = { component.obtainEvent(MembersListStore.Intent.OnClickMember(it)) },
                                 onClickAddMember = { adding = true },
                             )
-                            state.error != null -> state.error?.SauceErrorScreen(
+                            state.error != null && !state.isLoading -> state.error?.SauceErrorScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(top = topContentPadding, bottom = padding.calculateBottomPadding()),

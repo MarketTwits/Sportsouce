@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.edit_profile.sizes.presentation.screen
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -67,11 +68,15 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
                 .sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
                 when {
-                    state.isLoading -> OnBackgroundCard {
-                        Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
-                            repeat(5) {
-                                Box(Modifier.width(120.dp).height(16.dp).clip(SauceShapes.badge).background(colors.surfaceSubtle).shimmer())
-                                Box(Modifier.fillMaxWidth().height(SauceSizes.fieldMinHeight).clip(SauceShapes.field).background(colors.surfaceSubtle).shimmer())
+                    state.isLoading && state.data == null && state.loadError == null -> SauceSkeletonGroup(
+                        contentDescription = "Загрузка размеров",
+                    ) {
+                        OnBackgroundCard {
+                            Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
+                                repeat(5) {
+                                    Box(Modifier.width(120.dp).height(16.dp).clip(SauceShapes.badge).background(colors.surfaceSubtle).shimmer())
+                                    Box(Modifier.fillMaxWidth().height(SauceSizes.fieldMinHeight).clip(SauceShapes.field).background(colors.surfaceSubtle).shimmer())
+                                }
                             }
                         }
                     }

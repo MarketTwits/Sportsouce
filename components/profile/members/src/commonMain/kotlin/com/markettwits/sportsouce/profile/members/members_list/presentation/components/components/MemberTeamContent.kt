@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.members.members_list.presentation.components.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,10 +46,12 @@ internal fun MemberTeamContent(
             ),
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
-            if (state.teamLoading && state.team == null) item {
-                Column(Modifier.semantics { contentDescription = "Загрузка связей"; progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                    repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(120.dp)) }
+            if (state.teamLoading && state.team == null && state.teamError == null) item {
+                SauceSkeletonGroup(contentDescription = "Загрузка связей") {
+                    Column(Modifier,
+                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                        repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(120.dp)) }
+                    }
                 }
             }
             state.teamError?.let { error -> item {

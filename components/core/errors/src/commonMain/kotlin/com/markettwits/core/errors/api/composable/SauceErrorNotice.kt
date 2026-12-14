@@ -47,6 +47,7 @@ fun SauceError.SauceErrorNotice(
             null
         },
         compact = compact,
+        stackActions = showSupportAction,
         modifier = modifier,
     )
 }

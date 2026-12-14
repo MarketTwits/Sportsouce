@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Immutable
@@ -39,6 +40,7 @@ fun SauceListStateCard(
     primaryAction: SauceStateAction? = null,
     secondaryAction: SauceStateAction? = null,
     compact: Boolean = false,
+    stackActions: Boolean = false,
 ) {
     val colors = SauceTheme.colors
     val largeText = LocalDensity.current.fontScale > 1.3f
@@ -83,11 +85,11 @@ fun SauceListStateCard(
                     )
                 }
                 if (primaryAction != null || secondaryAction != null) {
-                    if (largeText) {
+                    if (stackActions || largeText) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                         ) {
                             primaryAction?.let { action ->
                                 SauceButton(
@@ -109,8 +111,8 @@ fun SauceListStateCard(
                     } else {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                         ) {
                             primaryAction?.let { action ->
                                 SauceButton(

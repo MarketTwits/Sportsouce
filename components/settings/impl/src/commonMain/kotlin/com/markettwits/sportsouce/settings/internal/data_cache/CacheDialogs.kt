@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.settings.internal.data_cache
 
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -25,11 +27,12 @@ internal fun ImageCacheSizeDialog(
     onSave: (ImageCacheSize) -> Unit,
 ) {
     var selection by rememberSaveable(current) { mutableStateOf(current) }
+    val haptics = rememberSauceHaptics()
     SauceDialog(onDismissRequest = onDismiss) {
         SauceDialogContent(
             title = "Лимит кэша изображений",
             actions = {
-                SauceButton("Сохранить", onClick = { onSave(selection) }, enabled = selection != current)
+                SauceButton("Сохранить", onClick = { haptics.selection(); onSave(selection) }, enabled = selection != current)
                 SauceButton("Отмена", onDismiss, variant = SauceButtonVariant.Text)
             },
         ) {

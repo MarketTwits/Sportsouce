@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.settings.internal.change_theme.components
 
+
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
@@ -16,6 +19,7 @@ fun ChangeThemeDialog(
     items: List<ColorThemeUi>,
     onClick: (ColorThemeUi) -> Unit,
 ) {
+    val haptics = rememberSauceHaptics()
     SauceDialog(onDismissRequest) {
         SauceDialogContent(
             title = "Выбор темы",
@@ -28,7 +32,10 @@ fun ChangeThemeDialog(
                     SauceRadioRow(
                         label = item.title,
                         selected = item.checked,
-                        onClick = { onClick(item) },
+                        onClick = {
+                            if (!item.checked) haptics.selection()
+                            onClick(item)
+                        },
                     )
                 }
             }

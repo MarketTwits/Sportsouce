@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +22,12 @@ internal fun AdvancedSettingsDialog(
     onHapticFeedbackChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val haptics = rememberSauceHaptics()
+    val previous = remember { mutableStateOf(hapticFeedbackEnabled) }
+    LaunchedEffect(hapticFeedbackEnabled) {
+        if (previous.value == false && hapticFeedbackEnabled == true) haptics.selection()
+        previous.value = hapticFeedbackEnabled
+    }
     SauceDialog(onDismissRequest = onDismiss) {
         SauceDialogContent(
             title = "Дополнительно",

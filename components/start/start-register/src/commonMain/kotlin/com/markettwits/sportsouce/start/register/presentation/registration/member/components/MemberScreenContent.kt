@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.member.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -122,9 +124,10 @@ fun MemberScreenContent(
                             Spacer(Modifier.height(8.dp))
                             RegistrationTeamBadge()
                         }
-                        if (membersLoading) {
-                            Spacer(Modifier.height(8.dp))
-                            com.markettwits.core_ui.items.components.progress.SauceSkeleton(Modifier.fillMaxWidth().height(16.dp))
+                        if (membersLoading && members.isEmpty() && membersError == null) {
+                            SauceSkeletonGroup(contentDescription = "Загрузка участников") {
+                                SauceSkeleton(Modifier.padding(top = SauceSpacing.small).fillMaxWidth().height(SauceSpacing.large))
+                            }
                         }
                         membersError?.let { message ->
                             Text(message, style = MaterialTheme.typography.bodySmall,

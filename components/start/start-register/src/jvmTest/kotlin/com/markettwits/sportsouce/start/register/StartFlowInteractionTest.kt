@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.start.register
 
+import com.markettwits.sportsouce.start.register.presentation.success.RegisterSuccessComponent
+import com.markettwits.sportsouce.start.register.presentation.success.RegisterSuccessScreen
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -43,6 +46,25 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartFlowInteractionTest {
+    @Test
+    fun registrationSuccessKeepsContinueReachableAtLargeFontSizes() {
+        for (dark in listOf(false, true)) {
+            var continued = false
+            val component = object : RegisterSuccessComponent {
+                override fun onClickContinue() { continued = true }
+            }
+            ImageComposeScene(320, 1600, density = Density(1f, 2f)) {
+                SauceTheme(darkTheme = dark) { RegisterSuccessScreen(component) }
+            }.use { scene ->
+                scene.settle()
+                scene.assertNoClippedText()
+                val action = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                assertTrue(continued)
+            }
+        }
+    }
+
     private val distance = StartRegistrationDistance(1, "Описание этапа", "Длинное название дистанции для командного зачёта", emptyList(), emptyList(), StartRegistrationFieldPrice.Empty, "")
     private val page = StartRegistrationStagePage.Registration(0, distance.title, distance.description, false, true, distance = distance)
     private val field = StartRegistrationStatementAnswer(

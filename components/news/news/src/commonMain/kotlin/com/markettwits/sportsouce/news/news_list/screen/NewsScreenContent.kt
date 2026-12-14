@@ -169,10 +169,10 @@ fun NewsScreenContent(
                                 NewsUiState.Success -> {
                                     NewsFeedList(
                                         items = newsItems,
-                                        badgeText = selectedCategoryName,
-                                        onClickItem = {
-                                            onIntent(NewsStore.Intent.OnClickItem(it))
-                                        }
+                                        categoryName = { news ->
+                                            state.categories.firstOrNull { it.id == news.categoryId }?.name ?: selectedCategoryName
+                                        },
+                                        onClickItem = { onIntent(NewsStore.Intent.OnClickItem(it)) },
                                     )
                                 }
 

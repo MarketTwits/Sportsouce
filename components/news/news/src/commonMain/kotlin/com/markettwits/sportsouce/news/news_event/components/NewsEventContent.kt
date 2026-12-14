@@ -2,86 +2,47 @@ package com.markettwits.sportsouce.news.news_event.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
 @Composable
-internal fun NewsEventContent(modifier: Modifier = Modifier, news: NewsItem, goBack: () -> Unit) {
-
-
+internal fun NewsEventContent(news: NewsItem, modifier: Modifier = Modifier) {
     var isFullImage by remember(news.imageUrl) { mutableStateOf(false) }
     val imageAnchor = remember(news.imageUrl) { PhotoTransitionAnchor() }
-
     if (isFullImage) {
-        FullImageScreen(image = news.imageUrl, transitionAnchor = imageAnchor) {
-            isFullImage = false
-        }
+        FullImageScreen(image = news.imageUrl, transitionAnchor = imageAnchor) { isFullImage = false }
     }
-
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(8.dp),
+        modifier.fillMaxWidth().sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start,
-        ) {
-            BackFloatingActionButton { goBack() }
-            Text(
-                textAlign = TextAlign.Start,
-                modifier = modifier
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(bottom = 10.dp),
-                text = news.title,
-                fontSize = 24.sp,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-        ) {
-            NewsEventBadgeTags(
-                hashtags = news.hashtags
-            )
-            Spacer(modifier = Modifier.padding(8.dp))
+        if (news.imageUrl.isNotBlank()) {
             NewsEventMainImage(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
                 imageUrl = news.imageUrl,
                 transitionAnchor = imageAnchor,
-                onClickImage = {
-                    isFullImage = true
-                }
+                onClickImage = { isFullImage = true },
             )
-            Spacer(modifier = Modifier.padding(8.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+            NewsEventBadgeTags(news)
+            Text(news.title, style = MaterialTheme.typography.headlineSmall, color = SauceTheme.colors.textPrimary)
+        }
+        val body = remember(news) { news.articleBody() }
+        if (body.isNotBlank()) {
             HtmlText(
-                text = news.fullDescription,
-                lineHeight = 16.sp,
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-            Spacer(modifier = Modifier.padding(8.dp))
-            NewsEventCreatedDate(
-                createdDate = news.createData
+                text = remember(body) { body.readingHtml() },
+                style = MaterialTheme.typography.bodyLarge,
+                color = SauceTheme.colors.textPrimary,
+                selectable = true,
             )
         }
     }

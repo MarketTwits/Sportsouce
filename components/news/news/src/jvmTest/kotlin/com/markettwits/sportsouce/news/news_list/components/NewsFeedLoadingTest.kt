@@ -1,12 +1,19 @@
 package com.markettwits.sportsouce.news.news_list.components
 
 import androidx.compose.runtime.*
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import com.markettwits.sportsouce.news.news_event.component.NewsEventComponent
+import com.markettwits.sportsouce.news.news_event.screen.NewsEventScreen
+import com.markettwits.sportsouce.news.news_event.store.NewsEventStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.markettwits.sportsouce.news.news_event.components.articleBody
+import com.markettwits.core_ui.items.theme.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
-import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -15,6 +22,42 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class NewsFeedLoadingTest {
+    @Test
+    fun onlyACompleteRepeatedHeadlineIsRemoved() {
+        val article = NewsItem(1, "Старт открыт", "", "", "", "", emptyList())
+        val content = "<ul><li>5 км</li></ul><blockquote>До встречи</blockquote>"
+        assertEquals(content, article.copy(fullDescription = "<p><strong>Старт&nbsp;открыт</strong></p>$content").articleBody())
+        val link = "<p><a href='https://example.org'>Старт открыт</a></p>"
+        assertEquals(link, article.copy(fullDescription = link).articleBody())
+        assertEquals("Старт открыт сегодня", article.copy(fullDescription = "Старт открыт сегодня").articleBody())
+    }
+
+    @Test
+    fun readingModeKeepsLongTitlesAndMetadataAtLargeFontSizes() {
+        val article = NewsItem(1, "Очень длинное название старта ".repeat(4), "", "<p>Анонс</p>",
+            "", "12 декабря", emptyList(), categoryName = "Информация к стартам")
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val component = object : NewsEventComponent {
+                override val state = MutableStateFlow(NewsEventStore.State(news = article))
+                override fun obtainEvent(intent: NewsEventStore.Intent) = Unit
+            }
+            ImageComposeScene(320, 920, density = Density(1f, 2f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) { NewsEventScreen(component) }
+                }
+            }.use { scene ->
+                repeat(6) { scene.render(System.nanoTime()).close() }
+                fun walk(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::walk)
+                val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+                val labels = nodes.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue(labels.containsAll(listOf(article.title, article.createData, article.categoryName!!)))
+                assertTrue(nodes.any { it.config.contains(SemanticsActions.ScrollBy) })
+                val back = nodes.first { "Назад" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(generateSequence(back) { it.parent }.any { it.config.contains(SemanticsActions.RequestFocus) })
+            }
+        }
+    }
+
     @Test
     fun headlineStartsBelowTheSameCoverInBothStates() {
         val article = NewsItem(1, "Забег", "", "Регистрация открыта", "", "12 декабря", emptyList())

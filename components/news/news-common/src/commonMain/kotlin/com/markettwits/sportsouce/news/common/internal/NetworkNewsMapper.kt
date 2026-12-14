@@ -27,6 +27,7 @@ class NetworkNewsMapper(
     fun map(news: NetworkNewsItem): NewsItem {
         return NewsItem(
             id = news.id,
+            categoryId = news.categoryId,
             title = news.title ?: "",
             shortDescription = news.shortDescription ?: "",
             fullDescription = news.fullDescription ?: "",

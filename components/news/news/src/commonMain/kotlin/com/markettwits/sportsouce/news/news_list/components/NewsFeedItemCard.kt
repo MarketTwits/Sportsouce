@@ -8,6 +8,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.markettwits.sportsouce.news.news_event.components.articleBody
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +21,7 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
 @Composable
@@ -31,7 +34,7 @@ fun NewsFeedItemCard(
     OnBackgroundCard(
         modifier = modifier,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = SauceTheme.colors.surface
         ),
         shape = SauceShapes.field,
         onClick = { onClick(newsInfo) },
@@ -75,19 +78,21 @@ fun NewsFeedItemCard(
                 ) {
                     Text(
                         text = newsInfo.title,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = SauceTheme.colors.textPrimary,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                         fontSize = layout.titleFontSize,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (newsInfo.fullDescription.isNotBlank()) {
+                    val preview = remember(newsInfo) { newsInfo.articleBody() }
+                    if (preview.isNotBlank()) {
                         HtmlText(
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .heightIn(max = 35.dp),
-                            text = newsInfo.fullDescription,
-                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(top = 6.dp),
+                            maxLines = 2,
+                            showLinks = false,
+                            useHtmlFontWeight = false,
+                            text = preview,
+                            color = SauceTheme.colors.textSecondary,
                             style = MaterialTheme.typography.bodyMedium,
                             fontSize = layout.bodyFontSize,
                             lineHeight = layout.bodyLineHeight,
@@ -101,7 +106,7 @@ fun NewsFeedItemCard(
                     Text(
                         modifier = Modifier.padding(top = 10.dp),
                         text = newsInfo.createData,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = SauceTheme.colors.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontSize = layout.bodyFontSize
                     )

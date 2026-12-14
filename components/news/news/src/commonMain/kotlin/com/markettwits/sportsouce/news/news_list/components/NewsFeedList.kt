@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun NewsFeedList(
     items: LazyPagingItems<NewsItem>,
-    badgeText: String,
+    categoryName: (NewsItem) -> String,
     onClickItem: (NewsItem) -> Unit,
     headerContent: @Composable (() -> Unit)? = null,
 ) {
@@ -33,14 +33,14 @@ fun NewsFeedList(
             }
         }
 
-        items(count = items.itemCount, key = { index -> items[index]?.id ?: index }) { index ->
+        items(count = items.itemCount, key = { index -> items.peek(index)?.id ?: index }) { index ->
             val news = items[index]
             if (news != null) {
                 NewsFeedItemCard(
                     modifier = Modifier.fillMaxWidth(),
                     newsInfo = news,
-                    badgeText = badgeText,
-                    onClick = onClickItem
+                    badgeText = categoryName(news),
+                    onClick = { onClickItem(it.copy(categoryName = categoryName(it))) }
                 )
             }
         }

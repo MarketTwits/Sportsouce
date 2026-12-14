@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.markettwits.sportsouce.news.news_event.components.articleBody
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -56,7 +58,7 @@ fun NewsItemCard(
         )
         HtmlText(
             modifier = Modifier.heightIn(min = with(LocalDensity.current) { (NewsDescriptionLineHeight * 2).toDp() }),
-            text = newsInfo.fullDescription,
+            text = remember(newsInfo) { newsInfo.articleBody() },
             lineHeight = NewsDescriptionLineHeight,
             fontSize = 14.sp,
             maxLines = 2,

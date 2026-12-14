@@ -10,5 +10,7 @@ data class NewsItem(
     val fullDescription: String,
     val imageUrl: String,
     val createData: String,
-    val hashtags: List<NewsHashtag>
+    val hashtags: List<NewsHashtag>,
+    val categoryId: Int? = null,
+    val categoryName: String? = null,
 )

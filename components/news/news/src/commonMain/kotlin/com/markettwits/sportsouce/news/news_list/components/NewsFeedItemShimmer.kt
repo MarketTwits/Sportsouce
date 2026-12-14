@@ -34,7 +34,7 @@ fun NewsFeedItemShimmer(modifier: Modifier = Modifier) {
                 Column(Modifier.fillMaxWidth().padding(layout.textPadding)) {
                     SauceSkeletonLine(title, Modifier.fillMaxWidth(.95f))
                     SauceSkeletonLine(title, Modifier.fillMaxWidth(.68f))
-                    Column(Modifier.padding(top = 6.dp).heightIn(max = 35.dp)) {
+                    Column(Modifier.padding(top = 6.dp)) {
                         SauceSkeletonLine(body, Modifier.fillMaxWidth())
                         SauceSkeletonLine(body, Modifier.fillMaxWidth(.8f))
                     }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -88,7 +89,12 @@ internal fun PagedAlbumContent(
     val systemBarInsets = photoViewerHostInsets()
     val bottomPadding = systemBarInsets.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding() +
         if (selectionMode) 100.dp else 0.dp
-    val loadingMetadata = albumState.album == null && albumState.isLoading
+    val loadingMetadata = albumState.album == null && albumState.isLoading && albumState.error == null
+    val placeholder = rememberSauceSkeletonModifier(
+        loading = (loadingMetadata || (loading && photos.itemCount == 0)) &&
+            albumState.error == null && photos.loadState.refresh !is LoadState.Error,
+        requestKey = albumState.selectedTags,
+    )
     val album = albumState.album ?: if (loadingMetadata) StartAlbumDetails(
         "Фотоальбом", "", "", 0, emptyList(), albumState.images.firstOrNull().orEmpty()) else null
     val hasTags = !album?.tags.isNullOrEmpty()
@@ -116,7 +122,7 @@ internal fun PagedAlbumContent(
             val captionHeight = coverHeight - toolbarHeight - if (hasTags) 25.dp else 0.dp
             val noticeModifier = Modifier.fillMaxWidth().onSizeChanged { noticeHeight = it.height }
             val columns = with(AlbumGridCells) { with(density) { calculateCrossAxisCellSizes(maxWidth.roundToPx(), 1.dp.roundToPx()) } }
-            val cells = if (loading && photos.itemCount == 0) 12 else photos.itemCount
+            val cells = if (placeholder != null && photos.itemCount == 0) 12 else photos.itemCount
             val rows = (cells + columns.size - 1) / columns.size
             val rowsHeight = with(density) { ((columns.firstOrNull() ?: 0) * rows).toDp() } + (rows - 1).coerceAtLeast(0).dp
             // A short or empty filtered result still leaves enough scroll range to keep the cover collapsed.
@@ -150,7 +156,13 @@ internal fun PagedAlbumContent(
                         verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         if (album != null) {
                             item(key = "cover", span = { GridItemSpan(maxLineSpan) }, contentType = "cover") {
-                                AlbumCoverCaption(album, captionHeight, offset, progress, loadingMetadata, stretch)
+                                if (loadingMetadata && placeholder == null) {
+                                    Spacer(Modifier.height(captionHeight))
+                                } else {
+                                    Box(if (loadingMetadata) placeholder ?: Modifier else Modifier) {
+                                        AlbumCoverCaption(album, captionHeight, offset, progress, loadingMetadata, stretch)
+                                    }
+                                }
                             }
                             if (hasTags) item(key = "tags", span = { GridItemSpan(maxLineSpan) }, contentType = "tags") {
                                 Spacer(Modifier.height(with(density) { filtersHeight.toDp() }))
@@ -159,14 +171,16 @@ internal fun PagedAlbumContent(
                                 val count = albumState.filteredCount?.let { "$it фото" }
                                     ?: if (albumState.selectedTags.isEmpty()) "${album.photosCount} фото" else "Поиск фотографий…"
                                 Box(Modifier.fillMaxWidth().onSizeChanged { countHeight = it.height }.background(SauceTheme.colors.background).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                    if (loadingMetadata) SauceSkeleton(Modifier.width(72.dp).height(18.dp))
-                                    else Text(count, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
+                                    if (loadingMetadata) {
+                                        if (placeholder != null) SauceSkeleton(placeholder.width(72.dp).height(18.dp))
+                                        else Spacer(Modifier.height(18.dp))
+                                    } else Text(count, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
                                 }
                             }
                         }
                         when {
-                            loading && photos.itemCount == 0 -> items(12, contentType = { "shimmer" }) {
-                                SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
+                            placeholder != null && photos.itemCount == 0 -> items(12, contentType = { "shimmer" }) {
+                                SauceSkeleton(placeholder.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
                             }
                             albumState.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 AlbumPhotoNotice("Не удалось открыть альбом", albumState.error, "Повторить", onRetry, noticeModifier)
@@ -185,10 +199,7 @@ internal fun PagedAlbumContent(
                                     onLongClick = { onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) }) {
                                     if (selectionMode) onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) else selectedIndex = index
                                 }
-                            } ?: SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
-                        }
-                        if (photos.loadState.append is LoadState.Loading && photos.itemSnapshotList.placeholdersAfter == 0) items(4, contentType = { "shimmer" }) {
-                            SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
+                            } ?: Spacer(Modifier.fillMaxWidth().aspectRatio(1f))
                         }
                         if (album != null && fillHeight > 0.dp) item(key = "fill", span = { GridItemSpan(maxLineSpan) }, contentType = "fill") {
                             Spacer(Modifier.height(fillHeight))

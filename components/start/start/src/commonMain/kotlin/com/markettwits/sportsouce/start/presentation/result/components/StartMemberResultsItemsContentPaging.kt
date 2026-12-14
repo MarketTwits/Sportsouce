@@ -21,7 +21,7 @@ fun StartMemberResultsItemsContentPaging(
     AdaptivePane {
         items.fold(
             onLoading = {
-                StartMemberResultsShimmer(modifier = modifier)
+                StartMemberResultsShimmer(modifier = modifier, showCount = totalCount > 0)
             },
             onException = {
                 it.rememberSauceError().SauceErrorScreen(

@@ -119,7 +119,7 @@ internal fun StartsAlbumsContent(
     val refreshState = items.loadState.refresh
     val appendState = items.loadState.append
     val refreshing = refreshState is LoadState.Loading
-    val skeletonActive = (refreshing && items.itemCount == 0) || appendState is LoadState.Loading
+    val skeletonActive = refreshing && items.itemCount == 0
     Column(Modifier.fillMaxSize()) {
         PullToRefreshScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -202,9 +202,6 @@ internal fun StartsAlbumsContent(
                                     StartAlbumCard(album, start = current.takeIf { showStartInCard }) { onAlbum(album) }
                                 }
                             }
-                        }
-                        if (appendState is LoadState.Loading) items(maxOf(2, columns), contentType = { "shimmer" }) {
-                            StartAlbumShimmer(showStartInCard)
                         }
                         if (appendState is LoadState.Error) item(span = { GridItemSpan(maxLineSpan) }) {
                             val error = appendState.error.rememberSauceError()

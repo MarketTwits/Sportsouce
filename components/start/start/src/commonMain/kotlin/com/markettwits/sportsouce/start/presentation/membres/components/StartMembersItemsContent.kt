@@ -20,7 +20,7 @@ fun StartMembersItemsContent(
 ) {
     AdaptivePane {
         items.fold(onLoading = {
-            StartMembersShimmer(modifier = modifier)
+            StartMembersShimmer(modifier = modifier, showCount = totalCount > 0)
         }, onException = {
             it.rememberSauceError().SauceErrorScreen(
                 modifier = modifier.fillMaxSize(),

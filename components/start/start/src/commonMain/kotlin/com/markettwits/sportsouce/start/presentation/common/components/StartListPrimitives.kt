@@ -1,8 +1,15 @@
 package com.markettwits.sportsouce.start.presentation.common.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
-import com.markettwits.core_ui.items.components.progress.shimmer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -79,17 +86,64 @@ internal fun StartListFilterSection(title: String, content: @Composable () -> Un
 
 @Composable
 internal fun StartListRowShimmer(modifier: Modifier = Modifier, result: Boolean = false) {
-    com.markettwits.core_ui.items.components.cards.OnBackgroundCard(modifier = modifier) {
-        Column(Modifier.fillMaxWidth().padding(12.dp).shimmer(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.fillMaxWidth(0.7f).height(20.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
-            Box(Modifier.fillMaxWidth(0.5f).height(16.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
-            if (result) Box(Modifier.fillMaxWidth().height(36.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
+    val type = MaterialTheme.typography
+    StartListCard(modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(SauceSpacing.medium)) {
+            val inline = maxWidth >= SauceSizes.touchTarget + 180.dp * LocalDensity.current.fontScale
+            val place: @Composable () -> Unit = {
+                Column(Modifier.width(SauceSizes.touchTarget), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                    SauceSkeleton(Modifier.fillMaxWidth().height(sauceSkeletonLineHeight(type.titleMedium) + SauceSpacing.large), SauceShapes.field)
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth())
+                }
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                if (result && !inline) place()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    if (result && inline) place()
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                        SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.78f))
+                        if (result) SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.56f))
+                    }
+                    SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
+                }
+                SauceSkeleton(Modifier.fillMaxWidth(.34f).height(sauceSkeletonLineHeight(type.labelMedium) + SauceSpacing.small))
+                if (result) {
+                    HorizontalDivider(color = SauceTheme.colors.border)
+                    Column {
+                        SauceSkeletonLine(type.titleLarge, Modifier.fillMaxWidth(.57f))
+                        SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.32f))
+                    }
+                }
+            }
         }
     }
 }
 
-/** A raised list surface, sharing the same treatment in the list and its detail sheet. */
+@Composable
+internal fun StartListSkeleton(
+    modifier: Modifier,
+    label: String,
+    showCount: Boolean,
+    row: @Composable () -> Unit,
+) {
+    SauceSkeletonGroup(modifier.fillMaxSize(), contentDescription = label) {
+        SauceLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = false,
+            contentPadding = PaddingValues(
+                start = SauceSpacing.large, end = SauceSpacing.large, top = SauceSpacing.small,
+                bottom = WindowInsets.navigationBars.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding() + SauceSpacing.large,
+            ),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
+            if (showCount) item {
+                SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.padding(vertical = SauceSpacing.small).fillMaxWidth(.44f))
+            }
+            items(10) { row() }
+        }
+    }
+}
+
 @Composable
 internal fun StartListCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     OnBackgroundCard(modifier.shadow(2.dp, SauceShapes.card), onClick = onClick) { content() }

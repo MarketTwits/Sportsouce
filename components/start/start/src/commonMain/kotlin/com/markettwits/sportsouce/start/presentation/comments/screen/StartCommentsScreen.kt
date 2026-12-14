@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.comments.screen
 
+import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentSkeleton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -28,9 +29,7 @@ import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewpo
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
@@ -186,135 +185,130 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val viewportWidth = maxWidth
-                    SauceLazyVerticalGrid(
-                        columns = GridCells.Adaptive(320.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        if (state.mode is CommentMode.Base) {
-                            item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
-                                StartCommentsFilters(
-                                    selected = state.filter,
-                                    unansweredCount = state.unansweredCount,
-                                    // Full-span grid items still exclude the grid's content padding.
-                                    modifier = Modifier.requiredWidth(viewportWidth),
-                                ) {
-                                    onIntent(StartCommentsStore.Intent.OnFilterChanged(it))
+                    val loading = state.isLoadingComments && state.comments.rows.isEmpty() && state.mode is CommentMode.Base
+                    SauceSkeletonRegion(
+                        active = loading,
+                        contentDescription = "Загрузка комментариев",
+                        requestKey = state.filter,
+                    ) { reveal ->
+                        SauceLazyVerticalGrid(
+                            columns = GridCells.Adaptive(320.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (state.mode is CommentMode.Base) {
+                                item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
+                                    StartCommentsFilters(
+                                        selected = state.filter,
+                                        unansweredCount = state.unansweredCount,
+                                        // Full-span grid items still exclude the grid's content padding.
+                                        modifier = Modifier.requiredWidth(viewportWidth),
+                                    ) {
+                                        onIntent(StartCommentsStore.Intent.OnFilterChanged(it))
+                                    }
                                 }
-                            }
-                            if (state.filter == StartCommentsFilter.All && showReviewAction) {
-                                item(key = "write_review", span = { GridItemSpan(maxLineSpan) }) {
-                                    ReviewAction(state, onIntent, variant = SauceButtonVariant.Soft)
-                                }
-                            }
-                        }
-                        if (state.error != null) {
-                            item(key = "refresh_error", span = { GridItemSpan(maxLineSpan) }) {
-                                state.error.SauceErrorNotice(
-                                    title = "Не удалось обновить комментарии",
-                                    onClickRetry = { onIntent(StartCommentsStore.Intent.OnRefresh) },
-                                    compact = true,
-                                )
-                            }
-                        }
-                        if (state.isLoadingComments && state.comments.rows.isEmpty() && state.mode is CommentMode.Base) {
-                            item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
-                                SauceSkeletonGroup(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentDescription = "Загрузка комментариев",
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                                        repeat(3) {
-                                            SauceListPlaceholder(
-                                                variant = SauceSkeletonVariant.HorizontalItem,
-                                                showSecondaryLine = true,
-                                            )
-                                        }
+                                if (state.filter == StartCommentsFilter.All && showReviewAction) {
+                                    item(key = "write_review", span = { GridItemSpan(maxLineSpan) }) {
+                                        ReviewAction(state, onIntent, variant = SauceButtonVariant.Soft)
                                     }
                                 }
                             }
-                        } else when (val mode = state.mode) {
-                            is CommentMode.Base -> {
-                                if (state.visibleComments.isEmpty()) {
-                                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                            if (state.error != null) {
+                                item(key = "refresh_error", span = { GridItemSpan(maxLineSpan) }) {
+                                    state.error.SauceErrorNotice(
+                                        title = "Не удалось обновить комментарии",
+                                        onClickRetry = { onIntent(StartCommentsStore.Intent.OnRefresh) },
+                                        compact = true,
+                                    )
+                                }
+                            }
+                            if (loading) {
+                                if (reveal != null) items(8, key = { "loading-$it" }) {
+                                    Box(reveal) { StartCommentSkeleton(state.comments.postingAvailable) }
+                                }
+                            } else when (val mode = state.mode) {
+                                is CommentMode.Base -> {
+                                    if (state.visibleComments.isEmpty()) {
+                                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                                            SauceListStateCard(
+                                                title = when (state.filter) {
+                                                    StartCommentsFilter.All -> "Комментариев пока нет"
+                                                    StartCommentsFilter.Unanswered -> "Нет вопросов без ответа"
+                                                    StartCommentsFilter.Reviews -> "Отзывов пока нет"
+                                                    StartCommentsFilter.Answered -> "Отвеченных вопросов пока нет"
+                                                },
+                                                description = if (state.filter == StartCommentsFilter.All && state.comments.postingAvailable) {
+                                                    "Оставьте комментарий или задайте вопрос о старте"
+                                                } else {
+                                                    null
+                                                },
+                                                icon = Icons.Default.ChatBubbleOutline,
+                                                primaryAction = if (state.filter != StartCommentsFilter.All) {
+                                                    SauceStateAction(
+                                                        label = "Показать все",
+                                                        onClick = { onIntent(StartCommentsStore.Intent.OnFilterChanged(StartCommentsFilter.All)) },
+                                                    )
+                                                } else {
+                                                    null
+                                                },
+                                            )
+                                        }
+                                    }
+                                    items(state.visibleComments, key = { "comment_${it.id}" }) { comment ->
+                                        StartCommentCard(
+                                            userImageUrl = comment.user.photo.orEmpty(),
+                                            userName = "${comment.user.surname} ${comment.user.name}".trim(),
+                                            commentCreateDate = comment.createdAt,
+                                            message = comment.comment,
+                                            isQuestion = comment.isQuestion,
+                                            isAnswered = comment.isAnswered,
+                                            isReview = comment.isReview,
+                                            averageScore = comment.averageScore,
+                                            reviewScale = comment.reviewScale,
+                                            reviewCriteria = comment.reviewCriteria,
+                                            replyAvailable = state.comments.postingAvailable,
+                                            replies = comment.replies,
+                                            actionsEnabled = !state.isLoadingSendComment,
+                                            onClickReply = { onIntent(StartCommentsStore.Intent.OnClickReply(comment.user.name, comment.id)) },
+                                            onClickShowReplies = { onIntent(StartCommentsStore.Intent.OnClickShowReplies(comment.id)) },
+                                        )
+                                    }
+                                }
+                                is CommentMode.Reply -> {
+                                    val parent = state.comments.rows.find { it.id == mode.messageId }?.toCommentData() ?: mode.parentComment
+                                    item(key = "parent", span = { GridItemSpan(maxLineSpan) }) {
+                                        StartCommentCard(
+                                            userImageUrl = parent.userPhoto, userName = parent.userName,
+                                            commentCreateDate = parent.createdAt, message = parent.commentText,
+                                            isQuestion = parent.isQuestion, isAnswered = parent.isAnswered,
+                                            isReview = parent.isReview, averageScore = parent.averageScore,
+                                            reviewScale = parent.reviewScale, reviewCriteria = parent.reviewCriteria,
+                                            isReply = true, onClickReply = {},
+                                        )
+                                    }
+                                    items(parent.replies.size, key = { "reply_${parent.replies[it].id}_$it" }) { index ->
+                                        val reply = parent.replies[index]
+                                        StartCommentCard(
+                                            modifier = Modifier.padding(start = 12.dp),
+                                            userImageUrl = reply.userPhoto, userName = reply.userName,
+                                            commentCreateDate = reply.createdAt, message = reply.commentText,
+                                            isReply = true, isAdminAnswer = reply.isAdminAnswer, onClickReply = {},
+                                        )
+                                    }
+                                    if (parent.replies.isEmpty()) item(key = "no_replies", span = { GridItemSpan(maxLineSpan) }) {
                                         SauceListStateCard(
-                                            title = when (state.filter) {
-                                                StartCommentsFilter.All -> "Комментариев пока нет"
-                                                StartCommentsFilter.Unanswered -> "Нет вопросов без ответа"
-                                                StartCommentsFilter.Reviews -> "Отзывов пока нет"
-                                                StartCommentsFilter.Answered -> "Отвеченных вопросов пока нет"
-                                            },
-                                            description = if (state.filter == StartCommentsFilter.All && state.comments.postingAvailable) {
-                                                "Оставьте комментарий или задайте вопрос о старте"
+                                            title = "Ответов пока нет",
+                                            description = if (state.comments.postingAvailable) {
+                                                "Напишите первый ответ в этой ветке"
                                             } else {
                                                 null
                                             },
                                             icon = Icons.Default.ChatBubbleOutline,
-                                            primaryAction = if (state.filter != StartCommentsFilter.All) {
-                                                SauceStateAction(
-                                                    label = "Показать все",
-                                                    onClick = { onIntent(StartCommentsStore.Intent.OnFilterChanged(StartCommentsFilter.All)) },
-                                                )
-                                            } else {
-                                                null
-                                            },
+                                            compact = true,
                                         )
                                     }
-                                }
-                                items(state.visibleComments, key = { "comment_${it.id}" }) { comment ->
-                                    StartCommentCard(
-                                        userImageUrl = comment.user.photo.orEmpty(),
-                                        userName = "${comment.user.surname} ${comment.user.name}".trim(),
-                                        commentCreateDate = comment.createdAt,
-                                        message = comment.comment,
-                                        isQuestion = comment.isQuestion,
-                                        isAnswered = comment.isAnswered,
-                                        isReview = comment.isReview,
-                                        averageScore = comment.averageScore,
-                                        reviewScale = comment.reviewScale,
-                                        reviewCriteria = comment.reviewCriteria,
-                                        replyAvailable = state.comments.postingAvailable,
-                                        replies = comment.replies,
-                                        actionsEnabled = !state.isLoadingSendComment,
-                                        onClickReply = { onIntent(StartCommentsStore.Intent.OnClickReply(comment.user.name, comment.id)) },
-                                        onClickShowReplies = { onIntent(StartCommentsStore.Intent.OnClickShowReplies(comment.id)) },
-                                    )
-                                }
-                            }
-                            is CommentMode.Reply -> {
-                                val parent = state.comments.rows.find { it.id == mode.messageId }?.toCommentData() ?: mode.parentComment
-                                item(key = "parent", span = { GridItemSpan(maxLineSpan) }) {
-                                    StartCommentCard(
-                                        userImageUrl = parent.userPhoto, userName = parent.userName,
-                                        commentCreateDate = parent.createdAt, message = parent.commentText,
-                                        isQuestion = parent.isQuestion, isAnswered = parent.isAnswered,
-                                        isReview = parent.isReview, averageScore = parent.averageScore,
-                                        reviewScale = parent.reviewScale, reviewCriteria = parent.reviewCriteria,
-                                        isReply = true, onClickReply = {},
-                                    )
-                                }
-                                items(parent.replies.size, key = { "reply_${parent.replies[it].id}_$it" }) { index ->
-                                    val reply = parent.replies[index]
-                                    StartCommentCard(
-                                        modifier = Modifier.padding(start = 12.dp),
-                                        userImageUrl = reply.userPhoto, userName = reply.userName,
-                                        commentCreateDate = reply.createdAt, message = reply.commentText,
-                                        isReply = true, isAdminAnswer = reply.isAdminAnswer, onClickReply = {},
-                                    )
-                                }
-                                if (parent.replies.isEmpty()) item(key = "no_replies", span = { GridItemSpan(maxLineSpan) }) {
-                                    SauceListStateCard(
-                                        title = "Ответов пока нет",
-                                        description = if (state.comments.postingAvailable) {
-                                            "Напишите первый ответ в этой ветке"
-                                        } else {
-                                            null
-                                        },
-                                        icon = Icons.Default.ChatBubbleOutline,
-                                        compact = true,
-                                    )
                                 }
                             }
                         }

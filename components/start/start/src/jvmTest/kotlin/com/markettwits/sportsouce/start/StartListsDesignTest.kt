@@ -30,6 +30,25 @@ class StartListsDesignTest {
     private val result = MemberResult("12345", linkedMapOf(1 to "00:18:34.52", 2 to "01:12:40.16"), single.distance, single.group, 11, "${single.surname} ${single.name}", 123, "01:12:40.16", "Мужчины", "+00:03:15.07", 315, single.team)
 
     @Test
+    fun participantAndResultLoadingExposeOneLabelAndNoCardActions() {
+        for (results in listOf(false, true)) for (dark in listOf(false, true)) {
+            val label = if (results) "Загрузка результатов" else "Загрузка участников"
+            ImageComposeScene(320, 920, density = Density(1f, if (dark) 2f else 1f)) {
+                SauceTheme(darkTheme = dark) {
+                    Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                        if (results) StartMemberResultsShimmer(showCount = true) else StartMembersShimmer(showCount = true)
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertEquals(1, scene.nodes().count { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                assertTrue(scene.targets().isEmpty())
+                scene.save("start-list-loading-$results-$dark")
+            }
+        }
+    }
+
+    @Test
     fun participantsAndTeamsKeepTheirDetailsAndExpansionDoesNotLeakToAnotherItem() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             var current by mutableStateOf<StartMembersUi>(single)

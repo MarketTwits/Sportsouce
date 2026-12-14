@@ -324,9 +324,11 @@ class StartCommentsDesignTest {
             }
         }.use { scene ->
             scene.settle()
-            assertTrue(scene.nodes().any {
+            assertEquals(1, scene.nodes().count {
                 it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Загрузка комментариев") == true
             })
+            assertTrue(scene.nodes().count { it.size.width == 36 && it.size.height == 36 } >= 2)
+            scene.save("comments-loading")
         }
 
         val emptyIntents = mutableListOf<StartCommentsStore.Intent>()

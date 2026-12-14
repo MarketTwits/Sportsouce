@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.start.presentation.comments.components
 
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
+
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.animation.AnimatedVisibility
 import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
@@ -39,7 +45,6 @@ import coil3.compose.SubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.ClickableText
-import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
 import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
@@ -186,13 +191,14 @@ internal fun StartCommentCard(
                 Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (userImageUrl.isNotBlank()) {
                         SubcomposeAsyncImage(
-                            model = userImageUrl,
+                            model = imageRequestCrossfade(userImageUrl),
                             contentDescription = "Фото: $userName",
-                            modifier = Modifier.size(36.dp).clip(CircleShape)
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceSubtle)
                                 .then(avatarAnchor.modifier(CircleShape)).clickable { showAvatar = true },
                             onSuccess = { avatarAnchor.updatePainter(it.painter) },
                             contentScale = ContentScale.Crop,
-                            loading = { SauceSkeleton(Modifier.fillMaxSize(), CircleShape) },
+                            loading = {},
+                            onError = { avatarAnchor.updatePainter(null) },
                             error = { EmptyAvatar() },
                         )
                     } else EmptyAvatar()
@@ -290,5 +296,33 @@ private fun EmptyAvatar() {
     Box(Modifier.size(36.dp).background(SauceTheme.colors.surfaceSubtle, CircleShape), contentAlignment = Alignment.Center) {
         Icon(Icons.Default.PersonOutline, contentDescription = null,
             modifier = Modifier.size(20.dp), tint = SauceTheme.colors.textMuted)
+    }
+}
+
+@Composable
+internal fun StartCommentSkeleton(replyAvailable: Boolean) {
+    val type = MaterialTheme.typography
+    OnBackgroundCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SauceSkeleton(Modifier.size(36.dp), SauceShapes.button)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.63f))
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f))
+                }
+            }
+            Column {
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.94f))
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.58f))
+            }
+            if (replyAvailable) {
+                Box(Modifier.height(SauceSizes.touchTarget), contentAlignment = Alignment.CenterStart) {
+                    SauceSkeletonLine(type.labelMedium, Modifier.fillMaxWidth(.26f))
+                }
+            }
+        }
     }
 }

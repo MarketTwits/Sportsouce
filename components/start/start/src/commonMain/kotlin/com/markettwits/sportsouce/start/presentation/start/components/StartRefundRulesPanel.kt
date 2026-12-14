@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -44,15 +45,12 @@ internal fun StartRefundRulesPanel(
                 }
             }
         }
-        if (loading) {
-            if (data == null) Column(
-                Modifier.fillMaxWidth().semantics {
-                    contentDescription = "Загрузка правил возврата"
-                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-                }, verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SauceSkeleton(Modifier.fillMaxWidth(.6f).height(36.dp))
-                repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(48.dp), SauceShapes.field) }
+        if (loading && !failed) {
+            if (data == null) SauceSkeletonGroup(contentDescription = "Загрузка правил возврата") {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SauceSkeleton(Modifier.fillMaxWidth(.6f).height(36.dp))
+                    repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(48.dp), SauceShapes.field) }
+                }
             } else Text("Обновляем правила…", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
         }
         if (failed) {

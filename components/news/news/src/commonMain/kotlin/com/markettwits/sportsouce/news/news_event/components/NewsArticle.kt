@@ -6,12 +6,15 @@ import com.markettwits.sportsouce.news.common.model.NewsItem
 private val firstBreak = Regex("""</p>|<br\s*/?>|\r?\n""", RegexOption.IGNORE_CASE)
 private val titleMarkup = Regex("""</?(?:strong|b|span)(?:\s[^>]*)?>""", RegexOption.IGNORE_CASE)
 private val paragraphStart = Regex("""^<p(?:\s[^>]*)?>""", RegexOption.IGNORE_CASE)
-private val extraBreaks = Regex("""^(?:<br\s*/?>\s*)+""", RegexOption.IGNORE_CASE)
+private val extraBreaks = Regex(
+    """^(?:(?:<br\s*/?>|<p>(?:\s|&nbsp;|<br\s*/?>)*</p>)\s*)+""",
+    RegexOption.IGNORE_CASE,
+)
 private val whitespace = Regex("""[\s\u00a0]+""")
 private fun String.normalized() = replace("&nbsp;", " ").replace("&amp;", "&").replace(whitespace, " ").trim()
 
 internal fun NewsItem.articleBody(): String {
-    val html = fullDescription.ifBlank { shortDescription }.trim()
+    val html = fullDescription.ifBlank { shortDescription }.trim().replaceFirst(extraBreaks, "")
     if (title.isBlank()) return html
     val boundary = firstBreak.find(html)
     val paragraph = paragraphStart.find(html)?.value.orEmpty()

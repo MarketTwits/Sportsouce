@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
@@ -23,6 +24,7 @@ fun SauceScaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    topBarGlassAlpha: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val glass = rememberSauceTopBarState()
@@ -33,7 +35,11 @@ fun SauceScaffold(
         modifier = modifier,
         topBar = {
             Box {
-                Box(Modifier.matchParentSize().sauceTopBarGlass(glass))
+                // Only fade the glass material. Toolbar actions and their hit targets stay intact.
+                val material = if (topBarGlassAlpha == null) Modifier else Modifier.graphicsLayer {
+                    alpha = topBarGlassAlpha().coerceIn(0f, 1f)
+                }
+                Box(Modifier.matchParentSize().then(material).sauceTopBarGlass(glass))
                 CompositionLocalProvider(LocalInsideGlassTopBar provides true, LocalSauceTopBar provides glass) { topBar() }
             }
         },

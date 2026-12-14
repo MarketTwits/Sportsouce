@@ -83,6 +83,7 @@ fun SearchResultColumn(
                                     fadeOutSpec = SauceMotion.exit(),
                                 ),
                                 start = startItem,
+                                posterList = "search",
                                 onItemClick = { onClickStart(it, startItem.name) },
                             )
                         }

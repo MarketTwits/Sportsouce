@@ -51,6 +51,7 @@ fun ActualStarts(
                     StartCardV3(
                         modifier = Modifier.width(cardWidth),
                         start = item,
+                        posterList = "actual",
                         onItemClick = { onClick(it) }
                     )
                 }

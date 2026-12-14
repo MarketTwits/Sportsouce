@@ -20,6 +20,8 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
 import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.screens.PosterOrigin
+import com.markettwits.core_ui.items.screens.rememberPosterOrigin
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.core_ui.items.theme.rememberSaucePulse
@@ -39,14 +41,15 @@ fun FavoriteStartCard(
     onAddToFavorites: (StartsListItem) -> Unit,
 ) {
     val colors = SauceTheme.colors
+    val origin = if (isRemoved) null else rememberPosterOrigin("favorites", start.id, start.image)
     val favorite: @Composable () -> Unit = {
         FavoriteAction(isDeleting, isRemoved) {
             if (isRemoved) onAddToFavorites(start) else onFavoriteClick(start)
         }
     }
     FavoriteLayout(
-        modifier = modifier, onClick = { onItemClick(start) },
-        title = { FavoriteTitle(start.name) }, poster = { FavoritePoster(start.image, it) },
+        modifier = modifier, onClick = { origin?.open { onItemClick(start) } ?: onItemClick(start) },
+        title = { FavoriteTitle(start.name) }, poster = { FavoritePoster(start.image, it, origin) },
         date = { FavoriteDate(start.displayDate, maxLines = it) }, favorite = favorite,
         status = { StartStatusBadge(statusCode = start.statusCode.id, compact = true) },
     ) {
@@ -232,6 +235,11 @@ private fun FavoriteAction(isDeleting: Boolean, isRemoved: Boolean, onClick: () 
 }
 
 @Composable
-private fun FavoritePoster(image: String, modifier: Modifier) {
-    SauceCoverImage(image, modifier.clip(SauceShapes.badge))
+private fun FavoritePoster(image: String, modifier: Modifier, origin: PosterOrigin?) {
+    SauceCoverImage(
+        image,
+        modifier.clip(SauceShapes.badge).then(origin?.anchor?.modifier(SauceShapes.badge) ?: Modifier),
+        transitionAnchor = origin?.anchor,
+        preview = origin?.preview,
+    )
 }

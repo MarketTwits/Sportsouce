@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.starts.presentation.screen
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -25,7 +26,7 @@ fun StartsScreen(
     toolbarActions: @Composable () -> Unit = {},
 ) {
     val state by component.starts.subscribeAsState()
-    var currentPage by remember { mutableIntStateOf(1) }
+    var currentPage by rememberSaveable { mutableIntStateOf(1) }
     val colors = SauceTheme.colors
 
     CollapsingToolbarScaffold(

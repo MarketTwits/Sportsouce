@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.sportsouce.start.root.RootStartScreen
 import com.markettwits.sportsouce.start.search.filter.presentation.screen.StartFilterScreen
@@ -19,7 +18,6 @@ import com.markettwits.sportsouce.start.search.search.presentation.components.in
 
 @Composable
 fun RootStartsSearchScreen(component: RootStartsSearchComponent) {
-    val childStack by component.childStack.subscribeAsState()
     val childSlot by component.childSlot.subscribeAsState()
     val filter = (childSlot.child?.instance as? RootStartsSearchComponent.ChildSlot.Filter)?.component
 
@@ -28,9 +26,13 @@ fun RootStartsSearchScreen(component: RootStartsSearchComponent) {
         if (!hasSidePanel && filter != null) StartFilterScreen(component = filter)
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxSize()) {
-                Children(
-                    stack = childStack,
-                    animation = sauceStackAnimation(component, component::popBackStack, enabled = filter == null),
+                PosterStackChildren(
+                    stack = component.childStack,
+                    owner = component,
+                    onBack = component::popBackStack,
+                    isList = { it is RootStartsSearchComponent.ChildStack.Search },
+                    isDetail = { it is RootStartsSearchComponent.ChildStack.Start },
+                    enabled = filter == null,
                 ) {
                     when (val child = it.instance) {
                         is RootStartsSearchComponent.ChildStack.Search -> StartsSearchScreen(component = child.component)

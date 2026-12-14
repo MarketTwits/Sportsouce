@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
-import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +35,9 @@ import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.screens.rememberPosterOrigin
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -48,8 +49,10 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 fun StartCardV3(
     modifier: Modifier = Modifier,
     start: StartsListItem,
+    posterList: String? = null,
     onItemClick: (StartsListItem) -> Unit,
 ) {
+    val origin = posterList?.let { rememberPosterOrigin(it, start.id, start.image) }
     val screenInfo = rememberScreenSizeInfo()
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val isCompactScreen = screenInfo.wDP < 390.dp || largeText
@@ -64,7 +67,7 @@ fun StartCardV3(
         modifier = modifier
             .fillMaxWidth()
             .padding(10.dp),
-        onClick = { onItemClick(start) }
+        onClick = { origin?.open { onItemClick(start) } ?: onItemClick(start) }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -78,7 +81,13 @@ fun StartCardV3(
                         shape = Shapes.medium
                     )
             ) {
-                SauceCoverImage(start.image, Modifier.fillMaxSize(), contentDescription = start.name)
+                SauceCoverImage(
+                    start.image,
+                    Modifier.fillMaxSize().then(origin?.anchor?.modifier(Shapes.medium) ?: Modifier),
+                    contentDescription = start.name,
+                    transitionAnchor = origin?.anchor,
+                    preview = origin?.preview,
+                )
 
                 Column(
                     modifier = Modifier

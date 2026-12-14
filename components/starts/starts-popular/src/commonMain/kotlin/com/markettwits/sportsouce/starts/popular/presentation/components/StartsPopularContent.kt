@@ -74,6 +74,7 @@ internal fun StartsPopularContent(
                         )
                         StartCardV2(
                             start = item,
+                            posterList = "popular",
                             onItemClick = { startId ->
                                 onClick(startId)
                             }

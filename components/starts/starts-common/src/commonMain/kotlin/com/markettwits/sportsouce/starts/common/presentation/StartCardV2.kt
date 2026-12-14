@@ -31,6 +31,8 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
 import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.screens.PosterOrigin
+import com.markettwits.core_ui.items.screens.rememberPosterOrigin
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -44,8 +46,10 @@ val LocalOpenStartCardDetails = staticCompositionLocalOf<((StartsListItem) -> Un
 fun StartCardV2(
     modifier: Modifier = Modifier,
     start: StartsListItem,
+    posterList: String? = null,
     onItemClick: (StartsListItem) -> Unit,
 ) {
+    val origin = posterList?.let { rememberPosterOrigin(it, start.id, start.image) }
     val openDetails = LocalOpenStartCardDetails.current
     val onMoreClick = openDetails?.let { { it(start) } }
     val interactions = remember { MutableInteractionSource() }
@@ -53,10 +57,10 @@ fun StartCardV2(
         modifier = modifier.fillMaxWidth().padding(10.dp).clip(SauceShapes.field)
             .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
             .clickable(interactionSource = interactions, indication = LocalIndication.current, role = Role.Button) {
-                onItemClick(start)
+                origin?.open { onItemClick(start) } ?: onItemClick(start)
             },
         poster = { large, menuOnPoster ->
-            StartPoster(start.image, start.statusCode.id, large, onMoreClick.takeIf { menuOnPoster })
+            StartPoster(origin, start.image, start.statusCode.id, large, onMoreClick.takeIf { menuOnPoster })
         },
         title = { large, menuOnPoster ->
             if (large) StartTitle(start.name, Modifier, maxLines = 3)
@@ -160,6 +164,7 @@ private fun StartTitle(name: String, modifier: Modifier, maxLines: Int = 2) {
 
 @Composable
 private fun StartPoster(
+    origin: PosterOrigin?,
     image: String,
     statusCode: Int,
     largeText: Boolean,
@@ -171,7 +176,12 @@ private fun StartPoster(
             .clip(SauceShapes.card)
             .border(1.dp, colors.border, SauceShapes.card),
     ) {
-        SauceCoverImage(image, Modifier.fillMaxSize())
+        SauceCoverImage(
+            image,
+            Modifier.fillMaxSize().then(origin?.anchor?.modifier(SauceShapes.card) ?: Modifier),
+            transitionAnchor = origin?.anchor,
+            preview = origin?.preview,
+        )
         if (!largeText) {
             StartStatusBadge(
                 statusCode = statusCode,

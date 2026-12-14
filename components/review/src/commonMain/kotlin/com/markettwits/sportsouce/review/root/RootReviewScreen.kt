@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.review.root
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
 import com.markettwits.sportsouce.notification.impl.presentation.screen.NotificationScreen
 
 import com.markettwits.sportsouce.notification.impl.presentation.components.NotificationButton
@@ -26,9 +26,12 @@ import com.markettwits.sportsouce.starts.random.root.presentation.RootRandomStar
 @Composable
 fun RootReviewScreen(component: RootReviewComponent, notification: @Composable (Modifier) -> Unit = {}) {
     val unread by component.notifications.unreadCount.collectAsState()
-    com.arkivanov.decompose.extensions.compose.stack.Children(
+    PosterStackChildren(
         stack = component.childStack,
-        animation = sauceStackAnimation(component, component::popBackStack),
+        owner = component,
+        onBack = component::popBackStack,
+        isList = { it is RootReviewComponent.Child.Review },
+        isDetail = { it is RootReviewComponent.Child.Start },
     ) {
         when (val child = it.instance) {
             is RootReviewComponent.Child.Review -> {

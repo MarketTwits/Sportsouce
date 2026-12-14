@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import com.markettwits.core_ui.items.screens.PosterTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,18 @@ fun <C : Any, T : Any> sauceStackAnimation(
     fallbackAnimation: StackAnimation<C, T>,
     enabled: Boolean = true,
 ): StackAnimation<C, T> {
+    return interactiveStackAnimation(owner, onBack, fallbackAnimation, enabled)
+}
+
+@OptIn(ExperimentalDecomposeApi::class)
+@Composable
+internal fun <C : Any, T : Any> interactiveStackAnimation(
+    owner: BackHandlerOwner,
+    onBack: () -> Unit,
+    fallbackAnimation: StackAnimation<C, T>,
+    enabled: Boolean,
+    posterFor: (T, T) -> PosterTransition? = { _, _ -> null },
+): StackAnimation<C, T> {
     val onBackState = rememberUpdatedState(onBack)
     val scrim = MaterialTheme.colorScheme.scrim
     val background = SauceTheme.colors.background
@@ -62,7 +75,10 @@ fun <C : Any, T : Any> sauceStackAnimation(
     return predictiveBackAnimation(
         backHandler = backHandler,
         fallbackAnimation = fallbackAnimation,
-        selector = { event, _, _ -> SauceBackGesture(event, background, scrim) },
+        selector = { event, exit, enter ->
+            val poster = posterFor(exit.instance, enter.instance)?.takeIf { it.beginReturn() }
+            SauceBackGesture(event, background, scrim, poster)
+        },
         onBack = { onBackState.value() },
     )
 }
@@ -72,6 +88,7 @@ private class SauceBackGesture(
     private val start: BackEvent,
     private val background: Color,
     private val scrim: Color,
+    private val poster: PosterTransition?,
 ) : PredictiveBackAnimatable {
     private val progress = Animatable(start.progress)
     private val committed = Animatable(0f)
@@ -82,6 +99,9 @@ private class SauceBackGesture(
         val density = LocalDensity.current
         val completion = committed.value
         val amount = progress.value
+        if (poster?.moving == true) {
+            return@composed graphicsLayer(alpha = (1f - amount) * (1f - completion))
+        }
         val scale = 1f - SauceMotion.backGestureScaleReduction * amount
         val direction = when (event.swipeEdge) {
             BackEvent.SwipeEdge.LEFT -> 1f
@@ -112,6 +132,7 @@ private class SauceBackGesture(
     override val enterModifier: Modifier = Modifier.drawWithContent {
         drawRect(background)
         drawContent()
+        if (poster?.moving == true) return@drawWithContent
         val dim = (.18f - progress.value * .12f) * (1f - committed.value)
         drawRect(scrim.copy(alpha = dim))
     }
@@ -119,14 +140,27 @@ private class SauceBackGesture(
     override suspend fun animate(event: BackEvent) {
         this.event = event
         progress.snapTo(event.progress)
+        poster?.frame(1f - event.progress)
     }
 
     override suspend fun finish() {
-        committed.animateTo(1f, tween(SauceMotion.backGestureFinishMillis, easing = SauceMotion.backGestureFinishEasing))
+        try {
+            committed.animateTo(1f, tween(SauceMotion.backGestureFinishMillis, easing = SauceMotion.backGestureFinishEasing)) {
+                poster?.frame((1f - progress.value) * (1f - value))
+            }
+        } finally {
+            poster?.reset()
+        }
     }
 
     override suspend fun cancel() {
-        progress.animateTo(0f, tween(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing))
+        try {
+            progress.animateTo(0f, tween(SauceMotion.backGestureSettleMillis, easing = SauceMotion.feedbackEasing)) {
+                poster?.frame(1f - value)
+            }
+        } finally {
+            poster?.release()
+        }
     }
 }
 

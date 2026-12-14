@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.starts.root
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
 import com.markettwits.sportsouce.notification.impl.presentation.screen.NotificationScreen
 
 import com.markettwits.sportsouce.notification.impl.presentation.components.NotificationButton
@@ -16,9 +16,12 @@ import com.markettwits.sportsouce.starts.starts.presentation.screen.StartsScreen
 @Composable
 fun RootStartsScreen(component: RootStartsComponent) {
     val unread by component.notifications.unreadCount.collectAsState()
-    com.arkivanov.decompose.extensions.compose.stack.Children(
+    PosterStackChildren(
         stack = component.configStack,
-        animation = sauceStackAnimation(component, component::popBackStack),
+        owner = component,
+        onBack = component::popBackStack,
+        isList = { it is RootStartsComponent.Child.Starts },
+        isDetail = { it is RootStartsComponent.Child.Start },
     ) {
         when (val child = it.instance) {
             is RootStartsComponent.Child.Start -> RootStartScreen(component = child.component)

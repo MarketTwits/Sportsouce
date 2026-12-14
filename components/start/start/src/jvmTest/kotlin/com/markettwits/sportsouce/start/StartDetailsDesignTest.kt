@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.core_ui.items.screens.FullImageContent
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +50,49 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartDetailsDesignTest {
+    @Test
+    fun posterBackdropKeepsTheImageUnderTheTintAndFadesWithScroll() {
+        val poster = java.io.File.createTempFile("start-poster", ".png")
+        try {
+            val image = java.awt.image.BufferedImage(48, 72, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            val colors = IntArray(48 * 72) { if (it % 48 < 32) 0xFFFF0000.toInt() else 0xFF0000FF.toInt() }
+            image.setRGB(0, 0, 48, 72, colors, 0, 48)
+            javax.imageio.ImageIO.write(image, "png", poster)
+            for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+                var scroll by mutableIntStateOf(0)
+                ImageComposeScene(320, 500) {
+                    SauceTheme(colors = palette, darkTheme = palette !== LightSauceColors) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                            FullImageContent(imageUrl = poster.toURI().toString(),
+                                backgroundColor = SauceTheme.colors.background, backdropScrollOffset = { scroll })
+                        }
+                    }
+                }.use { scene ->
+                    var t = System.nanoTime()
+                    fun frame() = scene.render(t.also { t += 100_000_000L }).use { it.toComposeImageBitmap().toPixelMap() }
+                    var pixels = frame()
+                    val plain = pixels[3, 480]
+                    for (i in 1..120) {
+                        if (pixels[160, 165].red > .95f && pixels[160, 165].green < .05f) break
+                        Thread.sleep(10)
+                        pixels = frame()
+                    }
+                    assertTrue(pixels[160, 165].red > .95f && pixels[160, 165].green < .05f)
+                    repeat(6) { pixels = frame() }
+                    val left = pixels[32, 110]
+                    val right = pixels[288, 110]
+                    assertTrue(left.green in (plain.green * .55f)..(plain.green * .85f + .02f))
+                    assertTrue(left.red > right.red + .15f && right.blue > left.blue + .15f)
+                    scroll = 500
+                    repeat(3) { pixels = frame() }
+                    assertEquals(plain, pixels[32, 110])
+                    assertEquals(plain, pixels[288, 110])
+                    assertTrue(pixels[160, 165].green < .05f)
+                }
+            }
+        } finally { poster.delete() }
+    }
+
     private val person = Organizer(1, "", true, name = "Беговой клуб Спорт Союз", phone = "+7 999 000-00-00",
         socialNetworks = listOf(SocialNetwork("vk", 1, 1, null, "https://example.com/vk"),
             SocialNetwork("telegram", 2, 1, null, "https://example.com/tg"),

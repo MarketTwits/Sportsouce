@@ -144,6 +144,7 @@ internal fun StartsScreenList(
                         items(state.items, key = { it.id }) {
                             StartCardV2(
                                 start = it,
+                                posterList = "starts-$page",
                                 onItemClick = onClickItem
                             )
                         }

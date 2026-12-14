@@ -142,6 +142,7 @@ internal fun StartScreenContent(
                                     imageUrl = data.image,
                                     isPortrait = false,
                                     transitionAnchor = photoTransitionAnchor,
+                                    posterId = data.id,
                                 )
                             }
                         }
@@ -157,6 +158,7 @@ internal fun StartScreenContent(
                                             imageUrl = data.image,
                                             backdropScrollOffset = { scrollState.value },
                                             transitionAnchor = photoTransitionAnchor,
+                                            posterId = data.id,
                                         )
                                     }
                                 }

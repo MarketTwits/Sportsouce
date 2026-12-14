@@ -26,6 +26,9 @@ import com.markettwits.core_ui.items.components.topbar.TopBarBounds
 import com.markettwits.core_ui.items.components.topbar.TopBarViewport
 import kotlin.math.roundToInt
 
+// Full-height lists under the floating dock must restore their scroll limit on the first measure.
+internal val LocalRestoreDockPadding = staticCompositionLocalOf { false }
+
 private val LocalVerticalScrollOwner = modifierLocalOf { false }
 
 /** Insets kept inside the outer scroll content, so its viewport can draw behind system bars. */
@@ -51,7 +54,8 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
     val extra = if (reachesNavigation) {
         (root.rect.bottom - current.rect.bottom).roundToInt().coerceIn(0, root.overlap)
     } else 0
-    val padding = if (reachesNavigation) with(density) { root.overlap.toDp() } else 0.dp
+    val initialDock = current == null && !hasScrollParent && LocalRestoreDockPadding.current
+    val padding = if (root != null && (reachesNavigation || initialDock)) with(density) { root.overlap.toDp() } else 0.dp
     val top = topHost?.bounds
     val reachesTop = !hasScrollParent && top != null && current != null &&
         current.root === top.root && top.rect.height > 0 &&

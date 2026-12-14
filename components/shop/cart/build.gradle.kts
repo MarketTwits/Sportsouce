@@ -12,6 +12,10 @@ kotlin {
     }
 
     sourceSets {
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.bundles.decompose.compose)

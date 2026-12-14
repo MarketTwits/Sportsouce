@@ -4,7 +4,13 @@ import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonMo
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -20,6 +26,7 @@ import com.markettwits.sportsouce.notification.api.NotificationComponent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,7 +53,7 @@ import com.markettwits.sportsouce.notification.api.store.NotificationStore.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.State
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.*
-import kotlin.time.Instant
+import kotlin.time.Clock
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
@@ -158,6 +165,18 @@ private fun NotificationFeedPage(
     topContentPadding: Dp = 0.dp,
 ) {
     val grid = rememberLazyGridState()
+    val zone = TimeZone.currentSystemDefault()
+    val today by produceState(Clock.System.todayIn(zone), zone) {
+        while (true) {
+            value = Clock.System.todayIn(zone)
+            val midnight = value.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+            kotlinx.coroutines.delay((midnight - Clock.System.now()).inWholeMilliseconds.coerceAtLeast(1000L))
+        }
+    }
+    val snapshot = feed.itemSnapshotList
+    val groups = remember(snapshot, today, zone) {
+        snapshot.items.indices.groupBy { index -> notificationStamp(snapshot.items[index].createdAt, today, zone).group }
+    }
     val unread = state.unreadCount
     val error = (feed.loadState.refresh as? LoadState.Error)?.error
     val guest = error is NotificationAuthRequired
@@ -174,21 +193,20 @@ private fun NotificationFeedPage(
         SauceLazyVerticalGrid(
             columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
             contentPadding = PaddingValues(top = topContentPadding + 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
         ) {
-            item("intro", span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (unread > 0) "Новых уведомлений: $unread" else "Ваши уведомления",
-                            style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-                        Text("О ваших стартах, регистрациях и профиле", style = MaterialTheme.typography.bodySmall,
-                            color = SauceTheme.colors.textSecondary)
-                    }
-                    if ((unread > 0 || feed.itemSnapshotList.items.any { !it.isRead }) && !guest) IconButton(onClick = { event(Intent.ReadAll) },
-                        enabled = !state.readingAll && state.pending.isEmpty(), modifier = Modifier.clip(SauceShapes.button)) {
-                        if (state.readingAll) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
+            if (!guest && (unread > 0 || snapshot.items.any { !it.isRead })) {
+                item("intro", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (unread > 0) "Новых уведомлений: $unread" else "Есть непрочитанные",
+                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                            color = SauceTheme.colors.textPrimary)
+                        IconButton(onClick = { event(Intent.ReadAll) },
+                            enabled = !state.readingAll && state.pending.isEmpty()) {
+                            if (state.readingAll) CircularProgressIndicator(Modifier.size(SauceSizes.icon), strokeWidth = 2.dp)
+                            else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
+                        }
                     }
                 }
             }
@@ -197,7 +215,11 @@ private fun NotificationFeedPage(
                     InboxMessage("Войдите в аккаунт", "Уведомления о ваших стартах и регистрациях появятся после входа.", "Войти", { event(Intent.SignIn) })
                 }
                 error != null -> item("error", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage("Не удалось загрузить уведомления", "Проверьте подключение и попробуйте ещё раз.", "Повторить", feed::retry)
+                    error.rememberSauceError().SauceErrorNotice(
+                        modifier = Modifier.padding(horizontal = SauceSpacing.large),
+                        title = "Не удалось загрузить уведомления", onClickRetry = feed::retry,
+                        showSupportAction = feed.itemCount == 0,
+                    )
                 }
                 placeholder != null -> items(4, key = { "skeleton-$it" }) {
                     Box(placeholder) { NotificationSkeleton() }
@@ -208,12 +230,25 @@ private fun NotificationFeedPage(
                         else "В этом разделе пока нет уведомлений.")
                 }
             }
-            if (!guest) items(feed.itemCount, key = { index -> "notification-${feed.peek(index)?.id ?: index}" }) { index ->
-                feed[index]?.let { item -> NotificationCard(item, item.id in state.pending || state.readingAll, event) }
+            if (!guest) groups.forEach { (group, indices) ->
+                item("day-$group", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(group, Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.extraSmall)
+                        .semantics { heading() }, style = MaterialTheme.typography.labelLarge,
+                        color = SauceTheme.colors.textSecondary)
+                }
+                items(indices, key = { "notification-${snapshot.items[it].id}" }) { index ->
+                    feed[index]?.let { item ->
+                        NotificationCard(item, item.id in state.pending || state.readingAll, event,
+                            stamp = notificationStamp(item.createdAt, today, zone).label)
+                    }
+                }
             }
-            when (feed.loadState.append) {
+            when (val append = feed.loadState.append) {
                 is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) {
-                    InboxMessage("Не удалось загрузить следующие уведомления", "Уже загруженные сообщения доступны.", "Повторить", feed::retry)
+                    append.error.rememberSauceError().SauceErrorNotice(
+                        modifier = Modifier.padding(horizontal = SauceSpacing.large),
+                        title = "Не удалось загрузить следующие уведомления", onClickRetry = feed::retry, compact = true,
+                    )
                 }
                 else -> Unit
             }
@@ -222,7 +257,12 @@ private fun NotificationFeedPage(
 }
 
 @Composable
-internal fun NotificationCard(item: InboxNotification, pending: Boolean, event: (Intent) -> Unit) {
+internal fun NotificationCard(
+    item: InboxNotification,
+    pending: Boolean,
+    event: (Intent) -> Unit,
+    stamp: String = notificationStamp(item.createdAt).label,
+) {
     val colors = SauceTheme.colors
     val content = item.notification
     val statusColors = when (content.startStatusCode()?.let(::startStatusTone)) {
@@ -232,33 +272,48 @@ internal fun NotificationCard(item: InboxNotification, pending: Boolean, event: 
         SauceStatusTone.Danger -> colors.danger
         null -> null
     }
-    OnBackgroundCard(Modifier.padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (item.isRead) colors.surface else colors.actionSoft.copy(alpha = .45f), contentColor = colors.textPrimary)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = SauceShapes.badge,
-                    color = statusColors?.container ?: if (item.isRead) colors.surfaceSubtle else colors.actionSoft,
-                    contentColor = statusColors?.content ?: if (item.isRead) colors.textMuted else colors.action) {
-                    Icon(if (content.templateKind == "start_completed") Icons.Outlined.EmojiEvents else Icons.Outlined.Notifications,
-                        null, Modifier.padding(8.dp).size(18.dp))
+    val surface by animateColorAsState(
+        if (item.isRead) colors.surface else colors.actionSoft.copy(alpha = .45f).compositeOver(colors.surface),
+        tween(SauceMotion.feedbackMillis),
+    )
+    val icon = when (content.templateKind) {
+        "start_completed" -> Icons.Outlined.EmojiEvents
+        "registration_open" -> Icons.Outlined.EventAvailable
+        "registration_closed", "start_reminder" -> Icons.Outlined.Timer
+        "start_started" -> Icons.Outlined.Flag
+        "start_postponed" -> Icons.Outlined.EventBusy
+        else -> if (content.isSystem) Icons.Outlined.Notifications else Icons.Outlined.Campaign
+    }
+    SwipeToRead(item.id, enabled = !item.isRead && !pending, onRead = { event(Intent.Read(item)) }) {
+        OnBackgroundCard(colors = CardDefaults.cardColors(containerColor = surface, contentColor = colors.textPrimary)) {
+            Column(Modifier.fillMaxWidth().padding(SauceSpacing.medium),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    Surface(shape = SauceShapes.badge,
+                        color = statusColors?.container ?: if (content.isSystem) colors.actionSoft else colors.brandContainer,
+                        contentColor = statusColors?.content ?: if (content.isSystem) colors.onActionSoft else colors.onBrandContainer) {
+                        Icon(icon, null, Modifier.padding(SauceSpacing.extraSmall).size(SauceSizes.icon))
+                    }
+                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                        itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text(content.kindLabel, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                        if (stamp.isNotEmpty()) Text(stamp, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                    }
+                    if (!item.isRead) Box(Modifier.size(SauceSpacing.small).background(colors.action, CircleShape))
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(content.kindLabel, style = MaterialTheme.typography.labelMedium, color = statusColors?.content ?: colors.textSecondary)
-                    Text(notificationDate(item.createdAt), style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
-                }
-                if (!item.isRead) Box(Modifier.size(7.dp).background(colors.action, CircleShape))
-            }
-            Text(content.title, style = MaterialTheme.typography.titleSmall,
-                fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.SemiBold)
-            content.startName?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = colors.action) }
-            if (content.text.isNotBlank()) Text(content.text, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-            if (content.startId != null || !item.isRead) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (content.startId != null) SauceButton("Открыть старт", { event(Intent.Read(item, openStart = true)) },
-                    modifier = Modifier.weight(1f, fill = false), variant = SauceButtonVariant.Soft, fillWidth = false, enabled = !pending, loading = pending)
-                if (!item.isRead) IconButton(onClick = { event(Intent.Read(item)) }, enabled = !pending,
-                    modifier = Modifier.clip(SauceShapes.button)) {
-                    if (pending && content.startId == null) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Outlined.Done, "Отметить прочитанным", tint = colors.action)
+                Text(content.title, style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.SemiBold)
+                content.startName?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = colors.action) }
+                if (content.text.isNotBlank()) Text(content.text, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                if (content.startId != null || !item.isRead) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    if (content.startId != null) SauceButton("Открыть старт", { event(Intent.Read(item, openStart = true)) },
+                        modifier = Modifier.weight(1f, fill = false), variant = SauceButtonVariant.Soft, fillWidth = false, enabled = !pending, loading = pending)
+                    if (!item.isRead) IconButton(onClick = { event(Intent.Read(item)) }, enabled = !pending,
+                        modifier = Modifier.clip(SauceShapes.button)) {
+                        if (pending && content.startId == null) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Outlined.Done, "Отметить прочитанным", tint = colors.action)
+                    }
                 }
             }
         }
@@ -283,13 +338,10 @@ private fun InboxMessage(title: String, description: String, action: String? = n
 private fun NotificationSkeleton() {
     OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
         val type = MaterialTheme.typography
-        Column(Modifier.fillMaxWidth().padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                SauceSkeleton(Modifier.size(34.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SauceSkeletonLine(type.labelMedium, Modifier.fillMaxWidth(.54f))
-                    SauceSkeletonLine(type.labelSmall, Modifier.fillMaxWidth(.38f))
-                }
+                SauceSkeleton(Modifier.size(SauceSpacing.section), SauceShapes.badge)
+                SauceSkeletonLine(type.labelMedium, Modifier.fillMaxWidth(.65f))
             }
             SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.8f))
             Column {
@@ -300,11 +352,6 @@ private fun NotificationSkeleton() {
         }
     }
 }
-
-internal fun notificationDate(value: String): String = try {
-    val date = Instant.parse(value).toLocalDateTime(TimeZone.currentSystemDefault())
-    "${date.day.toString().padStart(2, '0')}.${date.month.number.toString().padStart(2, '0')}.${date.year} · ${date.hour.toString().padStart(2, '0')}:${date.minute.toString().padStart(2, '0')}"
-} catch (_: IllegalArgumentException) { "" }
 
 private fun NotificationContent.startStatusCode(): Int? = when (templateKind) {
     "start_completed" -> 6

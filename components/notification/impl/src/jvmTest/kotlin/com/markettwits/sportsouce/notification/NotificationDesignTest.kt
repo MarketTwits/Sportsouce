@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.notification
 
 import androidx.compose.foundation.background
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -25,6 +27,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
 import java.io.File
 import kotlin.test.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalCoroutinesApi::class)
 class NotificationDesignTest {
@@ -49,7 +54,9 @@ class NotificationDesignTest {
             ImageComposeScene(width, 1700, density = Density(1f, scale), coroutineContext = sceneDispatcher) {
                 SauceTheme(darkTheme = dark) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                        NotificationInboxScreen(NotificationStore.State(feed = feed, unreadCount = 20)) {}
+                        CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                            NotificationInboxScreen(NotificationStore.State(feed = feed, unreadCount = 20)) {}
+                        }
                     }
                 }
             }.use { scene ->
@@ -59,6 +66,7 @@ class NotificationDesignTest {
                 scene.checkText()
                 val tabs = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
                 assertEquals(4, tabs.size)
+                assertTrue(tabs.all { it.config.contains(SemanticsActions.RequestFocus) })
                 val title = scene.nodes().first { node ->
                     node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Уведомления" } == true
                 }
@@ -162,6 +170,59 @@ class NotificationDesignTest {
         } finally { store.dispose() }
     }
 
+    @Test fun unreadCardSwipeAndPagerCanCoexist() {
+        val events = mutableListOf<NotificationStore.Intent>()
+        val feed = flowOf(PagingData.from(listOf(item)))
+        val state = NotificationStore.State(feed = feed, unreadCount = 1)
+        ImageComposeScene(390, 800, coroutineContext = sceneDispatcher) {
+            SauceTheme { NotificationInboxScreen(state, events::add) }
+        }.use { scene ->
+            scene.settle()
+            val title = scene.nodes().first { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == item.notification.title }
+            }
+            val y = title.boundsInRoot.center.y
+            scene.swipe(56f, 230f, y)
+            assertEquals(NotificationStore.Intent.Read(item), events.single())
+            scene.swipe(330f, 48f, y)
+            assertEquals(NotificationStore.Intent.Filter(NotificationFilter.Unread), events.last())
+        }
+    }
+
+    @Test fun groupsUseLocalCalendarDaysEvenAcrossTheNewYear() {
+        val today = LocalDate(2027, 1, 1)
+        val zone = TimeZone.of("Asia/Novosibirsk")
+        assertEquals(NotificationStamp("Сегодня", "00:15"), notificationStamp("2026-12-31T17:15:00Z", today, zone))
+        assertEquals(NotificationStamp("Вчера", "23:59"), notificationStamp("2026-12-31T16:59:00Z", today, zone))
+        assertEquals(NotificationStamp("Ранее", "30.12.2026 · 07:00"), notificationStamp("2026-12-30T00:00:00Z", today, zone))
+        assertEquals(NotificationStamp("Ранее", ""), notificationStamp("", today, zone))
+    }
+
+    @Test fun swipeFromIconReadsOnlyUnreadAndAvailableMessages() {
+        val events = mutableListOf<NotificationStore.Intent>()
+        var pending by mutableStateOf(false)
+        var read by mutableStateOf(false)
+        ImageComposeScene(390, 600, coroutineContext = sceneDispatcher) {
+            SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                NotificationCard(item.copy(isRead = read), pending, events::add)
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.swipe(56f, 90f, 45f)
+            assertTrue(events.isEmpty())
+            scene.swipe(56f, 248f, 45f)
+            assertEquals(listOf<NotificationStore.Intent>(NotificationStore.Intent.Read(item)), events)
+            pending = true
+            scene.settle()
+            scene.swipe(56f, 248f, 45f)
+            pending = false
+            read = true
+            scene.settle()
+            scene.swipe(56f, 248f, 45f)
+            assertEquals(1, events.size)
+        }
+    }
+
     @Test fun cardActionsMarkTheDeliveryIdAndOpenItsRelatedStart() {
         val events = mutableListOf<NotificationStore.Intent>()
         ImageComposeScene(390, 600, coroutineContext = sceneDispatcher) {
@@ -176,9 +237,9 @@ class NotificationDesignTest {
         }
     }
 
-    private fun ImageComposeScene.swipe(fromX: Float, toX: Float) {
+    private fun ImageComposeScene.swipe(fromX: Float, toX: Float, y: Float = 480f) {
         fun touch(type: PointerEventType, x: Float) {
-            sendPointerEvent(type, Offset(x, 480f), timeMillis = time / 1_000_000, type = PointerType.Touch)
+            sendPointerEvent(type, Offset(x, y), timeMillis = time / 1_000_000, type = PointerType.Touch)
             scheduler.runCurrent()
             time += 20_000_000L
             render(time).close()

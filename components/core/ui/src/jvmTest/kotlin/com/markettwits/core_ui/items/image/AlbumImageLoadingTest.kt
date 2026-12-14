@@ -56,6 +56,30 @@ class AlbumImageLoadingTest {
         }
     }
 
+    @Test fun coverSamplesOnlyTheFinalImageWithoutAnotherRequest() = runBlocking<Unit> {
+        val high = CompletableDeferred<Image>()
+        val requests = ConcurrentLinkedQueue<String>()
+        val loader = loader(requests) { url -> if ("rs:fit:48:" in url) red(48) else high.await() }
+        val colors = mutableListOf<Color>()
+        try {
+            ImageComposeScene(200, 200) {
+                SauceTheme {
+                    AlbumImage(source, AlbumImageSize.Cover, Modifier.fillMaxSize(), imageLoader = loader,
+                        onCoverColor = { if (it != Color.Unspecified) colors.add(it) })
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { it[100, 100].red > .95f && it[100, 100].blue < .05f }
+                assertTrue(colors.isEmpty())
+                high.complete(blue(960))
+                frames.until { it[100, 100].blue > .95f }
+                assertEquals(listOf(Color.Blue), colors)
+                assertEquals(1, requests.count { it == albumImageUrl(source, AlbumImageSize.Cover) })
+                assertEquals(2, requests.size)
+            }
+        } finally { loader.shutdown() }
+    }
+
     @Test fun tinyPreviewAppearsBeforeTheGridImageAndRefinesWithoutBlankFrames() = runBlocking<Unit> {
         val high = CompletableDeferred<Image>()
         val requests = ConcurrentLinkedQueue<String>()

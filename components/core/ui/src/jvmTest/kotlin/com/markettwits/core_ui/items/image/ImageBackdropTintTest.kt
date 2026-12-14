@@ -1,5 +1,9 @@
 package com.markettwits.core_ui.items.image
 
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +21,57 @@ import kotlin.test.assertNotEquals
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ImageBackdropTintTest {
+    @Test
+    fun neutralAndTransparentPostersHaveNoTint() {
+        for (color in listOf(Color.Gray, Color.White, Color.Black, Color.Transparent)) {
+            assertEquals(Color.Unspecified, ColorPainter(color).dominantImageColor(Density(1f), LayoutDirection.Ltr))
+        }
+    }
+
+    @Test
+    fun replacingCoverDiscardsOldCallbacksAndFailedImagesCanRetry() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var url by mutableStateOf("A")
+            lateinit var deliver: (Color) -> Unit
+            var tint = Color.Unspecified
+            ImageComposeScene(120, 120) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CoverBackdrop(url) { value, onColor ->
+                        val rendered = value.value
+                        SideEffect {
+                            deliver = onColor
+                            tint = rendered
+                        }
+                    }
+                }
+            }.use { scene ->
+                var t = System.nanoTime()
+                fun frames(count: Int = 10) = repeat(count) { t += 100_000_000L; scene.render(t).close() }
+                frames()
+                val old = deliver
+                old(Color.Red)
+                frames()
+                assertEquals(palette.imageBackdropTintEnabled, tint != palette.background)
+                url = "B"
+                frames(1)
+                assertEquals(palette.background, tint)
+                old(Color.Green)
+                frames()
+                assertEquals(palette.background, tint)
+                deliver(Color.Blue)
+                frames()
+                val blue = tint
+                assertEquals(palette.imageBackdropTintEnabled, blue != palette.background)
+                deliver(Color.Unspecified)
+                frames()
+                assertEquals(palette.background, tint)
+                deliver(Color.Blue)
+                frames()
+                assertEquals(blue, tint)
+            }
+        }
+    }
+
     @Test
     fun deepBlackSuppressesImageTintAsSoonAsThePaletteChanges() {
         var colors by mutableStateOf(DarkSauceColors)

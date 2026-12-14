@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.news.news_list.components
 
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import com.markettwits.sportsouce.news.news_event.components.NewsEventContent
 import androidx.compose.runtime.*
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
@@ -22,6 +28,37 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class NewsFeedLoadingTest {
+    @Test
+    fun articleTintIsLocalAndDisappearsWithTheCover() {
+        val file = File.createTempFile("news-cover", ".png")
+        try {
+            val red = BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB)
+            red.setRGB(0, 0, 32, 32, IntArray(1024) { 0xFFFF0000.toInt() }, 0, 32)
+            ImageIO.write(red, "png", file)
+            var article by mutableStateOf(NewsItem(1, "Старт", "", "Текст", file.toURI().toString(), "12 декабря", emptyList()))
+            ImageComposeScene(320, 620) {
+                SauceTheme(colors = LightSauceColors, darkTheme = false) { NewsEventContent(article) }
+            }.use { scene ->
+                var t = System.nanoTime()
+                fun sample(y: Int) = scene.render(t.also { t += 100_000_000L }).use {
+                    it.toComposeImageBitmap().toPixelMap()[4, y]
+                }
+                var header = sample(10)
+                for (i in 1..100) {
+                    if (header.red - header.green > .1f) break
+                    Thread.sleep(10)
+                    header = sample(10)
+                }
+                assertTrue(header.red - header.green > .1f)
+                val page = sample(420)
+                assertTrue(page.red - page.green < .05f)
+                article = article.copy(imageUrl = "")
+                repeat(3) { sample(10) }
+                assertEquals(page, sample(10))
+            }
+        } finally { file.delete() }
+    }
+
     @Test
     fun onlyACompleteRepeatedHeadlineIsRemoved() {
         val article = NewsItem(1, "Старт открыт", "", "", "", "", emptyList())

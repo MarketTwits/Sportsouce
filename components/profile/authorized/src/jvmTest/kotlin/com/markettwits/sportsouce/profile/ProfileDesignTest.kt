@@ -56,6 +56,20 @@ class ProfileDesignTest {
         "", "albatros", "Новосибирск", false, "6 км", views = 0)
 
     @Test
+    fun deepBlackProfileKeepsNeutralBackdropWithNoAvatar() {
+        val fake = FakeProfile().apply { state.value = AuthorizedProfileStore.State(user = user) }
+        ImageComposeScene(390, 700) {
+            SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) { AuthorizedProfileScreen(fake) }
+        }.use { scene ->
+            scene.settle()
+            scene.render(time).use { image ->
+                val pixel = image.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)).getRGB(5, 5) }
+                assertEquals(DeepBlackSauceColors.background.toArgb(), pixel)
+            }
+        }
+    }
+
+    @Test
     fun profileTintFollowsTheLoadedAvatarAndFadesIntoThePage() {
         fun avatar(argb: Int) = File.createTempFile("sportsauce-avatar-", ".png").apply {
             val image = BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB)

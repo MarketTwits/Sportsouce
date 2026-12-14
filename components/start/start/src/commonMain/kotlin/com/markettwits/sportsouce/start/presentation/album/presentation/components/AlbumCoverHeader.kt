@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
+import com.markettwits.core_ui.items.image.CoverBackdrop
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -60,15 +62,25 @@ internal fun AlbumCoverBackground(url: String, height: Dp, offset: () -> Float, 
         translationY = -offset()
         alpha = 1f - albumCoverPinnedAlpha(progress())
     }.clipToBounds().background(SauceTheme.colors.surfaceSubtle)) {
-        if (url.isNotBlank()) AlbumImage(url, AlbumImageSize.Cover, Modifier.fillMaxSize(), error = { _, _ -> })
-        // The middle scrim supports long titles; the bottom dissolves into the photo grid.
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .24f)))
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = .3f), .28f to Color.Transparent, 1f to Color.Transparent)))
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().fillMaxHeight(.55f)
-            .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = .25f), Color.Transparent))))
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)
-            .background(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background))))
+        CoverBackdrop(url) { tint, onColor ->
+            if (url.isNotBlank()) AlbumImage(
+                url, AlbumImageSize.Cover, Modifier.fillMaxSize(), error = { _, _ -> }, onCoverColor = onColor,
+            )
+            // The middle scrim supports long titles; the bottom dissolves into the photo grid.
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .24f)))
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = .3f), .28f to Color.Transparent, 1f to Color.Transparent)))
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().fillMaxHeight(.55f)
+                .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = .25f), Color.Transparent))))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp).drawWithCache {
+                val fade = Brush.verticalGradient(
+                    0f to tint.value.copy(alpha = 0f),
+                    .62f to tint.value.copy(alpha = .62f),
+                    1f to background,
+                )
+                onDrawBehind { drawRect(fade) }
+            })
+        }
     }
 }
 

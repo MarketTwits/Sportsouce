@@ -1,5 +1,8 @@
 package com.markettwits.core_ui.items.image
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.Image
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
@@ -49,6 +52,7 @@ fun AlbumImage(
     alignment: Alignment = Alignment.Center,
     loadOriginal: Boolean = false,
     raceOriginal: Boolean = false,
+    onCoverColor: ((Color) -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
     var retained by remember(url) { mutableStateOf(initialPainter?.let { AlbumPreview(it, false) }) }
@@ -71,6 +75,14 @@ fun AlbumImage(
     val main = rememberAlbumImageLoad(url, size, placeholderKey, loadOriginal, imageLoader, raceOriginal = raceOriginal)
     val mainState = main.state
     val success = mainState as? AsyncImagePainter.State.Success
+    if (size == AlbumImageSize.Cover && onCoverColor != null) {
+        val density = LocalDensity.current
+        val direction = LocalLayoutDirection.current
+        // Never sample the temporary thumbnail or a cached placeholder.
+        LaunchedEffect(url, success?.painter) {
+            onCoverColor(success?.painter?.dominantImageColor(density, direction) ?: Color.Unspecified)
+        }
+    }
     // The original can arrive before the proxy's fade finishes. Fade from that image, never back to the tiny preview.
     val transitionPreview = remember(target, success?.painter) { lastSuccessPainter?.let { AlbumPreview(it, false) } }
     val cachedPreview = (mainState as? AsyncImagePainter.State.Loading)?.painter

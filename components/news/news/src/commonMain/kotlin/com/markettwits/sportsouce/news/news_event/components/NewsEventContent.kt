@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.news.news_event.components
 
+import com.markettwits.core_ui.items.image.CoverBackdrop
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -23,23 +26,37 @@ internal fun NewsEventContent(news: NewsItem, modifier: Modifier = Modifier) {
         FullImageScreen(image = news.imageUrl, transitionAnchor = imageAnchor) { isFullImage = false }
     }
     Column(
-        modifier.fillMaxWidth().sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
+        modifier.fillMaxWidth().sauceVerticalScroll(rememberScrollState()).padding(bottom = SauceSpacing.large),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
     ) {
         if (news.imageUrl.isNotBlank()) {
-            NewsEventMainImage(
-                imageUrl = news.imageUrl,
-                transitionAnchor = imageAnchor,
-                onClickImage = { isFullImage = true },
-            )
+            CoverBackdrop(news.imageUrl) { tint, onColor ->
+                val background = SauceTheme.colors.background
+                Box(Modifier.fillMaxWidth().drawWithCache {
+                    val brush = Brush.verticalGradient(0f to tint.value, .45f to tint.value, 1f to background)
+                    onDrawBehind { drawRect(brush) }
+                }.padding(horizontal = SauceSpacing.large).padding(top = SauceSpacing.large)) {
+                    NewsEventMainImage(
+                        imageUrl = news.imageUrl,
+                        transitionAnchor = imageAnchor,
+                        onCoverColor = onColor,
+                        onClickImage = { isFullImage = true },
+                    )
+                }
+            }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+        Column(
+            if (news.imageUrl.isBlank()) Modifier.padding(horizontal = SauceSpacing.large).padding(top = SauceSpacing.large)
+            else Modifier.padding(horizontal = SauceSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
             NewsEventBadgeTags(news)
             Text(news.title, style = MaterialTheme.typography.headlineSmall, color = SauceTheme.colors.textPrimary)
         }
         val body = remember(news) { news.articleBody() }
         if (body.isNotBlank()) {
             HtmlText(
+                modifier = Modifier.padding(horizontal = SauceSpacing.large),
                 text = remember(body) { body.readingHtml() },
                 style = MaterialTheme.typography.bodyLarge,
                 color = SauceTheme.colors.textPrimary,

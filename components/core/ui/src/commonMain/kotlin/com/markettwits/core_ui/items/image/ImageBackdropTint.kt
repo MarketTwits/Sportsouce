@@ -1,5 +1,8 @@
 package com.markettwits.core_ui.items.image
 
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -22,4 +25,15 @@ fun rememberImageBackdropTint(imageColor: Color): State<Color> {
         animationSpec = tween(460),
         label = "Image backdrop tint",
     )
+}
+
+/** The sample and its animation belong to one image, including while its replacement loads. */
+@Composable
+fun CoverBackdrop(
+    url: String,
+    content: @Composable (tint: State<Color>, onColor: (Color) -> Unit) -> Unit,
+) = key(url) {
+    val sample = remember { mutableStateOf(Color.Unspecified) }
+    val tint = rememberImageBackdropTint(sample.value)
+    content(tint) { sample.value = it }
 }

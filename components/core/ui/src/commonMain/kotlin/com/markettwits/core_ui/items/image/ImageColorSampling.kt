@@ -14,6 +14,15 @@ import coil3.request.ImageRequest
 expect fun ImageRequest.Builder.enableImageColorSampling(): ImageRequest.Builder
 
 fun Painter.dominantImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int = 18): Color {
+    // Pixel access can be unavailable for cross-origin images or hardware bitmaps.
+    return try {
+        sampleImageColor(density, direction, sampleHeight)
+    } catch (_: Exception) {
+        Color.Unspecified
+    }
+}
+
+private fun Painter.sampleImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int): Color {
     val sample = ImageBitmap(32, sampleHeight)
     val size = Size(sample.width.toFloat(), sample.height.toFloat())
     CanvasDrawScope().draw(density, direction, Canvas(sample), size) {

@@ -1,5 +1,11 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -26,6 +32,27 @@ import kotlin.test.*
 class AlbumCoverDesignTest {
     @BeforeTest fun setMain() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @AfterTest fun resetMain() { Dispatchers.resetMain() }
+
+    @Test fun albumBackdropClearsWhenPinnedInAllPalettes() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var progress by mutableFloatStateOf(0f)
+            ImageComposeScene(320, 480) {
+                SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                    Box(Modifier.fillMaxSize().background(colors.background)) {
+                        AlbumCoverBackground("", 360.dp, { 0f }, { progress })
+                    }
+                }
+            }.use { scene ->
+                fun pixels() = scene.render(System.nanoTime()).use { it.toComposeImageBitmap().toPixelMap() }
+                val open = pixels()
+                assertNotEquals(open[10, 455], open[10, 80])
+                progress = 1f
+                repeat(3) { pixels() }
+                val pinned = pixels()
+                assertEquals(pinned[10, 455], pinned[10, 80])
+            }
+        }
+    }
 
     @Test fun genericAlbumUsesTheEventHeadlineAndItsEntranceDoesNotReplayAfterScrolling() = java.awt.EventQueue.invokeAndWait {
         val album = StartAlbumDetails("Фото", "Юрманка трейл", "17 октября 2026", 60, emptyList())

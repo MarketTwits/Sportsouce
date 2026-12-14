@@ -38,6 +38,7 @@ internal fun rememberAlbumImageLoad(
     var attempt by remember(url, size) { mutableIntStateOf(0) }
     val request = remember(context, target, size, placeholderKey) {
         ImageRequest.Builder(context).data(target).size(size.pixels)
+            .apply { if (size == AlbumImageSize.Cover) enableImageColorSampling() }
             .memoryCacheKey(target).diskCacheKey(target).placeholderMemoryCacheKey(placeholderKey)
             .crossfade(false).build()
     }
@@ -57,6 +58,7 @@ internal fun rememberAlbumImageLoad(
             ImageRequest.Builder(context).data(original)
                 // Coil keeps the original bytes on disk; bitmap decoding still has its default 4096px safety cap.
                 .size(if (size == AlbumImageSize.Full) Size.ORIGINAL else Size(size.pixels, size.pixels))
+                .apply { if (size == AlbumImageSize.Cover) enableImageColorSampling() }
                 .memoryCacheKey(albumOriginalMemoryKey(url, size)).diskCacheKey(original)
                 .placeholderMemoryCacheKey(placeholderKey).crossfade(false).build()
         }

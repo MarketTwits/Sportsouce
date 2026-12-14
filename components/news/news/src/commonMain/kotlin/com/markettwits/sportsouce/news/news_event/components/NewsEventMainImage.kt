@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.news.news_event.components
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Card
@@ -18,6 +19,7 @@ internal fun NewsEventMainImage(
     modifier: Modifier = Modifier,
     imageUrl: String,
     transitionAnchor: PhotoTransitionAnchor,
+    onCoverColor: (Color) -> Unit,
     onClickImage: () -> Unit
 ) {
     Card(
@@ -27,6 +29,7 @@ internal fun NewsEventMainImage(
     ) {
         SauceCoverImage(
             url = imageUrl,
+            onCoverColor = onCoverColor,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(SauceShapes.field)
                 .then(transitionAnchor.modifier(SauceShapes.field)),
             transitionAnchor = transitionAnchor,

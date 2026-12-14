@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.profile.registrations.presentation.list.compo
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.theme.SauceMotion
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -88,9 +87,9 @@ fun RegistrationsStart(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem(
-                            fadeInSpec = tween(SauceMotion.feedbackMillis),
-                            placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-                            fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                            fadeInSpec = SauceMotion.feedback(),
+                            placementSpec = SauceMotion.resize(),
+                            fadeOutSpec = SauceMotion.exit(),
                         ),
                     item = orderInfo,
                     user = user,

@@ -1,10 +1,9 @@
 package com.markettwits.sportsouce.start.register.presentation.distances.components
 
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +91,7 @@ private fun InfoCard() {
 
     var isShowMessage by rememberSaveable { mutableStateOf(true) }
 
-    AnimatedVisibility(isShowMessage) {
+    SauceExpansion(isShowMessage) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
@@ -235,13 +234,7 @@ private fun DistanceItem(
                 }
 
                 // Expandable additional info section
-                AnimatedVisibility(
-                    visible = isExpanded,
-                    enter = fadeIn(animationSpec = tween(300)) +
-                            expandVertically(animationSpec = tween(300)),
-                    exit = fadeOut(animationSpec = tween(300)) +
-                            shrinkVertically(animationSpec = tween(300))
-                ) {
+                SauceExpansion(isExpanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

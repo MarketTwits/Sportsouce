@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs
 
-import androidx.compose.animation.AnimatedVisibility
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -127,7 +127,7 @@ private fun OrderPaymentBreakdown(order: StartOrderInfo) {
             modifier = Modifier.semantics { stateDescription = if (expanded) "Развёрнуто" else "Свёрнуто" },
             icon = Icons.AutoMirrored.Outlined.ReceiptLong, contentPadding = PaddingValues(SauceSpacing.large),
             trailingIcon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
-        AnimatedVisibility(expanded) {
+        SauceExpansion(expanded) {
             Column {
                 OrderSectionDivider()
                 Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {

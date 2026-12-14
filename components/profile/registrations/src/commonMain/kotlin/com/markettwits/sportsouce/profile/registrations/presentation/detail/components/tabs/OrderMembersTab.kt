@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs
 
-import androidx.compose.animation.AnimatedVisibility
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -116,7 +116,7 @@ private fun RegistrationMemberCard(
                 modifier = Modifier.semantics { stateDescription = if (resultsExpanded) "Развёрнуто" else "Свёрнуто" },
                 icon = Icons.Outlined.EmojiEvents, contentPadding = actionPadding,
                 trailingIcon = if (resultsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
-            AnimatedVisibility(resultsExpanded) {
+            SauceExpansion(resultsExpanded) {
                 Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
                     member.results.forEach { MemberResultsCard(it) }
                 }

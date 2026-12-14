@@ -1,5 +1,13 @@
 package com.markettwits.sportsouce.bottom_bar.components
 
+import androidx.compose.animation.core.Animatable
+
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.unit.LayoutDirection
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -222,7 +230,20 @@ internal fun BottomNavigation(
             val scale = (available.toFloat() / (widest + 1)).coerceIn(0.5f, 1f)
             style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
         } else style
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
+        val index = items.indexOfFirst { it.bottomBarConfiguration == selectedTab }
+        val replay = remember(selectedTab) { Animatable(1f) }
+        val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(),
+            tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing), label = "Active destination")
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup().drawBehind {
+            if (index >= 0) {
+                val slot = size.width / items.size
+                val inset = SauceSpacing.extraSmall.toPx() / 2
+                val offset = if (layoutDirection == LayoutDirection.Rtl) items.lastIndex - position.value else position.value
+                val width = (slot - inset * 2).coerceAtLeast(0f) * replay.value
+                drawRoundRect(colors.actionSoft, Offset((offset + .5f) * slot - width / 2, 0f),
+                    Size(width, size.height), CornerRadius(size.height / 2))
+            }
+        }) {
             items.forEach { item ->
                 val selected = item.bottomBarConfiguration == selectedTab
                 NavigationTab(
@@ -231,7 +252,7 @@ internal fun BottomNavigation(
                     shape = shape,
                     onClick = { onSelect(item.bottomBarConfiguration) },
                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
-                    highlightInset = 2.dp,
+                    sharedReplay = replay,
                 ) { progress ->
                     val foreground = lerp(colors.textSecondary, colors.action, progress.value)
                     Column(

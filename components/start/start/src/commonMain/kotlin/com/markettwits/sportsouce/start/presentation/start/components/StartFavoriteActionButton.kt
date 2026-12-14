@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
+import com.markettwits.core_ui.items.theme.rememberSaucePulse
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +32,7 @@ internal fun StartFavoriteActionButton(
     isFavorite: Boolean,
     onClick: () -> Unit,
 ) {
+    val pulse = rememberSaucePulse(if (isFavorite) 1 else 0)
     SauceFloatingActionButton(
         modifier = Modifier.semantics {
             contentDescription = if (isFavorite) "Убрать старт из избранного" else "Добавить старт в избранное"
@@ -56,7 +59,7 @@ internal fun StartFavoriteActionButton(
                 )
             } else {
                 Icon(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).then(pulse),
                     tint = if (favorite) SauceTheme.colors.danger.content else SauceTheme.colors.textPrimary,
                     imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = null

@@ -1,6 +1,11 @@
 package com.markettwits.core_ui.items.components.selection
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -70,30 +74,36 @@ fun SauceSegmentedTabs(
                 visibility[selectedIndex].bringIntoView()
             }
         }
+        val widths = labelWidths.map {
+            if (scroll) maxOf(it + SauceSpacing.medium * 2, SauceSizes.touchTarget) else available
+        }
+        val left = widths.take(selectedIndex).fold(0.dp) { total, w -> total + w + SauceSpacing.extraSmall }
+        val motion = tween<androidx.compose.ui.unit.Dp>(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing)
+        val offset = animateDpAsState(left, motion, label = "Selected segment position")
+        val width = animateDpAsState(widths[selectedIndex], motion, label = "Selected segment width")
         Row(
             Modifier.fillMaxWidth().clip(SauceShapes.button).background(colors.surfaceSubtle)
                 .border(1.dp, colors.border, SauceShapes.button)
                 .padding(SauceSpacing.extraSmall)
                 .then(if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                .height(IntrinsicSize.Min).selectableGroup(),
+                .height(IntrinsicSize.Min).selectableGroup().drawBehind {
+                    val w = width.value.toPx()
+                    val x = if (rtl) size.width - offset.value.toPx() - w else offset.value.toPx()
+                    val radius = CornerRadius(size.height / 2)
+                    if (enabled) drawRoundRect(colors.actionSoft, Offset(x, 0f), Size(w, size.height), radius)
+                    val stroke = 1.dp.toPx()
+                    drawRoundRect(if (enabled) colors.action else colors.border, Offset(x + stroke / 2, stroke / 2),
+                        Size(w - stroke, size.height - stroke), radius, style = Stroke(stroke))
+                },
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
         ) {
             labels.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
                 val interactions = remember { MutableInteractionSource() }
-                val background by animateColorAsState(
-                    if (selected && enabled) colors.actionSoft else colors.surfaceSubtle,
-                    tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-                )
                 Box(
                     (if (scroll) Modifier.width(IntrinsicSize.Max).widthIn(min = SauceSizes.touchTarget) else Modifier.weight(1f))
                         .fillMaxHeight().heightIn(min = SauceSizes.touchTarget)
-                        .clip(SauceShapes.button).background(background)
-                        .border(1.dp, when {
-                            selected && enabled -> colors.action
-                            selected -> colors.border
-                            else -> Color.Transparent
-                        }, SauceShapes.button)
+                        .clip(SauceShapes.button)
                         .sauceFocusOutline(interactions, SauceShapes.button, colors.action, enabled)
                         .bringIntoViewRequester(visibility[index])
                         .focusRequester(focus[index])

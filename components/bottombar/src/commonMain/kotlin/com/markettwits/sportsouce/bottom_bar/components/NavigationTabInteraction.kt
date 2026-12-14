@@ -24,14 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.semantics.Role
@@ -41,7 +36,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -58,34 +52,25 @@ internal fun NavigationTab(
     shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    highlightInset: Dp = 0.dp,
+    sharedReplay: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>? = null,
     content: @Composable BoxScope.(State<Float>) -> Unit,
 ) {
     val colors = SauceTheme.colors
     val interactions = remember(item.bottomBarConfiguration) { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val selection = animateFloatAsState(if (selected) 1f else 0f, revealMotion, label = "Navigation selection")
-    val replay = remember(item.bottomBarConfiguration) { Animatable(1f) }
+    val replay = sharedReplay ?: remember(item.bottomBarConfiguration) { Animatable(1f) }
     val progress = remember(selection, replay) { derivedStateOf { minOf(selection.value, replay.value) } }
     val scope = rememberCoroutineScope()
 
     val tabModifier = modifier.clip(shape)
-        .drawWithCache {
-            val padding = highlightInset.toPx().coerceIn(0f, size.width / 2f)
-            val highlightSize = Size(size.width - 2f * padding, size.height)
-            val outline = Path().apply { addOutline(shape.createOutline(highlightSize, layoutDirection, this@drawWithCache)) }
-            val radius = hypot(highlightSize.width, highlightSize.height) / 2f
+        .then(if (sharedReplay != null) Modifier else Modifier.drawWithCache {
+            val radius = hypot(size.width, size.height) / 2f
             onDrawBehind {
                 val fraction = progress.value
-                if (fraction > 0f) {
-                    inset(horizontal = padding) {
-                        clipPath(outline) {
-                            drawCircle(colors.actionSoft.copy(alpha = colors.actionSoft.alpha * fraction), radius * fraction)
-                        }
-                    }
-                }
+                if (fraction > 0f) drawCircle(colors.actionSoft.copy(alpha = colors.actionSoft.alpha * fraction), radius * fraction)
             }
-        }
+        })
         .then(if (focused) Modifier.border(1.dp, colors.action, shape) else Modifier)
         .semantics {
             val count = item.badgeCount?.takeIf { it > 0 }

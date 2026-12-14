@@ -1,5 +1,9 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
+import androidx.compose.runtime.mutableIntStateOf
+
+import com.markettwits.core_ui.items.theme.rememberSaucePulse
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -127,6 +131,8 @@ private fun StartCardDetailsSheet(
 
 @Composable
 private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepository, scope: CoroutineScope) {
+    var additions by remember(start.id) { mutableIntStateOf(0) }
+    val pulse = rememberSaucePulse(additions)
     var state by remember(favorites) { mutableStateOf<FavoriteState>(FavoriteState.Checking) }
     val haptics = rememberSauceHaptics()
     val colors = SauceTheme.colors
@@ -142,7 +148,7 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
                 FavoriteRow(title = "Проверяем избранное…", loading = true)
             }
             is FavoriteState.Ready -> {
-                FavoriteRow(isFavorite = current.isFavorite, onClick = {
+                FavoriteRow(isFavorite = current.isFavorite, pulse = pulse, onClick = {
                     if (state === current) {
                         val wasFavorite = current.isFavorite
                         state = FavoriteState.Saving(wasFavorite)
@@ -152,6 +158,7 @@ private fun FavoriteAction(start: StartsListItem, favorites: StartFavoritesRepos
                                     favorites.remove(start)
                                 } else {
                                     favorites.add(start)
+                                    additions++
                                     haptics.confirm()
                                 }
                                 FavoriteState.Ready(!wasFavorite)
@@ -196,6 +203,7 @@ private fun FavoriteRow(
     isFavorite: Boolean = false,
     title: String = if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
     loading: Boolean = false,
+    pulse: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = SauceTheme.colors
@@ -214,6 +222,7 @@ private fun FavoriteRow(
                 CircularProgressIndicator(Modifier.size(24.dp), color = colors.action, strokeWidth = 2.dp)
             } else {
                 Icon(
+                    modifier = pulse,
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = null,
                     tint = if (isFavorite) colors.danger.content else colors.textSecondary,

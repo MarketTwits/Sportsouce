@@ -1,6 +1,8 @@
 package com.markettwits.core_ui.items.components.buttons
 
 import androidx.compose.foundation.clickable
+
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -28,12 +30,20 @@ fun SauceClickTarget(
     enabled: Boolean = true,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.sizeIn(minWidth = SauceSizes.touchTarget, minHeight = SauceSizes.touchTarget)
         .sauceFocusOutline(interactionSource, shape, SauceTheme.colors.action, enabled)
-        .clickable(interactionSource = interactionSource, indication = null,
-            enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick),
+        .then(if (onLongClick == null) {
+            Modifier.clickable(interactionSource = interactionSource, indication = null,
+                enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+        } else {
+            Modifier.combinedClickable(onLongClick = onLongClick, onLongClickLabel = onLongClickLabel,
+                interactionSource = interactionSource, indication = null,
+                enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+        }),
         contentAlignment = Alignment.CenterStart) {
         content()
         // Only this empty overlay is clipped. Media can apply its own shape in the content.

@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -90,9 +89,9 @@ internal fun StartsFavoritesContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .animateItem(
-                                        fadeInSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-                                        fadeOutSpec = tween(SauceMotion.feedbackMillis),
-                                        placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing)
+                                        fadeInSpec = SauceMotion.feedback(),
+                                        fadeOutSpec = SauceMotion.exit(),
+                                        placementSpec = SauceMotion.resize()
                                     ),
                                 start = item,
                                 isDeleting = deletingStartIds.contains(item.id),

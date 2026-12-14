@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
 import com.markettwits.core_ui.items.components.dialog.SauceDialog
@@ -8,7 +9,6 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -51,7 +51,7 @@ internal fun ProfileRecentStartsBlock(
     Column(modifier.padding(horizontal = SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
         ProfileSectionHeader("Вы смотрели", action, expanded) { expanded = !expanded }
         SauceListGroup(
-            modifier = Modifier.animateContentSize(tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing)),
+            modifier = Modifier.animateContentSize(SauceMotion.resize()),
             contentPadding = PaddingValues(SauceSpacing.extraSmall),
             dividerStartIndent = SauceSizes.fieldMinHeight + SauceSpacing.small + SauceSpacing.medium,
         ) {

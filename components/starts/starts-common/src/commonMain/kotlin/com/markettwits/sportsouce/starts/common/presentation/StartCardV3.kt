@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -144,14 +145,14 @@ fun StartCardV3(
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
                             Row(
-                                modifier = Modifier.animateContentSize(),
+                                modifier = Modifier.animateContentSize(SauceMotion.resize()),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 AnimatedVisibility(
                                     visible = !isCompactScreen,
-                                    enter = fadeIn() + expandHorizontally(),
-                                    exit = fadeOut() + shrinkHorizontally()
+                                    enter = fadeIn(SauceMotion.feedback()) + expandHorizontally(SauceMotion.resize()),
+                                    exit = fadeOut(SauceMotion.exit()) + shrinkHorizontally(SauceMotion.feedback())
                                 ) {
                                     Text(
                                         text = organizer.name,

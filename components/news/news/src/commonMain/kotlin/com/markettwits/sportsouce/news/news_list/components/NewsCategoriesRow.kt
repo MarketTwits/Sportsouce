@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.news.news_list.components
 
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,16 +79,8 @@ private fun NewsCategoryChip(
         ) {
             AnimatedVisibility(
                 visible = isSelected,
-                enter = fadeIn(animationSpec = tween(durationMillis = 220)) + expandHorizontally(
-                    animationSpec = tween(
-                        durationMillis = 220
-                    )
-                ),
-                exit = fadeOut(animationSpec = tween(durationMillis = 160)) + shrinkHorizontally(
-                    animationSpec = tween(
-                        durationMillis = 160
-                    )
-                )
+                enter = fadeIn(SauceMotion.feedback()) + expandHorizontally(SauceMotion.resize()),
+                exit = fadeOut(SauceMotion.exit()) + shrinkHorizontally(SauceMotion.feedback()),
             ) {
                 Box(
                     modifier = Modifier

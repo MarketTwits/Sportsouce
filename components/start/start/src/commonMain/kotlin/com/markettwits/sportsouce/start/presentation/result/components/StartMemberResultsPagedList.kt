@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
-import androidx.compose.animation.core.tween
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
@@ -52,7 +52,7 @@ internal fun StartMemberResultsPagedList(
                     onClickMemberResult = onClickMemberResult,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem(tween(300))
+                        .animateItem(fadeInSpec = SauceMotion.feedback(), placementSpec = SauceMotion.resize(), fadeOutSpec = SauceMotion.exit())
                 )
             }
         }

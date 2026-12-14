@@ -1,12 +1,6 @@
 package com.markettwits.sportsouce.starts.albums.presentation.screen
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -58,13 +52,7 @@ fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
                 onFilters = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
                 onBack = { component.obtainEvent(StartsAlbumsStore.Intent.Back) },
             )
-            AnimatedVisibility(
-                visible = state.year != null,
-                enter = expandVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                    fadeIn(animationSpec = tween(220)),
-                exit = shrinkVertically(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                    fadeOut(animationSpec = tween(200)),
-            ) {
+            SauceExpansion(state.year != null) {
                 state.year?.let { year ->
                     SauceFilterSummaryBar(
                         summary = "Год: $year",

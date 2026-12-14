@@ -2,9 +2,6 @@ package com.markettwits.sportsouce.start.presentation.album.presentation.compone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,7 +11,6 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -39,6 +35,7 @@ import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.rememberSauceEntrance
 import com.markettwits.sportsouce.start.presentation.album.domain.StartAlbumDetails
 
 /** The cover is part of the grid's scroll, rather than a second independently scrolling surface. */
@@ -77,17 +74,7 @@ internal fun AlbumCoverBackground(url: String, height: Dp, offset: () -> Float, 
 
 @Composable
 internal fun AlbumCoverCaption(album: StartAlbumDetails, height: Dp, offset: () -> Float, progress: () -> Float, loading: Boolean = false, stretch: () -> Float = { 0f }) {
-    var appeared by rememberSaveable(album.name, album.startName) { mutableStateOf(false) }
-    val entrance = remember(album.name, album.startName) { Animatable(if (appeared) 1f else 0f) }
-    LaunchedEffect(loading, album.name, album.startName) {
-        if (!loading) {
-            if (appeared) entrance.snapTo(1f)
-            else {
-                appeared = true
-                entrance.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
-            }
-        }
-    }
+    val entrance = rememberSauceEntrance(album.name to album.startName, ready = !loading)
     val density = LocalDensity.current
     val focusRadius = with(density) { 4.dp.toPx() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(height).graphicsLayer {

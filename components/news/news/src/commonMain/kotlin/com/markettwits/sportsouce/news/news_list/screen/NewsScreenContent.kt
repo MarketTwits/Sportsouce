@@ -1,8 +1,8 @@
 package com.markettwits.sportsouce.news.news_list.screen
 
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.runtime.key
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -158,8 +158,8 @@ fun NewsScreenContent(
                         } else AnimatedContent(
                             targetState = contentState,
                             transitionSpec = {
-                                fadeIn(animationSpec = tween(180))
-                                    .togetherWith(fadeOut(animationSpec = tween(120)))
+                                fadeIn(SauceMotion.feedback())
+                                    .togetherWith(fadeOut(SauceMotion.exit()))
                             },
                             label = "NewsContentState"
                         ) { uiState ->

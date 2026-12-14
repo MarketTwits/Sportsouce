@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.start.search.search.presentation.components.i
 import com.markettwits.core_ui.items.theme.SauceMotion
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -48,8 +47,8 @@ fun SearchResultColumn(
     AnimatedContent(
         targetState = starts.isNotEmpty(),
         transitionSpec = {
-            fadeIn(animationSpec = tween(300)) togetherWith
-                fadeOut(animationSpec = tween(300))
+            fadeIn(SauceMotion.feedback()) togetherWith
+                fadeOut(SauceMotion.exit())
         },
         label = "search_results",
     ) { hasResults ->
@@ -79,9 +78,9 @@ fun SearchResultColumn(
                         items(starts, key = { it.id }) { startItem ->
                             StartCardV2(
                                 modifier = Modifier.animateItem(
-                                    fadeInSpec = tween(SauceMotion.feedbackMillis),
-                                    placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-                                    fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                                    fadeInSpec = SauceMotion.feedback(),
+                                    placementSpec = SauceMotion.resize(),
+                                    fadeOutSpec = SauceMotion.exit(),
                                 ),
                                 start = startItem,
                                 onItemClick = { onClickStart(it, startItem.name) },

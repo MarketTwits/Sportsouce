@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.starts.popular.presentation.components
 
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +48,7 @@ internal fun StartsPopularContent(
             }
             itemsIndexed(items) { index: Int, item: StartsListItem ->
                 Row(
-                    modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                    modifier = Modifier.animateItem(fadeInSpec = SauceMotion.feedback(), placementSpec = SauceMotion.resize(), fadeOutSpec = SauceMotion.exit()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {

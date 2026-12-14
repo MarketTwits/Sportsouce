@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Link
@@ -23,7 +25,7 @@ internal fun StartAllFiles(modifier: Modifier = Modifier, results: List<StartIte
     if (files.isEmpty()) return
     var expanded by rememberSaveable(files) { mutableStateOf(false) }
     StartContentBasePanel(modifier, label = "Файлы и ссылки") {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().animateContentSize(SauceMotion.resize())) {
             (if (expanded) files else files.take(3)).forEachIndexed { index, file ->
                 if (index > 0) BaseDivider()
                 SauceActionRow(title = file.name, subtitle = file.type,

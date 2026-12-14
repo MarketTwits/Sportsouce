@@ -9,13 +9,13 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -56,7 +56,7 @@ internal fun StartScreenInnerContent(
     donations: @Composable (Modifier) -> Unit,
     registration: @Composable () -> Unit = {},
 ) {
-    val innerModifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    val innerModifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small)
     var selectedParticipantSection by rememberSaveable(data.id) { mutableStateOf<StartParticipantSection?>(null) }
     val participantInfoRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -111,7 +111,7 @@ internal fun StartScreenInnerContent(
         if (data.description.isNotBlank()) {
             Column(innerModifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                 StartSectionHeading("О старте")
-                StartDescription(Modifier, data.description)
+                key(data.id) { StartDescription(Modifier, data.description) }
             }
         }
         if (!isPartialData) {
@@ -134,7 +134,7 @@ internal fun StartScreenInnerContent(
                 archiveLoading, archiveError, onClickArchive, onRetryArchive, onClickRecommendedStart)
         }
         StartsRecommendationPanel(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = SauceSpacing.small),
             items = recommendedStarts,
             onItemClick = onClickRecommendedStart
         )
@@ -142,6 +142,6 @@ internal fun StartScreenInnerContent(
         StartInsurancePanel(innerModifier, onClickUrl)
         Spacer(modifier = Modifier.height(SauceSpacing.large))
         comments(Modifier)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(SauceSpacing.large))
     }
 }

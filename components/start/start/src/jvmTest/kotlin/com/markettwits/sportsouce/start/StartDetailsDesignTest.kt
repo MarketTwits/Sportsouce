@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -20,6 +21,9 @@ import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.event.consumed
 import com.markettwits.core_ui.items.event.triggered
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentsCompactPanel
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
@@ -228,11 +232,14 @@ class StartDetailsDesignTest {
     @Test
     fun sectionsKeepLongTextReadableInBothThemesAndAtLargeFontSizes() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            var bodySize = TextUnit.Unspecified
             startDetailsScene(width = 390, height = 1800, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
+                    bodySize = MaterialTheme.typography.bodyMedium.fontSize
                     Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).sauceVerticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         StartTitle(title = "Кросс трейл Альбатрос — осенний старт")
+                        StartDescription(Modifier, "<p>Кросс по лесным тропам</p>")
                         StartExtraFieldsPanel(place = "Новосибирск, Горнолыжный комплекс Альбатрос", organizers = listOf(person), startDate = "20 сентября 2026")
                         StartEntryActions(membersCount = 123456, resultsCount = 1234, onClickMembers = {}, onClickResults = {})
                         StartConditionGrid(conditionItems = listOf(StartItem.ConditionDetail.Regulation("<p>Регламент</p>"), StartItem.ConditionDetail.Statement("<p>Положение</p>")))
@@ -244,6 +251,13 @@ class StartDetailsDesignTest {
                 }
             }.use { scene ->
                 scene.settle(); scene.assertTextFits()
+                val description = scene.nodes(unmerged = true).first { node ->
+                    node.config.contains(SemanticsActions.GetTextLayoutResult) &&
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Кросс по лесным тропам" in it.text }
+                }
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(description.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                assertEquals(bodySize, layouts.first().layoutInput.style.fontSize)
                 for (value in listOf("Кросс трейл Альбатрос — осенний старт", "123456", "1234", person.name)) {
                     assertTrue(scene.texts().contains(value), "Missing $value")
                 }
@@ -295,6 +309,34 @@ class StartDetailsDesignTest {
     }
 
     @Test
+    fun onlyDistancesWithUsefulDetailsExpandAndKeepKeyboardFocus() {
+        val route = distances.first().copy(detailedDescription = "<p>Круг по лесу</p>")
+        val duplicate = distances[1].copy(description = "<b>Трейл 21 км</b>")
+        val image = distances[2].copy(detailedDescription = "<img src='https://example.org/route.jpg'>")
+        assertNull(duplicate.descriptionForDetails())
+        assertEquals(image.detailedDescription, image.descriptionForDetails())
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            startDetailsScene(width = 320, height = 1250, density = Density(1f, 2f)) {
+                SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartDistanceInfo(distances = listOf(route, duplicate))
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val action = scene.targets().single()
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.click(route.name)
+                scene.assertTextFits()
+                assertTrue(scene.texts().any { "Круг по лесу" in it })
+                assertTrue(scene.targets().single().config[SemanticsProperties.Focused])
+                scene.click(route.name)
+                assertFalse(scene.texts().any { "Круг по лесу" in it })
+            }
+        }
+    }
+
+    @Test
     fun distanceExpansionAndChartValuesKeepTheOriginalGroupingIncludingTeams() {
         startDetailsScene(width = 320, height = 1400, density = Density(1f, 2f)) {
             SauceTheme { StartDistanceInfo(distances = distances, membersUi = members) }
@@ -333,6 +375,10 @@ class StartDetailsDesignTest {
         }.use { scene ->
             scene.settle()
             assertEquals(2, scene.targets().size, "The arrow and avatar must not have separate actions")
+            val heading = scene.nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Контактное лицо" }
+            }
+            assertEquals(scene.targets().first().positionInRoot.x, heading.positionInRoot.x, 0.5f)
             for (organizer in listOf(person, other)) for (region in listOf(0f, .5f, 1f)) {
                 val row = scene.targets().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == organizer.name } }
                 val bounds = row.boundsInRoot

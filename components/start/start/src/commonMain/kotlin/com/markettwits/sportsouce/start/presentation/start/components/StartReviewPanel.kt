@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +22,7 @@ import kotlin.math.roundToInt
 @Composable
 fun StartReviewPanel(modifier: Modifier = Modifier, reviewState: StartItem.ReviewState) {
     val scores = (reviewState as? StartItem.ReviewState.Rated)?.scores ?: return
-    StartContentBasePanel(modifier, label = "Рейтинг") {
+    StartContentBasePanel(modifier, label = "Рейтинг", icon = Icons.Outlined.StarOutline) {
         RatedReviewContent(scores)
     }
 }
@@ -59,6 +60,7 @@ private fun RatedReviewContent(scores: StartItem.ReviewScores) {
             }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
             summary(Modifier.fillMaxWidth())
+            HorizontalDivider(color = SauceTheme.colors.border)
             metrics(Modifier.fillMaxWidth())
         }
     }
@@ -75,7 +77,7 @@ private fun ReviewMetricRow(criterion: ReviewCriterionScore, scale: Int) {
 
 @Composable
 private fun RatingStars(progress: Float) {
-    val starSize = 18.dp
+    val starSize = SauceSizes.icon - SauceSpacing.extraSmall
     Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
         repeat(5) { index ->
             val portion = (progress * 5 - index).coerceIn(0f, 1f)

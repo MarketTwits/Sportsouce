@@ -1,7 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.screen
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -242,8 +241,8 @@ internal fun StartScreenContent(
                                 ) {
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = showFloatingRegistration,
-                                        enter = fadeIn(tween(200)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 3 },
-                                        exit = fadeOut(tween(130)) + slideOutVertically(tween(160)) { it / 4 },
+                                        enter = fadeIn(SauceMotion.feedback()) + slideInVertically(SauceMotion.resize()) { it / 3 },
+                                        exit = fadeOut(SauceMotion.exit()) + slideOutVertically(SauceMotion.feedback()) { it / 4 },
                                     ) {
                                         Box(Modifier.onSizeChanged { registrationHeight = it.height }
                                             .padding(horizontal = SauceSpacing.extraLarge, vertical = SauceSpacing.small)) {

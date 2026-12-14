@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import com.markettwits.core_ui.items.theme.rememberSaucePulse
 
 import androidx.compose.animation.AnimatedContent
+import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -46,7 +47,8 @@ internal fun StartFavoriteActionButton(
         AnimatedContent(
             targetState = isLoading to isFavorite,
             transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = .82f)) togetherWith (fadeOut() + scaleOut(targetScale = .88f))
+                (fadeIn(SauceMotion.feedback()) + scaleIn(SauceMotion.feedback(), initialScale = .9f)) togetherWith
+                    (fadeOut(SauceMotion.exit()) + scaleOut(SauceMotion.exit(), targetScale = .9f))
             },
             label = "favorite_loading_anim"
         ) { (loading, favorite) ->

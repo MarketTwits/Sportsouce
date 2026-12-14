@@ -6,8 +6,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
-import androidx.compose.animation.AnimatedVisibility
-import kotlin.math.roundToInt
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PersonOutline
@@ -40,7 +39,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import coil3.compose.SubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
@@ -65,42 +65,44 @@ fun StartCommentsCompactPanel(
     if (!comments.postingAvailable && comments.rows.isEmpty()) return
     Column(modifier = modifier) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Комментарии", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
+            Text("Комментарии", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
             if (comments.rows.isNotEmpty()) {
                 SauceButton("Все · ${comments.rows.size}", onClickViewAll,
                     variant = SauceButtonVariant.Text, fillWidth = false)
             }
         }
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
             if (comments.rows.isNotEmpty()) {
                 val displayComments = comments.rows.take(maxComments)
                 displayComments.forEach {
-                    StartCommentCard(
-                        modifier = Modifier,
-                        userImageUrl = it.user.photo ?: "",
-                        userName = "${it.user.surname} ${it.user.name}",
-                        commentCreateDate = it.createdAt,
-                        message = it.comment,
-                        isQuestion = it.isQuestion,
-                        isAnswered = it.isAnswered,
-                        isReview = it.isReview,
-                        averageScore = it.averageScore,
-                        reviewScale = it.reviewScale,
-                        reviewCriteria = it.reviewCriteria,
-                        replyAvailable = comments.postingAvailable,
-                        onClickReply = {
-                            onClickReply(it.user.name, it.id)
-                        },
-                        replies = it.replies,
-                        showRepliesButton = false,
-                        onClickShowReplies = { onClickShowReplies(it.id) }
-                    )
+                    key(it.id) {
+                        StartCommentCard(
+                            modifier = Modifier,
+                            userImageUrl = it.user.photo ?: "",
+                            userName = "${it.user.surname} ${it.user.name}",
+                            commentCreateDate = it.createdAt,
+                            message = it.comment,
+                            isQuestion = it.isQuestion,
+                            isAnswered = it.isAnswered,
+                            isReview = it.isReview,
+                            averageScore = it.averageScore,
+                            reviewScale = it.reviewScale,
+                            reviewCriteria = it.reviewCriteria,
+                            replyAvailable = comments.postingAvailable,
+                            onClickReply = {
+                                onClickReply(it.user.name, it.id)
+                            },
+                            replies = it.replies,
+                            showRepliesButton = false,
+                            onClickShowReplies = { onClickShowReplies(it.id) }
+                        )
+                    }
                 }
             } else {
                 Text(
@@ -108,10 +110,9 @@ fun StartCommentsCompactPanel(
                         .align(Alignment.CenterHorizontally)
                         .padding(vertical = 16.dp),
                     text = "Комментариев пока нет",
-                    fontSize = 15.sp,
                     style = MaterialTheme.typography.bodyMedium,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = SauceTheme.colors.textSecondary
                 )
             }
         }
@@ -166,7 +167,7 @@ internal fun StartCommentCard(
     var repliesButtonHeight by remember { mutableIntStateOf(0) }
 
     OnBackgroundCard(modifier) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium)) {
             Column(
                 Modifier.fillMaxWidth().drawBehind {
                     if (hasReplies && headerHeight > 0 && actionsHeight > 0 && repliesButtonHeight > 0) {
@@ -186,9 +187,9 @@ internal fun StartCommentCard(
                         }
                     }
                 },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
-                Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                     if (userImageUrl.isNotBlank()) {
                         SubcomposeAsyncImage(
                             model = imageRequestCrossfade(userImageUrl),
@@ -208,9 +209,9 @@ internal fun StartCommentCard(
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(start = if (hasReplies) 46.dp else 0.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                     if (isQuestion || isReview || isAdminAnswer) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                             if (isQuestion) {
                                 SauceStatusBadge("Вопрос", tone = if (isAnswered) SauceStatusTone.Success else SauceStatusTone.Warning, showIndicator = false)
                                 SauceStatusBadge(if (isAnswered) "Есть ответ" else "Ждёт ответа",
@@ -228,7 +229,7 @@ internal fun StartCommentCard(
                     }
                     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.action, colors.actionSoft)) {
                         SelectionContainer {
-                            ClickableText(text = message, fontSize = 14.sp, lineHeight = 21.sp,
+                            ClickableText(text = message,
                                 style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                         }
                     }
@@ -239,14 +240,15 @@ internal fun StartCommentCard(
                             expanded = showCriteria,
                             onClick = { showCriteria = !showCriteria },
                         )
-                        AnimatedVisibility(showCriteria) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SauceExpansion(showCriteria) {
+                            Column(Modifier.fillMaxWidth().background(colors.surfaceSubtle, SauceShapes.field)
+                                .padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                                 reviewCriteria.forEach { criterion ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                                         Text(criterion.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                                             color = colors.textSecondary)
                                         Text("${criterion.score.asRatingText()}/$reviewScale",
-                                            style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                                            style = MaterialTheme.typography.labelLarge, color = colors.action)
                                     }
                                 }
                             }
@@ -254,7 +256,7 @@ internal fun StartCommentCard(
                     }
                     if (!isReply) {
                         FlowRow(Modifier.fillMaxWidth().onSizeChanged { actionsHeight = it.height }, horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                             if (replies.isNotEmpty()) {
                                 SauceButton(
                                     modifier = Modifier.onSizeChanged { repliesButtonHeight = it.height },
@@ -276,8 +278,8 @@ internal fun StartCommentCard(
                     }
                 }
             }
-            AnimatedVisibility(showReply && showRepliesButton && !isReply) {
-                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SauceExpansion(showReply && showRepliesButton && !isReply) {
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                     replies.forEach { reply ->
                         StartCommentCard(
                             userImageUrl = reply.user.photo.orEmpty(), userName = "${reply.user.surname} ${reply.user.name}".trim(),
@@ -304,10 +306,10 @@ internal fun StartCommentSkeleton(replyAvailable: Boolean) {
     val type = MaterialTheme.typography
     OnBackgroundCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                 SauceSkeleton(Modifier.size(36.dp), SauceShapes.button)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.63f))

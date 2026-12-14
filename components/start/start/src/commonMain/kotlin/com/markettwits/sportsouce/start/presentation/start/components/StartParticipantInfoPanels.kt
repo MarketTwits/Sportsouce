@@ -1,8 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -92,8 +91,7 @@ internal fun StartParticipantInfoPanels(
             AnimatedContent(
                 targetState = selected,
                 transitionSpec = {
-                    val spec = tween<Float>(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing)
-                    fadeIn(spec) togetherWith fadeOut(spec)
+                    fadeIn(SauceMotion.feedback()) togetherWith fadeOut(SauceMotion.exit())
                 },
                 label = "start participant section",
             ) { section ->
@@ -198,7 +196,7 @@ private fun StartInfoAccordion(titles: List<String>, content: @Composable (Int) 
                     onClick = { expandedIndex = if (expanded) -1 else index },
                     titleStyle = MaterialTheme.typography.bodyLarge,
                 )
-                AnimatedVisibility(expanded) {
+                SauceExpansion(expanded) {
                     Column(
                         Modifier.fillMaxWidth()
                             .padding(top = SauceSpacing.small, bottom = SauceSpacing.large)

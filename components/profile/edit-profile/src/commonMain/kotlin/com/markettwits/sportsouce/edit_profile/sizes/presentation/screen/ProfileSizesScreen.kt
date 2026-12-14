@@ -32,6 +32,7 @@ import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
 import com.markettwits.core_ui.items.theme.*
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 import com.markettwits.sportsouce.edit_profile.sizes.domain.ProfileSizeField
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.component.ProfileSizesComponent
@@ -54,7 +55,7 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
     fun save() { keyboard?.hide(); focus.clearFocus(); onEvent(Intent.Save) }
 
     SauceScaffold(
-        topBar = { TopBarWithClip(title = "Размеры", goBack = { onEvent(Intent.GoBack) }) },
+        topBar = { TopBarWithClip(title = ProfileSectionTitle.Sizes, goBack = { onEvent(Intent.GoBack) }) },
         snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
             if (state.data != null || state.isLoading) AdaptivePane(modifier = Modifier.widthIn(max = 640.dp), fillHeight = false) {

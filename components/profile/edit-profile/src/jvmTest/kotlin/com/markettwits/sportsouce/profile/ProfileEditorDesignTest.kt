@@ -55,6 +55,7 @@ class ProfileEditorDesignTest {
                     val node = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == item.title } }
                     val layouts = mutableListOf<TextLayoutResult>()
                     assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                    assertEquals(1, layouts.single().lineCount, item.title)
                     val style = layouts.single().layoutInput.style
                     assertEquals(FontWeight.Medium, style.fontWeight)
                     assertEquals(if (item.isDangerZone) sauceColors(dark).danger.content else sauceColors(dark).textPrimary, style.color)
@@ -152,14 +153,14 @@ class ProfileEditorDesignTest {
 
     @OptIn(InternalComposeUiApi::class)
     @Test
-    fun shortEditorLabelsKeepTheirRoutesAndFitOnOneLineAtLargeTextSize() {
+    fun editorLabelsKeepTheirRoutesAndFitAtLargeTextSize() {
         val expected = listOf(
-            "Фото" to OutPut.GoProfileImage,
+            "Фото профиля" to OutPut.GoProfileImage,
             "Обо мне" to OutPut.GoProfileAbout,
-            "Данные" to OutPut.GoChangeProfileInfo,
-            "Размеры" to OutPut.GoSizes,
-            "Соцсети" to OutPut.GoSocialNetwork,
-            "Пароль" to OutPut.GoChangePassword,
+            "Личные данные" to OutPut.GoChangeProfileInfo,
+            "Мои размеры" to OutPut.GoSizes,
+            "Ссылки на соцсети" to OutPut.GoSocialNetwork,
+            "Смена пароля" to OutPut.GoChangePassword,
             "Выйти из аккаунта" to OutPut.GoSignOut,
         )
         val routes = mutableListOf<OutPut>()
@@ -190,7 +191,12 @@ class ProfileEditorDesignTest {
                     }
                     val layouts = mutableListOf<TextLayoutResult>()
                     assertTrue(text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
-                    assertEquals(1, layouts.single().lineCount, title)
+                    val layout = layouts.single()
+                    assertTrue(layout.lineCount <= 2, title)
+                    assertFalse(layout.hasVisualOverflow, title)
+                    if (layout.lineCount == 2) {
+                        assertTrue(title[layout.getLineStart(1) - 1].isWhitespace(), "Перенос внутри слова: $title")
+                    }
                 }
                 if (route == OutPut.GoProfileImage) {
                     assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())

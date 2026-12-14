@@ -16,6 +16,7 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.ChangePasswordTextField
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 
@@ -26,7 +27,7 @@ fun ChangePasswordScreen(component: ChangePassword) {
     val focusManager = LocalFocusManager.current
     Scaffold(
         snackbarHost = { SauceSnackbarHost(snackbar) },
-        topBar = { TopBarWithClip(title = "Пароль", goBack = component::back) },
+        topBar = { TopBarWithClip(title = ProfileSectionTitle.ChangePassword, goBack = component::back) },
         bottomBar = {
             AdaptivePane(fillHeight = false) {
                 SaveChangesButton(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),

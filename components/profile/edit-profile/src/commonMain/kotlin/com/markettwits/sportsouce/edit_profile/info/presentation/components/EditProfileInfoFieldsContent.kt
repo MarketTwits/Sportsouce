@@ -31,6 +31,7 @@ import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 import com.markettwits.sportsouce.edit_profile.info.domain.models.UserData
 import com.markettwits.sportsouce.edit_profile.info.presentation.store.EditProfileInfoStore
@@ -66,7 +67,7 @@ fun EditProfileInfoFieldsContent(
         modifier = modifier,
         topBar = {
             TopBarWithClip(
-                title = "Личные данные",
+                title = ProfileSectionTitle.PersonalData,
                 goBack = onClickGoBack,
             )
         },

@@ -12,6 +12,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.dialog.SauceDialogContent
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.about.presentation.store.EditProfileAboutStore
 import kotlinx.coroutines.delay
 
@@ -23,7 +24,7 @@ fun EditProfileAboutContent(
     onValueChanged: (String) -> Unit,
 ) {
     SauceDialogContent(
-        title = "Обо мне",
+        title = ProfileSectionTitle.About,
         actions = {
             SauceButton("Сохранить", apply, enabled = !state.fieldStat.isError, loading = state.isLoading)
             SauceButton("Отмена", dismiss, variant = SauceButtonVariant.Text)

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.menu.presentation.component.EditProfileMenuComponentComponent.OutPut
 
 sealed class MenuItem(
@@ -27,15 +28,15 @@ sealed class MenuItem(
 
 fun profileMenu() = listOf<MenuItem>(
     MenuItem.Header("Профиль"),
-    MenuItem.Base("Фото", OutPut.GoProfileImage, Icons.Outlined.PhotoCamera),
-    MenuItem.Base("Обо мне", OutPut.GoProfileAbout, Icons.Outlined.Edit),
-    MenuItem.Base("Данные", OutPut.GoChangeProfileInfo, Icons.Outlined.Person),
-    MenuItem.Base("Размеры", OutPut.GoSizes, Icons.Outlined.Checkroom),
-    MenuItem.Base("Соцсети", OutPut.GoSocialNetwork, Icons.Outlined.Public),
+    MenuItem.Base(ProfileSectionTitle.Photo, OutPut.GoProfileImage, Icons.Outlined.PhotoCamera),
+    MenuItem.Base(ProfileSectionTitle.About, OutPut.GoProfileAbout, Icons.Outlined.Edit),
+    MenuItem.Base(ProfileSectionTitle.PersonalData, OutPut.GoChangeProfileInfo, Icons.Outlined.Person),
+    MenuItem.Base(ProfileSectionTitle.Sizes, OutPut.GoSizes, Icons.Outlined.Checkroom),
+    MenuItem.Base(ProfileSectionTitle.SocialNetworks, OutPut.GoSocialNetwork, Icons.Outlined.Public),
 )
 
 fun securityMenu() = listOf(
     MenuItem.Header("Безопасность"),
-    MenuItem.Base("Пароль", OutPut.GoChangePassword, Icons.Outlined.Lock),
+    MenuItem.Base(ProfileSectionTitle.ChangePassword, OutPut.GoChangePassword, Icons.Outlined.Lock),
     MenuItem.Base("Выйти из аккаунта", OutPut.GoSignOut, Icons.AutoMirrored.Outlined.Logout, isDangerZone = true),
 )

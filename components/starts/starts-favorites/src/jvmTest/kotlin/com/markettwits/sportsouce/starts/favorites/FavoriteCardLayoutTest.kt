@@ -21,6 +21,12 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import java.io.File
 import kotlin.test.*
+import com.markettwits.sportsouce.starts.favorites.presentation.component.StartsFavoritesComponent
+import com.markettwits.sportsouce.starts.favorites.presentation.screen.FavoriteStartsScreen
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.markettwits.sportsouce.starts.favorites.presentation.components.favoriteDistanceLabel
+import com.markettwits.sportsouce.starts.favorites.presentation.store.StartsPopularReducer
+import com.markettwits.sportsouce.starts.favorites.presentation.store.StartsPopularStore
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FavoriteCardLayoutTest {
@@ -104,7 +110,9 @@ class FavoriteCardLayoutTest {
             }
         }.use { scene ->
             scene.settle()
-            val first = scene.action("Убрать из избранного").boundsInRoot
+            val action = scene.action("Убрать из избранного")
+            assertTrue(action.config.contains(SemanticsActions.RequestFocus))
+            val first = action.boundsInRoot
             assertTrue(first.width >= 48f && first.height >= 48f)
             scene.tap(scene.action("Убрать из избранного")); scene.settle()
             assertEquals(1, removes); assertEquals(0, opens)
@@ -143,6 +151,48 @@ class FavoriteCardLayoutTest {
                 if (width == 390 && scale == 1f) scene.save("favorite-${if (dark) "dark" else "light"}")
                 if (width == 320 && scale == 2f && !dark) scene.save("favorite-large-text")
             }
+        }
+    }
+
+    @Test
+    fun undoIsOfferedOnlyAfterSuccessfulDeletionAndRestoresTheSameStart() {
+        val item = start()
+        val events = mutableListOf<StartsPopularStore.Intent>()
+        val component = object : StartsFavoritesComponent {
+            override val state = MutableStateFlow(StartsPopularStore.State(starts = listOf(item)))
+            override fun obtainEvent(intent: StartsPopularStore.Intent) { events += intent }
+        }
+        ImageComposeScene(390, 870) {
+            SauceTheme { FavoriteStartsScreen(component) }
+        }.use { scene ->
+            scene.settle()
+            scene.tap(scene.action("Убрать из избранного"))
+            scene.settle()
+            assertEquals(StartsPopularStore.Intent.OnClickRemoveStart(item), events.single())
+            assertFalse(scene.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Отменить" }
+            })
+            component.state.value = component.state.value.copy(removedStartIds = setOf(item.id))
+            scene.settle()
+            scene.tap(scene.text("Отменить"))
+            scene.settle()
+            assertEquals(StartsPopularStore.Intent.OnClickAddStart(item), events.last())
+        }
+    }
+
+    @Test
+    fun omitOnlyEmptyDistancesAndRestoreAfterRefresh() {
+        assertEquals("", favoriteDistanceLabel("<b>Дистанции:</b>&nbsp;<br>"))
+        assertEquals("5 км", favoriteDistanceLabel("Дистанции:<br>5 км"))
+        assertEquals("Дистанции: 5 км", favoriteDistanceLabel("Дистанции: 5 км"))
+        val item = start()
+        with(StartsPopularReducer) {
+            val removed = StartsPopularStore.State(starts = listOf(item))
+                .reduce(StartsPopularStore.Message.StartDeletionCompleted(item.id, true))
+            val restored = removed.reduce(StartsPopularStore.Message.Loaded(emptyList()))
+                .reduce(StartsPopularStore.Message.StartAdditionCompleted(item, true))
+            assertEquals(listOf(item), restored.starts)
+            assertTrue(restored.removedStartIds.isEmpty())
         }
     }
 

@@ -20,6 +20,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -89,9 +90,9 @@ internal fun StartsFavoritesContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .animateItem(
-                                        fadeInSpec = tween(400),
-                                        fadeOutSpec = tween(300),
-                                        placementSpec = tween(400)
+                                        fadeInSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                                        fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                                        placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing)
                                     ),
                                 start = item,
                                 isDeleting = deletingStartIds.contains(item.id),

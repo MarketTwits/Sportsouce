@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
@@ -29,6 +32,17 @@ fun FavoriteStartsScreen(component: StartsFavoritesComponent) {
     val state by component.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var previousRemovals by remember(component) { mutableStateOf(state.removedStartIds) }
+    LaunchedEffect(state.removedStartIds) {
+        val removed = state.removedStartIds - previousRemovals
+        previousRemovals = state.removedStartIds
+        val start = state.starts.lastOrNull { it.id in removed } ?: return@LaunchedEffect
+        scope.launch {
+            snackbarHostState.showUndoSnackbar("«${start.name}» удалён из избранного") {
+                component.obtainEvent(StartsPopularStore.Intent.OnClickAddStart(start))
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -88,11 +102,6 @@ fun FavoriteStartsScreen(component: StartsFavoritesComponent) {
                             },
                             onFavoriteClick = { start ->
                                 component.obtainEvent(StartsPopularStore.Intent.OnClickRemoveStart(start))
-                                scope.launch {
-                                    snackbarHostState.showUndoSnackbar("«${start.name}» удалён из избранного") {
-                                        component.obtainEvent(StartsPopularStore.Intent.OnClickAddStart(start))
-                                    }
-                                }
                             },
                             onAddToFavorites = {
                                 component.obtainEvent(StartsPopularStore.Intent.OnClickAddStart(it))

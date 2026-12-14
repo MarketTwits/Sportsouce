@@ -10,7 +10,6 @@ internal object StartsPopularReducer : Reducer<State, Message> {
             is Message.Failed -> copy(
                 isLoading = false,
                 isError = true,
-                starts = emptyList(),
                 error = msg.error
             )
 
@@ -46,19 +45,12 @@ internal object StartsPopularReducer : Reducer<State, Message> {
                 deletingStartIds = deletingStartIds + msg.startId
             )
 
-            is Message.StartAdditionCompleted -> {
-                if (msg.success) {
-                    copy(
-                        deletingStartIds = deletingStartIds - msg.startId,
-                        removedStartIds = removedStartIds - msg.startId
-                    )
-                } else {
-                    // If failed, just remove from deleting
-                    copy(
-                        deletingStartIds = deletingStartIds - msg.startId
-                    )
-                }
-            }
+            is Message.StartAdditionCompleted -> copy(
+                deletingStartIds = deletingStartIds - msg.start.id,
+                removedStartIds = if (msg.success) removedStartIds - msg.start.id else removedStartIds,
+                // A refresh may have dropped the row while the undo action was available.
+                starts = if (msg.success && starts.none { it.id == msg.start.id }) listOf(msg.start) + starts else starts,
+            )
         }
     }
 }

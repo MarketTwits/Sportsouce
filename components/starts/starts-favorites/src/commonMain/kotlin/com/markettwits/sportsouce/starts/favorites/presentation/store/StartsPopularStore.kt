@@ -30,7 +30,7 @@ interface StartsPopularStore : Store<Intent, State, Label> {
         data class StartDeletionStarted(val startId: Int) : Message
         data class StartDeletionCompleted(val startId: Int, val success: Boolean) : Message
         data class StartAdditionStarted(val startId: Int) : Message
-        data class StartAdditionCompleted(val startId: Int, val success: Boolean) : Message
+        data class StartAdditionCompleted(val start: StartsListItem, val success: Boolean) : Message
     }
 
     sealed interface Label {

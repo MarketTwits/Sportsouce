@@ -80,9 +80,9 @@ internal class StartsFavoritesExecutor(
             runCatching {
                 repository.add(start)
             }.onSuccess {
-                dispatch(Message.StartAdditionCompleted(start.id, success = true))
+                dispatch(Message.StartAdditionCompleted(start, success = true))
             }.onFailure {
-                dispatch(Message.StartAdditionCompleted(start.id, success = false))
+                dispatch(Message.StartAdditionCompleted(start, success = false))
             }
         }
     }

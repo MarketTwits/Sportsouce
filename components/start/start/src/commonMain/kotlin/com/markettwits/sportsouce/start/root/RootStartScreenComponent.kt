@@ -40,7 +40,7 @@ interface RootStartScreenComponent : BackHandlerOwner {
         ) : Config()
 
         @Serializable
-        data class StartMembersResult(val startId: Int, val items: List<MemberResult>) : Config()
+        data class StartMembersResult(val startId: Int, @kotlinx.serialization.Transient val items: List<MemberResult> = emptyList()) : Config()
 
         @Serializable
         data class StartRegistration(val input: StartDistancesInput) : Config()

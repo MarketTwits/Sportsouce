@@ -14,6 +14,34 @@ import kotlin.test.assertNull
 
 class StartMembersApiTest {
     @Test
+    fun archivedResultsKeepTotalCountAndDecodeNestedCircleTimes() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/member-result", request.url.encodedPath)
+            assertEquals("230", request.url.parameters["start_id"])
+            assertEquals("1", request.url.parameters["maxResultCount"])
+            respond(
+                """
+                {"count":558,"rows":[{
+                  "id":1,"body_number":"134","start_id":230,"distance":"5 км_М",
+                  "circles":"[\"0:03:51\",\"0:04:58\",\" -\"]","result":"00:18:20.71"
+                }]}
+                """.trimIndent()
+            )
+        }) { defaultRequest { url("https://api.example.test/") } }
+        try {
+            val api = SportSauceStartApiBase(object : HttpClientProvider {
+                override fun provide(loggerEnabled: Boolean) = client
+                override fun json() = JsonProviderBase().provide()
+            })
+            val page = api.membersResults(maxResultCount = 1, startId = 230)
+            assertEquals(558, page.count)
+            assertEquals("0:04:58", page.rows.single().circles[2])
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
     fun paidMembersAcceptOpenAgeBoundariesInBothLoads() = runTest {
         val client = HttpClient(MockEngine { request ->
             assertEquals("/member-start/paid", request.url.encodedPath)

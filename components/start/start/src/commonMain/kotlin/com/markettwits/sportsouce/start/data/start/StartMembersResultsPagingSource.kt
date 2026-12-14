@@ -36,9 +36,8 @@ internal class StartMembersResultsPagingSource(
         infoLog { "Start members results load page $page limit $limit, filters: gender=${params.gender}, group=${params.group}, distance=${params.distance}, searchQuery=${params.searchQuery}, total count: ${response.count}" }
         totalItemsCount = response.count
 
-        return response.rows.mapIndexed { index, item ->
-            item.copy(computedPlace = offset + index + 1)
-        }
+        // A position in a filtered page is not a finishing place.
+        return response.rows
     }
 }
 

@@ -1,5 +1,10 @@
 package com.markettwits.sportsouce.start.data.start
 
+import com.markettwits.sportsouce.starts.common.domain.StartStatus
+import com.markettwits.sportsouce.profile.results.domain.MyResult
+import com.markettwits.sportsouce.start.presentation.result.model.*
+import com.markettwits.sportsouce.profile.results.domain.MyResultsRepository
+import com.markettwits.sportsouce.profile.results.domain.resultDate
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -52,6 +57,7 @@ internal class StartRepositoryBase(
     private val startMapper: StartRemoteToUiMapper,
     private val startsService: SportSauceStartsApi,
     private val cache: StartMemoryCache,
+    private val history: MyResultsRepository,
     private val favoritesRepository: StartFavoritesRepository,
     private val recentRepository: StartRecentRepository,
 ) : StartRepository, LogTagProvider {
@@ -115,14 +121,51 @@ internal class StartRepositoryBase(
         favoritesRepository.isStartInFavorite(numericStartId).getOrThrow()
     }
 
-    override suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult> {
+    override suspend fun raceEvent(startId: Int): RaceEvent {
+        cache.get(startId)?.getOrNull()?.let { return RaceEvent(it.title, it.startData, it.image) }
+        return when (val event = startService.start(startId.toString())) {
+            is StartRemoteNew -> RaceEvent(event.name, resultDate(event.startDate), event.posterLinkFile?.fullPath.orEmpty())
+            is StartRemoteOld -> with(event.startData) { RaceEvent(name, resultDate(startDate), posterLinkFile?.fullPath.orEmpty()) }
+        }
+    }
+
+    override suspend fun personalProtocol(startId: Int): PersonalProtocol {
+        val userId = authService.cachedUserId().getOrNull() ?: return PersonalProtocol()
+        val surname = authService.sharedUser().getOrNull()?.surname.orEmpty()
+        val mine = runCatching {
+            var offset = 0
+            val matches = mutableListOf<MyResult>()
+            do {
+                val page = history.feed(offset, 50)
+                if (page.rows.isEmpty()) break
+                page.rows.filterTo(matches) { it.startId == startId && it.kind == "result" }
+                offset += page.rows.size
+            } while (offset < page.count && matches.isEmpty())
+            matches
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
+        val categories = if (mine.isEmpty()) emptyList() else runCatching {
+            history.summary().categories
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
+        if (authService.cachedUserId().getOrNull() != userId) return PersonalProtocol()
+        return PersonalProtocol(surname, mine, categories)
+    }
+
+    override suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult> =
+        loadProtocol(startId, maxResultCount, allowLegacy = true)
+
+    private suspend fun loadProtocol(startId: Int, maxResultCount: Int, allowLegacy: Boolean): List<MemberResult> {
         return runCatching {
             val response = startService.membersResultsAnalyze(
                 startId = startId,
                 page = 1,
                 maxResultCount = maxResultCount
             )
-            startMapper.mapR2(response.rows)
+            if (allowLegacy && response.count == 0 && response.rows.isEmpty()) {
+                val legacy = startService.membersResults(maxResultCount, startId)
+                startMapper.mapR1(legacy.rows).rankedProtocol(startId, legacy.count)
+            } else {
+                startMapper.mapR2(response.rows).rankedProtocol(startId, response.count)
+            }
         }.onFailure {
             if (it is CancellationException) throw it
             errorLog { "Fail to fetch start members result ${it.message}" }
@@ -185,7 +228,13 @@ internal class StartRepositoryBase(
             val members = async { safeCallStartMembers(actualStartId) }
             val albums = async { startService.albums(actualStartId) }
             val comments = async { discussionComments(actualStartId) }
-            val results = async { startMembersResult(actualStartId, 10000) }
+            val results = async {
+                val status = when (startData) {
+                    is StartRemoteNew -> startData.startStatus.code
+                    is StartRemoteOld -> startData.startData.startStatus.code
+                }
+                loadProtocol(actualStartId, 10_000, allowLegacy = status == StartStatus.ENDED.id)
+            }
             startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
         }
         cache.set(key = result.id, value = Result.success(result))
@@ -334,7 +383,7 @@ internal class StartRepositoryBase(
         return pager.flow.map { pagingData ->
             pagingData.map { item ->
                 val memberResult = startMapper.mapR2(listOf(item)).first()
-                Pair(memberResult, pagingSource.getTotalCount())
+                Pair(memberResult.copy(startId = startId), pagingSource.getTotalCount())
             }
         }
     }

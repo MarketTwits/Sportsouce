@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.domain
 
+import com.markettwits.sportsouce.start.presentation.result.model.RaceEvent
+import com.markettwits.sportsouce.start.presentation.result.model.PersonalProtocol
 import androidx.paging.PagingData
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
@@ -36,6 +38,10 @@ interface StartRepository {
     suspend fun startRemoveFromFavorites(startItem: StartItem): Result<Boolean>
 
     suspend fun isStartInFavorite(startId: String): Result<Boolean>
+
+    suspend fun raceEvent(startId: Int): RaceEvent = RaceEvent()
+
+    suspend fun personalProtocol(startId: Int): PersonalProtocol = PersonalProtocol()
 
     suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult>
 

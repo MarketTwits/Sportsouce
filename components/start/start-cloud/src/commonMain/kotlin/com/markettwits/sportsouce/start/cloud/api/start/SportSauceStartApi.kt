@@ -13,7 +13,7 @@ import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
-import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
+import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
 import com.markettwits.sportsouce.start.cloud.model.seasons.StartSeasonsRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartParticipantInfoRemote
@@ -52,7 +52,7 @@ interface SportSauceStartApi {
         startId: Int,
         filterText: String = "",
         sorting: String = "result asc",
-    ): List<StartMemberResultV1>
+    ): StartMemberResultRowsV1
 
     suspend fun membersResultsAnalyze(
         startId: Int,

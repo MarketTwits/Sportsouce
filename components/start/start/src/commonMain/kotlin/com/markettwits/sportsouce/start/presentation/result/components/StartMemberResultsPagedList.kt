@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
+import androidx.compose.ui.Alignment
+import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +22,10 @@ internal fun StartMemberResultsPagedList(
     modifier: Modifier = Modifier,
     totalCount: Int,
     items: LazyPagingItems<MemberResult>,
+    protocol: Map<Int, MemberResult> = emptyMap(),
+    mine: Set<Int> = emptySet(),
+    selected: Int? = null,
+    onFind: (() -> Unit)? = null,
     onClickMemberResult: (MemberResult) -> Unit,
 ) {
     LazyColumn(
@@ -35,12 +42,11 @@ internal fun StartMemberResultsPagedList(
     ) {
         if (totalCount > 0) {
             item {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    text = "Всего $totalCount результатов",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SauceTheme.colors.textSecondary,
-                )
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text("Результаты · $totalCount", style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textSecondary)
+                    if (onFind != null) SauceButton("Найти себя", onFind, variant = SauceButtonVariant.Text, fillWidth = false)
+                }
             }
         }
 
@@ -48,7 +54,12 @@ internal fun StartMemberResultsPagedList(
             val item = items[index]
             if (item != null) {
                 ResultCard(
-                    result = item,
+                    result = protocol[item.id]?.takeIf { it.result == item.result && it.bodyNumber == item.bodyNumber } ?: item,
+                    highlight = when (item.id) {
+                        in mine -> "Ваш результат"
+                        selected -> "Выбрано"
+                        else -> null
+                    },
                     onClickMemberResult = onClickMemberResult,
                     modifier = Modifier
                         .fillMaxWidth()

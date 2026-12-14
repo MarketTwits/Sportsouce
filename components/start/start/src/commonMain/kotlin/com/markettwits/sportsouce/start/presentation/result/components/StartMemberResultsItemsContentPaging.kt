@@ -16,6 +16,10 @@ fun StartMemberResultsItemsContentPaging(
     modifier: Modifier = Modifier,
     totalCount: Int,
     items: LazyPagingItems<MemberResult>,
+    protocol: Map<Int, MemberResult> = emptyMap(),
+    mine: Set<Int> = emptySet(),
+    selected: Int? = null,
+    onFind: (() -> Unit)? = null,
     onClickMemberResult: (MemberResult) -> Unit,
 ) {
     AdaptivePane {
@@ -34,6 +38,10 @@ fun StartMemberResultsItemsContentPaging(
                     modifier = modifier,
                     totalCount = totalCount,
                     items = items,
+                    protocol = protocol,
+                    mine = mine,
+                    selected = selected,
+                    onFind = onFind,
                     onClickMemberResult = onClickMemberResult
                 )
             },

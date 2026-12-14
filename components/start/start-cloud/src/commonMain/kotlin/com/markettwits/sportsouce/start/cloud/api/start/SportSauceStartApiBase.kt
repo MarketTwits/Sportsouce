@@ -17,7 +17,6 @@ import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemot
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
-import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
 import com.markettwits.sportsouce.start.cloud.model.seasons.StartSeasonsRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartParticipantInfoRemote
@@ -103,7 +102,7 @@ internal class SportSauceStartApiBase(
         startId: Int,
         filterText: String,
         sorting: String,
-    ): List<StartMemberResultV1> {
+    ): StartMemberResultRowsV1 {
         val response = client.get("member-result") {
             parameter("maxResultCount", maxResultCount.toString())
             parameter("start_id", startId.toString())
@@ -112,7 +111,7 @@ internal class SportSauceStartApiBase(
                 parameter("filterText", filterText)
             }
         }
-        return json.decodeFromString<StartMemberResultRowsV1>(response.body()).rows
+        return json.decodeFromString<StartMemberResultRowsV1>(response.body<String>())
     }
 
     override suspend fun membersResultsAnalyze(

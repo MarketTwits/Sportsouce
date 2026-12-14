@@ -1,5 +1,13 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
+import com.markettwits.sportsouce.start.data.start.mapper.result.StartMembersResultsToUiMapperBase
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.sportsouce.profile.results.domain.MyResult
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -158,6 +166,79 @@ class StartListsDesignTest {
             val gender = scene.targets().single { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Женщины" } == true }
             scene.click(gender.boundsInRoot.center)
             assertEquals(listOf("Пол" to "Женщины"), actions)
+        }
+    }
+
+    @Test
+    fun archivedProtocolCombinesDistanceAndKeepsOriginalSplitsWhenSearchingByBib() {
+        val row = StartMemberResultV1(
+            id = 1, startId = 230, distance = "5 км_М", bodyNumber = "134", result = "00:18:20.71",
+            circles = mapOf(1 to "0:03:51", 2 to "0:04:58", 3 to " -", 4 to "")
+        )
+        val rows = StartMembersResultsToUiMapperBase().mapV1(listOf(
+            row, row.copy(id = 2, distance = "5 км_Ж", bodyNumber = "34", result = "00:18:20.39")
+        )).rankedProtocol(230, 2)
+        val filters = MemberResultsFilterApi()
+        val state = filters.createInitialFilterState(rows)
+        assertEquals(listOf("5 км"), state.distanceFilters.map { it.name })
+        assertEquals(listOf(2, 1), filters.filterAndSort(rows, state).map { it.id })
+        assertEquals(2, rows.first().place)
+        val official = rows.map { it.copy(place = 1) }.rankedProtocol(230, 2)
+        assertEquals(listOf(1, 1), official.map { it.place })
+        assertEquals(2, filters.filterAndSort(rows, state.copy(searchQuery = "34")).single().finishers)
+        assertEquals(listOf("0:03:51", "0:04:58"), rows.first().timeline().map { it.elapsed })
+        assertTrue(rows.first().timeline().all { it.split.isEmpty() })
+    }
+
+    @Test
+    fun finishPlacesIgnoreSearchOrderNonFinishesAndOtherDistances() {
+        val rows = listOf(result, result.copy(id = 12, result = "00:20:00"), result.copy(id = 13, result = "00:20:00"),
+            result.copy(id = 14, status = "dnf"), result.copy(id = 15, distance = "5 км"))
+        val ranked = rows.rankedProtocol(315, 5)
+        assertEquals(listOf(3, 1, 1, 0, 1), ranked.map { it.place })
+        assertEquals(3, ranked.first().finishers)
+        assertNull(ranked[3].poster(RaceEvent(), null))
+        assertTrue(rows.rankedProtocol(315, 6).all { it.place == 0 })
+        val account = PersonalProtocol(results = listOf(MyResult("my", startId = 315, resultText = result.result, bib = "12345")))
+        assertEquals(setOf(11), account.match(ranked.take(4)).keys)
+        assertTrue(account.match(ranked).isEmpty(), "Ambiguous bib and time must not identify an athlete")
+        assertTrue(account.match(listOf(result.copy(startId = 1))).isEmpty())
+    }
+
+    @Test
+    fun checkpointSplitsPreserveApiValuesAndSkipGapsAndClockResets() {
+        val row = result.copy(checkpoints = listOf(
+            ResultCheckpoint("А", "00:05:12.22", "05:12.22"),
+            ResultCheckpoint("Б", "00:11:12.77", ""),
+            ResultCheckpoint("В", "", ""),
+            ResultCheckpoint("Г", "00:21:00", ""),
+            ResultCheckpoint("Д", "00:00:02", ""),
+        ))
+        assertEquals(listOf("05:12.22", "6:00.55", "", "", ""), row.timeline().map { it.split })
+    }
+
+    @Test
+    fun finishAndShareActionStayReadableInAllThemes() {
+        for (color in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) for (scale in listOf(1f, 2f)) {
+            var shared = false
+            ImageComposeScene(320, 2350, density = Density(1f, scale)) {
+                SauceTheme(colors = color, darkTheme = color != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        MemberResultDetailed(result.copy(distance = "18 км", finishers = 285, groupPlace = 2,
+                            groupFinishers = 42, checkpoints = listOf(ResultCheckpoint("Финиш", "01:12:40.16", "10:30.17"))),
+                            onShare = { shared = true })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.assertTextFits()
+                scene.assertSingleLine(result.result)
+                assertFalse(scene.texts().any { it.startsWith("ID ") })
+                val action = scene.targets().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Поделиться результатом" } }
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                assertTrue(shared)
+            }
         }
     }
 

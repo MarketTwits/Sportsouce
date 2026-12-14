@@ -22,6 +22,7 @@ kotlin {
         api(projects.components.starts.startsFavorites)
         api(projects.components.starts.startsRecent)
         implementation(projects.components.core.time)
+        implementation(projects.components.profile.results)
         implementation(projects.components.analytics.crashlytics)
         implementation(projects.components.start.startCloud)
         implementation(projects.components.core.intent.api)

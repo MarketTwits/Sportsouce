@@ -29,62 +29,26 @@ class MemberResultsFilterApi {
         members: List<MemberResult>,
         filterState: FilterState,
     ): List<MemberResult> {
-        return members
-            .filter { member -> applyFilters(member, filterState) }
-            .sortedWith(createComparator(filterState.sortBy, filterState.sortOrder))
-    }
-
-    private fun applyFilters(member: MemberResult, filterState: FilterState): Boolean {
-        // Поиск
-        if (filterState.searchQuery.isNotBlank()) {
-            val query = filterState.searchQuery.lowercase()
-            val name = member.name.lowercase()
-            if (!name.contains(query)) return false
-        }
-
-        // Дистанция
-        val selectedDistances = filterState.distanceFilters.filter { it.isSelected }.map { it.name }
-        if (selectedDistances.isNotEmpty() && member.distance !in selectedDistances) {
-            return false
-        }
-
-        // Группа (только если дистанция совпадает)
-        val selectedDistance = selectedDistances.firstOrNull()
-        if (selectedDistance != null && member.distance == selectedDistance) {
-            val selectedGroups = filterState.groupFilters.filter { it.isSelected }.map { it.name }
-            if (selectedGroups.isNotEmpty() && member.group !in selectedGroups) {
-                return false
-            }
-        }
-
-        // Пол
-        val selectedGenders = filterState.genderFilters.filter { it.isSelected }.map { it.name }
-        return !(selectedGenders.isNotEmpty() && member.sex !in selectedGenders)
+        val query = filterState.searchQuery.trim()
+        val distances = filterState.distanceFilters.filter { it.isSelected }.map { it.name }
+        val groups = filterState.groupFilters.filter { it.isSelected }.map { it.name }
+        val genders = filterState.genderFilters.filter { it.isSelected }.map { it.name }
+        return members.filter { row ->
+            (query.isBlank() || row.bodyNumber.trim() == query || row.name.contains(query, ignoreCase = true)) &&
+                (distances.isEmpty() || row.distance in distances) &&
+                (groups.isEmpty() || row.group in groups) &&
+                (genders.isEmpty() || row.sex in genders)
+        }.sortedWith(createComparator(filterState.sortBy, filterState.sortOrder))
     }
 
     private fun createComparator(sortBy: SortBy, sortOrder: SortOrder): Comparator<MemberResult> {
         val comparator = when (sortBy) {
             SortBy.NAME -> compareBy<MemberResult> { it.name }
-            SortBy.RESULT -> compareBy<MemberResult> { parseResult(it.result) }
-            SortBy.START_NUMBER -> compareBy<MemberResult> { it.startId }
+            SortBy.RESULT -> compareBy<MemberResult> { it.finishSeconds ?: Double.MAX_VALUE }
+            SortBy.START_NUMBER -> compareBy<MemberResult> { it.bodyNumber.toIntOrNull() ?: Int.MAX_VALUE }
         }
 
         return if (sortOrder == SortOrder.ASC) comparator else comparator.reversed()
-    }
-
-    private fun parseResult(result: String): Long {
-        // Parse time format (e.g., "1:23:45" -> milliseconds)
-        return try {
-            val parts = result.split(":")
-            when (parts.size) {
-                1 -> parts[0].toLong() * 1000 // seconds
-                2 -> parts[0].toLong() * 60000 + parts[1].toLong() * 1000 // mm:ss
-                3 -> parts[0].toLong() * 3600000 + parts[1].toLong() * 60000 + parts[2].toLong() * 1000 // hh:mm:ss
-                else -> 0L
-            }
-        } catch (e: Exception) {
-            Long.MAX_VALUE // Put invalid results at the end
-        }
     }
 
     fun extractDistancesFromMembers(members: List<MemberResult>): List<String> {

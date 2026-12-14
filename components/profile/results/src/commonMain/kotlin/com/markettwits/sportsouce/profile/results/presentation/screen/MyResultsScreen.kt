@@ -1,5 +1,12 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
@@ -41,6 +48,10 @@ fun MyResultsScreen(component: MyResultsComponent) {
 internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (ResultsAction) -> Unit) {
     val feed = state.feed.collectAsLazyPagingItems()
     val grid = rememberLazyGridState()
+    val historyPlaceholder = rememberSauceSkeletonModifier(
+        loading = feed.loadState.refresh is LoadState.Loading && feed.itemCount == 0,
+        requestKey = state.feedCategory,
+    )
     LaunchedEffect(state.feedRefreshVersion) { if (state.feedRefreshVersion > 0) feed.refresh() }
     PullToRefreshScreen(isRefreshing = state.summary != null && (state.summaryLoading || (state.feedRefreshVersion > 0 && feed.loadState.refresh is LoadState.Loading)),
         onRefresh = { event(Intent.Refresh) }) {
@@ -62,7 +73,11 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                 }
             }
             state.summaryError?.let { message -> item("summary-error", span = { GridItemSpan(maxLineSpan) }) { ResultsError(message) { event(Intent.RetrySummary) } } }
-            if (state.summary == null && state.summaryLoading) item("summary-loading", span = { GridItemSpan(maxLineSpan) }) { ResultsSkeleton() }
+            if (state.summary == null && state.summaryLoading && state.summaryError == null) {
+                item("summary-loading", span = { GridItemSpan(maxLineSpan) }) {
+                    SauceSkeletonGroup(contentDescription = "Загрузка статистики", reserveSpace = true) { SummarySkeleton() }
+                }
+            }
             state.summary?.let { summary ->
                 item("summary", span = { GridItemSpan(maxLineSpan) }) { SummaryStrip(summary) }
                 if (summary.categories.any { it.best != null }) item("bests-title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Личные рекорды") }
@@ -80,7 +95,9 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                 }
             }
             when {
-                feed.loadState.refresh is LoadState.Loading && feed.itemCount == 0 -> items(3, key = { "feed-loading-$it" }) { ResultsSkeleton() }
+                historyPlaceholder != null -> items(3, key = { "feed-loading-$it" }) {
+                    Box(historyPlaceholder) { HistorySkeleton() }
+                }
                 feed.loadState.refresh is LoadState.Error -> item("feed-error", span = { GridItemSpan(maxLineSpan) }) {
                     ResultsError("Не удалось загрузить историю результатов", feed::retry)
                 }
@@ -95,7 +112,6 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                 feed[index]?.let { result -> MyResultCard(result) { id -> event(if (result.kind == "result") Intent.OpenResult(id) else Intent.OpenStart(id)) } }
             }
             when (feed.loadState.append) {
-                is LoadState.Loading -> item("append", span = { GridItemSpan(maxLineSpan) }) { ResultsSkeleton() }
                 is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) { ResultsError("Не удалось загрузить следующие результаты", feed::retry) }
                 else -> Unit
             }
@@ -128,4 +144,39 @@ internal fun ResultsSkeleton() {
         SauceSkeleton(Modifier.fillMaxWidth(.8f).height(24.dp))
         SauceSkeleton(Modifier.fillMaxWidth().height(48.dp))
     } }
+}
+
+@Composable
+private fun SummarySkeleton() {
+    val type = MaterialTheme.typography
+    OnBackgroundCard {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
+            repeat(2) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                        SauceSkeleton(Modifier.size(SauceSpacing.section), SauceShapes.field)
+                        SauceSkeletonLine(type.titleLarge, Modifier.fillMaxWidth(.44f))
+                    }
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.62f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistorySkeleton() {
+    val type = MaterialTheme.typography
+    OnBackgroundCard {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.36f))
+                SauceSkeleton(Modifier.width(88.dp).height(sauceSkeletonLineHeight(type.labelMedium) + 10.dp))
+            }
+            SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.88f))
+            SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.42f))
+            SauceSkeleton(Modifier.fillMaxWidth().height(sauceSkeletonLineHeight(type.titleLarge) +
+                sauceSkeletonLineHeight(type.bodySmall) + SauceSpacing.extraLarge), SauceShapes.field)
+        }
+    }
 }

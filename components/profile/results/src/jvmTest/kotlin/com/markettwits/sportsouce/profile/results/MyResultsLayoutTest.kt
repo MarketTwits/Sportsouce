@@ -38,6 +38,35 @@ class MyResultsLayoutTest {
         category = category.key, comparison = ResultComparison.Group, progress = ResultProgress(points = points), count = 40,
         feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false)))))
 
+    @Test fun progressComparesOnlyEarlierFinishesAtTheSameDistance() {
+        val mixed = listOf(points[0], points[1].copy(category = "run:5000"), points[2])
+        assertNull(mixed.previousResultDelta(1))
+        assertEquals(-41.86, assertNotNull(mixed.previousResultDelta(2)), .001)
+        assertNull(mixed.previousResultDelta(0))
+    }
+
+    @Test fun selectingAYearFiltersBothViewsLocally() {
+        val history = points + points.last().copy(key = "new", year = 2026, date = "2026-01-02", startName = "Зимний старт")
+        var state by mutableStateOf(loaded().copy(progress = ResultProgress(points = history)))
+        ImageComposeScene(390, 1050) {
+            SauceTheme(darkTheme = true) {
+                ResultsProgressCard(state) { intent ->
+                    assertIs<MyResultsStore.Intent.Table>(intent)
+                    state = state.copy(table = true)
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.click("2025")
+            scene.click("Таблица")
+            fun labels() = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { label -> label.text } }
+            assertTrue("Результатов за 2025 год — 3" in labels())
+            assertFalse("Зимний старт" in labels())
+            scene.click("Все годы")
+            assertTrue("Зимний старт" in labels())
+        }
+    }
+
     @Test fun summaryProgressAndHistoryAdaptToPhonesTabletsAndLargeFonts() {
         for (dark in listOf(false, true)) for ((width, scale) in listOf(390 to 1f, 320 to 2f, 800 to 1f)) {
             val state = mutableStateOf(loaded())

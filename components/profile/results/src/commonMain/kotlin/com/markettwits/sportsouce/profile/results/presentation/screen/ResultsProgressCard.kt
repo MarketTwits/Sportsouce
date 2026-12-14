@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.grid.*
@@ -52,14 +55,35 @@ internal fun ResultsProgressCard(state: State, event: (Intent) -> Unit) {
                 onSelected = { event(Intent.Table(it == 1)) })
             ProgressFilters(state, event)
             when {
-                state.progressLoading -> SauceSkeleton(Modifier.fillMaxWidth().height(190.dp))
+                state.progressLoading && state.progress == null && state.progressError == null -> {
+                    SauceSkeletonGroup(contentDescription = "Загрузка динамики результатов", reserveSpace = true) {
+                        SauceSkeleton(Modifier.fillMaxWidth().height(190.dp))
+                    }
+                }
                 state.progressError != null -> ResultsError(state.progressError) { event(Intent.RetryProgress) }
                 state.progress != null -> {
-                    val points = state.progress.points.filter { it.value?.let { value -> value.isFinite() && value >= 0 } == true }.sortedBy { it.date }
+                    val allPoints = state.progress.points.filter { it.value?.let { value -> value.isFinite() && value >= 0 } == true }.sortedBy { it.date }
+                    val years = allPoints.mapNotNull { it.season }.distinct().sortedDescending()
+                    var season by rememberSaveable(state.category, state.seriesKey) { mutableStateOf<Int?>(null) }
+                    val year = season?.takeIf { it in years && years.size > 1 }
+                    if (years.size > 1) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                            FilterChipBase(selected = year == null, onClick = { season = null }, label = "Все годы")
+                            years.forEach { value ->
+                                FilterChipBase(selected = year == value, onClick = { season = value }, label = value.toString())
+                            }
+                        }
+                    }
+                    val points = if (year == null) allPoints else allPoints.filter { it.season == year }
+                    if (year != null) {
+                        Text("Результатов за $year год — ${points.size}", style = MaterialTheme.typography.bodySmall,
+                            color = SauceTheme.colors.textSecondary)
+                    }
                     if (points.isEmpty()) Text("Пока нет результатов на выбранной дистанции.", style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
                     else {
                         if (state.table) ProgressTable(points, state.progress.mode == "pace", state.comparison)
-                        else ProgressChart(points, state.progress.mode == "pace", state.comparison)
+                        else ProgressChart(points, state.progress.mode == "pace", state.comparison,
+                            state.summary?.categories.orEmpty())
                         if (points.size == 1) Text("Пока есть одно участие. Динамика появится после следующего результата.", style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
                     }
                 }
@@ -125,7 +149,7 @@ internal fun ProgressFilters(state: State, event: (Intent) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProgressChart(points: List<ProgressPoint>, pace: Boolean, comparison: ResultComparison) {
+private fun ProgressChart(points: List<ProgressPoint>, pace: Boolean, comparison: ResultComparison, categories: List<ResultCategory>) {
     var selected by remember(points) { mutableIntStateOf(points.lastIndex) }
     val colors = SauceTheme.colors
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.textMuted)
@@ -210,6 +234,19 @@ private fun ProgressChart(points: List<ProgressPoint>, pace: Boolean, comparison
                     Text(resultTime(point.value) + if (pace) " /км" else "", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = colors.action)
                 }
                 Text(point.startName, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val best = categories.find { it.key == point.category }?.best
+                if (best?.startId != null && best.startId == point.startId && best.seconds != null && best.seconds == point.resultSeconds) {
+                    Text("Личный рекорд", style = MaterialTheme.typography.labelLarge, color = colors.success.content)
+                }
+                points.previousResultDelta(selected)?.let { seconds ->
+                    val label = when {
+                        abs(seconds) < .5 -> "Как в прошлый раз"
+                        seconds < 0 -> "Быстрее на ${resultTime(-seconds)}"
+                        else -> "Медленнее на ${resultTime(seconds)}"
+                    }
+                    Text("$label · ${point.categoryLabel.orEmpty().ifBlank { "та же дистанция" }}",
+                        style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                }
                 point.compare?.let { Text("${it.label}: ${resultTime(it.value)}${if (pace) " /км" else ""} · участников: ${it.sample}",
                     style = MaterialTheme.typography.bodySmall, color = colors.textSecondary) }
             }
@@ -257,4 +294,18 @@ private fun comparisonTitle(comparison: ResultComparison) = when (comparison) {
     ResultComparison.Self -> "Сравнение"
     ResultComparison.Group -> "Медиана возрастной группы"
     ResultComparison.Age -> "Медиана участников вашего возраста"
+}
+
+private val ProgressPoint.season: Int?
+    get() = year ?: date?.take(4)?.toIntOrNull()
+
+internal fun List<ProgressPoint>.previousResultDelta(index: Int): Double? {
+    val current = getOrNull(index) ?: return null
+    if (current.category.isNullOrBlank() || current.date.isNullOrBlank()) return null
+    val time = current.resultSeconds?.takeIf { it.isFinite() && it > 0 } ?: return null
+    val previous = subList(0, index).lastOrNull {
+        it.category == current.category && !it.date.isNullOrBlank() && it.date < current.date &&
+            it.resultSeconds?.let { seconds -> seconds.isFinite() && seconds > 0 } == true
+    } ?: return null
+    return time - requireNotNull(previous.resultSeconds)
 }

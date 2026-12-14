@@ -33,10 +33,9 @@ class IntentActionBase(
         }
 
     override fun openPhone(phone: String) {
-        val callIntent: Intent =
-            Uri.fromParts("tel", phone.filter { it.isDigit() }, null).let { number ->
-                Intent(Intent.ACTION_DIAL, number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+        val number = phone.dialNumber() ?: return
+        val callIntent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(callIntent)
         } catch (_: ActivityNotFoundException) {

@@ -10,11 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import com.markettwits.sportsouce.starts.random.presentation.store.StartRandomStore
 
 @Composable
@@ -37,10 +36,7 @@ fun StartRandomScreen(component: StartRandomComponent) {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SauceListPlaceholder(
-                        variant = SauceSkeletonVariant.HorizontalItem,
-                        showSecondaryLine = true,
-                    )
+                    StartCardSkeleton()
                 }
             }
         }

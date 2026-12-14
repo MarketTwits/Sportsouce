@@ -134,6 +134,42 @@ class StartsSearchFlowTest {
     }
 
     @Test
+    fun fastSearchCompletionSkipsTheOutgoingLoadingAnimation() {
+        val pending = StartsSearchStore.State(query = "Трейл", isLoading = true)
+        val results = listOf(
+            pending.copy(isLoading = false, starts = listOf(sampleStart(1, "Утренний трейл"))) to "Утренний трейл",
+            pending.copy(isLoading = false, error = SauceError.General(IllegalStateException(), "Ошибка сети")) to "Ошибка сети",
+            pending.copy(isLoading = false) to "По вашему запросу ничего не найдено",
+        )
+        for ((response, label) in results) {
+            val state = MutableStateFlow(pending)
+            val component = object : StartsSearchComponent {
+                override val model = state
+                override fun obtainEvent(intent: StartsSearchStore.Intent) = Unit
+            }
+            ImageComposeScene(390, 844) {
+                SauceTheme { StartsSearchScreen(component) }
+            }.use { scene ->
+                val origin = System.nanoTime()
+                fun frame(ms: Long) = scene.render(origin + ms * 1_000_000L).close()
+                frame(0)
+                frame(16)
+                frame(100)
+                assertFalse(scene.hasDescription("Загрузка стартов"))
+                state.value = response
+                frame(101)
+                frame(117)
+                assertTrue(scene.hasText(label), "Missing quick response: $label")
+                for (ms in listOf(180L, 220L, 320L, 600L)) {
+                    frame(ms)
+                    assertFalse(scene.hasDescription("Загрузка стартов"))
+                    assertTrue(scene.hasText(label))
+                }
+            }
+        }
+    }
+
+    @Test
     fun searchScreenShowsSkeletonsOnFirstLoadKeepsCardsOnRefreshAndMovesFilterSummaryToTop() {
         val stateFlow = MutableStateFlow(
             StartsSearchStore.State(

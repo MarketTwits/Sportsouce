@@ -21,22 +21,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -49,55 +47,99 @@ fun StartCardV2(
     onItemClick: (StartsListItem) -> Unit,
 ) {
     val openDetails = LocalOpenStartCardDetails.current
-    val largeText = LocalDensity.current.fontScale >= 1.3f
     val onMoreClick = openDetails?.let { { it(start) } }
     val interactions = remember { MutableInteractionSource() }
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(10.dp)
-            .clip(SauceShapes.field)
+    StartCardLayout(
+        modifier = modifier.fillMaxWidth().padding(10.dp).clip(SauceShapes.field)
             .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
-            .clickable(
-                interactionSource = interactions,
-                indication = LocalIndication.current,
-                role = Role.Button,
-            ) { onItemClick(start) }
-    ) {
-        val menuOnPoster = largeText || maxWidth < 340.dp
-        val poster: @Composable () -> Unit = {
-            StartPoster(
-                image = start.image,
-                statusCode = start.statusCode.id,
-                largeText = largeText,
-                onMoreClick = onMoreClick.takeIf { menuOnPoster },
-            )
-        }
-        if (largeText) {
+            .clickable(interactionSource = interactions, indication = LocalIndication.current, role = Role.Button) {
+                onItemClick(start)
+            },
+        poster = { large, menuOnPoster ->
+            StartPoster(start.image, start.statusCode.id, large, onMoreClick.takeIf { menuOnPoster })
+        },
+        title = { large, menuOnPoster ->
+            if (large) StartTitle(start.name, Modifier, maxLines = 3)
+            else Box(Modifier.fillMaxWidth()) {
+                val showMenu = !menuOnPoster && onMoreClick != null
+                StartTitle(start.name, Modifier.padding(end = if (showMenu) SauceSizes.touchTarget else SauceSpacing.small))
+                if (onMoreClick != null && !menuOnPoster) {
+                    StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
+                }
+            }
+        },
+        metadata = { StartMetadata(start, showStatus = it) },
+        location = { StartLocationAndDistance(start) },
+    )
+}
+
+@Composable
+fun StartCardSkeleton(modifier: Modifier = Modifier) {
+    val type = MaterialTheme.typography
+    val hasMenu = LocalOpenStartCardDetails.current != null
+    StartCardLayout(
+        modifier = modifier.fillMaxWidth().padding(10.dp),
+        poster = { large, _ -> SauceSkeleton(startPosterFrame(large), SauceShapes.card) },
+        title = { _, menuOnPoster ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                Column(Modifier.weight(1f)) {
+                    SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.94f))
+                    SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.61f))
+                }
+                if (!menuOnPoster && hasMenu) Box(Modifier.size(SauceSizes.touchTarget), contentAlignment = Alignment.Center) {
+                    SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
+                }
+            }
+        },
+        metadata = { large ->
+            val line = sauceSkeletonLineHeight(type.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                if (large) SauceSkeleton(Modifier.width(SauceSizes.fieldMinHeight * 2).height((line + 10.dp).coerceAtLeast(SauceSpacing.section)))
+                SauceSkeleton(Modifier.width(SauceSizes.touchTarget * 3).height(line + SauceSpacing.small))
+            }
+        },
+        location = {
+            Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.82f))
+                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.5f))
+            }
+        },
+    )
+}
+
+private fun startPosterFrame(large: Boolean) = if (large) Modifier.size(88.dp) else Modifier.size(130.dp, 170.dp)
+
+@Composable
+private fun StartCardLayout(
+    modifier: Modifier,
+    poster: @Composable (Boolean, Boolean) -> Unit,
+    title: @Composable (Boolean, Boolean) -> Unit,
+    metadata: @Composable (Boolean) -> Unit,
+    location: @Composable () -> Unit,
+) {
+    val large = LocalDensity.current.fontScale >= 1.3f
+    BoxWithConstraints(modifier) {
+        val menuOnPoster = large || maxWidth < 340.dp
+        if (large) {
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    poster()
-                    StartTitle(start.name, Modifier.weight(1f).padding(start = SauceSpacing.medium), maxLines = 3)
+                    poster(true, true)
+                    Box(Modifier.weight(1f).padding(start = SauceSpacing.medium)) { title(true, true) }
                 }
-                StartMetadata(start, showStatus = true)
-                StartLocationAndDistance(start)
+                metadata(true)
+                location()
             }
         } else {
             Row {
-                poster()
+                poster(false, menuOnPoster)
                 Column(
                     Modifier.weight(1f).padding(start = SauceSpacing.medium),
                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
                 ) {
-                    Box(Modifier.fillMaxWidth()) {
-                        val showMenu = !menuOnPoster && onMoreClick != null
-                        StartTitle(start.name, Modifier.padding(end = if (showMenu) SauceSizes.touchTarget else SauceSpacing.small))
-                        if (onMoreClick != null && !menuOnPoster) {
-                            StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd))
-                        }
-                    }
-                    StartMetadata(start, showStatus = false)
-                    StartLocationAndDistance(start)
+                    title(false, menuOnPoster)
+                    metadata(false)
+                    location()
                 }
             }
         }
@@ -124,22 +166,12 @@ private fun StartPoster(
     onMoreClick: (() -> Unit)?,
 ) {
     val colors = SauceTheme.colors
-    val fallback = DefaultImages.EmptyImageStart()
     Box(
-        modifier = (if (largeText) Modifier.size(88.dp) else Modifier.size(130.dp, 170.dp))
+        modifier = startPosterFrame(largeText)
             .clip(SauceShapes.card)
             .border(1.dp, colors.border, SauceShapes.card),
     ) {
-        AsyncImage(
-            model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-            filterQuality = FilterQuality.Medium,
-            placeholder = ColorPainter(colors.surfaceRaised),
-            fallback = fallback,
-            error = fallback,
-        )
+        SauceCoverImage(image, Modifier.fillMaxSize())
         if (!largeText) {
             StartStatusBadge(
                 statusCode = statusCode,

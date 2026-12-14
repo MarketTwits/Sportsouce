@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
+import com.markettwits.core_ui.items.theme.SauceMotion
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -76,7 +78,11 @@ fun SearchResultColumn(
                         }
                         items(starts, key = { it.id }) { startItem ->
                             StartCardV2(
-                                modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = tween(SauceMotion.feedbackMillis),
+                                    placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                                    fadeOutSpec = tween(SauceMotion.feedbackMillis),
+                                ),
                                 start = startItem,
                                 onItemClick = { onClickStart(it, startItem.name) },
                             )

@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
+import androidx.compose.runtime.key
+import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -28,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
@@ -119,11 +119,13 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                 val error = state.error
                 val screenState = when {
                     state.query.isBlank() && state.filter.filterIsEmpty() -> ScreenState.HISTORY
-                    state.isLoading && state.starts.isEmpty() -> ScreenState.LOADING
+                    state.isLoading && state.starts.isEmpty() && error == null -> ScreenState.LOADING
                     error != null && state.starts.isEmpty() -> ScreenState.Error(error)
                     else -> ScreenState.RESULTS
                 }
-                AnimatedContent(
+                if (screenState == ScreenState.LOADING) {
+                    key(state.query, state.filter, state.sorted) { StartsSearchSkeletonList() }
+                } else AnimatedContent(
                     targetState = screenState,
                     contentKey = { it::class },
                     transitionSpec = {
@@ -136,9 +138,7 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                     label = "screen_state_animation",
                 ) { currentState ->
                     when (currentState) {
-                        ScreenState.LOADING -> {
-                            StartsSearchSkeletonList()
-                        }
+                        ScreenState.LOADING -> Unit
 
                         is ScreenState.Error -> currentState.error.SauceErrorScreen(
                             onClickRetry = { component.obtainEvent(StartsSearchStore.Intent.OnClickRetry) },
@@ -210,8 +210,8 @@ private fun StartsSearchSkeletonList() {
                 columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(6, key = { "start-skeleton-$it" }) {
-                    SauceListPlaceholder(SauceSkeletonVariant.HorizontalItem)
+                items(12, key = { "start-skeleton-$it" }) {
+                    StartCardSkeleton()
                 }
             }
         }

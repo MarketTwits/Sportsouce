@@ -1,11 +1,9 @@
 package com.markettwits.sportsouce.starts.popular.presentation.screen
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.runtime.Composable
@@ -16,12 +14,11 @@ import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.list.SauceListStateCard
 import com.markettwits.core_ui.items.components.list.SauceStateAction
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.popular.presentation.component.StartsPopularComponent
+import com.markettwits.sportsouce.starts.popular.presentation.components.PopularStartsSkeleton
 import com.markettwits.sportsouce.starts.popular.presentation.components.StartsPopularContent
 import com.markettwits.sportsouce.starts.popular.presentation.store.StartsPopularStore
 
@@ -40,24 +37,7 @@ internal fun PopularStartsScreen(component: StartsPopularComponent) {
         Box(Modifier.fillMaxSize().padding(paddingValues)) {
             when {
                 state.isLoading && state.starts.isEmpty() -> {
-                    SauceSkeletonGroup(
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = "Загрузка популярных стартов",
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(SauceSpacing.large),
-                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-                        ) {
-                            repeat(4) {
-                                SauceListPlaceholder(
-                                    variant = SauceSkeletonVariant.HorizontalItem,
-                                    showSecondaryLine = true,
-                                )
-                            }
-                        }
-                    }
+                    PopularStartsSkeleton()
                 }
 
                 state.error != null && state.starts.isEmpty() -> {
@@ -87,7 +67,7 @@ internal fun PopularStartsScreen(component: StartsPopularComponent) {
 
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        state.error?.let { refreshError ->
+                        state.error?.takeUnless { state.isLoading }?.let { refreshError ->
                             refreshError.SauceErrorNotice(
                                 modifier = Modifier.padding(
                                     horizontal = SauceSpacing.large,

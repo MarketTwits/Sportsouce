@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
@@ -11,19 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
+import com.markettwits.core_ui.items.theme.rememberSaucePulse
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsColor
@@ -45,36 +43,99 @@ fun FavoriteStartCard(
             if (isRemoved) onAddToFavorites(start) else onFavoriteClick(start)
         }
     }
-    OnBackgroundCard(modifier = modifier, onClick = { onItemClick(start) }) {
+    FavoriteLayout(
+        modifier = modifier, onClick = { onItemClick(start) },
+        title = { FavoriteTitle(start.name) }, poster = { FavoritePoster(start.image, it) },
+        date = { FavoriteDate(start.displayDate, maxLines = it) }, favorite = favorite,
+        status = { StartStatusBadge(statusCode = start.statusCode.id, compact = true) },
+    ) {
+        if (start.place.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Outlined.LocationOn, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
+            Text(start.place, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        FavoriteSportAndDistance(start)
+    }
+}
+
+@Composable
+internal fun FavoriteStartSkeleton(modifier: Modifier = Modifier) {
+    val type = MaterialTheme.typography
+    FavoriteLayout(
+        modifier = modifier, onClick = null,
+        title = { stacked ->
+            Column {
+                SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.88f))
+                if (!stacked) SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.63f))
+            }
+        },
+        poster = { SauceSkeleton(it, SauceShapes.badge) },
+        date = { maxLines ->
+            Column {
+                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.66f))
+                if (maxLines == 3 && LocalDensity.current.fontScale >= 1.5f) {
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f))
+                }
+            }
+        },
+        favorite = { SauceSkeleton(Modifier.size(SauceSizes.touchTarget), SauceShapes.button) },
+        status = {
+            val labelHeight = sauceSkeletonLineHeight(type.labelMedium)
+            val width = SauceSizes.fieldMinHeight * 2 * LocalDensity.current.fontScale.coerceAtMost(1.6f)
+            SauceSkeleton(Modifier.width(width).height(labelHeight + 10.dp))
+        },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SauceSkeleton(Modifier.padding(top = 2.dp).size(SauceSpacing.large), SauceShapes.button)
+            SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.72f))
+        }
+        FavoriteMetadata(
+            sport = {
+                Row(it, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SauceSkeleton(Modifier.size(SauceSpacing.large), SauceShapes.button)
+                    SauceSkeletonLine(type.bodySmall, Modifier.width(SauceSizes.touchTarget))
+                }
+            },
+            distance = { Box(it) { SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f)) } },
+        )
+    }
+}
+
+@Composable
+private fun FavoriteLayout(
+    modifier: Modifier,
+    onClick: (() -> Unit)?,
+    title: @Composable (Boolean) -> Unit,
+    poster: @Composable (Modifier) -> Unit,
+    date: @Composable (Int) -> Unit,
+    favorite: @Composable () -> Unit,
+    status: @Composable () -> Unit,
+    metadata: @Composable () -> Unit,
+) {
+    OnBackgroundCard(modifier = modifier, onClick = onClick) {
         Column(Modifier.padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
                     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        FavoriteTitle(start.name)
+                        title(true)
                         Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                            FavoritePoster(start.image, Modifier.size(56.dp, 64.dp))
-                            Box(Modifier.weight(1f).align(Alignment.CenterVertically)) { FavoriteDate(start.displayDate, maxLines = 3) }
+                            poster(Modifier.size(56.dp, 64.dp))
+                            Box(Modifier.weight(1f).align(Alignment.CenterVertically)) { date(3) }
                             favorite()
                         }
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    FavoritePoster(start.image, Modifier.size(72.dp, 88.dp))
+                    poster(Modifier.size(72.dp, 88.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        FavoriteTitle(start.name)
-                        FavoriteDate(start.displayDate)
+                        title(false)
+                        date(2)
                     }
                     favorite()
                 }
             }
-
-            if (start.place.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.LocationOn, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
-                Text(start.place, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            FavoriteSportAndDistance(start)
-            HorizontalDivider(color = colors.border)
-            StartStatusBadge(statusCode = start.statusCode.id, compact = true)
+            metadata()
+            HorizontalDivider(color = SauceTheme.colors.border)
+            status()
         }
     }
 }
@@ -95,16 +156,24 @@ private fun FavoriteDate(date: String, maxLines: Int = 2) {
 private fun FavoriteSportAndDistance(start: StartsListItem) {
     val sport = start.kindOfSports.firstOrNull()
     if (sport == null && start.distance.isBlank()) return
+    FavoriteMetadata(
+        sport = { if (sport != null) FavoriteSport(sport, it) },
+        distance = { FavoriteDistance(start.distance, it) },
+    )
+}
+
+@Composable
+private fun FavoriteMetadata(sport: @Composable (Modifier) -> Unit, distance: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val sportMaxWidth = maxWidth * 0.45f
         if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (sport != null) FavoriteSport(sport)
-                FavoriteDistance(start.distance)
+                sport(Modifier)
+                distance(Modifier)
             }
         } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-            if (sport != null) FavoriteSport(sport, Modifier.widthIn(max = sportMaxWidth))
-            FavoriteDistance(start.distance, Modifier.weight(1f))
+            sport(Modifier.widthIn(max = sportMaxWidth))
+            distance(Modifier.weight(1f))
         }
     }
 }
@@ -126,6 +195,7 @@ private fun FavoriteDistance(distance: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun FavoriteAction(isDeleting: Boolean, isRemoved: Boolean, onClick: () -> Unit) {
+    val pulse = rememberSaucePulse(if (isRemoved) 0 else 1)
     val colors = SauceTheme.colors
     IconButton(
         onClick = onClick,
@@ -146,19 +216,11 @@ private fun FavoriteAction(isDeleting: Boolean, isRemoved: Boolean, onClick: () 
         ),
     ) {
         if (isDeleting) CircularProgressIndicator(Modifier.size(20.dp), color = colors.textMuted, strokeWidth = 2.dp)
-        else Icon(if (isRemoved) Icons.Rounded.FavoriteBorder else Icons.Rounded.Favorite, null, Modifier.size(22.dp))
+        else Icon(if (isRemoved) Icons.Rounded.FavoriteBorder else Icons.Rounded.Favorite, null, Modifier.size(22.dp).then(pulse))
     }
 }
 
 @Composable
 private fun FavoritePoster(image: String, modifier: Modifier) {
-    SubcomposeAsyncImage(
-        model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(SauceShapes.badge).background(SauceTheme.colors.surfaceSubtle),
-        loading = { SauceSkeleton(Modifier.fillMaxSize(), SauceShapes.badge) },
-        error = { SubcomposeAsyncImageContent(painter = DefaultImages.EmptyImageStart()) },
-        success = { SubcomposeAsyncImageContent() },
-    )
+    SauceCoverImage(image, modifier.clip(SauceShapes.badge))
 }

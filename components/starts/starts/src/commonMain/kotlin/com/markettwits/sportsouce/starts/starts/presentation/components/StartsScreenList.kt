@@ -1,11 +1,8 @@
 package com.markettwits.sportsouce.starts.starts.presentation.components
 
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,11 +24,11 @@ import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
 import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
 import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
-import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,31 +67,9 @@ internal fun StartsScreenList(
         onLoadNext = onLoadNext,
     )
 
+    val loading = state.isLoading && state.items.isEmpty() && state.error == null
     when {
-        state.isLoading && state.items.isEmpty() -> {
-            SauceSkeletonGroup(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(top = topContentPadding),
-                contentDescription = "Загрузка стартов",
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-                ) {
-                    repeat(4) {
-                        SauceListPlaceholder(
-                            variant = SauceSkeletonVariant.HorizontalItem,
-                            showSecondaryLine = true,
-                        )
-                    }
-                }
-            }
-        }
-
-        state.error != null && state.items.isEmpty() -> {
+        state.error != null && !loading && state.items.isEmpty() -> {
             Box(Modifier.fillMaxSize().padding(top = topContentPadding)) {
                 state.error.SauceErrorScreen(
                     onClickRetry = onClickRetry
@@ -102,7 +77,7 @@ internal fun StartsScreenList(
             }
         }
 
-        state.items.isEmpty() -> {
+        !loading && state.items.isEmpty() -> {
             val emptyTitle = when (page) {
                 0 -> "Здесь пока пусто"
                 1 -> "Ближайших стартов пока нет"
@@ -129,60 +104,50 @@ internal fun StartsScreenList(
         else -> {
             BoxWithConstraints(modifier = modifier.fillMaxSize()) {
                 val columns = (maxWidth / 380.dp).toInt().coerceIn(1, 3)
-                LazyVerticalGrid(
-                    modifier = Modifier.fillMaxSize(),
-                    state = gridState,
-                    contentPadding = PaddingValues(top = topContentPadding),
-                    columns = GridCells.Fixed(columns),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    if (page == 1) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            StartsChatCard(
-                                onClick = {
-                                    uriHandler.openUri("https://t.me/sportsaucechat")
-                                }
-                            )
-                        }
-                    }
-
-                    state.error?.let { refreshError ->
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            refreshError.SauceErrorNotice(
-                                modifier = Modifier.padding(
-                                    horizontal = SauceSpacing.medium,
-                                    vertical = SauceSpacing.small,
-                                ),
-                                title = "Не удалось обновить список стартов",
-                                onClickRetry = onClickRetry,
-                                compact = true,
-                            )
-                        }
-                    }
-
-                    items(state.items, key = { it.id }) {
-                        StartCardV2(
-                            start = it,
-                            onItemClick = onClickItem
-                        )
-                    }
-
-                    if (state.isAppending) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            SauceSkeletonGroup(
-                                modifier = Modifier.padding(
-                                    horizontal = SauceSpacing.medium,
-                                    vertical = SauceSpacing.small,
-                                ),
-                                contentDescription = "Загрузка следующих стартов",
-                            ) {
-                                SauceListPlaceholder(
-                                    variant = SauceSkeletonVariant.HorizontalItem,
-                                    showSecondaryLine = true,
+                SauceSkeletonRegion(active = loading, contentDescription = "Загрузка стартов", requestKey = page) { reveal ->
+                    SauceLazyVerticalGrid(
+                        modifier = Modifier.fillMaxSize(),
+                        state = gridState,
+                        userScrollEnabled = !loading,
+                        contentPadding = PaddingValues(top = topContentPadding),
+                        columns = GridCells.Fixed(columns),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.Top
+                    ) {
+                        if (page == 1) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                StartsChatCard(
+                                    onClick = {
+                                        uriHandler.openUri("https://t.me/sportsaucechat")
+                                    }
                                 )
                             }
                         }
+
+                        if (reveal != null) {
+                            items(columns * 8, key = { "placeholder-$it" }) { StartCardSkeleton(reveal) }
+                        }
+                        state.error?.takeUnless { loading }?.let { refreshError ->
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                refreshError.SauceErrorNotice(
+                                    modifier = Modifier.padding(
+                                        horizontal = SauceSpacing.medium,
+                                        vertical = SauceSpacing.small,
+                                    ),
+                                    title = "Не удалось обновить список стартов",
+                                    onClickRetry = onClickRetry,
+                                    compact = true,
+                                )
+                            }
+                        }
+
+                        items(state.items, key = { it.id }) {
+                            StartCardV2(
+                                start = it,
+                                onItemClick = onClickItem
+                            )
+                        }
+
                     }
                 }
                 ScrollToTopBabButton(

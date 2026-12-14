@@ -22,10 +22,11 @@ import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFi
 internal fun StartFilterContent(state: State, onEvent: (Intent) -> Unit) {
     val filter = state.filter
     when {
-        state.isLoading -> {
+        state.isLoading && !state.loadFailed && filter.items.isEmpty() -> {
             SauceSkeletonGroup(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 contentDescription = "Загрузка фильтров",
+                reserveSpace = true,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     repeat(4) {

@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.starts.favorites
 
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -13,11 +16,78 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.favorites.presentation.components.FavoriteStartCard
 import com.markettwits.sportsouce.starts.favorites.presentation.components.FavoritesEmptyCard
+import com.markettwits.sportsouce.starts.favorites.presentation.components.StartsFavoritesContent
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import java.io.File
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FavoriteCardLayoutTest {
+    @Test
+    fun placeholdersKeepTheGridAndDisappearOnFirstDataEvenWhileRefreshing() {
+        for ((width, font) in listOf(390 to 1f, 320 to 2f, 840 to 1f)) for (dark in listOf(false, true)) {
+            var loaded by mutableStateOf(false)
+            ImageComposeScene(width, 990, density = Density(1f, font)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                            StartsFavoritesContent(
+                                items = if (loaded) List(6) { start().copy(id = it, name = "Кросс $it", place = "Парк", distance = "5 км") } else emptyList(),
+                                deletingStartIds = emptySet(), removedStartIds = emptySet(), isEmpty = false,
+                                isLoading = true, isRefreshing = loaded,
+                                onClick = {}, onFavoriteClick = {}, onAddToFavorites = {}, onRefresh = {},
+                            )
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun loading() = scene.nodes().count {
+                    "Загрузка избранного" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                scene.render(time).close()
+                time += 100_000_000L
+                scene.render(time).close()
+                assertEquals(0, loading())
+                scene.settle()
+                fun cards() = scene.nodes().filter {
+                    it.size.width >= 250 && it.size.height in 150..550 && it.positionInRoot.y > 0
+                }.map { it.boundsInRoot }.distinct()
+                assertEquals(1, loading())
+                assertFalse(scene.nodes().any { it.config.contains(SemanticsActions.OnClick) })
+                val before = cards().first()
+                scene.save("favorites-loading-$width-$dark")
+                loaded = true
+                if (width == 390) {
+                    // A fade-in on the whole first page used to leave a blank grid after the shimmer.
+                    repeat(2) { time += 16_000_000L; scene.render(time).close() }
+                    val title = scene.text("Кросс 0").boundsInRoot
+                    scene.render(time + 1L).use { frame ->
+                        val pixels = frame.toComposeImageBitmap().toPixelMap()
+                        assertTrue((title.left.toInt() until title.right.toInt()).any { x ->
+                            (title.top.toInt() until title.bottom.toInt()).any { y ->
+                                val green = pixels[x, y].green
+                                if (dark) green > .65f else green < .45f
+                            }
+                        }, "The first title must be visible as soon as the placeholders have gone")
+                    }
+                }
+                scene.settle()
+                assertEquals(0, loading())
+                scene.text("Кросс 0")
+                val first = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) && it.size.width >= 250 }
+                assertEquals(before.left, first.boundsInRoot.left, 1f)
+                assertEquals(before.top, first.boundsInRoot.top, 2f)
+                assertEquals(before.width, first.boundsInRoot.width, 1f)
+                assertEquals(before.height, first.boundsInRoot.height, 4f)
+                scene.save("favorites-loaded-$width-$dark")
+                assertTrue(first.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+            }
+        }
+    }
+
     @Test
     fun favoriteRemoveLoadingAndRestoreKeepGeometryAndDoNotOpenTheCard() {
         var loading by mutableStateOf(false)

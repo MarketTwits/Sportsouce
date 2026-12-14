@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.starts.popular
 
+import com.markettwits.core.errors.api.throwable.SauceError
+
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Density
@@ -13,6 +15,37 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PopularStartsLayoutTest {
+    @Test fun retryDoesNotLeaveThePreviousErrorOverTheNewRequest() {
+        val failed = StartsPopularStore.State(isLoading = false,
+            error = SauceError.General(IllegalStateException(), "Нет соединения"))
+        val component = object : StartsPopularComponent {
+            override val state = MutableStateFlow(failed)
+            override fun obtainEvent(intent: StartsPopularStore.Intent) = Unit
+        }
+        ImageComposeScene(390, 844) {
+            SauceTheme { PopularStartsScreen(component) }
+        }.use { scene ->
+            fun loading() = scene.nodes().any {
+                "Загрузка популярных стартов" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            }
+            fun failedMessage() = scene.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Нет соединения" }
+            }
+            scene.settle()
+            assertTrue(failedMessage())
+            component.state.value = failed.copy(isLoading = true)
+            repeat(3) { time += 16_000_000L; scene.render(time).close() }
+            assertFalse(loading())
+            assertFalse(failedMessage())
+            scene.settle()
+            assertTrue(loading())
+            component.state.value = failed
+            repeat(2) { time += 16_000_000L; scene.render(time).close() }
+            assertFalse(loading())
+            assertTrue(failedMessage())
+        }
+    }
+
     @Test fun firstStartAndViewCountBeginBelowTheToolbarAndKeepTheirActions() {
         val starts = List(4) { StartsListItem(it + 1, "Популярный старт $it", "", "25 октября 2026",
             StartsListItem.StatusCode(3, "Регистрация"), "", "", "Новосибирск", false, "4 км", views = 12345 - it) }

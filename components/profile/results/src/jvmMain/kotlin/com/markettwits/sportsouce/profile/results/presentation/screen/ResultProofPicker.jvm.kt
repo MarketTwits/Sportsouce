@@ -11,14 +11,14 @@ import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.coroutines.resume
 
 @Composable
-internal actual fun rememberResultProofPicker(onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
+internal actual fun rememberResultProofPicker(imagesOnly: Boolean, onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
     val callback by rememberUpdatedState(onResult)
     val scope = rememberCoroutineScope()
     return {
         scope.launch {
             val file = suspendCancellableCoroutine<File?> { continuation -> SwingUtilities.invokeLater {
                 if (continuation.isActive) {
-                    val chooser = JFileChooser().apply { fileFilter = FileNameExtensionFilter("PDF и изображения", "pdf", "jpg", "jpeg", "png", "webp", "heic", "gif") }
+                    val chooser = JFileChooser().apply { fileFilter = if (imagesOnly) FileNameExtensionFilter("Изображения", "jpg", "jpeg", "png", "webp", "heic") else FileNameExtensionFilter("PDF и изображения", "pdf", "jpg", "jpeg", "png", "webp", "heic", "gif") }
                     val selected = if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
                     if (continuation.isActive) continuation.resume(selected)
                 }

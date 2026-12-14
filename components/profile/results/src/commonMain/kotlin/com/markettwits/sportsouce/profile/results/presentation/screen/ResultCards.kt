@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -89,7 +90,7 @@ internal fun BestResultCard(category: ResultCategory, openStart: (Int) -> Unit) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MyResultCard(result: MyResult, openStart: (Int) -> Unit) {
+internal fun MyResultCard(result: MyResult, share: (() -> Unit)? = null, openStart: (Int) -> Unit) {
     val intent = rememberIntentActionByPlatform()
     val colors = SauceTheme.colors
     val status = result.status?.lowercase()
@@ -116,7 +117,12 @@ internal fun MyResultCard(result: MyResult, openStart: (Int) -> Unit) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(resultDate(result.date), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-                SauceStatusBadge(label = label, tone = tone)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SauceStatusBadge(label = label, tone = tone)
+                    if (share != null) SauceIconButton(share, "Поделиться результатом") {
+                        Icon(Icons.Outlined.Share, null, tint = colors.action)
+                    }
+                }
             }
             Text(result.startName.ifBlank { "Старт" }, style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -46,6 +47,8 @@ fun MyResultsScreen(component: MyResultsComponent) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (ResultsAction) -> Unit) {
+    var sharing by remember { mutableStateOf<ResultPoster?>(null) }
+    sharing?.let { ResultPosterSheet(it) { sharing = null } }
     val feed = state.feed.collectAsLazyPagingItems()
     val grid = rememberLazyGridState()
     val historyPlaceholder = rememberSauceSkeletonModifier(
@@ -109,7 +112,12 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                 }
             }
             items(feed.itemCount, key = { index -> "result-${feed.peek(index)?.key ?: index}" }) { index ->
-                feed[index]?.let { result -> MyResultCard(result) { id -> event(if (result.kind == "result") Intent.OpenResult(id) else Intent.OpenStart(id)) } }
+                feed[index]?.let { result ->
+                    val poster = result.poster(state.summary?.categories.orEmpty())
+                    MyResultCard(result, share = poster?.let { { sharing = it } }) { id ->
+                        event(if (result.kind == "result") Intent.OpenResult(id) else Intent.OpenStart(id))
+                    }
+                }
             }
             when (feed.loadState.append) {
                 is LoadState.Error -> item("append-error", span = { GridItemSpan(maxLineSpan) }) { ResultsError("Не удалось загрузить следующие результаты", feed::retry) }
@@ -171,7 +179,12 @@ private fun HistorySkeleton() {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.36f))
-                SauceSkeleton(Modifier.width(88.dp).height(sauceSkeletonLineHeight(type.labelMedium) + 10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    SauceSkeleton(Modifier.width(88.dp).height(sauceSkeletonLineHeight(type.labelMedium) + 10.dp))
+                    Box(Modifier.size(SauceSizes.touchTarget), contentAlignment = Alignment.Center) {
+                        SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
+                    }
+                }
             }
             SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.88f))
             SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.42f))

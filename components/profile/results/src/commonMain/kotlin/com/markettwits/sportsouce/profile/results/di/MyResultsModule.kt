@@ -14,12 +14,16 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-internal val myResultsModule = module {
+val resultHistoryModule = module {
     includes(authDataSourceModule)
     single { MyResultsApi(HttpClientProviderBase(JsonProviderBase().provide(), sportsauceEnvironment.apiBaseUrl)) }
+    singleOf(::MyResultsRepositoryBase) bind MyResultsRepository::class
+}
+
+internal val myResultsModule = module {
+    includes(resultHistoryModule)
     single { ResultsActionsApi(HttpClientProviderBase(JsonProviderBase().provide(), sportsauceEnvironment.apiBaseUrl)) }
     single<ResultsActionsRepository> { ResultsActionsRepositoryBase(get(), get<AuthDataSource>()) }
-    singleOf(::MyResultsRepositoryBase) bind MyResultsRepository::class
     singleOf(::DefaultStoreFactory) bind StoreFactory::class
     singleOf(::MyResultsStoreFactory)
 }

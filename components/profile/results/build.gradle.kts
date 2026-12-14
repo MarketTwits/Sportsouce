@@ -12,6 +12,7 @@ kotlin {
             implementation(projects.components.core.cloud)
             implementation(projects.components.core.errors)
             implementation(projects.components.core.ui)
+            implementation(projects.components.core.capturable)
             implementation(projects.components.core.paging)
             implementation(projects.components.core.koin)
             implementation(projects.components.core.intent.composable)

@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.results
 
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -37,6 +40,43 @@ class MyResultsLayoutTest {
     private fun loaded() = MyResultsStore.State(summary = ResultsSummary(6, 6, 2025, listOf(category)), summaryLoading = false,
         category = category.key, comparison = ResultComparison.Group, progress = ResultProgress(points = points), count = 40,
         feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false)))))
+
+    @Test fun posterUsesOnlyKnownDistancesAndConfirmedFinishes() {
+        val record = rows.first().copy(category = category.key, startId = 270, resultSeconds = 2196.24)
+        val card = assertNotNull(record.poster(listOf(category)))
+        assertTrue(card.isBest)
+        assertEquals("5 км", record.copy(distance = "5 км_М").poster(emptyList())?.distance)
+        assertEquals("3:40", card.pace)
+        assertEquals("7 / 200", card.overall)
+        assertEquals("2", card.group)
+        assertEquals("4:00", racePace(1200.0, "5000 м"))
+        assertEquals("5:00", racePace(2010.0, "6,7 км"))
+        assertNull(racePace(1200.0, "Эстафета 4 × 5 км"))
+        assertNull(raceSeconds("00:72:00"))
+        assertNull(record.copy(kind = "pending").poster(listOf(category)))
+        assertNull(record.copy(status = "dnf").poster(listOf(category)))
+        assertFalse(record.copy(startId = 9).poster(listOf(category))!!.isBest)
+    }
+
+    @Test fun artworkHasStableDimensionsAndContentAcrossThemes() {
+        val poster = rows.first().poster(emptyList())!!.copy(time = "01:12:40.16", athlete = "Иван Петров",
+            isBest = true, title = "Кросс трейл Альбатрос — осенний старт на горнолыжном комплексе")
+        for ((index, colors) in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors).withIndex()) {
+            for (story in listOf(false, true)) {
+                ImageComposeScene(324, if (story) 576 else 324, density = Density(1f, 2f)) {
+                    SauceTheme(colors = colors, darkTheme = index != 0) {
+                        PosterFrame(story, Modifier.fillMaxWidth()) { ResultPosterArt(poster, index % 2, story) }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    scene.checkText()
+                    val labels = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+                    assertTrue(labels.containsAll(listOf(poster.time, "Личный рекорд", "В группе", "Темп / км")))
+                    scene.save("result-poster-$index-$story")
+                }
+            }
+        }
+    }
 
     @Test fun progressComparesOnlyEarlierFinishesAtTheSameDistance() {
         val mixed = listOf(points[0], points[1].copy(category = "run:5000"), points[2])

@@ -4,4 +4,4 @@ import androidx.compose.runtime.Composable
 import com.markettwits.sportsouce.profile.results.domain.ResultProofFile
 
 @Composable
-internal expect fun rememberResultProofPicker(onResult: (ResultProofFile?, String?) -> Unit): () -> Unit
+internal expect fun rememberResultProofPicker(imagesOnly: Boolean = false, onResult: (ResultProofFile?, String?) -> Unit): () -> Unit

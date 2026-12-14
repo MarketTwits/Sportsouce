@@ -10,7 +10,7 @@ import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 
 @Composable
-internal actual fun rememberResultProofPicker(onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
+internal actual fun rememberResultProofPicker(imagesOnly: Boolean, onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
     val context = LocalContext.current
     val callback by rememberUpdatedState(onResult)
     val scope = rememberCoroutineScope()
@@ -47,5 +47,5 @@ internal actual fun rememberResultProofPicker(onResult: (ResultProofFile?, Strin
             catch (e: Exception) { callback(null, e.message?.takeIf { it == "Файл больше 10 МБ" } ?: "Не удалось прочитать файл. Выберите PDF или изображение.") }
         }
     }
-    return { launcher.launch(arrayOf("application/pdf", "image/*")) }
+    return { launcher.launch(if (imagesOnly) arrayOf("image/*") else arrayOf("application/pdf", "image/*")) }
 }

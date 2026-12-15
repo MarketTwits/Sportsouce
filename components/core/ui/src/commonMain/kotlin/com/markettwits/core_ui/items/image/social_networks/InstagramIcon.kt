@@ -1,96 +1,81 @@
 package com.markettwits.core_ui.items.image.social_networks
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.group
+import com.markettwits.core_ui.items.theme.SauceSizes
 
-
-private var _MdiInstagram: ImageVector? = null
-
-val InstagramIcon: ImageVector
-    get() {
-        if (_MdiInstagram != null) {
-            return _MdiInstagram!!
+// https://commons.wikimedia.org/wiki/File:Instagram_logo_2022.svg
+// The gradient axes and stops use the original artwork's coordinate space.
+val InstagramIcon: ImageVector by lazy {
+    ImageVector.Builder("Instagram", SauceSizes.icon, SauceSizes.icon, 264.583f, 264.583f).apply {
+        val outline = addPathNodes(
+            "M 132.335 0 c -55.23 0 -71.383 0.057 -74.523 0.318 -11.334 0.942 -18.387 2.728 -26.071 6.554 -5.921 " +
+                "2.941 -10.591 6.351 -15.2 11.13 -8.394 8.716 -13.481 19.438 -15.323 32.184 -0.895 6.188 -1.156 7.45 " +
+                "-1.209 39.056 -0.02 10.535 0 24.401 0 42.998 0 55.201 0.061 71.342 0.326 74.476 0.916 11.032 2.645 " +
+                "17.973 6.308 25.565 7 14.533 20.369 25.443 36.119 29.514 5.454 1.404 11.477 2.178 19.209 2.544 " +
+                "3.276 0.142 36.668 0.244 70.081 0.244 33.413 0 66.825 -0.041 70.02 -0.203 8.954 -0.421 14.153 " +
+                "-1.119 19.901 -2.605 15.852 -4.091 28.977 -14.838 36.119 -29.575 3.592 -7.409 5.413 -14.614 6.237 " +
+                "-25.07 0.179 -2.28 0.254 -38.626 0.254 -74.924 0 -36.304 -0.081 -72.584 -0.261 -74.863 -0.834 " +
+                "-10.625 -2.655 -17.769 -6.363 -25.321 -3.042 -6.182 -6.42 -10.798 -11.324 -15.518 -8.752 -8.362 " +
+                "-19.456 -13.45 -32.21 -15.29 -6.18 -0.894 -7.411 -1.158 -39.033 -1.213 z",
+        )
+        group(clipPathData = outline) {
+            glow(256.04f, 124.01f, 169.05f, 121.8f, -15.75f,
+                0f to Color(0xFFFF005F), 1f to Color(0xFFFC01D8))
+            glow(70.28f, 284.96f, 224.07f, 211.2f, 0f,
+                0f to Color(0xFFFFCC00), .1242f to Color(0xFFFFCC00),
+                .5672f to Color(0xFFFE4A05), .6942f to Color(0xFFFF0F3F), 1f to Color(0x00FE0657))
+            glow(138.98f, 260.85f, 87.33f, 113.7f, -59.87f,
+                0f to Color(0xFFFFCC00), 1f to Color(0x00FFCC00))
+            glow(35.9f, 10.77f, 167.18f, 56.96f, -15.73f,
+                0f to Color(0xFF780CFF), 1f to Color(0x00820BFF))
         }
-        _MdiInstagram = ImageVector.Builder(
-            name = "MdiInstagram",
-            defaultWidth = 30.dp,
-            defaultHeight = 30.dp,
-            viewportWidth = 30f,
-            viewportHeight = 30f
-        ).apply {
-            path(
-                fill = SolidColor(Color(0xFFF75C96)),
-                fillAlpha = 1.0f,
-                stroke = null,
-                strokeAlpha = 1.0f,
-                strokeLineWidth = 1.0f,
-                strokeLineCap = StrokeCap.Butt,
-                strokeLineJoin = StrokeJoin.Miter,
-                strokeLineMiter = 1.0f,
-                pathFillType = PathFillType.NonZero
-            ) {
-                moveTo(9.75f, 2.5f)
-                horizontalLineTo(20.25f)
-                curveTo(24.25f, 2.5f, 27.5f, 5.75f, 27.5f, 9.75f)
-                verticalLineTo(20.25f)
-                curveTo(27.5f, 22.1728f, 26.7362f, 24.0169f, 25.3765f, 25.3765f)
-                curveTo(24.0169f, 26.7362f, 22.1728f, 27.5f, 20.25f, 27.5f)
-                horizontalLineTo(9.75f)
-                curveTo(5.75f, 27.5f, 2.5f, 24.25f, 2.5f, 20.25f)
-                verticalLineTo(9.75f)
-                curveTo(2.5f, 7.8272f, 3.2638f, 5.9831f, 4.6235f, 4.6235f)
-                curveTo(5.9831f, 3.2638f, 7.8272f, 2.5f, 9.75f, 2.5f)
-                close()
-                moveTo(9.5f, 5f)
-                curveTo(8.3065f, 5f, 7.1619f, 5.4741f, 6.318f, 6.318f)
-                curveTo(5.4741f, 7.1619f, 5f, 8.3065f, 5f, 9.5f)
-                verticalLineTo(20.5f)
-                curveTo(5f, 22.9875f, 7.0125f, 25f, 9.5f, 25f)
-                horizontalLineTo(20.5f)
-                curveTo(21.6935f, 25f, 22.8381f, 24.5259f, 23.682f, 23.682f)
-                curveTo(24.5259f, 22.8381f, 25f, 21.6935f, 25f, 20.5f)
-                verticalLineTo(9.5f)
-                curveTo(25f, 7.0125f, 22.9875f, 5f, 20.5f, 5f)
-                horizontalLineTo(9.5f)
-                close()
-                moveTo(21.5625f, 6.875f)
-                curveTo(21.9769f, 6.875f, 22.3743f, 7.0396f, 22.6674f, 7.3327f)
-                curveTo(22.9604f, 7.6257f, 23.125f, 8.0231f, 23.125f, 8.4375f)
-                curveTo(23.125f, 8.8519f, 22.9604f, 9.2493f, 22.6674f, 9.5424f)
-                curveTo(22.3743f, 9.8354f, 21.9769f, 10f, 21.5625f, 10f)
-                curveTo(21.1481f, 10f, 20.7507f, 9.8354f, 20.4576f, 9.5424f)
-                curveTo(20.1646f, 9.2493f, 20f, 8.8519f, 20f, 8.4375f)
-                curveTo(20f, 8.0231f, 20.1646f, 7.6257f, 20.4576f, 7.3327f)
-                curveTo(20.7507f, 7.0396f, 21.1481f, 6.875f, 21.5625f, 6.875f)
-                close()
-                moveTo(15f, 8.75f)
-                curveTo(16.6576f, 8.75f, 18.2473f, 9.4085f, 19.4194f, 10.5806f)
-                curveTo(20.5915f, 11.7527f, 21.25f, 13.3424f, 21.25f, 15f)
-                curveTo(21.25f, 16.6576f, 20.5915f, 18.2473f, 19.4194f, 19.4194f)
-                curveTo(18.2473f, 20.5915f, 16.6576f, 21.25f, 15f, 21.25f)
-                curveTo(13.3424f, 21.25f, 11.7527f, 20.5915f, 10.5806f, 19.4194f)
-                curveTo(9.4085f, 18.2473f, 8.75f, 16.6576f, 8.75f, 15f)
-                curveTo(8.75f, 13.3424f, 9.4085f, 11.7527f, 10.5806f, 10.5806f)
-                curveTo(11.7527f, 9.4085f, 13.3424f, 8.75f, 15f, 8.75f)
-                close()
-                moveTo(15f, 11.25f)
-                curveTo(14.0054f, 11.25f, 13.0516f, 11.6451f, 12.3483f, 12.3483f)
-                curveTo(11.6451f, 13.0516f, 11.25f, 14.0054f, 11.25f, 15f)
-                curveTo(11.25f, 15.9946f, 11.6451f, 16.9484f, 12.3483f, 17.6517f)
-                curveTo(13.0516f, 18.3549f, 14.0054f, 18.75f, 15f, 18.75f)
-                curveTo(15.9946f, 18.75f, 16.9484f, 18.3549f, 17.6517f, 17.6517f)
-                curveTo(18.3549f, 16.9484f, 18.75f, 15.9946f, 18.75f, 15f)
-                curveTo(18.75f, 14.0054f, 18.3549f, 13.0516f, 17.6517f, 12.3483f)
-                curveTo(16.9484f, 11.6451f, 15.9946f, 11.25f, 15f, 11.25f)
-                close()
-            }
-        }.build()
-        return _MdiInstagram!!
-    }
+        val camera = addPathNodes(
+            "M 132.345 33.973 c -26.717 0 -30.07 0.117 -40.563 0.594 -10.473 0.479 -17.621 2.136 -23.876 4.567 " +
+                "-6.47 2.511 -11.959 5.869 -17.427 11.335 -5.472 5.464 -8.833 10.948 -11.354 17.412 -2.439 6.252 " +
+                "-4.099 13.398 -4.57 23.858 -0.469 10.485 -0.592 13.838 -0.592 40.535 0 26.697 0.119 30.037 0.594 " +
+                "40.523 0.482 10.465 2.14 17.608 4.57 23.858 2.515 6.465 5.876 11.95 11.346 17.414 5.466 5.468 " +
+                "10.954 8.835 17.42 11.346 6.259 2.431 13.41 4.088 23.88 4.567 10.493 0.477 13.844 0.594 40.559 " +
+                "0.594 26.719 0 30.061 -0.117 40.555 -0.594 10.473 -0.479 17.63 -2.136 23.889 -4.567 6.468 -2.511 " +
+                "11.948 -5.878 17.414 -11.345 5.472 -5.464 8.833 -10.948 11.354 -17.412 2.418 -6.252 4.078 -13.398 " +
+                "4.57 -23.858 0.471 -10.485 0.594 -13.828 0.594 -40.525 0 -26.697 -0.123 -30.047 -0.594 -40.533 " +
+                "-0.492 -10.465 -2.152 -17.608 -4.57 -23.858 -2.521 -6.465 -5.882 -11.95 -11.354 -17.414 -5.472 " +
+                "-5.468 -10.944 -8.827 -17.42 -11.335 -6.271 -2.431 -13.424 -4.088 -23.897 -4.567 -10.493 -0.477 " +
+                "-13.834 -0.594 -40.559 -0.594 z m -8.825 17.715 c 2.619 -0.004 5.542 0 8.825 0 26.266 0 29.379 " +
+                "0.094 39.751 0.565 9.591 0.438 14.797 2.04 18.265 3.385 4.591 1.782 7.864 3.912 11.305 7.352 3.443 " +
+                "3.441 5.574 6.717 7.362 11.305 1.347 3.461 2.951 8.663 3.388 18.247 0.471 10.363 0.574 13.475 0.574 " +
+                "39.709 0 26.234 -0.102 29.347 -0.574 39.709 -0.439 9.584 -2.041 14.786 -3.388 18.247 -1.783 4.587 " +
+                "-3.919 7.854 -7.362 11.292 -3.443 3.441 -6.712 5.57 -11.305 7.352 -3.464 1.352 -8.673 2.949 -18.265 " +
+                "3.387 -10.37 0.471 -13.485 0.573 -39.751 0.573 -26.268 0 -29.381 -0.102 -39.751 -0.573 -9.591 " +
+                "-0.442 -14.797 -2.044 -18.267 -3.389 -4.591 -1.782 -7.87 -3.912 -11.313 -7.352 -3.443 -3.441 -5.574 " +
+                "-6.709 -7.362 -11.299 -1.347 -3.461 -2.951 -8.663 -3.388 -18.247 -0.471 -10.363 -0.566 -13.475 " +
+                "-0.566 -39.726 0 -26.25 0.094 -29.347 0.566 -39.709 0.439 -9.584 2.041 -14.786 3.388 -18.251 1.783 " +
+                "-4.587 3.919 -7.864 7.362 -11.305 3.443 -3.441 6.722 -5.57 11.313 -7.356 3.468 -1.352 8.675 -2.949 " +
+                "18.267 -3.389 9.075 -0.41 12.592 -0.532 30.926 -0.553 z m 61.336 16.322 c -6.517 0 -11.805 5.278 " +
+                "-11.805 11.792 0 6.513 5.288 11.796 11.805 11.796 6.517 0 11.805 -5.284 11.805 -11.796 0 -6.512 " +
+                "-5.288 -11.796 -11.805 -11.796 z m -52.511 13.783 c -27.899 0 -50.519 22.603 -50.519 50.482 0 " +
+                "27.879 22.62 50.471 50.519 50.471 s 50.511 -22.593 50.511 -50.471 c 0 -27.879 -22.614 -50.482 " +
+                "-50.513 -50.482 z m 0 17.715 c 18.109 0 32.791 14.669 32.791 32.767 0 18.096 -14.682 32.767 -32.791 " +
+                "32.767 -18.111 0 -32.791 -14.671 -32.791 -32.767 0 -18.098 14.68 -32.767 32.791 -32.767 z",
+        )
+        addPath(camera, fill = SolidColor(Color.White))
+    }.build()
+}
 
+// Compose radial brushes are circular. Transform each brush inside the shared silhouette.
+private fun ImageVector.Builder.glow(
+    x: Float, y: Float, radiusX: Float, radiusY: Float, angle: Float,
+    vararg stops: Pair<Float, Color>,
+) {
+    group(translationX = x, translationY = y, rotate = angle, scaleY = radiusY / radiusX) {
+        addPath(
+            addPathNodes("M-1200 -1200 H1200 V1200 H-1200 Z"),
+            fill = Brush.radialGradient(*stops, center = Offset.Zero, radius = radiusX),
+        )
+    }
+}

@@ -30,7 +30,7 @@ import kotlin.test.*
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileRefreshRepositoryTest {
     @Test fun onlyPendingIncomingRequestsMarkTheProfile() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             f.teamResponse = """{"requests":{"incoming":[{"id":1,"status":"PENDING"}]}}"""
             assertTrue(f.repo.profile(true).single().activity.pendingRequests)
             f.teamResponse = """{"requests":{"incoming":[{"id":1,"status":"accepted"}],"outgoing":[{"id":2,"status":"pending"}]}}"""
@@ -42,7 +42,7 @@ class ProfileRefreshRepositoryTest {
 
     @Test fun failedRegistrationsRequestNeverEmitsOrCachesAnEmptyProfile() = runTest {
         for (body in listOf("server unavailable", "{invalid JSON}")) {
-            Fixture().use { f ->
+            Fixture(testScheduler).use { f ->
                 f.registrationsResponse = body
                 f.registrationsStatus = if (body.startsWith("server")) HttpStatusCode.ServiceUnavailable else HttpStatusCode.OK
                 val emitted = mutableListOf<UserProfile>()
@@ -57,13 +57,13 @@ class ProfileRefreshRepositoryTest {
     }
 
     @Test fun failedMembersRequestAndCancellationAlsoPreserveLastCompleteSnapshot() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             f.membersStatus = HttpStatusCode.ServiceUnavailable
             assertFails { f.repo.profile(true).toList() }
             assertEquals(profileSnapshot(), f.cache.value)
             assertEquals(0, f.cache.writes)
         }
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             val gate = CompletableDeferred<Unit>()
             f.onRegistrations = { gate.await() }
             val job = launch { f.repo.profile().collect() }; runCurrent()
@@ -74,7 +74,7 @@ class ProfileRefreshRepositoryTest {
     }
 
     @Test fun cachedProfileAppearsBeforeNetworkAndARealEmptyResponseCanClearRegistrations() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             val gate = CompletableDeferred<Unit>()
             f.auth.onAuth = { gate.await() }
             val values = mutableListOf<UserProfile>()
@@ -93,14 +93,14 @@ class ProfileRefreshRepositoryTest {
     }
 
     @Test fun firstLoadFailureAndAnotherAccountsCacheMustNotShowFakeRegistrations() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             f.cache.value = null
             f.registrationsStatus = HttpStatusCode.ServiceUnavailable
             val values = mutableListOf<UserProfile>()
             assertFails { f.repo.profile().toList(values) }
             assertTrue(values.isEmpty()); assertNull(f.cache.value)
         }
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             f.auth.current = f.auth.current.copy(id = 2)
             f.registrationsStatus = HttpStatusCode.ServiceUnavailable
             val values = mutableListOf<UserProfile>()
@@ -110,7 +110,7 @@ class ProfileRefreshRepositoryTest {
     }
 
     @Test fun profileAndOrdersUseTheSameAccountSnapshotAndKeepItOnFailedRefresh() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             f.repo.profile().toList()
             val newlyRegistered = """{"count":1,"rows":[{"id":12,"combo_id":null}]}"""
             f.registrationsResponse = newlyRegistered
@@ -130,7 +130,7 @@ class ProfileRefreshRepositoryTest {
     }
 
     @Test fun profileUsesTheNewerRegistrationsWhenItsMembersRequestFinishesLater() = runTest {
-        Fixture().use { f ->
+        Fixture(testScheduler).use { f ->
             val finishMembers = CompletableDeferred<Unit>()
             f.onMembers = { finishMembers.await() }
             val profile = async { f.repo.profile(forced = true).single() }
@@ -156,7 +156,7 @@ class ProfileRefreshRepositoryTest {
         override suspend fun getList(key: Any) = emptyList<T>()
     }
 
-    private class Fixture : AutoCloseable {
+    private class Fixture(scheduler: TestCoroutineScheduler) : AutoCloseable {
         val auth = ProfileAuth()
         val cache = MemoryCache(profileSnapshot())
         var registrationsStatus = HttpStatusCode.OK
@@ -166,18 +166,22 @@ class ProfileRefreshRepositoryTest {
         var onRegistrations: suspend () -> Unit = {}
         var onMembers: suspend () -> Unit = {}
         var teamResponse = """{}"""
-        val client = HttpClient(MockEngine { request ->
-            if (request.url.encodedPath == "/identity/team") {
-                respond(teamResponse, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-            } else if (request.url.encodedPath == "/member-template") {
-                onMembers()
-                respond("""{"count":0,"rows":[]}""", membersStatus, headersOf(HttpHeaders.ContentType, "application/json"))
-            } else {
-                assertTrue(request.url.encodedPath.startsWith("/user/startsByUserId/"))
-                registrationCalls++; onRegistrations()
-                respond(registrationsResponse, registrationsStatus, headersOf(HttpHeaders.ContentType, "application/json"))
+        val client = HttpClient(MockEngine(MockEngineConfig().apply {
+            // The profile timeout and the mock response must use the same virtual clock.
+            dispatcher = StandardTestDispatcher(scheduler)
+            addHandler { request ->
+                if (request.url.encodedPath == "/identity/team") {
+                    respond(teamResponse, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                } else if (request.url.encodedPath == "/member-template") {
+                    onMembers()
+                    respond("""{"count":0,"rows":[]}""", membersStatus, headersOf(HttpHeaders.ContentType, "application/json"))
+                } else {
+                    assertTrue(request.url.encodedPath.startsWith("/user/startsByUserId/"))
+                    registrationCalls++; onRegistrations()
+                    respond(registrationsResponse, registrationsStatus, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
             }
-        }) { expectSuccess = true; defaultRequest { url("https://api.example/") } }
+        })) { expectSuccess = true; defaultRequest { url("https://api.example/") } }
         private val provider = object : HttpClientProvider {
             override fun provide(loggerEnabled: Boolean) = client
             override fun json() = JsonProviderBase().provide()

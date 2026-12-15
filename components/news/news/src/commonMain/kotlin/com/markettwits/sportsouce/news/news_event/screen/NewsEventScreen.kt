@@ -7,8 +7,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,9 +44,29 @@ fun NewsEventScreen(component: NewsEventComponent) {
     }
     val scroll = rememberScrollState()
     val coverGap = with(LocalDensity.current) { SauceSpacing.large.toPx() }
+    var headlineHeight by remember(news?.id) { mutableIntStateOf(0) }
+    // Like the album cover, hand off the title only when its expanded copy has faded out.
+    val collapse = remember(scroll, coverGap, news?.id) {
+        {
+            val extent = coverGap + headlineHeight * .6f
+            if (headlineHeight == 0 || scroll.maxValue < extent) 0f
+            else (scroll.value / extent).coerceIn(0f, 1f)
+        }
+    }
+    val pinned by remember(collapse) { derivedStateOf { collapse() >= 1f } }
     SauceScaffold(
         containerColor = SauceTheme.colors.background,
-        topBar = { TopBarBase(title = "Новости", goBack = goBack) },
+        topBar = {
+            TopBarBase(
+                title = when {
+                    news == null -> "Новости"
+                    pinned -> news.title
+                    else -> ""
+                },
+                titleMaxLines = 1,
+                goBack = goBack,
+            )
+        },
         // The tint fills the expanded header. Restore the glass before the headline reaches the controls.
         topBarGlassAlpha = if (news != null && news.imageUrl.isNotBlank()) ({ scroll.value / coverGap }) else null,
     ) { padding ->
@@ -51,7 +79,15 @@ fun NewsEventScreen(component: NewsEventComponent) {
             bottom = padding.calculateBottomPadding(),
         )) {
             when {
-                news != null -> NewsEventContent(news = news, scroll = scroll, coverInset = top)
+                news != null -> NewsEventContent(
+                    news = news,
+                    scroll = scroll,
+                    coverInset = top,
+                    headlineModifier = Modifier
+                        .onSizeChanged { headlineHeight = it.height }
+                        .graphicsLayer { alpha = 1f - collapse() }
+                        .semantics { if (pinned) hideFromAccessibility() },
+                )
                 error != null -> error.rememberSauceError().SauceErrorScreen(
                     onClickRetry = { component.obtainEvent(NewsEventStore.Intent.Retry) },
                 )

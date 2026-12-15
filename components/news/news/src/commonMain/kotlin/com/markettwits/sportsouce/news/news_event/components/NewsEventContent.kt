@@ -30,6 +30,7 @@ internal fun NewsEventContent(
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
     coverInset: Dp = 0.dp,
+    headlineModifier: Modifier = Modifier,
 ) {
     var isFullImage by remember(news.imageUrl) { mutableStateOf(false) }
     val imageAnchor = remember(news.imageUrl) { PhotoTransitionAnchor() }
@@ -58,7 +59,7 @@ internal fun NewsEventContent(
                 Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                     Text(
                         text = news.title,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = headlineModifier.semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall,
                         color = SauceTheme.colors.textPrimary,
                     )

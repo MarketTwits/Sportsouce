@@ -106,13 +106,21 @@ class NewsFeedLoadingTest {
                     val article = nodes.first { node ->
                         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Анонс" in it.text }
                     }
+                    fun toolbarTitles() = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+                        .filter { !it.config.contains(SemanticsProperties.Heading) && it.boundsInRoot.top < 56f }
+                        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                    assertTrue(news.title !in toolbarTitles())
                     val photo = checkNotNull(coverTop())
                     assertTrue(title.boundsInRoot.bottom < photo && photo < article.positionInRoot.y)
                     val scroll = nodes.first { it.config.contains(SemanticsActions.ScrollBy) }
                     assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 460f))
                     repeat(15) { pixels = frame() }
+                    assertEquals(1, toolbarTitles().count { it == news.title })
                     assertEquals(colors.background, pixels[310, 80])
                     if (colors.imageBackdropTintEnabled) assertTrue(pixels[310, 8] != tint)
+                    assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, -460f))
+                    repeat(15) { frame() }
+                    assertTrue(news.title !in toolbarTitles())
                 }
             }
         } finally { file.delete() }

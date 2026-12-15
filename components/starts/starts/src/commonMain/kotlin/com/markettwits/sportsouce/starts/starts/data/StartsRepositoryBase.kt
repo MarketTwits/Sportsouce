@@ -88,7 +88,9 @@ internal class StartsRepositoryBase(
                     personalFilter = filter,
                     endReached = state.personalFilter == filter && state.endReached,
                     isLoading = true,
-                    error = null,
+                    // Keep the current notice until this request resolves. New criteria start fresh.
+                    error = state.error.takeIf { state.personalFilter == filter },
+                    appendError = null,
                     isInitialized = true,
                 )
             }.copy(isRefreshing = refreshingTabs.isNotEmpty())
@@ -112,8 +114,7 @@ internal class StartsRepositoryBase(
         } catch (error: Throwable) {
             report(error)
             val current = starts.value as? StartsUiState.Success
-            if (current != null && (tab == StartsTab.PERSONAL || current.tabs.any { it.items.isNotEmpty() } ||
-                current.tabs[StartsTab.PERSONAL.page].isInitialized)) {
+            if (current != null) {
                 updateTab(tab) {
                     it.copy(error = if (it.items.isEmpty() || tab == StartsTab.PERSONAL) error.mapToSauceError() else null)
                 }
@@ -134,8 +135,8 @@ internal class StartsRepositoryBase(
         try {
             val currentState = starts.value as? StartsUiState.Success ?: return
             val tabState = currentState.tabs[tab.page]
-            if (!tabState.isInitialized || tabState.isLoading || tabState.endReached || tabState.items.isEmpty()) return
-            updateTab(tab) { it.copy(isAppending = true, error = null) }
+            if (!tabState.isInitialized || tabState.isLoading || tabState.error != null || tabState.endReached || tabState.items.isEmpty()) return
+            updateTab(tab) { it.copy(isAppending = true) }
             val pageItems = loadPage(tab, tabState.personalFilter, offset = tabState.items.size)
             val merged = (tabState.items + pageItems).distinctBy(StartsListItem::id)
             val updatedCache = saveTab(tab, merged, tabState.personalFilter)
@@ -143,7 +144,7 @@ internal class StartsRepositoryBase(
             updateTab(tab) {
                 it.copy(
                     items = merged,
-                    error = null,
+                    appendError = null,
                     endReached = pageItems.size < STARTS_PAGE_SIZE || merged.size == tabState.items.size,
                     isInitialized = true,
                 )
@@ -153,7 +154,7 @@ internal class StartsRepositoryBase(
         } catch (error: Throwable) {
             report(error)
             updateTab(tab) {
-                it.copy(error = error.mapToSauceError())
+                it.copy(appendError = error.mapToSauceError())
             }
         } finally {
             updateTab(tab) { it.copy(isAppending = false) }

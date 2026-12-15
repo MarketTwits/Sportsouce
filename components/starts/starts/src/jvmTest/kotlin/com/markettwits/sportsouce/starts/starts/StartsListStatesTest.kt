@@ -174,15 +174,59 @@ class StartsListStatesTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
     @Test
-    fun emptyListRendersEmptyCardWithRefreshAction() {
+    fun announcementsStayCenteredDuringRefreshAndSupportKeyboardFocus() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val scale = if (colors == DeepBlackSauceColors) 1.8f else 1f
+            var refreshing by mutableStateOf(false)
+            var topPadding by mutableStateOf(56.dp)
+            ImageComposeScene(390, 844, density = Density(1f, scale)) {
+                CompositionLocalProvider(
+                    LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true)
+                ) {
+                    SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                        StartsScreenList(
+                            page = 3,
+                            state = StartsTabUiState(isInitialized = true, endReached = true, isLoading = refreshing),
+                            topContentPadding = topPadding,
+                            onClickItem = {}, onClickRetry = { refreshing = true }, onLoadNext = {},
+                        )
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val title = assertNotNull(scene.text("Анонсов пока нет")).boundsInRoot
+                topPadding = 144.dp
+                scene.settle()
+                if (scale == 1f) {
+                    assertTrue(title.center.y in 390f..460f)
+                    assertEquals(title, scene.text("Анонсов пока нет")?.boundsInRoot)
+                }
+                val button = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertTrue(refreshing)
+                assertNotNull(scene.text("Анонсов пока нет"))
+                assertNull(scene.description("Загрузка стартов"))
+            }
+        }
+    }
+
+    @Test
+    fun emptyStateAppearsOnlyAfterTheFirstResponseAndAllowsRefresh() {
         var retries = 0
+        var state by mutableStateOf(StartsTabUiState())
         ImageComposeScene(width = 390, height = 844) {
             SauceTheme {
                 Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
                     StartsScreenList(
                         page = 0,
-                        state = StartsTabUiState(items = emptyList()),
+                        state = state,
                         onClickItem = {},
                         onClickRetry = { retries++ },
                         onLoadNext = {},
@@ -191,10 +235,67 @@ class StartsListStatesTest {
             }
         }.use { scene ->
             scene.settle()
+            assertNull(scene.text("Здесь пока пусто"))
+            state = StartsTabUiState(isInitialized = true, endReached = true)
+            scene.settle()
             assertNotNull(scene.text("Здесь пока пусто"))
             scene.click("Обновить")
             scene.settle()
             assertEquals(1, retries)
+        }
+    }
+
+    @Test
+    fun initialErrorStaysCenteredAndRetryReplacesItWithTheLoadedList() {
+        var state by mutableStateOf(StartsTabUiState(error = SauceError.Connection(Exception("offline"))))
+        var top by mutableStateOf(56.dp)
+        ImageComposeScene(390, 844) {
+            SauceTheme {
+                StartsScreenList(
+                    page = 3, state = state, topContentPadding = top,
+                    onClickItem = {}, onLoadNext = {},
+                    onClickRetry = { state = StartsTabUiState(items = listOf(sampleStart())) },
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            val title = assertNotNull(scene.text("Не удалось загрузить данные")).boundsInRoot
+            assertNull(scene.text("Анонсов пока нет"))
+            assertNull(scene.description("Загрузка стартов"))
+            assertNotNull(scene.text("Сообщить об ошибке"))
+            top = 120.dp
+            scene.settle()
+            assertEquals(title, scene.text("Не удалось загрузить данные")?.boundsInRoot)
+            scene.click("Повторить")
+            scene.settle()
+            assertNull(scene.text("Сообщить об ошибке"))
+            assertNotNull(scene.text(sampleStart().name))
+        }
+    }
+
+    @Test
+    fun appendErrorAppearsAfterTheLastCardAndRetriesOnlyOnDemand() {
+        var requests = 0
+        val start = sampleStart()
+        ImageComposeScene(390, 844) {
+            SauceTheme(darkTheme = true) {
+                StartsScreenList(
+                    page = 3,
+                    state = StartsTabUiState(
+                        items = listOf(start), isInitialized = true,
+                        appendError = SauceError.Connection(Exception("offline")),
+                    ),
+                    onClickItem = {}, onClickRetry = { error("Unexpected refresh") }, onLoadNext = { requests++ },
+                )
+            }
+        }.use { scene ->
+            scene.settle()
+            assertEquals(0, requests)
+            val title = assertNotNull(scene.text("Не удалось загрузить следующие старты"))
+            assertTrue(title.boundsInRoot.top > assertNotNull(scene.text(start.name)).boundsInRoot.bottom)
+            scene.click("Повторить")
+            scene.settle()
+            assertEquals(1, requests)
         }
     }
 

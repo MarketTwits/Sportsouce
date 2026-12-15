@@ -12,6 +12,7 @@ data class StartsTabUiState(
     val isLoading: Boolean = false,
     val isAppending: Boolean = false,
     val error: SauceError? = null,
+    val appendError: SauceError? = null,
     val endReached: Boolean = false,
     val isInitialized: Boolean = false,
     val personalFilter: StartFilterUi? = null,

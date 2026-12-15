@@ -196,6 +196,56 @@ class StartsRefreshTest {
         assertEquals(3, queries.size)
     }
 
+    @Test fun retryKeepsTheErrorUntilTheSameRequestFinishes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var fail = true
+        val repository = repository(MemoryCache(null)) { _, _ ->
+            if (fail) error("offline")
+            gate.await()
+            listOf(item(1))
+        }
+        repository.starts(false, 3)
+        val error = assertNotNull(repository.state().tabs[3].error)
+        assertNull(repository.state().tabs[1].error)
+        fail = false
+        val retry = launch { repository.starts(true, 3) }
+        runCurrent()
+        assertTrue(repository.state().tabs[3].isLoading)
+        assertSame(error, repository.state().tabs[3].error)
+        gate.complete(Unit)
+        retry.join()
+        assertNull(repository.state().tabs[3].error)
+        assertEquals(listOf(1), repository.state().tabs[3].items.map { it.id })
+    }
+
+    @Test fun retryingAppendUsesTheSameOffsetAndKeepsTheActiveFilter() = runTest {
+        val page = StartsRepository.PERSONAL_PAGE
+        val filter = personal("Томск")
+        val offsets = mutableListOf<Int>()
+        val gate = CompletableDeferred<Unit>()
+        val repository = repository(MemoryCache(null)) { _, offset ->
+            offsets += offset
+            when {
+                offset == 0 -> (1..20).map(::item)
+                offsets.size == 2 -> error("offline")
+                else -> { gate.await(); listOf(item(21)) }
+            }
+        }
+        repository.applyPersonalFilter(filter)
+        repository.loadNext(page)
+        val error = assertNotNull(repository.state().tabs[page].appendError)
+        val retry = launch { repository.loadNext(page) }
+        runCurrent()
+        assertSame(error, repository.state().tabs[page].appendError)
+        gate.complete(Unit)
+        retry.join()
+        val tab = repository.state().tabs[page]
+        assertEquals(listOf(0, 20, 20), offsets)
+        assertEquals(filter.selections(), tab.personalFilter)
+        assertNull(tab.appendError)
+        assertEquals((1..21).toList(), tab.items.map { it.id })
+    }
+
     @Test fun failedAppendKeepsTheFilterAndCardsUntilManualRetry() = runTest {
         val page = StartsRepository.PERSONAL_PAGE
         val filter = personal("Томск")
@@ -207,12 +257,14 @@ class StartsRefreshTest {
         repository.applyPersonalFilter(filter)
         repository.loadNext(page)
         val failed = repository.state().tabs[page]
-        assertNotNull(failed.error)
+        assertNotNull(failed.appendError)
+        assertNull(failed.error)
         assertEquals(filter.selections(), failed.personalFilter)
         assertEquals(20, failed.items.size)
         assertFalse(failed.isAppending)
         repository.starts(true, page)
         assertNull(repository.state().tabs[page].error)
+        assertNull(repository.state().tabs[page].appendError)
         assertEquals(failed.items, repository.state().tabs[page].items)
     }
 

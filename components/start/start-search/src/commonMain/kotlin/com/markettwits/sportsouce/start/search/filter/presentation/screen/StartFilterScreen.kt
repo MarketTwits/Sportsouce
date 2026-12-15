@@ -13,28 +13,40 @@ import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFi
 
 
 @Composable
-fun StartFilterScreen(component: StartFilterComponent) {
+fun StartFilterScreen(
+    component: StartFilterComponent,
+    title: String = "Фильтры",
+    description: String? = null,
+    allowEmpty: Boolean = true,
+) {
 
     val state by component.value.collectAsState()
     val dismiss = { component.obtainEvent(StartFilterStore.Intent.GoBack) }
 
     DefaultModalBottomSheet(
         modifier = Modifier.sauceKeyboardShortcuts(onEscape = dismiss),
-        title = "Фильтры",
+        title = title,
         onDismissRequest = dismiss,
     ) {
-        StartFilterContent(state, component::obtainEvent)
+        StartFilterContent(state, component::obtainEvent, description, allowEmpty)
     }
 }
 
 
 @Composable
-internal fun StartFilterSidePanel(component: StartFilterComponent, modifier: Modifier = Modifier) {
+fun StartFilterSidePanel(
+    component: StartFilterComponent,
+    modifier: Modifier = Modifier,
+    title: String = "Фильтры",
+    description: String? = null,
+    allowEmpty: Boolean = true,
+) {
     val state by component.value.collectAsState()
     SauceFilterSidePanel(
         onDismissRequest = { component.obtainEvent(StartFilterStore.Intent.GoBack) },
         modifier = modifier,
+        title = title,
     ) {
-        StartFilterContent(state, component::obtainEvent)
+        StartFilterContent(state, component::obtainEvent, description, allowEmpty)
     }
 }

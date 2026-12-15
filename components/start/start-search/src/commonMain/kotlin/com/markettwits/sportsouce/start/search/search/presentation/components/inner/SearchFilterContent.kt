@@ -45,7 +45,7 @@ internal fun SearchFilterContent(
     }
 }
 
-internal fun StartFilterUi.selectedSummary(): String {
+fun StartFilterUi.selectedSummary(): String {
     val from = fromDate?.filterDateLabel()
     val to = toDate?.filterDateLabel()
     val period = when {

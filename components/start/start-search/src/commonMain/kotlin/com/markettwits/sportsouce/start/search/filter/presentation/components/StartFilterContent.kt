@@ -3,6 +3,8 @@ package com.markettwits.sportsouce.start.search.filter.presentation.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,10 +21,15 @@ import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFi
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.State
 
 @Composable
-internal fun StartFilterContent(state: State, onEvent: (Intent) -> Unit) {
+internal fun StartFilterContent(
+    state: State,
+    onEvent: (Intent) -> Unit,
+    description: String? = null,
+    allowEmpty: Boolean = true,
+) {
     val filter = state.filter
     when {
-        state.isLoading && !state.loadFailed && filter.items.isEmpty() -> {
+        state.isLoading && !state.loadFailed && filter.items.none { it.list.isNotEmpty() } -> {
             SauceSkeletonGroup(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                 contentDescription = "Загрузка фильтров",
@@ -61,8 +68,11 @@ internal fun StartFilterContent(state: State, onEvent: (Intent) -> Unit) {
                 onReset = { onEvent(Intent.Reset) },
                 onApply = { onEvent(Intent.Apply) },
                 resetEnabled = !filter.filterIsEmpty(),
-                applyEnabled = !filter.hasInvalidPeriod,
+                applyEnabled = !state.isLoading && !filter.hasInvalidPeriod && (allowEmpty || !filter.filterIsEmpty()),
             ) {
+                description?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
+                }
                 StartFilterList(filter, onEvent)
             }
         }

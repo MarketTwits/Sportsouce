@@ -114,6 +114,32 @@ class StartSearchFiltersTest {
     }
 
     @Test
+    fun storedSelectionsRestoreDatesAndSortingAgainstFreshOptions() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val repository = object : StartFilterRepository {
+                override suspend fun filter() = flowOf(
+                    StartFilter(emptyList(), emptyList(), emptyList(), listOf("Омск", "Томск"),
+                        StartFilter.Sorted.Popular, organizers = listOf("Спорт Союз")),
+                )
+            }
+            val saved = StartFilterUi(listOf(option(Key.Organizer, "Спорт Союз"),
+                option(Key.City, "Омск"), option(Key.Sort, "Сначала ранние")), from, to).selections()
+            val store = StartFilerStoreFactory(DefaultStoreFactory(), repository).create(saved)
+            try {
+                assertEquals(listOf("Омск", "Томск"), store.state.filter.item(Key.City)?.list)
+                assertEquals(saved.items.associate { it.key to it.selected },
+                    store.state.filter.selections().items.associate { it.key to it.selected })
+                assertEquals(from, store.state.filter.fromDate)
+                assertEquals(to, store.state.filter.toDate)
+                store.accept(Intent.Reset)
+                assertTrue(store.state.filter.filterIsEmpty())
+                assertFalse(saved.filterIsEmpty())
+            } finally { store.dispose() }
+        } finally { Dispatchers.resetMain() }
+    }
+
+    @Test
     fun dateRangeEmitsOneRejectionWhenItBecomesInvalid() {
         var filter by mutableStateOf(StartFilterUi(emptyList(), fromDate = from, toDate = to))
         val feedback = mutableListOf<HapticFeedbackType>()

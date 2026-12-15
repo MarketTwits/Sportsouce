@@ -74,7 +74,7 @@ internal class StartFilerStoreFactory(
         }
 
         override fun executeAction(action: Unit) {
-            if (state().filter.item(Key.Organizer) == null)
+            if (state().filter.item(Key.Organizer)?.list.isNullOrEmpty())
                 launch()
         }
 
@@ -152,7 +152,7 @@ private val sortOptions = listOf<Pair<StartFilter.Sorted, String>>(
     StartFilter.Sorted.LastBefore to "Сначала поздние",
 )
 
-private fun StartFilterUi.sortSelection(): StartFilter.Sorted {
+fun StartFilterUi.sortSelection(): StartFilter.Sorted {
     return when (val value = item(Key.Sort)?.selected?.firstOrNull()) {
         "Сначала актуальные" -> StartFilter.Sorted.FirstBefore
         "Сначала прошедшие" -> StartFilter.Sorted.LastBefore

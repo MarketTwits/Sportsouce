@@ -10,6 +10,10 @@ kotlin {
         implementation(libs.kotlinx.coroutines.test)
     }
 
+    sourceSets.jvmTest.dependencies {
+        implementation(libs.haze.glass)
+    }
+
     android {
         namespace = "com.markettwits.starts"
     }

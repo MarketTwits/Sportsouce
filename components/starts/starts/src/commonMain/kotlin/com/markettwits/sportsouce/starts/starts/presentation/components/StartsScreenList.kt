@@ -3,22 +3,29 @@ package com.markettwits.sportsouce.starts.starts.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
@@ -26,10 +33,12 @@ import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisib
 import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
+import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -44,9 +53,14 @@ internal fun StartsScreenList(
     onClickItem: (StartsListItem) -> Unit,
     onClickRetry: () -> Unit,
     onLoadNext: () -> Unit,
+    onConfigure: () -> Unit = {},
 ) {
+    val personal = page == StartsRepository.PERSONAL_PAGE
+    val filter = state.personalFilter
+    if (personal && !state.isInitialized && state.error == null && !state.isLoading) return
+
     val uriHandler = LocalUriHandler.current
-    val gridState = rememberLazyGridState()
+    val gridState = key(filter) { rememberLazyGridState() }
     val scope = rememberCoroutineScope()
 
     ObserveTabReselect(enabled = isActiveTab) {
@@ -63,21 +77,25 @@ internal fun StartsScreenList(
     ObservePagination(
         state = gridState,
         itemCount = state.items.size,
-        enabled = state.items.isNotEmpty() && !state.isLoading && !state.isAppending && !state.endReached,
+        enabled = isActiveTab && state.items.isNotEmpty() && state.error == null &&
+            !state.isLoading && !state.isAppending && !state.endReached,
         onLoadNext = onLoadNext,
     )
 
-    val loading = state.isLoading && state.items.isEmpty() && state.error == null
+    val showPersonalEmpty = personal && state.items.isEmpty() && state.error == null &&
+        (!state.isLoading || state.endReached)
+    val loading = !showPersonalEmpty && state.isLoading && state.items.isEmpty() && state.error == null
     when {
         state.error != null && !loading && state.items.isEmpty() -> {
-            Box(Modifier.fillMaxSize().padding(top = topContentPadding)) {
+            Column(modifier.fillMaxSize().padding(top = topContentPadding)) {
+                if (filter != null) Box(Modifier.zIndex(1f)) { PersonalFilterSummary(filter, onConfigure) }
                 state.error.SauceErrorScreen(
                     onClickRetry = onClickRetry
                 )
             }
         }
 
-        !loading && state.items.isEmpty() -> {
+        !loading && !showPersonalEmpty && state.items.isEmpty() -> {
             val emptyTitle = when (page) {
                 0 -> "Здесь пока пусто"
                 1 -> "Ближайших стартов пока нет"
@@ -104,6 +122,14 @@ internal fun StartsScreenList(
         else -> {
             BoxWithConstraints(modifier = modifier.fillMaxSize()) {
                 val columns = (maxWidth / 380.dp).toInt().coerceIn(1, 3)
+                val emptyHeight = if (showPersonalEmpty) {
+                    // Center the whole message in the window, balancing the toolbar, tabs and filter above it.
+                    // This is a minimum only, so large text and short viewports can still scroll.
+                    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+                    val summaryHeight = if (filter == null) 0.dp else SauceSizes.touchTarget + SauceSpacing.extraSmall * 2
+                    val available = (maxHeight - topContentPadding - summaryHeight).coerceAtLeast(0.dp)
+                    (available * 2 - windowHeight).coerceIn(0.dp, available)
+                } else 0.dp
                 SauceSkeletonRegion(active = loading, contentDescription = "Загрузка стартов", requestKey = page) { reveal ->
                     SauceLazyVerticalGrid(
                         modifier = Modifier.fillMaxSize(),
@@ -114,7 +140,21 @@ internal fun StartsScreenList(
                         horizontalArrangement = Arrangement.Center,
                         verticalArrangement = Arrangement.Top
                     ) {
-                        if (page == 1) {
+                        if (filter != null) {
+                            item(key = "personal-filter", span = { GridItemSpan(maxLineSpan) }) {
+                                Box { PersonalFilterSummary(filter, onConfigure) }
+                            }
+                        }
+                        if (showPersonalEmpty) {
+                            item(key = "personal-empty", span = { GridItemSpan(maxLineSpan) }) {
+                                PersonalStartsEmpty(
+                                    configured = filter != null,
+                                    onConfigure = onConfigure,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = emptyHeight),
+                                )
+                            }
+                        }
+                        if (page == StartsRepository.DEFAULT_STARTS_PAGE) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 StartsChatCard(
                                     onClick = {

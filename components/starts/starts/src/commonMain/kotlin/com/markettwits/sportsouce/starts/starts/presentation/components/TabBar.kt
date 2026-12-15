@@ -12,14 +12,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
+import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
+
+// Keep the existing repository page ids independent of their visual order.
+private val pages = listOf(
+    StartsRepository.PERSONAL_PAGE to "Моя вкладка",
+    0 to "Главная",
+    StartsRepository.DEFAULT_STARTS_PAGE to "Ближайшие",
+    2 to "Прошедшие",
+    3 to "Анонсы",
+)
 
 @Composable
 internal fun TabBar(
     onPageChanged: (Int) -> Unit,
     content: @Composable ((page: Int, topContentPadding: Dp) -> Unit),
 ) {
-    val pages = listOf("Главная", "Ближайшие", "Прошедшие", "Анонсы")
-    val pagerState = rememberPagerState(pageCount = pages::size, initialPage = 1)
+    val pagerState = rememberPagerState(
+        pageCount = pages::size,
+        initialPage = pages.indexOfFirst { it.first == StartsRepository.DEFAULT_STARTS_PAGE },
+    )
     val density = LocalDensity.current
     var tabBarHeight by remember { mutableStateOf(56.dp) }
 
@@ -28,12 +40,12 @@ internal fun TabBar(
             modifier = Modifier.fillMaxSize(),
             state = pagerState,
         ) { page ->
-            content(page, tabBarHeight)
+            content(pages[page].first, tabBarHeight)
         }
 
         SauceTopBarSection(Modifier.align(Alignment.TopCenter), floating = true) {
             SaucePagerTabs(
-                labels = pages,
+                labels = pages.map { it.second },
                 pagerState = pagerState,
                 modifier = Modifier.onSizeChanged {
                     if (it.height > 0) tabBarHeight = with(density) { it.height.toDp() }
@@ -43,6 +55,6 @@ internal fun TabBar(
     }
 
     LaunchedEffect(pagerState.currentPage) {
-        onPageChanged(pagerState.currentPage)
+        onPageChanged(pages[pagerState.currentPage].first)
     }
 }

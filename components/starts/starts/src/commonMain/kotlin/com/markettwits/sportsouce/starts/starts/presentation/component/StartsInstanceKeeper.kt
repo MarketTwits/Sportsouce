@@ -2,11 +2,12 @@ package com.markettwits.sportsouce.starts.starts.presentation.component
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class StartsInstanceKeeper(
@@ -41,6 +42,10 @@ class StartsInstanceKeeper(
         scope.launch {
             dataSource.starts(false, page)
         }
+    }
+
+    fun applyPersonalFilter(filter: StartFilterUi) {
+        scope.launch { dataSource.applyPersonalFilter(filter) }
     }
 
     fun loadNext(page: Int) {

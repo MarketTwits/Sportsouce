@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.starts.starts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.stack.ChildStack
@@ -26,14 +28,22 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarOverlayHost
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarSection
 import com.markettwits.core_ui.items.theme.DarkSauceColors
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
+import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import com.markettwits.sportsouce.starts.starts.presentation.components.StartsScreenList
+import com.markettwits.sportsouce.starts.starts.presentation.components.TabBar
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -69,6 +79,98 @@ class StartsListStatesTest {
                 assertNull(scene.description("Загрузка стартов"))
                 assertNotNull(scene.text(sampleStart().name))
             }
+        }
+    }
+
+    @Test
+    fun personalTabOffersSetupEditingAndFilteredCardsInEveryTheme() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var edits = 0
+            var state by mutableStateOf(StartsTabUiState(isInitialized = true))
+            val filter = StartFilterUi(listOf(StartFilterUi.FilterGroupItemUi(
+                label = "Место проведения", type = StartFilterUi.FilterStartType.DropDown,
+                selected = listOf("Омск"), list = emptyList(), key = StartFilterUi.Key.City,
+            )))
+            val scale = if (colors == DeepBlackSauceColors) 1.8f else 1f
+            ImageComposeScene(360, 840, density = Density(1f, scale)) {
+                CompositionLocalProvider(
+                    LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                        reduceTransparency = colors == DeepBlackSauceColors,
+                    )
+                ) {
+                    SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                        SauceTopBarOverlayHost {
+                            Box(Modifier.fillMaxSize()) {
+                                SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                                    StartsScreenList(
+                                        page = StartsRepository.PERSONAL_PAGE, state = state, topContentPadding = 56.dp,
+                                        onClickItem = {}, onClickRetry = {}, onLoadNext = {}, onConfigure = { edits++ },
+                                    )
+                                }
+                                SauceTopBarSection(floating = true) { Box(Modifier.height(56.dp)) }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNotNull(scene.text("Старты для вас"))
+                assertNull(scene.description("Загрузка стартов"))
+                val setupTitle = assertNotNull(scene.text("Старты для вас")).boundsInRoot
+                val button = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                scene.click("Настроить")
+                assertEquals(1, edits)
+                state = state.copy(personalFilter = filter, endReached = true)
+                scene.settle()
+                assertNotNull(scene.text("Подходящих стартов пока нет"))
+                val noMatchesTitle = assertNotNull(scene.text("Подходящих стартов пока нет")).boundsInRoot
+                val summary = assertNotNull(scene.text("Омск")).boundsInRoot
+                assertTrue(summary.bottom < noMatchesTitle.top)
+                if (scale == 1f) {
+                    // Inserting the filter must not push the message below the center of the window.
+                    assertEquals(setupTitle.center.y, noMatchesTitle.center.y, 1f)
+                    assertTrue(noMatchesTitle.center.y in 390f..460f)
+                }
+                scene.click("Омск")
+                assertEquals(2, edits)
+                state = state.copy(isLoading = true)
+                scene.settle()
+                assertNull(scene.description("Загрузка стартов"))
+                assertNotNull(scene.text("Подходящих стартов пока нет"))
+                assertEquals(summary, scene.text("Омск")?.boundsInRoot)
+                scene.click("Изменить фильтры")
+                assertEquals(3, edits)
+                state = state.copy(isLoading = false, items = listOf(sampleStart()))
+                scene.settle()
+                assertNotNull(scene.text(sampleStart().name))
+                assertNotNull(scene.description("Изменить фильтры"))
+                assertEquals(summary, scene.text("Омск")?.boundsInRoot)
+                scene.click("Омск")
+                assertEquals(4, edits)
+            }
+        }
+    }
+
+    @Test
+    fun personalPagePrecedesMainAndKeepsTheUpcomingPageAsDefault() {
+        var selected = -1
+        ImageComposeScene(960, 720) {
+            SauceTheme { TabBar(onPageChanged = { selected = it }) { _, _ -> } }
+        }.use { scene ->
+            scene.settle()
+            assertEquals(StartsRepository.DEFAULT_STARTS_PAGE, selected)
+            val personal = assertNotNull(scene.text("Моя вкладка"))
+            val main = assertNotNull(scene.text("Главная"))
+            assertTrue(personal.boundsInRoot.right < main.boundsInRoot.left)
+            scene.click("Моя вкладка")
+            scene.settle()
+            assertEquals(StartsRepository.PERSONAL_PAGE, selected)
+            scene.click("Главная")
+            scene.settle()
+            assertEquals(0, selected)
         }
     }
 

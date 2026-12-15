@@ -4,12 +4,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.*
@@ -18,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.theme.DarkSauceColors
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.LightSauceColors
@@ -27,7 +38,9 @@ import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfi
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileExtraInfoContent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileIdentity
+import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfilePhotoPull
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileRegistrationsBlock
+import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.rememberProfilePhotoPull
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.screen.AuthorizedProfileScreen
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.store.AuthorizedProfileStore
 import com.markettwits.sportsouce.profile.registrations.domain.*
@@ -54,6 +67,142 @@ class ProfileDesignTest {
         UserProfile.Activity(registrations, 2), UserProfile.UserInfo("Александра", "Иванова", "", "", "", ""))
     private val recent = StartsListItem(315, "Просмотренный старт", "", "20 сентября 2026", StartsListItem.StatusCode(3, ""),
         "", "albatros", "Новосибирск", false, "6 км", views = 0)
+
+    @Test
+    fun refreshOverlayLeavesTheCompactHeaderClear() {
+        lateinit var pull: ProfilePhotoPull
+        ImageComposeScene(360, 800) { pull = rememberProfilePhotoPull("photo") }.use { scene ->
+            scene.settle()
+            pull.beginGesture(portraitPhone = true)
+            assertFalse(pull.showRefreshIndicator(atTop = true))
+            pull.start(ColorPainter(Color.Red), 162f)
+            pull.drag(1f, 0f)
+            pull.finish()
+            scene.settle()
+            pull.beginGesture(portraitPhone = true)
+            assertTrue(pull.showRefreshIndicator(atTop = true))
+            assertFalse(pull.showRefreshIndicator(atTop = false))
+            pull.cancel()
+            assertFalse(pull.showRefreshIndicator(atTop = true))
+            pull.updateAvatar(null)
+            pull.beginGesture(portraitPhone = true)
+            assertTrue(pull.showRefreshIndicator(atTop = true))
+            assertFalse(pull.showRefreshIndicator(atTop = false))
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun pullingThePhotoRevealsAndClosesOneCoverWithoutTriggeringRefresh() {
+        val file = File.createTempFile("profile-cover", ".png")
+        try {
+            val red = BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB)
+            red.setRGB(0, 0, 64, 64, IntArray(4096) { 0xFFFF0000.toInt() }, 0, 64)
+            ImageIO.write(red, "png", file)
+            for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+                val fake = FakeProfile().apply {
+                    state.value = AuthorizedProfileStore.State(user = user.copy(
+                        userInfo = user.userInfo.copy(photo = file.toURI().toString())))
+                }
+                // JVM has no PullToRefreshBox. Observe only the drag that reaches its parent.
+                var refreshDistance = 0f
+                val refreshParent = object : NestedScrollConnection {
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                            refreshDistance += available.y
+                            return Offset(0f, available.y)
+                        }
+                        return Offset.Zero
+                    }
+                }
+                val feedback = mutableListOf<HapticFeedbackType>()
+                val enabled = colors != DeepBlackSauceColors
+                val haptics = object : HapticFeedback {
+                    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                        feedback += hapticFeedbackType
+                    }
+                }
+                ImageComposeScene(360, 800, density = Density(1f, if (enabled) 1f else 2f)) {
+                    CompositionLocalProvider(
+                        LocalHapticFeedback provides haptics,
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true),
+                    ) {
+                        SauceHapticFeedbackProvider(enabled) {
+                            SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                                Box(Modifier.fillMaxSize().nestedScroll(refreshParent)) { AuthorizedProfileScreen(fake) }
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    fun frame() {
+                        time += 20_000_000L
+                        scene.render(time).close()
+                    }
+                    fun photo() = scene.nodes().first { node ->
+                        "Фото профиля" in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                            node.boundsInRoot.width > 0
+                    }.boundsInRoot
+                    fun event(type: PointerEventType, at: Float) {
+                        scene.sendPointerEvent(type, Offset(180f, at), timeMillis = time / 1_000_000, type = PointerType.Touch)
+                        frame()
+                    }
+                    fun drag(y: Float, dy: Float, settle: Boolean = true) {
+                        event(PointerEventType.Press, y)
+                        repeat(12) { event(PointerEventType.Move, y + dy * (it + 1) / 12) }
+                        event(PointerEventType.Release, y + dy)
+                        if (settle) scene.settle()
+                    }
+                    scene.settle()
+                    for (i in 1..100) {
+                        val ready = scene.render(time).use { image ->
+                            image.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)).getRGB(180, 60) == Color.Red.toArgb() }
+                        }
+                        if (ready) break
+                        Thread.sleep(8)
+                        frame()
+                    }
+                    val initial = photo()
+                    val settings = checkNotNull(scene.label("Настройки")).boundsInRoot
+                    drag(60f, 42f)
+                    assertEquals(initial, photo())
+                    assertTrue(feedback.isEmpty())
+                    drag(520f, 90f, settle = false)
+                    drag(520f, 215f)
+                    assertEquals(0f, refreshDistance, "Opening and settling must not refresh")
+                    assertEquals(360f, photo().width, 1f)
+                    drag(520f, 180f)
+                    assertTrue(refreshDistance > 0f, "A new pull on the open cover must reach refresh")
+                    assertEquals(360f, photo().width, 1f)
+                    assertEquals(settings, checkNotNull(scene.label("Настройки")).boundsInRoot)
+                    assertTrue(clickable(checkNotNull(scene.text("Результаты"))).config.contains(SemanticsActions.RequestFocus))
+                    assertTrue(checkNotNull(scene.label("Редактировать профиль")).boundsInRoot.left < 25f)
+                    assertTrue(checkNotNull(scene.text("Соцсети")).boundsInRoot.left < 25f)
+                    drag(350f, -210f)
+                    assertEquals(initial, photo())
+                    assertEquals(if (enabled) listOf(HapticFeedbackType.LongPress, HapticFeedbackType.TextHandleMove)
+                        else emptyList(), feedback)
+                    // Return to zero and wait for the reverse animation without lifting the finger.
+                    refreshDistance = 0f
+                    event(PointerEventType.Press, 320f)
+                    repeat(20) { event(PointerEventType.Move, 320f + (it + 1) * 10f) }
+                    repeat(24) { event(PointerEventType.Move, 520f - (it + 1) * 10f) }
+                    repeat(20) { frame() }
+                    repeat(24) { event(PointerEventType.Move, 280f + (it + 1) * 10f) }
+                    event(PointerEventType.Release, 520f)
+                    scene.settle()
+                    assertEquals(360f, photo().width, 1f, "Reversing the same drag must restore the cover")
+                    assertEquals(0f, refreshDistance)
+                    drag(350f, -210f)
+                    assertEquals(initial, photo())
+
+                    drag(605f, -120f)
+                    drag(180f, 550f)
+                    assertEquals(0f, refreshDistance, "Returning to the circular avatar must not refresh")
+                    assertTrue(fake.events.isEmpty() && fake.outputs.isEmpty())
+                }
+            }
+        } finally { file.delete() }
+    }
 
     @Test
     fun deepBlackProfileKeepsNeutralBackdropWithNoAvatar() {

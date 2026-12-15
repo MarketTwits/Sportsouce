@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.throwable.SauceError
@@ -30,7 +31,7 @@ import com.markettwits.core_ui.items.components.topbar.SauceTopBarOverlayHost
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
-import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
+import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -71,10 +72,24 @@ internal fun ProfileScreenContent(
     onAddSocialNetwork: () -> Unit,
     refreshError: SauceError? = null,
 ) {
-    val avatarAnchor = remember(userImageUrl) { PhotoTransitionAnchor() }
     var isFullImage by rememberSaveable { mutableStateOf(false) }
     val intentAction = rememberIntentActionByPlatform()
     val scroll = rememberScrollState()
+    val pull = rememberProfilePhotoPull(userImageUrl)
+    val cover = pull.painter
+    val canPull by rememberUpdatedState(!isRefreshing && !isFullImage)
+    val showRefreshIndicator by remember(scroll, pull) {
+        derivedStateOf { pull.showRefreshIndicator(atTop = scroll.value == 0) }
+    }
+    val lightStatusIcons by remember(pull) { derivedStateOf { pull.reveal >= .65f } }
+    if (lightStatusIcons && !isFullImage) PhotoHeaderSystemBars(lightIcons = true)
+    DisposableEffect(pull, cover) {
+        pull.coverAnchor.updatePainter(cover)
+        onDispose { pull.coverAnchor.updatePainter(null) }
+    }
+    LaunchedEffect(scroll, pull) {
+        snapshotFlow { scroll.value > 0 }.collect { if (it) pull.cancel() }
+    }
     val colors = SauceTheme.colors
     val name = userName.ifBlank { "Мой профиль" }
     val collapseDistance = with(LocalDensity.current) { ProfileCollapseDistance.toPx() }
@@ -87,22 +102,29 @@ internal fun ProfileScreenContent(
     SauceTopBarOverlayHost {
         PullToRefreshScreen(
             isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
+            onRefresh = { if (pull.canRefresh) onRefresh() },
             indicatorCenterY = sauceFloatingActionCenterY(),
+            showIndicator = showRefreshIndicator,
         ) {
-            Box(modifier.fillMaxSize().background(colors.background)) {
+            Box(modifier.fillMaxSize().background(colors.background)
+                .profilePhotoPull(pull) { scroll.value == 0 && canPull }
+                .onSizeChanged { pull.cancel() }) {
                 SauceTopBarBackdrop(Modifier.fillMaxSize()) {
                     // Inline buttons are part of the captured content, never sample their own layer.
                     CompositionLocalProvider(LocalSauceTopBar provides null) {
                         Column(Modifier.fillMaxSize().sauceVerticalScroll(scroll)) {
-                            Box(Modifier.fillMaxWidth().profileBackdrop(profileTint, colors.background, colors.textSecondary)
-                                .statusBarsPadding()) {
+                            Box(Modifier.fillMaxWidth()
+                                .profileBackdrop(profileTint, colors.background, colors.textSecondary)) {
+                                if (cover != null) {
+                                    ProfilePhotoBackdrop(pull, cover, { isFullImage = true }, Modifier.matchParentSize())
+                                }
                                 AdaptivePane(fillHeight = false) {
-                                    Column(gutter) {
+                                    Column(gutter.statusBarsPadding()) {
                                         ProfileIdentity(name, userPhoneNumber, socialNetwork, collapse, onClickEditProfile,
-                                            onSocialNetworkClick, onAddSocialNetwork)
+                                            onSocialNetworkClick, onAddSocialNetwork, pull)
                                         Spacer(Modifier.height(SauceSpacing.small))
                                         ProfileActionCards(onClickResults, onClickFavorites, onClickMembers, pendingRequests)
+                                        if (cover != null) Spacer(Modifier.height(SauceSpacing.large * pull.reveal))
                                     }
                                 }
                             }
@@ -138,12 +160,14 @@ internal fun ProfileScreenContent(
                     imageUrl = userImageUrl, userName = name, unreadNotifications = unreadNotifications,
                     collapse = collapse, onClickNotifications = onClickNotifications, onClickSettings = onClickSettings,
                     onClickEditProfile = onClickEditProfile, onClickImage = { isFullImage = true },
-                    onAvatarColor = { avatarColor = it }, avatarTransitionAnchor = avatarAnchor,
+                    onAvatarColor = { avatarColor = it }, pull = pull,
                 )
             }
         }
     }
-    if (isFullImage) FullImageScreen(image = userImageUrl, transitionAnchor = avatarAnchor) { isFullImage = false }
+    if (isFullImage) FullImageScreen(
+        image = userImageUrl, transitionAnchor = if (cover == null) pull.avatarAnchor else pull.coverAnchor,
+    ) { isFullImage = false }
 }
 
 private fun Modifier.profileBackdrop(tint: State<Color>, background: Color, ink: Color) = drawWithCache {

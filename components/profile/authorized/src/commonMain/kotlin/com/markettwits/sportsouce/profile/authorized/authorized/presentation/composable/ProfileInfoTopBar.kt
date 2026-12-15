@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +35,6 @@ import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.image.dominantImageColor
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.roundToInt
 
@@ -62,7 +62,7 @@ internal fun ProfileInfoTopBar(
     onClickEditProfile: () -> Unit,
     onClickImage: () -> Unit,
     onAvatarColor: (Color) -> Unit,
-    avatarTransitionAnchor: PhotoTransitionAnchor,
+    pull: ProfilePhotoPull,
 ) {
     val colors = SauceTheme.colors
     val insets = WindowInsets.statusBars
@@ -120,19 +120,21 @@ internal fun ProfileInfoTopBar(
                     }
                 }
                 // Move one image between both positions. Its measured bounds also anchor the photo viewer.
-                ProfileAvatar(
-                    imageUrl, onClickImage, onAvatarColor, avatarTransitionAnchor,
-                    Modifier.layout { measurable, constraints ->
-                        val fraction = collapse()
-                        val remaining = 1f - fraction
-                        val size = (SauceSizes.touchTarget + (ProfileAvatarSize - SauceSizes.touchTarget) * remaining * remaining).roundToPx()
-                        val avatar = measurable.measure(Constraints.fixed(size, size))
-                        val shift = ((pillWidth - SauceSizes.touchTarget).toPx() * avatarTravel(fraction) / 2).roundToInt()
-                        layout(constraints.maxWidth, ProfileAvatarSize.roundToPx()) {
-                            avatar.placeRelative((constraints.maxWidth - size) / 2 - shift, 0)
-                        }
-                    },
-                )
+                key(imageUrl) {
+                    ProfileAvatar(
+                        imageUrl, onClickImage, onAvatarColor, pull,
+                        Modifier.layout { measurable, constraints ->
+                            val fraction = collapse()
+                            val remaining = 1f - fraction
+                            val size = (SauceSizes.touchTarget + (ProfileAvatarSize - SauceSizes.touchTarget) * remaining * remaining).roundToPx()
+                            val avatar = measurable.measure(Constraints.fixed(size, size))
+                            val shift = ((pillWidth - SauceSizes.touchTarget).toPx() * avatarTravel(fraction) / 2).roundToInt()
+                            layout(constraints.maxWidth, ProfileAvatarSize.roundToPx()) {
+                                if (pull.painter == null) avatar.placeRelative((constraints.maxWidth - size) / 2 - shift, 0)
+                            }
+                        },
+                    )
+                }
                 SauceGlassIconButton(
                     onClick = onClickSettings, modifier = Modifier.align(Alignment.TopEnd),
                     contentDescription = "Настройки",
@@ -147,20 +149,28 @@ private fun ProfileAvatar(
     imageUrl: String,
     onClick: () -> Unit,
     onAvatarColor: (Color) -> Unit,
-    transitionAnchor: PhotoTransitionAnchor,
+    pull: ProfilePhotoPull,
     modifier: Modifier,
 ) {
     val colors = SauceTheme.colors
-    val model = imageRequestCrossfade(imageUrl.takeIf(String::isNotBlank), sampleColors = true)
+    val request = imageRequestCrossfade(imageUrl.takeIf(String::isNotBlank), sampleColors = true)
+    // Decode once at cover resolution instead of enlarging the thumbnail on pull.
+    val window = LocalWindowInfo.current.containerSize
+    val canExpand = with(LocalDensity.current) {
+        window.width in 1 until window.height && window.width < ProfileCoverBreakpoint.toPx()
+    }
+    val model = remember(request, canExpand, window.width) {
+        if (canExpand) request.newBuilder().size(window.width.coerceAtMost(1440)).build() else request
+    }
     val shape = SauceShapes.button
     Box(modifier) {
         val image: @Composable () -> Unit = {
             SubcomposeAsyncImage(
                 model = model, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(shape).background(colors.surfaceSubtle)
-                    .then(transitionAnchor.modifier(shape)),
-                onSuccess = { transitionAnchor.updatePainter(it.painter) },
-                onError = { transitionAnchor.updatePainter(null) },
+                    .then(pull.avatarAnchor.modifier(shape)),
+                onSuccess = { pull.updateAvatar(it.painter) },
+                onError = { pull.updateAvatar(null) },
                 loading = {},
                 success = { state ->
                     val density = LocalDensity.current

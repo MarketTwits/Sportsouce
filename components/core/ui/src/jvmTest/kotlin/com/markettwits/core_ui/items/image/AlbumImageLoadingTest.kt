@@ -520,7 +520,7 @@ class AlbumImageLoadingTest {
         for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
             val requests = ConcurrentLinkedQueue<String>()
             val anchor = PhotoTransitionAnchor()
-            val loader = loader(requests) { if (it == source) red(192) else throw IOException("offline") }
+            val loader = loader(requests) { if (it.startsWith(source)) red(192) else throw IOException("offline") }
             var url by mutableStateOf("  ")
             try {
                 ImageComposeScene(96, 128, density = Density(1f, 2f)) {
@@ -536,16 +536,19 @@ class AlbumImageLoadingTest {
                     assertNotNull(anchor.posterSnapshot(), "The runner must remain visible during the stack transition")
                     assertTrue(requests.isEmpty())
                     assertNull(anchor.snapshot())
-                    url = source
-                    frames.until { it[48, 64].red > .99f && it[48, 64].green < .01f }
-                    assertNotNull(anchor.snapshot())
-                    url = "https://cdn.sportsauce.ru/missing.jpg"
-                    frames.until { frame ->
-                        requests.size == 2 && (10..80 step 10).all { x -> frame[x, 64] == fallback[x, 64] }
+                    repeat(4) { index ->
+                        url = if (index == 0) source else "$source?v=$index"
+                        frames.until { it[48, 64].red > .99f && it[48, 64].green < .01f }
+                        assertNotNull(anchor.snapshot())
+                        url = "https://cdn.sportsauce.ru/missing-$index.jpg"
+                        val expected = (index + 1) * 2
+                        frames.until { frame ->
+                            requests.size == expected && (10..80 step 10).all { x -> frame[x, 64] == fallback[x, 64] }
+                        }
+                        assertNull(anchor.snapshot())
+                        assertNotNull(anchor.posterSnapshot(), "Missing transition fallback on attempt $index")
+                        assertEquals(expected, requests.size)
                     }
-                    assertNull(anchor.snapshot())
-                    assertNotNull(anchor.posterSnapshot())
-                    assertEquals(2, requests.size)
                 }
             } finally { loader.shutdown() }
         }

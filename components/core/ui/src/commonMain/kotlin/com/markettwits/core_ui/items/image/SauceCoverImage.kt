@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,30 +58,34 @@ fun SauceCoverImage(
     val placeholder = if (hasPreview) remember(url, transitionAnchor) {
         mutableStateOf<Painter?>(preview ?: fallback)
     } else null
-    AsyncImage(
-        model = imageRequestCrossfade(url, sampleColors = onCoverColor != null, fade = !hasPreview),
-        imageLoader = imageLoader,
-        contentDescription = contentDescription,
-        modifier = frame,
-        contentScale = ContentScale.Crop,
-        filterQuality = FilterQuality.Medium,
-        placeholder = placeholder?.value,
-        // Keep a known good cover when the larger request fails. Never flash the runner over it.
-        error = placeholder?.value ?: fallback,
-        onError = {
-            val retained = placeholder?.value?.takeUnless { it == fallback }
-            if (retained == null) failures.failed(url)
-            transitionAnchor?.posterFallback = retained ?: fallback
-            onCoverPainter?.invoke(retained)
-            onCoverColor?.invoke(retained?.dominantImageColor(density, direction) ?: Color.Unspecified)
-        },
-        onSuccess = { state ->
-            failures.loaded(url)
-            placeholder?.value = null
-            transitionAnchor?.posterFallback = null
-            transitionAnchor?.updatePainter(state.painter)
-            onCoverPainter?.invoke(state.painter)
-            onCoverColor?.invoke(state.painter.dominantImageColor(density, direction))
-        },
-    )
+    // Dispose the old request before Coil can publish a fast success or fallback for the new URL.
+    // Reusing its painter can otherwise clear the new transition preview during disposal.
+    key(url, transitionAnchor) {
+        AsyncImage(
+            model = imageRequestCrossfade(url, sampleColors = onCoverColor != null, fade = !hasPreview),
+            imageLoader = imageLoader,
+            contentDescription = contentDescription,
+            modifier = frame,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Medium,
+            placeholder = placeholder?.value,
+            // Keep a known good cover when the larger request fails. Never flash the runner over it.
+            error = placeholder?.value ?: fallback,
+            onError = {
+                val retained = placeholder?.value?.takeUnless { it == fallback }
+                if (retained == null) failures.failed(url)
+                transitionAnchor?.posterFallback = retained ?: fallback
+                onCoverPainter?.invoke(retained)
+                onCoverColor?.invoke(retained?.dominantImageColor(density, direction) ?: Color.Unspecified)
+            },
+            onSuccess = { state ->
+                failures.loaded(url)
+                placeholder?.value = null
+                transitionAnchor?.posterFallback = null
+                transitionAnchor?.updatePainter(state.painter)
+                onCoverPainter?.invoke(state.painter)
+                onCoverColor?.invoke(state.painter.dominantImageColor(density, direction))
+            },
+        )
+    }
 }

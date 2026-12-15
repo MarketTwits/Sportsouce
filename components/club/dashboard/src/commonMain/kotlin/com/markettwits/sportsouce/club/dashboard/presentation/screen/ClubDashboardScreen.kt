@@ -17,7 +17,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,7 +62,6 @@ fun ClubDashboardScreen(component: ClubDashboardComponent) {
                 ClubDashboardContent(
                     state = state,
                     topContentPadding = topInset + 56.dp,
-                    statusBarInset = topInset,
                     onBack = { component.obtainEvent(ClubDashboardStore.Intent.OnClickBack) },
                     event = component::obtainEvent,
                 )
@@ -77,14 +75,12 @@ internal fun ClubDashboardContent(
     state: ClubDashboardStore.State,
     topContentPadding: Dp = 20.dp,
     onBack: (() -> Unit)? = null,
-    statusBarInset: Dp = 0.dp,
     event: (ClubDashboardStore.Intent) -> Unit,
 ) {
     val data = state.bottomSheetData
     val listState = rememberLazyListState()
     val heroBackdrop = rememberHazeState()
     val parallaxDistance = with(LocalDensity.current) { 264.dp.toPx() }
-    val statusBarFadeDistance = with(LocalDensity.current) { 48.dp.toPx() }
     val open: (MenuBottomSheetType) -> Unit = { event(ClubDashboardStore.Intent.OpenClubInfoDetail(it, data)) }
     val retry = { event(ClubDashboardStore.Intent.RetryRequest) }
     val glass = if (onBack != null) rememberSauceFloatingActionGlass(
@@ -168,16 +164,6 @@ internal fun ClubDashboardContent(
                     }
                 }
             }
-        }
-        if (statusBarInset > 0.dp) {
-            Spacer(
-                Modifier.fillMaxWidth().height(statusBarInset)
-                    .graphicsLayer {
-                        alpha = if (listState.firstVisibleItemIndex > 0) 1f else
-                            (listState.firstVisibleItemScrollOffset / statusBarFadeDistance).coerceIn(0f, 1f)
-                    }
-                    .background(SauceTheme.colors.background),
-            )
         }
         if (onBack != null) {
             BackFloatingActionButton(Modifier.align(Alignment.TopStart), glass = glass, back = onBack)

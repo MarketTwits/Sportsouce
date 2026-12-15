@@ -64,6 +64,26 @@ class ClubLayoutTest {
         }
     }
 
+    @Test fun scrolledCoverRemainsVisibleAtTheStatusBarEdge() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(390, 520, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) {
+                    ClubDashboardContent(ClubDashboardStore.State(hasLoaded = true),
+                        topContentPadding = 84.dp, onBack = {}) {}
+                }
+            }.use { scene ->
+                scene.settle()
+                val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 160f))
+                scene.settle()
+                scene.render(time).use {
+                    val pixels = it.toComposeImageBitmap().toPixelMap()
+                    assertTrue((80..310 step 5).map { x -> pixels[x, 8] }.distinct().size > 8)
+                }
+            }
+        }
+    }
+
     @Test fun backButtonKeepsItsBoundsAndChangesMaterialAtTheEndOfTheCover() {
         var backClicks = 0
         val state = ClubDashboardStore.State(hasLoaded = true)

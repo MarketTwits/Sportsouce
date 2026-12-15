@@ -36,6 +36,7 @@ import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
+import com.markettwits.sportsouce.start.presentation.result.components.EmptyMemberResults
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.start.presentation.start.screen.StartScreenInnerContent
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
@@ -339,14 +340,75 @@ class StartDetailsDesignTest {
     }
 
     @Test
+    fun unpublishedTimesAreDistinctFromAnEmptyFilteredSearch() {
+        var filtered by mutableStateOf(false)
+        startDetailsScene(360, 800, Density(1f, 1.5f)) {
+            SauceTheme { EmptyMemberResults(filtered) }
+        }.use { scene ->
+            scene.settle()
+            assertTrue("Таблица результатов пока пуста" in scene.texts())
+            assertFalse(scene.texts().any { "фильтр" in it })
+            filtered = true
+            scene.settle()
+            assertTrue("Результаты не найдены" in scene.texts())
+            assertTrue(scene.texts().any { "фильтр" in it })
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun publishedProtocolsStaySeparateFromEmptyOrValidLinks() {
+        val protocols = listOf("5 км группы", "эстафета", "5км абсолют").mapIndexed { index, name ->
+            StartItem.Result(index, name, "https://example.com/$index.pdf?download=1")
+        }
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var links by mutableStateOf(listOf(StartItem.Result(219, "", "")))
+            val opened = mutableListOf<String>()
+            startDetailsScene(360, 1400, Density(1f, 1.5f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                        Column {
+                            StartAllFiles(results = protocols, usefulLinks = links,
+                                onClickResults = { opened += "protocol" }, onClickFile = { opened += it })
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.assertTextFits()
+                assertFalse(scene.texts().any { it == "Полезные ссылки" || it.startsWith("Ещё") })
+                assertEquals(3, scene.texts().count { it == "PDF" })
+                val button = scene.targets().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Смотреть результаты старта" }
+                }
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                protocols.forEach { scene.click(it.name) }
+                assertEquals(listOf("protocol") + protocols.map { it.url }, opened)
+                links = links + StartItem.Result(220, "Маршрут", "https://example.com/map")
+                scene.settle()
+                assertTrue("Полезные ссылки" in scene.texts())
+                scene.click("Маршрут")
+                assertEquals("https://example.com/map", opened.last())
+            }
+        }
+    }
+
+    @Test
     fun fileExpansionAndLinksKeepTheirExactPayloads() {
         val opened = mutableListOf<String>()
         startDetailsScene(width = 320, height = 1600, density = Density(1f, 2f)) {
-            SauceTheme { StartAllFiles(results = files, conditionFile = StartItem.ConditionFile.Base("https://example.com/rules.pdf")) { opened += it } }
+            SauceTheme {
+                Column {
+                    StartAllFiles(results = files, conditionFile = StartItem.ConditionFile.Base("https://example.com/rules.pdf")) { opened += it }
+                }
+            }
         }.use { scene ->
             scene.settle(); scene.assertTextFits()
             assertFalse(scene.texts().contains(files.last().name))
-            scene.click("Ещё 2"); scene.assertTextFits()
+            scene.click("Ещё 1"); scene.assertTextFits()
             scene.click(files.last().name)
             assertEquals(files.last().url, opened.last())
             scene.click("Положение"); assertEquals("https://example.com/rules.pdf", opened.last())
@@ -468,10 +530,10 @@ class StartDetailsDesignTest {
             } }
         }.use { scene ->
             scene.settle()
-            assertFalse(scene.texts().contains("Файлы и ссылки"))
+            assertFalse(scene.texts().contains("Файлы протоколов"))
             partial = false
             scene.settle(frames = 6, step = 50_000_000L)
-            for (label in listOf("Файлы и ссылки", "Контактное лицо", "Дистанции", "Участники", "COMMENTS_SLOT", "DONATIONS_SLOT"))
+            for (label in listOf("Файлы протоколов", "Контактное лицо", "Дистанции", "Участники", "COMMENTS_SLOT", "DONATIONS_SLOT"))
                 assertTrue(scene.texts().contains(label), "Ready section still hidden: $label")
         }
     }

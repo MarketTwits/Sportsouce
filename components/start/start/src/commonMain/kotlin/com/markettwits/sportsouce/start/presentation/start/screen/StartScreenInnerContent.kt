@@ -124,8 +124,9 @@ internal fun StartScreenInnerContent(
                     onRetry = onRetryParticipantInfo,
                 )
             }
+            StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile,
+                onClickResults = onClickMembersResults, onClickFile = onClickUrl)
             StartRefundRulesPanel(innerModifier, refundRules, refundRulesLoading, refundRulesError, onRetryRefundRules)
-            StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile, onClickUrl)
             StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)
             StartReviewPanel(innerModifier, data.reviewState)
             StartAlbums(Modifier.padding(vertical = SauceSpacing.small), data.startAlbum, onClickFullAlbum)

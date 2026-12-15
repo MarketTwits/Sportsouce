@@ -9,6 +9,8 @@ import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMemberResultV
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemoteNew
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemoteOld
+import com.markettwits.sportsouce.start.cloud.model.start.fields.Result as RemoteResult
+import com.markettwits.sportsouce.start.cloud.model.start.fields.UsefulLinks
 import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbum
 import com.markettwits.sportsouce.start.data.start.mapper.albums.StartAlbumsToUiMapper
 import com.markettwits.sportsouce.start.data.start.mapper.comments.StartCommentsToUiMapper
@@ -58,28 +60,11 @@ internal class StartRemoteToUiMapperBase(
                     paymentDisabled = startRemote.paymentDisabled ?: false,
                     organizers = startRemote.organizers,
                     commentsRemote = comments,
-                    conditionFile = if (startRemote.conditionFile != null) {
-                        StartItem.ConditionFile.Base(startRemote.conditionFile?.fullPath ?: "")
-                    } else {
-                        StartItem.ConditionFile.Empty
-                    },
+                    conditionFile = startRemote.conditionFile?.fullPath?.trim()?.takeIf { it.isNotEmpty() }
+                        ?.let { StartItem.ConditionFile.Base(it) } ?: StartItem.ConditionFile.Empty,
                     paymentType = startRemote.paymentType ?: "",
-                    result = startRemote.results?.filter {
-                        it.file != null
-                    }?.map {
-                        StartItem.Result(
-                            id = it.id,
-                            name = it.name,
-                            url = it.file?.fullPath ?: ""
-                        )
-                    } ?: emptyList(),
-                    usefulLinks = startRemote.usefulLinks?.map {
-                        StartItem.Result(
-                            id = it.id,
-                            name = it.text,
-                            url = it.url,
-                        )
-                    } ?: emptyList(),
+                    result = startRemote.results.orEmpty().mapNotNull { it.toProtocol() },
+                    usefulLinks = startRemote.usefulLinks.orEmpty().mapNotNull { it.toLink() },
                     startAlbum = albumsMapper.map(startAlbum),
                     regLink = startRemote.regLink ?: "",
                     startTimes = startTimesMapper.map(
@@ -145,36 +130,17 @@ internal class StartRemoteToUiMapperBase(
                     paymentDisabled = startRemote.startData.paymentDisabled ?: false,
                     organizers = startRemote.startData.organizers,
                     commentsRemote = comments,
-                    conditionFile = if (startRemote.startData.conditionFile != null) {
-                        StartItem.ConditionFile.Base(
-                            startRemote.startData.conditionFile?.fullPath ?: ""
-                        )
-                    } else {
-                        StartItem.ConditionFile.Empty
-                    },
+                    conditionFile = startRemote.startData.conditionFile?.fullPath?.trim()?.takeIf { it.isNotEmpty() }
+                        ?.let { StartItem.ConditionFile.Base(it) } ?: StartItem.ConditionFile.Empty,
                     paymentType = startRemote.startData.paymentType ?: "",
-                    result = startRemote.startData.results.filter {
-                        it.file != null
-                    }.map {
-                        StartItem.Result(
-                            id = it.id,
-                            name = it.name,
-                            url = it.file?.fullPath ?: ""
-                        )
-                    },
+                    result = startRemote.startData.results.orEmpty().mapNotNull { it.toProtocol() },
                     kindOfSports = startRemote.startData.kindOfSports?.map {
                         StartItem.KindOfSport(
                             id = it.id,
                             name = it.name
                         )
                     } ?: emptyList(),
-                    usefulLinks = startRemote.startData.usefulLinks?.map {
-                        StartItem.Result(
-                            id = it.id,
-                            name = it.text,
-                            url = it.url,
-                        )
-                    } ?: emptyList(),
+                    usefulLinks = startRemote.startData.usefulLinks.orEmpty().mapNotNull { it.toLink() },
                     startAlbum = albumsMapper.map(startAlbum),
                     regLink = startRemote.startData.regLink ?: "",
                     startTimes = startTimesMapper.map(
@@ -227,4 +193,14 @@ internal class StartRemoteToUiMapperBase(
         return membersMapper.map(startMember, paymentDisabled)
     }
 
+}
+
+private fun RemoteResult.toProtocol(): StartItem.Result? {
+    val url = file?.fullPath?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return StartItem.Result(id, name.trim().ifBlank { "Протокол" }, url)
+}
+
+private fun UsefulLinks.toLink(): StartItem.Result? {
+    val target = url.trim().ifBlank { return null }
+    return StartItem.Result(id, text.trim().ifBlank { target.substringAfter("://").substringBefore('/') }, target)
 }

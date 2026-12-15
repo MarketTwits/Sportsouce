@@ -7,6 +7,7 @@ import com.markettwits.sportsouce.profile.results.domain.poster
 import com.markettwits.sportsouce.profile.results.domain.ResultPoster
 import com.markettwits.sportsouce.profile.results.presentation.screen.ResultPosterSheet
 import com.markettwits.sportsouce.start.presentation.result.components.FindResultContent
+import com.markettwits.sportsouce.start.presentation.result.components.getActiveFiltersCount
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,6 +70,7 @@ fun StartMemberResultsScreen(component: StartMemberResultsComponent) {
         StartMemberResultsItemsContentPaging(
             totalCount = state.totalCount,
             items = pagingItems,
+            filtered = state.filterState.searchQuery.isNotBlank() || getActiveFiltersCount(state.filterState) > 0,
             protocol = protocol,
             mine = mine.keys,
             selected = selected,

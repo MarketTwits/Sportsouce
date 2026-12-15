@@ -37,6 +37,24 @@ class StartDateMappingTest {
         "status":null,"viewsCount":1
     }"""
 
+    @Test fun startAttachmentsIgnoreEmptyLinksAndFilesInBothResponses() {
+        val links = json.parseToJsonElement("""[
+            {"id":219,"start_id":334,"url":"","text":""},
+            {"id":220,"start_id":334,"url":"  ","text":"Ссылка"},
+            {"id":221,"start_id":334,"url":" https://sportsauce.ru/starts ","text":""}
+        ]""")
+        val results = json.parseToJsonElement("""[
+            {"id":398,"start_id":334,"name":"5 км группы","fileID":14448,"createdAt":"","updatedAt":"",
+             "file":{"id":14448,"name":"5.pdf","path":"files","fullPath":"https://example.com/5.pdf"}},
+            {"id":399,"start_id":334,"name":"Нет файла","fileID":null,"createdAt":"","updatedAt":"","file":null}
+        ]""")
+        for (old in listOf(false, true)) {
+            val item = map(JsonObject(payload(old) + mapOf("useful_links" to links, "results" to results)), old)
+            assertEquals(StartItem.Result(221, "sportsauce.ru", "https://sportsauce.ru/starts"), item.usefulLinks.single())
+            assertEquals(StartItem.Result(398, "5 км группы", "https://example.com/5.pdf"), item.result.single())
+        }
+    }
+
     @Test fun archiveMetadataIsOptionalAndIndependentFromSeries() {
         val archive = buildJsonObject { put("id", 1); put("name", "Страшно добрый забег"); put("description", "") }
         val series = buildJsonObject { put("id", 3); put("name", "Парковая серия 2026") }

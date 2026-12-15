@@ -1,9 +1,11 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -36,7 +38,7 @@ fun StartAlbumScreen(component: StartAlbumComponent) {
         ) { padding ->
             AdaptivePane(Modifier.fillMaxSize().padding(padding)) {
                 if (state.images.isNotEmpty()) StartAlbumScreenContent(items = state.images, selection = state.selectedPhotos, onEvent = component::obtainEvent)
-                else AlbumEmptyCard()
+                else AlbumEmptyCard(Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()))
             }
         }
     }

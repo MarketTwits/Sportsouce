@@ -1,7 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.animation.AnimatedContent
-import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -37,11 +36,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.selection.SauceScrollableTabs
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -120,16 +121,13 @@ internal fun StartParticipantInfoPanels(
         }
     }
     if (state.loadFailed) {
-        StartContentBasePanel(modifier, "Информация для участников") {
-            Text(
-                text = if (selected != null) "Не удалось обновить информацию для участников." else
-                    "Не удалось загрузить информацию для участников.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SauceTheme.colors.textSecondary,
-            )
-            SauceButton("Повторить", onRetry, loading = state.isLoading,
-                variant = SauceButtonVariant.Outlined, fillWidth = false)
-        }
+        SauceErrorMessage(
+            modifier = modifier,
+            title = if (selected == null) "Не удалось загрузить информацию для участников"
+            else "Не удалось обновить информацию для участников",
+            retryEnabled = !state.isLoading,
+            onClickRetry = onRetry,
+        )
     }
 }
 

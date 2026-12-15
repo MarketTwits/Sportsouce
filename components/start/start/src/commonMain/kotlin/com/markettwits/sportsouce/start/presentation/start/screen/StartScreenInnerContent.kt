@@ -95,7 +95,7 @@ internal fun StartScreenInnerContent(
             }
         }
         if (error != null) {
-            StartDetailsLoadError(innerModifier, isPartialData = isPartialData, hasData = true, onClickRetry = onClickRetry)
+            StartDetailsLoadError(innerModifier, error, isPartialData, onClickRetry)
         }
         StartEntryActions(
             modifier = innerModifier,

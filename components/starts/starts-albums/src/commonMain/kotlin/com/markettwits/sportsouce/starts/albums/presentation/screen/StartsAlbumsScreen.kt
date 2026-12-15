@@ -1,12 +1,9 @@
 package com.markettwits.sportsouce.starts.albums.presentation.screen
 
-import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,13 +19,15 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
 import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
 import com.markettwits.core_ui.items.components.filter.SauceFilterSummaryBar
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.albums.domain.StartAlbumsItem
@@ -250,12 +249,10 @@ private fun AlbumsEmptyCard(
             null,
         )
     }
-    SauceListStateCard(
+    SauceEmptyState(
         title = title,
         description = description,
-        icon = Icons.Outlined.PhotoLibrary,
-        iconTint = SauceTheme.colors.textMuted,
-        iconContainerColor = SauceTheme.colors.surfaceSubtle,
+        illustration = SauceEmptyIllustration.Photos,
         primaryAction = primary,
         secondaryAction = secondary,
     )

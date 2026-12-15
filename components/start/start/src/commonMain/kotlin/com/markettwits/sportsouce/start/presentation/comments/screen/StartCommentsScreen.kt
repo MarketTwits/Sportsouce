@@ -1,14 +1,11 @@
 package com.markettwits.sportsouce.start.presentation.comments.screen
 
-import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentSkeleton
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,7 +20,8 @@ import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
@@ -42,6 +40,7 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.CRITERIA_REVIEW_SCALE
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentCard
+import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentSkeleton
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentTextField
 import com.markettwits.sportsouce.start.presentation.comments.components.StartReviewEditor
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsFilter
@@ -232,7 +231,7 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                                 is CommentMode.Base -> {
                                     if (state.visibleComments.isEmpty()) {
                                         item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                                            SauceListStateCard(
+                                            SauceEmptyState(
                                                 title = when (state.filter) {
                                                     StartCommentsFilter.All -> "Комментариев пока нет"
                                                     StartCommentsFilter.Unanswered -> "Нет вопросов без ответа"
@@ -244,7 +243,7 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                                                 } else {
                                                     null
                                                 },
-                                                icon = Icons.Default.ChatBubbleOutline,
+                                                illustration = SauceEmptyIllustration.Messages,
                                                 primaryAction = if (state.filter != StartCommentsFilter.All) {
                                                     SauceStateAction(
                                                         label = "Показать все",
@@ -298,14 +297,14 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                                         )
                                     }
                                     if (parent.replies.isEmpty()) item(key = "no_replies", span = { GridItemSpan(maxLineSpan) }) {
-                                        SauceListStateCard(
+                                        SauceEmptyState(
                                             title = "Ответов пока нет",
                                             description = if (state.comments.postingAvailable) {
                                                 "Напишите первый ответ в этой ветке"
                                             } else {
                                                 null
                                             },
-                                            icon = Icons.Default.ChatBubbleOutline,
+                                            illustration = SauceEmptyIllustration.Messages,
                                             compact = true,
                                         )
                                     }

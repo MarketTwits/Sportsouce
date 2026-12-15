@@ -1,43 +1,47 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
-import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.paging.*
 import androidx.paging.compose.LazyPagingItems
-import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
-import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.album.domain.AlbumPhoto
 import com.markettwits.sportsouce.start.presentation.album.domain.StartAlbumDetails
 import com.markettwits.sportsouce.start.presentation.album.presentation.store.StartAlbumStore
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -190,7 +194,13 @@ internal fun PagedAlbumContent(
                             }
                             !loading && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 if (albumState.selectedTags.isEmpty()) AlbumEmptyCard(noticeModifier)
-                                else AlbumPhotoNotice("Фото не найдены", "Попробуйте выбрать другие теги.", "Все фото", onClear, noticeModifier)
+                                else SauceEmptyState(
+                                    title = "Фото не найдены",
+                                    description = "Попробуйте выбрать другие теги.",
+                                    modifier = noticeModifier,
+                                    illustration = SauceEmptyIllustration.Photos,
+                                    primaryAction = SauceStateAction("Сбросить теги", onClear, SauceButtonVariant.Outlined),
+                                )
                             }
                         }
                         items(photos.itemCount, key = { index -> "photo-$index" }, contentType = { "photo" }) { index ->
@@ -287,11 +297,11 @@ internal fun PagedAlbumContent(
 
 @Composable
 private fun AlbumPhotoNotice(title: String, description: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    OnBackgroundCard(modifier) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-            SauceButton(action, onAction, variant = SauceButtonVariant.Outlined)
-        }
-    }
+    SauceErrorMessage(
+        modifier = modifier,
+        title = title,
+        description = description,
+        retryLabel = action,
+        onClickRetry = onAction,
+    )
 }

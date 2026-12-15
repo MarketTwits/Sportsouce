@@ -40,6 +40,7 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 /**
  * Supply [indicatorCenterY] and [floatingGlass] when the indicator sits beside floating header actions.
  * When [floatingGlass] returns null, the indicator uses the solid surface of those actions.
+ * [showIndicator] controls only the visual overlay, including its exit animation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +50,7 @@ fun PullToRefreshScreen(
     onRefresh: () -> Unit,
     indicatorCenterY: Dp? = null,
     floatingGlass: (() -> SauceFloatingActionGlass?)? = null,
-    showIndicatorWhileRefreshing: Boolean = true,
+    showIndicator: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     if (isUsingPullToRefreshAvailable) {
@@ -61,7 +62,7 @@ fun PullToRefreshScreen(
             state = state,
             onRefresh = onRefresh,
             indicator = {
-                if (!isRefreshing || showIndicatorWhileRefreshing) {
+                if (showIndicator) {
                     SauceRefreshIndicator(
                         state = state,
                         isRefreshing = isRefreshing,

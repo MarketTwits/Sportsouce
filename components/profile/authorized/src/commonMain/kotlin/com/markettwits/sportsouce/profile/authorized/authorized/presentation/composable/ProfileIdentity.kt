@@ -27,7 +27,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.extensions.formatRussianPhone
-import com.markettwits.core_ui.items.image.social_networks.*
+import com.markettwits.core_ui.items.image.social_networks.SocialBrand
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
 
@@ -86,19 +86,24 @@ internal fun ProfileIdentity(
     if (showSocials && hasLinks) {
         DefaultModalBottomSheet(onDismissRequest = { showSocials = false }, title = "Соцсети") {
             Column(Modifier.sauceVerticalScroll(rememberScrollState()).padding(horizontal = SauceSpacing.large)) {
-                fun open(url: String) {
-                    showSocials = false
-                    onSocialNetworkClick(url)
+                @Composable
+                fun socialRow(brand: SocialBrand, url: String) {
+                    SauceActionRow(
+                        title = brand.label,
+                        icon = brand.icon,
+                        iconTint = Color.Unspecified,
+                        trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        onClick = {
+                            showSocials = false
+                            onSocialNetworkClick(url)
+                        },
+                    )
                 }
                 with(socialNetwork) {
-                    if (instagram.isNotBlank()) SauceActionRow("Instagram", { open(instagram) },
-                        icon = InstagramIcon, iconTint = colors.instagramBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
-                    if (telegram.isNotBlank()) SauceActionRow("Telegram", { open(telegram) },
-                        icon = IconTelegram, iconTint = colors.telegramBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
-                    if (vk.isNotBlank()) SauceActionRow("ВКонтакте", { open(vk) },
-                        icon = IconVk, iconTint = colors.vkBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
-                    if (whatsapp.isNotBlank()) SauceActionRow("WhatsApp", { open("https://wa.me/" + whatsapp.filter(Char::isDigit)) },
-                        icon = WhatsappIcon, iconTint = colors.whatsappBrand, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew)
+                    if (instagram.isNotBlank()) socialRow(SocialBrand.Instagram, instagram)
+                    if (telegram.isNotBlank()) socialRow(SocialBrand.Telegram, telegram)
+                    if (vk.isNotBlank()) socialRow(SocialBrand.VK, vk)
+                    if (whatsapp.isNotBlank()) socialRow(SocialBrand.WhatsApp, "https://wa.me/" + whatsapp.filter(Char::isDigit))
                 }
                 HorizontalDivider(color = colors.border)
                 SauceActionRow("Изменить социальные сети", {

@@ -357,9 +357,14 @@ class ProfileDesignTest {
                     frame.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
                 }
                 val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
-                for (color in listOf(colors.instagramBrand, colors.telegramBrand, colors.vkBrand, colors.whatsappBrand)) {
-                    assertTrue(pixels.count { it == color.toArgb() } >= 8, "Missing social icon color $color")
-                }
+                fun hasColor(red: IntRange, green: IntRange, blue: IntRange) = pixels.count {
+                    (it shr 16 and 255) in red && (it shr 8 and 255) in green && (it and 255) in blue
+                } >= 8
+                assertTrue(hasColor(230..255, 0..60, 70..235), "Instagram pink")
+                assertTrue(hasColor(240..255, 95..220, 0..55), "Instagram orange")
+                assertTrue(hasColor(30..45, 154..175, 212..240), "Telegram blue")
+                assertTrue(hasColor(0..0, 119..119, 255..255), "VK blue")
+                assertTrue(hasColor(30..95, 175..215, 50..110), "WhatsApp green")
             }
         }
     }

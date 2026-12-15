@@ -18,6 +18,8 @@ import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewpo
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.sportsouce.edit_profile.about.presentation.components.EditProfileAboutContent
+import com.markettwits.sportsouce.edit_profile.social_network.domain.UserSocialNetwork
+import com.markettwits.sportsouce.edit_profile.social_network.presentation.components.ProfileSocialNetworkContent
 import com.markettwits.sportsouce.edit_profile.about.presentation.store.EditProfileAboutStore
 import com.markettwits.sportsouce.edit_profile.info.domain.models.UserData
 import com.markettwits.sportsouce.edit_profile.info.presentation.components.EditProfileInfoFieldsContent
@@ -36,6 +38,23 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProfileEditorDesignTest {
+    @Test fun socialLogosKeepTheirLabelsAndKeyboardFieldsAtLargeFontSizes() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(360, 1200, density = Density(1f, 1.5f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    Palette(dark) { ProfileSocialNetworkContent(user = UserSocialNetwork("", "", "", "")) {} }
+                }
+            }.use { scene ->
+                scene.settle()
+                val labels = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue(labels.containsAll(listOf("Telegram", "WhatsApp", "ВКонтакте", "Instagram")))
+                val fields = scene.nodes().filter { it.config.contains(SemanticsActions.SetText) }
+                assertEquals(4, fields.size)
+                fields.forEach { assertTrue(it.config.contains(SemanticsActions.RequestFocus)) }
+            }
+        }
+    }
+
     @Test fun editorRowsMatchSettingsTypographyAndSemanticDangerColor() {
         for (dark in listOf(false, true)) {
             ImageComposeScene(width = 390, height = 840) {

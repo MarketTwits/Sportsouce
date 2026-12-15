@@ -26,6 +26,7 @@ data class SauceStateAction(
     val label: String,
     val onClick: () -> Unit,
     val variant: SauceButtonVariant = SauceButtonVariant.Soft,
+    val enabled: Boolean = true,
 )
 
 /** Shared empty/message/error state card with optional primary and secondary actions. */
@@ -96,6 +97,7 @@ fun SauceListStateCard(
                                     title = action.label,
                                     onClick = action.onClick,
                                     variant = action.variant,
+                                    enabled = action.enabled,
                                     fillWidth = false,
                                 )
                             }
@@ -104,6 +106,7 @@ fun SauceListStateCard(
                                     title = action.label,
                                     onClick = action.onClick,
                                     variant = action.variant,
+                                    enabled = action.enabled,
                                     fillWidth = false,
                                 )
                             }
@@ -119,6 +122,7 @@ fun SauceListStateCard(
                                     title = action.label,
                                     onClick = action.onClick,
                                     variant = action.variant,
+                                    enabled = action.enabled,
                                     fillWidth = false,
                                 )
                             }
@@ -127,6 +131,7 @@ fun SauceListStateCard(
                                     title = action.label,
                                     onClick = action.onClick,
                                     variant = action.variant,
+                                    enabled = action.enabled,
                                     fillWidth = false,
                                 )
                             }

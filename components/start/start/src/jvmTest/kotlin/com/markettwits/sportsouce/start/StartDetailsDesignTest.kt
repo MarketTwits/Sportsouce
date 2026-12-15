@@ -461,6 +461,47 @@ class StartDetailsDesignTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun organizerLogosKeepTheirOriginalUrlsAndFocusAcrossThemes() {
+        val networks = listOf("vk", "telegram", " Instagram ", "WhatsApp", "other", "vk").mapIndexed { i, code ->
+            SocialNetwork(code, i, 1, null, if (i == 5) " " else "https://example.com/$i")
+        }
+        val labels = listOf("ВКонтакте", "Telegram", "Instagram", "WhatsApp", "other")
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val opened = mutableListOf<String>()
+            startDetailsScene(360, 460, Density(1f, 1.5f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                        OrganizerContactContent(person.copy(socialNetworks = networks, phone = null),
+                            { opened += it }, {}, Modifier.fillMaxSize().background(colors.surface).padding(16.dp))
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.assertTextFits()
+                assertEquals(labels.size, scene.targets().size)
+                val theme = when (colors) {
+                    LightSauceColors -> "light"
+                    DeepBlackSauceColors -> "black"
+                    else -> "dark"
+                }
+                scene.save("organizer-socials-$theme")
+                for (label in labels) {
+                    val button = scene.targets().single {
+                        label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                    }
+                    assertTrue(button.size.width >= 48 && button.size.height >= 48)
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                }
+                assertEquals(networks.take(5).map { it.url }, opened)
+            }
+        }
+    }
+
     @Test
     fun contactTargetsKeepPhoneAndSocialUrlsAndRemainAtLeast48Dp() {
         val opened = mutableListOf<String>(); val phones = mutableListOf<String>()

@@ -1,11 +1,13 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
@@ -26,8 +29,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
-import com.markettwits.core_ui.items.image.social_networks.IconTelegram
-import com.markettwits.core_ui.items.image.social_networks.IconVk
+import com.markettwits.core_ui.items.image.social_networks.SocialBrand
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Organizer
 
@@ -66,7 +68,7 @@ internal fun StartOrganizers(modifier: Modifier = Modifier, organizer: List<Orga
     selected?.let { person ->
         DefaultModalBottomSheet(title = "Контакты организатора", onDismissRequest = { selected = null }) {
             OrganizerContactContent(person, onClickUrl, onClickPhone,
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(SauceSpacing.large))
+                Modifier.fillMaxWidth().sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large))
         }
     }
 }
@@ -125,20 +127,41 @@ internal fun OrganizerContactContent(person: Organizer, onClickUrl: (String) -> 
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 networks.forEach { social ->
-                    val label = when (social.code) { "vk" -> "ВКонтакте"; "telegram" -> "Telegram"; else -> social.code.ifBlank { "Ссылка" } }
-                    val color = SauceTheme.colors.actionSoft
-                    val icon = when (social.code) { "vk" -> IconVk; "telegram" -> IconTelegram; else -> Icons.AutoMirrored.Filled.OpenInNew }
-                    Surface(onClick = { social.url?.let(onClickUrl) }, modifier = Modifier.size(SauceSizes.touchTarget),
-                        shape = SauceShapes.field, color = color) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, label, Modifier.size(SauceSizes.icon),
-                                tint = SauceTheme.colors.onActionSoft)
-                        }
-                    }
+                    OrganizerSocialButton(social.code) { social.url?.let(onClickUrl) }
                 }
             }
         }
         if (!person.hasContacts()) Text("Контактная информация недоступна", Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textMuted)
+    }
+}
+
+@Composable
+private fun OrganizerSocialButton(code: String, onClick: () -> Unit) {
+    val brand = SocialBrand.fromCode(code)
+    val colors = SauceTheme.colors
+    val interactions = remember { MutableInteractionSource() }
+    SauceClickTarget(
+        modifier = Modifier.size(SauceSizes.touchTarget),
+        interactionSource = interactions,
+        onClick = onClick,
+    ) {
+        Box(
+            modifier = Modifier.matchParentSize().saucePressFeedback(interactions)
+                .background(colors.surfaceSubtle.copy(alpha = .65f), SauceShapes.field)
+                .border(Dp.Hairline, colors.border.copy(alpha = .55f), SauceShapes.field),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (brand != null) {
+                Image(brand.icon, brand.label, Modifier.size(SauceSizes.icon + SauceSpacing.extraSmall))
+            } else {
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = code.ifBlank { "Ссылка" },
+                    modifier = Modifier.size(SauceSizes.icon),
+                    tint = colors.action,
+                )
+            }
+        }
     }
 }

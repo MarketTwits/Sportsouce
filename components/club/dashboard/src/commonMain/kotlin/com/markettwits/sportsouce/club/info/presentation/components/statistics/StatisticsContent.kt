@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.sportsouce.club.common.presentation.ClubMetricsRow
 import com.markettwits.sportsouce.club.common.presentation.ClubNotice
@@ -23,7 +24,7 @@ internal fun StatisticContents(modifier: Modifier = Modifier, statistics: List<S
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (statistics.isEmpty()) {
-                item { ClubNotice("Данных пока нет", "Информация появится здесь позже.") }
+                item { ClubNotice("Данных пока нет", "Информация появится здесь позже.", illustration = SauceEmptyIllustration.Medal) }
             }
             items(rows, key = { it.first().id }) { metrics ->
                 ClubMetricsRow(metrics, Modifier.heightIn(min = 116.dp))

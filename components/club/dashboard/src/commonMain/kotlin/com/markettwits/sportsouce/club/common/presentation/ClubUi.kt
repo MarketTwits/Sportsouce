@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.club.common.presentation
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,10 +17,12 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.buttons.SauceButton
-import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -62,12 +63,25 @@ internal fun ClubLoading(label: String = "Загрузка клуба") {
 }
 
 @Composable
-internal fun ClubNotice(title: String, description: String, retry: (() -> Unit)? = null) {
-    OnBackgroundCard {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-            if (retry != null) SauceButton("Повторить попытку", retry, variant = SauceButtonVariant.Outlined)
-        }
+internal fun ClubNotice(
+    title: String,
+    description: String,
+    retry: (() -> Unit)? = null,
+    illustration: SauceEmptyIllustration = SauceEmptyIllustration.Trail,
+) {
+    if (retry != null) {
+        SauceErrorMessage(
+            title = title,
+            description = description,
+            retryLabel = "Повторить попытку",
+            onClickRetry = retry,
+        )
+        return
     }
+    SauceEmptyState(
+        title = title,
+        description = description,
+        illustration = illustration,
+        compact = true,
+    )
 }

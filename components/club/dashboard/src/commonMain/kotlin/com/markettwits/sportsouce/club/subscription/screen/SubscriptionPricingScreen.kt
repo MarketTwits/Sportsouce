@@ -1,20 +1,21 @@
 package com.markettwits.sportsouce.club.subscription.screen
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.commerce.SauceQuantityStepper
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.extensions.formatRubles
@@ -49,7 +50,7 @@ internal fun SubscriptionPricingContent(state: SubscriptionPricingStore.State, e
         }
         if (state.error != null) item(key = "error") { ClubNotice("Не удалось загрузить абонементы", "Попробуйте обновить данные.", { event(SubscriptionPricingStore.Intent.RetryRequest) }) }
         if (state.isLoading && state.subscriptions.isEmpty()) item(key = "loading") { ClubLoading("Загрузка абонементов") }
-        else if (group == null && state.error == null) item(key = "empty") { ClubNotice("Абонементов пока нет", "Доступные форматы можно уточнить при записи на тренировку.") }
+        else if (group == null && state.error == null) item(key = "empty") { ClubNotice("Абонементов пока нет", "Доступные форматы можно уточнить при записи на тренировку.", illustration = SauceEmptyIllustration.Calendar) }
         items(group?.subscription.orEmpty(), key = { "subscription-${it.id}" }) { subscription ->
             SubscriptionCard(subscription, state.priceCalculations[subscription.id.toString()], state.isLoading, event)
         }

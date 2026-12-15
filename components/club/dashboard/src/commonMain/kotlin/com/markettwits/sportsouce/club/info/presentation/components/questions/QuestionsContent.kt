@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -43,7 +44,7 @@ internal fun QuestionsContent(modifier: Modifier = Modifier, questions: List<Que
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (questions.isEmpty()) {
-            item { ClubNotice("Вопросов пока нет", "Информацию можно уточнить при записи на тренировку.") }
+            item { ClubNotice("Вопросов пока нет", "Информацию можно уточнить при записи на тренировку.", illustration = SauceEmptyIllustration.Messages) }
         }
         itemsIndexed(questions, key = { _, question -> question.id }) { index, question ->
             val open = question.id in expanded

@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,7 +16,10 @@ import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.dialog.*
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.*
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -125,7 +127,16 @@ internal fun ResultsActionContent(state: ResultsActionStore.State, categories: L
                 if (state.searching && state.results.isNullOrEmpty()) item("search-loading") {
                     SauceSkeletonGroup(contentDescription = "Поиск результатов") { ResultsSkeleton() }
                 }
-                if (!state.searching && state.results?.isEmpty() == true) item("not-found", span = { GridItemSpan(maxLineSpan) }) { Text("Совпадений не найдено. Попробуйте другое имя или старт.", color = SauceTheme.colors.textSecondary) }
+                if (!state.searching && state.results?.isEmpty() == true && state.loadError == null && state.error == null) {
+                    item("not-found", span = { GridItemSpan(maxLineSpan) }) {
+                        SauceEmptyState(
+                            title = "Совпадений не найдено",
+                            description = "Попробуйте другое имя или старт.",
+                            illustration = SauceEmptyIllustration.Search,
+                            compact = true,
+                        )
+                    }
+                }
                 items(state.results.orEmpty(), key = { "unmatched-${it.id}" }) { result ->
                     val requested = result.id in state.submittedResults || state.claims.any { it.result?.id == result.id && (it.type != "ADMIN_SUGGESTION" || it.status == "PENDING") }
                     OnBackgroundCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -138,8 +149,21 @@ internal fun ResultsActionContent(state: ResultsActionStore.State, categories: L
                 }
             }
             ResultsAction.Requests -> {
-                if (state.loading && state.candidates.isEmpty() && state.dismissed.isEmpty() && state.claims.isEmpty() && state.suggestions.isEmpty()) item("requests-loading") {
-                    SauceSkeletonGroup(contentDescription = "Загрузка запросов") { ResultsSkeleton() }
+                if (state.candidates.isEmpty() && state.dismissed.isEmpty() &&
+                    state.claims.isEmpty() && state.suggestions.isEmpty()
+                ) {
+                    if (state.loading) item("requests-loading", span = { GridItemSpan(maxLineSpan) }) {
+                        SauceSkeletonGroup(contentDescription = "Загрузка запросов") { ResultsSkeleton() }
+                    } else if (state.loadError == null && state.error == null && state.success == null) {
+                        item("requests-empty", span = { GridItemSpan(maxLineSpan) }) {
+                            SauceEmptyState(
+                                title = "Запросов пока нет",
+                                description = "Найдите свой результат в протоколе, чтобы запросить привязку.",
+                                illustration = SauceEmptyIllustration.Inbox,
+                            )
+                        }
+                    }
+                    return@SauceLazyVerticalGrid
                 }
                 item("matches-title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Возможные совпадения") }
                 if (!state.loading && state.candidates.isEmpty() && state.loadError == null) item("no-matches", span = { GridItemSpan(maxLineSpan) }) { Text("Новых совпадений пока нет.", color = SauceTheme.colors.textSecondary) }

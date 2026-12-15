@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.members.members_list.presentation.components.components
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,12 +8,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.*
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.components.status.*
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
+import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -59,7 +63,13 @@ internal fun MemberTeamContent(
             } }
             state.team?.let { team ->
                 if (requests) {
-                    if (team.incoming.isEmpty() && team.outgoing.isEmpty()) item { TeamEmpty("Запросов пока нет") }
+                    if (team.incoming.isEmpty() && team.outgoing.isEmpty() && state.teamError == null) item {
+                        SauceEmptyState(
+                            title = "Запросов пока нет",
+                            description = "Здесь появятся входящие и отправленные запросы.",
+                            illustration = SauceEmptyIllustration.Inbox,
+                        )
+                    }
                     if (team.incoming.isNotEmpty()) {
                         item { Text("Входящие", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary) }
                         team.incoming.forEach { request -> item(key = "incoming-${request.id}") { TeamRequestCard(request, incoming = true, busy = state.actingTeamKey != null || state.teamLoading,
@@ -71,7 +81,13 @@ internal fun MemberTeamContent(
                     }
                 } else {
                     item { Text("Кто может регистрировать меня", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary) }
-                    if (team.trusted.isEmpty()) item { TeamEmpty("Вы пока никому не предоставили доступ") }
+                    if (team.trusted.isEmpty() && state.teamError == null) item {
+                        SauceEmptyState(
+                            title = "Вы пока никому не предоставили доступ",
+                            illustration = SauceEmptyIllustration.People,
+                            compact = true,
+                        )
+                    }
                     team.trusted.forEach { person -> item(key = "trusted-${person.id}") { MemberAccessCard(person, trusted = true, busy = state.actingTeamKey != null || state.teamLoading,
                         onRelationChanged = { onIntent(MembersListStore.Intent.UpdateRelation(person.userId, it)) },
                         onAutoAcceptChanged = { onIntent(MembersListStore.Intent.UpdateAutoAccept(person.id, it)) }) } }
@@ -156,15 +172,5 @@ private fun TeamRequestCard(request: MemberConnectionRequest, incoming: Boolean,
 
 @Composable
 internal fun TeamError(message: String, onRetry: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-        Text(message, color = SauceTheme.colors.danger.content, style = MaterialTheme.typography.bodyMedium)
-        SauceButton("Повторить", onRetry, variant = SauceButtonVariant.Outlined)
-    }
-}
-
-@Composable
-private fun TeamEmpty(title: String) {
-    OnBackgroundCard {
-        Text(title, Modifier.padding(SauceSpacing.large), color = SauceTheme.colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
-    }
+    SauceErrorMessage(title = message, onClickRetry = onRetry)
 }

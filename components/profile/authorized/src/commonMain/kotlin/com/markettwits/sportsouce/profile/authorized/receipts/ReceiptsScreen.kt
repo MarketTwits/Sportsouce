@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.authorized.receipts
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -12,10 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
@@ -45,13 +48,11 @@ internal fun ReceiptsContent(state: ReceiptLoadState<List<PaidReceipt>>, reload:
             when {
                 state.data == null && state.loading && state.error == null -> item(key = "loading") { ReceiptSkeletons() }
                 state.data?.isEmpty() == true -> item(key = "empty") {
-                    OnBackgroundCard {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Квитанций пока нет", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-                            Text("Здесь появятся квитанции по завершённым регистрациям.",
-                                style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-                        }
-                    }
+                    SauceEmptyState(
+                        title = "Квитанций пока нет",
+                        description = "Здесь появятся квитанции по завершённым регистрациям.",
+                        illustration = SauceEmptyIllustration.Inbox,
+                    )
                 }
                 else -> items(state.data.orEmpty(), key = { "receipt-${it.id}" }) { receipt -> ReceiptCard(receipt) { open(receipt) } }
             }
@@ -105,14 +106,13 @@ fun ReceiptDocumentScreen(component: ReceiptDocumentComponent) {
 
 @Composable
 private fun ReceiptError(message: String, reload: () -> Unit, loading: Boolean, title: String = "Не удалось загрузить квитанции") {
-    OnBackgroundCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
-            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-            SauceButton("Повторить попытку", reload, variant = SauceButtonVariant.Outlined, enabled = !loading)
-        }
-    }
+    SauceErrorMessage(
+        title = title,
+        description = message,
+        retryLabel = "Повторить попытку",
+        retryEnabled = !loading,
+        onClickRetry = reload,
+    )
 }
 
 @Composable

@@ -132,6 +132,27 @@ class MyResultsLayoutTest {
         }
     }
 
+    @Test fun requestsShowOneEmptyMessageAndKeepErrorsSeparate() {
+        for (dark in listOf(false, true)) {
+            val state = mutableStateOf(ResultsActionStore.State(ResultsAction.Requests))
+            ImageComposeScene(320, 800, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = dark) { ResultsActionContent(state.value, emptyList()) {} }
+            }.use { scene ->
+                fun labels() = scene.nodes().flatMap {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { label -> label.text }
+                }
+                scene.settle()
+                scene.checkText()
+                assertTrue("Запросов пока нет" in labels())
+                assertFalse("Возможные совпадения" in labels())
+                state.value = state.value.copy(loadError = "Не удалось загрузить запросы")
+                scene.settle()
+                assertFalse("Запросов пока нет" in labels())
+                assertTrue("Повторить попытку" in labels())
+            }
+        }
+    }
+
     @Test fun actionFormsKeepFieldErrorsAndRequestActionsReachable() {
         for (dark in listOf(false, true)) for (action in ResultsAction.entries) {
             val state = ResultsActionStore.State(action, errors = ExternalResultDraft().errors(false),

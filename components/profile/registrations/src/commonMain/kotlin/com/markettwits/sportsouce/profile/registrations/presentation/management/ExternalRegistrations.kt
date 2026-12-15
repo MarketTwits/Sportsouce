@@ -6,11 +6,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,16 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -73,10 +73,10 @@ internal fun ExternalRegistrationList(
         ) {
             item(key = "external-header", span = { GridItemSpan(maxLineSpan) }) {
                 when {
-                    state.external?.isEmpty() == true && state.externalError == null -> SauceListStateCard(
+                    state.external?.isEmpty() == true && state.externalError == null -> SauceEmptyState(
                         title = "Внешних регистраций пока нет",
                         description = "Добавьте старт, на который зарегистрировались на другом сайте.",
-                        icon = Icons.AutoMirrored.Outlined.EventNote,
+                        illustration = SauceEmptyIllustration.Calendar,
                         primaryAction = SauceStateAction(
                             label = "Добавить регистрацию",
                             onClick = add,
@@ -108,19 +108,10 @@ internal fun ExternalRegistrationList(
 
 @Composable
 private fun ExternalRegistrationListError(message: String, retry: () -> Unit) {
-    val colors = SauceTheme.colors
-    SauceListStateCard(
+    SauceErrorMessage(
         title = "Не удалось загрузить регистрации",
         description = message,
-        icon = Icons.Outlined.ErrorOutline,
-        iconTint = colors.textMuted,
-        iconContainerColor = colors.surfaceSubtle,
-        primaryAction = SauceStateAction(
-            label = "Повторить",
-            onClick = retry,
-            variant = SauceButtonVariant.Outlined,
-        ),
-        compact = true,
+        onClickRetry = retry,
     )
 }
 

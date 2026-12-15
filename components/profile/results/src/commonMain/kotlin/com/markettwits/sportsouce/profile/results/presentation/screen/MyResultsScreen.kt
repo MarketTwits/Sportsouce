@@ -1,31 +1,35 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
-import com.markettwits.core_ui.items.theme.SauceSizes
-import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
-import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.theme.SauceShapes
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
-import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.paging.*
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.*
-import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.results.domain.*
 import com.markettwits.sportsouce.profile.results.presentation.actions.ResultsAction
@@ -105,10 +109,11 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
                     ResultsError("Не удалось загрузить историю результатов", feed::retry)
                 }
                 feed.itemCount == 0 && feed.loadState.refresh is LoadState.NotLoading -> item("empty", span = { GridItemSpan(maxLineSpan) }) {
-                    OnBackgroundCard { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Здесь будет ваша история", style = MaterialTheme.typography.titleMedium)
-                        Text("После участия в старте результат появится автоматически. Результат с другого соревнования можно добавить на проверку.", color = SauceTheme.colors.textSecondary)
-                    } }
+                    SauceEmptyState(
+                        title = "Здесь будет ваша история",
+                        description = "Результаты стартов появятся автоматически. Результат с другого соревнования можно добавить на проверку.",
+                        illustration = SauceEmptyIllustration.Medal,
+                    )
                 }
             }
             items(feed.itemCount, key = { index -> "result-${feed.peek(index)?.key ?: index}" }) { index ->
@@ -139,10 +144,11 @@ internal fun SectionTitle(title: String, subtitle: String? = null) {
 
 @Composable
 internal fun ResultsError(message: String, retry: () -> Unit) {
-    OnBackgroundCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(message, color = SauceTheme.colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
-        SauceButton("Повторить попытку", retry, variant = SauceButtonVariant.Outlined)
-    } }
+    SauceErrorMessage(
+        title = message,
+        retryLabel = "Повторить попытку",
+        onClickRetry = retry,
+    )
 }
 
 @Composable

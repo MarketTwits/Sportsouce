@@ -1,12 +1,11 @@
 package com.markettwits.sportsouce.edit_profile.sizes.presentation.screen
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -19,16 +18,19 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.textField.SauceTextField
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
 import com.markettwits.core_ui.items.theme.*
@@ -38,7 +40,6 @@ import com.markettwits.sportsouce.edit_profile.sizes.domain.ProfileSizeField
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.component.ProfileSizesComponent
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.store.ProfileSizesStore
 import com.markettwits.sportsouce.edit_profile.sizes.presentation.store.ProfileSizesStore.Intent
-import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 fun ProfileSizesScreen(component: ProfileSizesComponent) {
@@ -81,13 +82,12 @@ internal fun ProfileSizesContent(state: ProfileSizesStore.State, onEvent: (Inten
                             }
                         }
                     }
-                    state.loadError != null -> OnBackgroundCard {
-                        Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
-                            Text("Не удалось загрузить размеры", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                            Text(state.loadError, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-                            SauceButton("Повторить", { onEvent(Intent.Retry) })
-                        }
-                    }
+                    state.loadError != null -> SauceErrorMessage(
+                        title = "Не удалось загрузить размеры",
+                        description = state.loadError,
+                        retryVariant = SauceButtonVariant.Primary,
+                        onClickRetry = { onEvent(Intent.Retry) },
+                    )
                     state.data != null -> {
                         Text("Необязательные предпочтения. Не связаны с магазином.",
                             style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)

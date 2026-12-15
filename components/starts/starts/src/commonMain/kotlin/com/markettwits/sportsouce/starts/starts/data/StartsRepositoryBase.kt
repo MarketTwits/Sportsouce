@@ -2,21 +2,25 @@ package com.markettwits.sportsouce.starts.starts.data
 
 import com.arkivanov.decompose.value.MutableValue
 import com.markettwits.cahce.Cache
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.log.LogTagProvider
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import com.markettwits.sportsouce.start.search.filter.data.mapper.StartFilterDomainToRemoteMapper
+import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
+import com.markettwits.sportsouce.start.search.filter.presentation.store.sortSelection
 import com.markettwits.sportsouce.starts.common.domain.*
 import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsUiState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class StartsRepositoryBase(
     private val service: SportSauceStartsApi,
     private val cache: Cache<StartsTabsCacheModel>,
     private val exceptionTracker: ExceptionTracker,
+    private val settings: Cache<StartFilterUi>,
 ) : StartsRepository, LogTagProvider {
 
     override val tag: String = "StartsRepositoryBase"
@@ -25,14 +29,25 @@ internal class StartsRepositoryBase(
 
     // Requests for different tabs may finish in any order. Serialize cache merges and
     // coalesce work for the same tab without blocking another tab's refresh.
-    private val tabLocks = List(4) { Mutex() }
+    private val filterMapper = StartFilterDomainToRemoteMapper.Base()
+    private val tabLocks = List(StartsTab.entries.size) { Mutex() }
     private val cacheLock = Mutex()
     private val refreshingTabs = mutableSetOf<Int>()
 
-    override suspend fun starts(forced: Boolean, page: Int) {
-        val tab = StartsTab.fromPage(page)
+    override suspend fun starts(forced: Boolean, page: Int) =
+        refresh(StartsTab.fromPage(page), forced)
+
+    override suspend fun applyPersonalFilter(filter: StartFilterUi) {
+        if (filter.hasInvalidPeriod) return
+        refresh(StartsTab.PERSONAL, forced = false, replacement = filter.selections())
+    }
+
+    private suspend fun refresh(tab: StartsTab, forced: Boolean, replacement: StartFilterUi? = null) {
         val lock = tabLocks[tab.page]
-        if (!lock.tryLock()) {
+        if (replacement != null) {
+            // Applying a new selection must never join a request for the previous one.
+            lock.lock()
+        } else if (!lock.tryLock()) {
             if (!forced) return
             val current = starts.value as? StartsUiState.Success
             if (current?.tabs?.get(tab.page)?.isLoading == true) {
@@ -46,10 +61,32 @@ internal class StartsRepositoryBase(
         }
         try {
             val cached = cache.get() ?: StartsTabsCacheModel()
+            val filter = if (tab == StartsTab.PERSONAL) {
+                if (replacement == null) settings.get()
+                else replacement.takeUnless { it.filterIsEmpty() }.also {
+                    if (it == null) settings.clear() else settings.set(value = it)
+                }
+            } else null
             val currentState = ensureSuccessState(cached)
+            if (tab == StartsTab.PERSONAL && filter == null) {
+                starts.value = currentState.updateTab(tab) {
+                    StartsTabUiState(isInitialized = true, endReached = true)
+                }
+                if (cached.personalFilter != null) saveTab(tab, emptyList(), null)
+                return
+            }
             if (forced) refreshingTabs.add(tab.page)
+            val previous = currentState.tabs[tab.page]
+            val rows = when {
+                previous.personalFilter == filter -> previous.items
+                cached.personalFilter == filter -> cached.personal
+                else -> emptyList()
+            }
             starts.value = currentState.updateTab(tab) { state ->
                 state.copy(
+                    items = rows,
+                    personalFilter = filter,
+                    endReached = state.personalFilter == filter && state.endReached,
                     isLoading = true,
                     error = null,
                     isInitialized = true,
@@ -58,9 +95,9 @@ internal class StartsRepositoryBase(
 
             // Revalidate the loaded window so returning to a scrolled list does not
             // shrink it back to the first page and move the user's scroll position.
-            val limit = maxOf(STARTS_PAGE_SIZE, currentState.tabs[tab.page].items.size)
-            val items = loadPage(tab = tab, offset = 0, limit = limit)
-            val updatedCache = saveTab(tab, items)
+            val limit = maxOf(STARTS_PAGE_SIZE, rows.size)
+            val items = loadPage(tab, filter, offset = 0, limit = limit)
+            val updatedCache = saveTab(tab, items, filter)
             starts.value = ensureSuccessState(updatedCache)
             updateTab(tab) {
                 it.copy(
@@ -75,9 +112,10 @@ internal class StartsRepositoryBase(
         } catch (error: Throwable) {
             report(error)
             val current = starts.value as? StartsUiState.Success
-            if (current != null && current.tabs.any { it.items.isNotEmpty() }) {
+            if (current != null && (tab == StartsTab.PERSONAL || current.tabs.any { it.items.isNotEmpty() } ||
+                current.tabs[StartsTab.PERSONAL.page].isInitialized)) {
                 updateTab(tab) {
-                    it.copy(error = if (it.items.isEmpty()) error.mapToSauceError() else null)
+                    it.copy(error = if (it.items.isEmpty() || tab == StartsTab.PERSONAL) error.mapToSauceError() else null)
                 }
             } else {
                 starts.value = StartsUiState.Failed(error.mapToSauceError())
@@ -96,17 +134,17 @@ internal class StartsRepositoryBase(
         try {
             val currentState = starts.value as? StartsUiState.Success ?: return
             val tabState = currentState.tabs[tab.page]
-            if (!tabState.isInitialized || tabState.isLoading || tabState.endReached) return
+            if (!tabState.isInitialized || tabState.isLoading || tabState.endReached || tabState.items.isEmpty()) return
             updateTab(tab) { it.copy(isAppending = true, error = null) }
-            val pageItems = loadPage(tab = tab, offset = tabState.items.size)
+            val pageItems = loadPage(tab, tabState.personalFilter, offset = tabState.items.size)
             val merged = (tabState.items + pageItems).distinctBy(StartsListItem::id)
-            val updatedCache = saveTab(tab, merged)
+            val updatedCache = saveTab(tab, merged, tabState.personalFilter)
             starts.value = ensureSuccessState(updatedCache)
             updateTab(tab) {
                 it.copy(
                     items = merged,
                     error = null,
-                    endReached = pageItems.size < STARTS_PAGE_SIZE,
+                    endReached = pageItems.size < STARTS_PAGE_SIZE || merged.size == tabState.items.size,
                     isInitialized = true,
                 )
             }
@@ -115,7 +153,7 @@ internal class StartsRepositoryBase(
         } catch (error: Throwable) {
             report(error)
             updateTab(tab) {
-                it.copy(error = if (it.items.isEmpty()) error.mapToSauceError() else null)
+                it.copy(error = error.mapToSauceError())
             }
         } finally {
             updateTab(tab) { it.copy(isAppending = false) }
@@ -123,9 +161,9 @@ internal class StartsRepositoryBase(
         }
     }
 
-    private suspend fun saveTab(tab: StartsTab, items: List<StartsListItem>): StartsTabsCacheModel =
+    private suspend fun saveTab(tab: StartsTab, items: List<StartsListItem>, filter: StartFilterUi?): StartsTabsCacheModel =
         cacheLock.withLock {
-            val updated = (cache.get() ?: StartsTabsCacheModel()).withTabItems(tab, items)
+            val updated = (cache.get() ?: StartsTabsCacheModel()).withTabItems(tab, items, filter)
             cache.set(value = updated)
             updated
         }
@@ -138,11 +176,15 @@ internal class StartsRepositoryBase(
 
     private suspend fun loadPage(
         tab: StartsTab,
+        filter: StartFilterUi?,
         offset: Int,
         limit: Int = STARTS_PAGE_SIZE,
     ): List<StartsListItem> = StartsPagingSource(
         startsApi = service,
-        params = tab.params,
+        params = if (filter == null) tab.params else StartsPagingParams(
+            // Paging owns the limit and offset. Search normally requests one fixed window.
+            additionalParameters = filterMapper.map(filter, "", filter.sortSelection()) - "maxResultCount",
+        ),
     ).load(offset = offset, limit = limit)
 
     private fun ensureSuccessState(cacheModel: StartsTabsCacheModel): StartsUiState.Success {
@@ -180,16 +222,19 @@ internal class StartsRepositoryBase(
         StartsTab.ACTUAL -> actual
         StartsTab.PAST -> past
         StartsTab.PREVIEW -> preview
+        StartsTab.PERSONAL -> emptyList() // Read preferences before exposing any saved cards.
     }
 
     private fun StartsTabsCacheModel.withTabItems(
         tab: StartsTab,
         items: List<StartsListItem>,
+        filter: StartFilterUi?,
     ): StartsTabsCacheModel = when (tab) {
         StartsTab.MAIN -> copy(main = items)
         StartsTab.ACTUAL -> copy(actual = items)
         StartsTab.PAST -> copy(past = items)
         StartsTab.PREVIEW -> copy(preview = items)
+        StartsTab.PERSONAL -> copy(personal = items, personalFilter = filter)
     }
 
     private fun report(error: Throwable) {
@@ -227,7 +272,8 @@ internal class StartsRepositoryBase(
                 isGroup = true,
                 statuses = listOf(StartStatus.ANNOUNCEMENT),
             )
-        );
+        ),
+        PERSONAL(StartsRepository.PERSONAL_PAGE, StartsPagingParams());
 
         companion object {
             fun fromPage(page: Int): StartsTab = entries.firstOrNull { it.page == page } ?: ACTUAL

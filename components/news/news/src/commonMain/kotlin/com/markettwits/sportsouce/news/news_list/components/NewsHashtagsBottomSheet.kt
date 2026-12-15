@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +30,10 @@ import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.filter.SauceFilterSheet
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -147,10 +147,10 @@ fun NewsHashtagsBottomSheet(
 
                 else -> {
                     if (hashtags.itemCount == 0) {
-                        SauceListStateCard(
+                        SauceEmptyState(
                             title = "Хештеги не найдены",
                             description = "Попробуйте обновить список немного позже.",
-                            icon = Icons.Default.Tag,
+                            illustration = SauceEmptyIllustration.Search,
                             primaryAction = SauceStateAction(
                                 label = "Повторить",
                                 onClick = { hashtags.refresh() },
@@ -158,10 +158,10 @@ fun NewsHashtagsBottomSheet(
                             compact = true,
                         )
                     } else if (visibleHashtags.isEmpty()) {
-                        SauceListStateCard(
+                        SauceEmptyState(
                             title = "По запросу ничего не найдено",
                             description = "Измените поисковый запрос или очистите строку поиска.",
-                            icon = Icons.Default.Search,
+                            illustration = SauceEmptyIllustration.Search,
                             primaryAction = SauceStateAction(
                                 label = "Очистить поиск",
                                 onClick = { searchQuery = "" },

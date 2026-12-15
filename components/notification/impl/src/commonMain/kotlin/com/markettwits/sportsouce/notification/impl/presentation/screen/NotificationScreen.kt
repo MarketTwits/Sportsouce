@@ -1,16 +1,8 @@
 package com.markettwits.sportsouce.notification.impl.presentation.screen
 
-import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
-import com.markettwits.core_ui.items.theme.SauceSizes
-import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.markettwits.core.errors.api.composable.SauceErrorNotice
-import com.markettwits.core.errors.api.composable.rememberSauceError
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -20,41 +12,53 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowScreen
-import com.markettwits.sportsouce.notification.api.NotificationComponent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.*
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core_ui.items.components.buttons.*
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
-import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
+import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
 import com.markettwits.core_ui.items.components.snackbar.*
-import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
-import com.markettwits.sportsouce.starts.common.presentation.startStatusTone
+import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.*
-import com.markettwits.sportsouce.notification.impl.domain.*
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowScreen
+import com.markettwits.sportsouce.notification.api.NotificationComponent
 import com.markettwits.sportsouce.notification.api.model.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.*
 import com.markettwits.sportsouce.notification.api.store.NotificationStore.State
+import com.markettwits.sportsouce.notification.impl.domain.*
+import com.markettwits.sportsouce.starts.common.presentation.startStatusTone
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.*
-import kotlin.time.Clock
-import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
 fun NotificationScreen(component: NotificationComponent) {
@@ -322,16 +326,12 @@ internal fun NotificationCard(
 
 @Composable
 private fun InboxMessage(title: String, description: String, action: String? = null, onAction: () -> Unit = {}) {
-    OnBackgroundCard(Modifier.padding(horizontal = 16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.NotificationsNone, null, Modifier.size(32.dp), tint = SauceTheme.colors.action)
-            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if (action != null) SauceButton(action, onAction, variant = SauceButtonVariant.Soft, fillWidth = false)
-        }
-    }
+    SauceEmptyState(
+        title = title,
+        description = description,
+        illustration = SauceEmptyIllustration.Inbox,
+        primaryAction = action?.let { SauceStateAction(it, onAction) },
+    )
 }
 
 @Composable

@@ -4,16 +4,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -48,21 +49,16 @@ internal fun PopularStartsScreen(component: StartsPopularComponent) {
                 }
 
                 state.starts.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(SauceSpacing.large),
-                    ) {
-                        SauceListStateCard(
-                            title = "Популярных стартов пока нет",
-                            description = "Список обновится, как только появятся старты с просмотрами.",
-                            icon = Icons.Default.EventBusy,
-                            primaryAction = SauceStateAction(
-                                label = "Обновить",
-                                onClick = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
-                            ),
-                        )
-                    }
+                    SauceEmptyState(
+                        modifier = Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
+                        title = "Популярных стартов пока нет",
+                        description = "Список обновится, как только появятся старты с просмотрами.",
+                        illustration = SauceEmptyIllustration.Trail,
+                        primaryAction = SauceStateAction(
+                            label = "Обновить",
+                            onClick = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
+                        ),
+                    )
                 }
 
                 else -> {

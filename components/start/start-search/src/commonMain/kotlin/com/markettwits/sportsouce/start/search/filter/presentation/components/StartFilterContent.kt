@@ -1,17 +1,13 @@
 package com.markettwits.sportsouce.start.search.filter.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.filter.SauceFilterSheetLayout
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
-import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -47,19 +43,10 @@ internal fun StartFilterContent(
         }
 
         state.loadFailed -> {
-            SauceListStateCard(
+            SauceErrorMessage(
                 title = "Не удалось загрузить фильтры",
                 description = "Проверьте соединение и повторите попытку.",
-                icon = Icons.Outlined.Tune,
-                iconTint = SauceTheme.colors.textMuted,
-                iconContainerColor = SauceTheme.colors.surfaceSubtle,
-                primaryAction = SauceStateAction(
-                    label = "Повторить",
-                    onClick = { onEvent(Intent.Launch) },
-                    variant = SauceButtonVariant.Outlined,
-                ),
-                compact = true,
-                modifier = Modifier.padding(16.dp),
+                onClickRetry = { onEvent(Intent.Launch) },
             )
         }
 

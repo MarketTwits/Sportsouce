@@ -1,33 +1,30 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
-import com.markettwits.core_ui.items.theme.SauceMotion
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 
@@ -118,20 +115,14 @@ fun SearchResultColumn(
                     null,
                 )
             }
-            Box(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                SauceListStateCard(
-                    title = title,
-                    description = description,
-                    icon = Icons.Outlined.SearchOff,
-                    iconTint = SauceTheme.colors.textMuted,
-                    iconContainerColor = SauceTheme.colors.surfaceSubtle,
-                    primaryAction = primary,
-                    secondaryAction = secondary,
-                )
-            }
+            SauceEmptyState(
+                modifier = Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
+                title = title,
+                description = description,
+                illustration = SauceEmptyIllustration.Search,
+                primaryAction = primary,
+                secondaryAction = secondary,
+            )
         }
     }
 }

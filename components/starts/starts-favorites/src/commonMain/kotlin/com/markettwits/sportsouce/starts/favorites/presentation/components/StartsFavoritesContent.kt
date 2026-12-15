@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -44,15 +42,7 @@ internal fun StartsFavoritesContent(
             onRefresh = onRefresh
         ) {
             if (isEmpty && !isLoading) {
-                Box(
-                    modifier = Modifier
-                        .sauceVerticalScroll(rememberScrollState())
-                        .fillMaxSize()
-                ) {
-                    FavoritesEmptyCard(
-                        onRefresh = onRefresh,
-                    )
-                }
+                FavoritesEmptyCard(onRefresh = onRefresh)
             }
             val loading = isLoading && items.isEmpty() && !isRefreshing
             // The first real grid should appear immediately. Animate only subsequent changes to its items.

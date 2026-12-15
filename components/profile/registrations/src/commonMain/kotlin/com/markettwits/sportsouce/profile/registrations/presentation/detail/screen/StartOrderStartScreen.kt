@@ -4,7 +4,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -14,7 +13,6 @@ import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
@@ -73,7 +71,6 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
     val pagerState = rememberStartOrderPagerState(order)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val inheritedBottomPadding = LocalScrollContentBottomPadding.current
 
     LaunchedEffect(state.refreshError) {
         state.refreshError?.let { message ->
@@ -91,89 +88,85 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SauceSnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        CompositionLocalProvider(
-            LocalScrollContentBottomPadding provides inheritedBottomPadding + paddingValues.calculateBottomPadding(),
-        ) {
-            SauceFloatingTabsBox(
-                modifier = Modifier.fillMaxSize(),
-                topBarPadding = paddingValues.calculateTopPadding(),
-                tabs = {
-                    StartOrderTabRow(
-                        pagerState = pagerState,
-                        orderInfo = order,
-                        priceResult = state.startPriceResult,
-                    )
-                },
-            ) { topContentPadding ->
-                AdaptivePane {
-                    PullToRefreshScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        isRefreshing = state.isRefreshing,
-                        indicatorCenterY = topContentPadding + 24.dp,
-                        onRefresh = {
-                            management?.accept(Intent.LoadParticipantContext)
-                            management?.accept(Intent.ReloadPreviews)
-                            component.obtainEvent(StartOrderStore.Intent.RefreshOrder(userInitiated = true))
-                        },
-                    ) {
-                        CompositionLocalProvider(LocalOrderDetailTopPadding provides topContentPadding) {
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier = Modifier.fillMaxSize(),
-                            ) { page ->
-                                when (page) {
-                                    0 -> OrderOverviewTab(
-                                        order = order,
-                                        price = state.startPriceResult,
-                                        options = registrationOptions,
-                                        optionsError = managementState?.optionPreviewErrors?.get(order.id),
-                                        onCalendarError = {
-                                            scope.launch {
-                                                snackbarHostState.showSauceSnackbar("Не удалось открыть календарь", tone = SauceSnackbarTone.Error)
-                                            }
-                                        },
-                                        onOpenStart = order.startId.takeIf { it > 0 }?.let { id ->
-                                            { component.obtainEvent(StartOrderStore.Intent.OnClickStart(id)) }
-                                        },
-                                        onPay = pay,
-                                        onUpdatePrice = updatePrice,
-                                        onHelp = { component.obtainEvent(StartOrderStore.Intent.OnClickHelp) },
-                                        onChangeDistance = changeDistance,
-                                        onManageOptions = manageOptions,
-                                        onRefund = refund,
-                                    )
+        SauceFloatingTabsBox(
+            modifier = Modifier.fillMaxSize(),
+            topBarPadding = paddingValues.calculateTopPadding(),
+            tabs = {
+                StartOrderTabRow(
+                    pagerState = pagerState,
+                    orderInfo = order,
+                    priceResult = state.startPriceResult,
+                )
+            },
+        ) { topContentPadding ->
+            AdaptivePane {
+                PullToRefreshScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    isRefreshing = state.isRefreshing,
+                    indicatorCenterY = topContentPadding + 24.dp,
+                    onRefresh = {
+                        management?.accept(Intent.LoadParticipantContext)
+                        management?.accept(Intent.ReloadPreviews)
+                        component.obtainEvent(StartOrderStore.Intent.RefreshOrder(userInitiated = true))
+                    },
+                ) {
+                    CompositionLocalProvider(LocalOrderDetailTopPadding provides topContentPadding) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            when (page) {
+                                0 -> OrderOverviewTab(
+                                    order = order,
+                                    price = state.startPriceResult,
+                                    options = registrationOptions,
+                                    optionsError = managementState?.optionPreviewErrors?.get(order.id),
+                                    onCalendarError = {
+                                        scope.launch {
+                                            snackbarHostState.showSauceSnackbar("Не удалось открыть календарь", tone = SauceSnackbarTone.Error)
+                                        }
+                                    },
+                                    onOpenStart = order.startId.takeIf { it > 0 }?.let { id ->
+                                        { component.obtainEvent(StartOrderStore.Intent.OnClickStart(id)) }
+                                    },
+                                    onPay = pay,
+                                    onUpdatePrice = updatePrice,
+                                    onHelp = { component.obtainEvent(StartOrderStore.Intent.OnClickHelp) },
+                                    onChangeDistance = changeDistance,
+                                    onManageOptions = manageOptions,
+                                    onRefund = refund,
+                                )
 
-                                    1 -> OrderMembersTab(
-                                        order = order,
-                                        user = managementState?.user,
-                                        transfersError = managementState?.transfersError?.takeIf { order.canManageSlot() },
-                                        onRetryTransfers = management?.let { { it.accept(Intent.LoadParticipantContext) } },
-                                        onCorrect = management?.let { manager -> { manager.accept(Intent.Open(Sheet.Correct(it))) } },
-                                        onDistance = changeDistance.takeIf { order.canManageSlot() },
-                                        slotActions = management?.let { manager ->
-                                            { member ->
-                                                RegistrationSlotActions(
-                                                    member = member, state = managementState, component = manager,
-                                                    available = order.canManageSlot(),
-                                                )
-                                            }
-                                        },
-                                    )
+                                1 -> OrderMembersTab(
+                                    order = order,
+                                    user = managementState?.user,
+                                    transfersError = managementState?.transfersError?.takeIf { order.canManageSlot() },
+                                    onRetryTransfers = management?.let { { it.accept(Intent.LoadParticipantContext) } },
+                                    onCorrect = management?.let { manager -> { manager.accept(Intent.Open(Sheet.Correct(it))) } },
+                                    onDistance = changeDistance.takeIf { order.canManageSlot() },
+                                    slotActions = management?.let { manager ->
+                                        { member ->
+                                            RegistrationSlotActions(
+                                                member = member, state = managementState, component = manager,
+                                                available = order.canManageSlot(),
+                                            )
+                                        }
+                                    },
+                                )
 
-                                    2 -> OrderPaymentTab(
-                                        order = order,
-                                        price = state.startPriceResult,
-                                        canOpenPayment = management != null,
-                                        options = registrationOptions,
-                                        onManageOptions = manageOptions,
-                                        onPay = pay,
-                                        onUpdatePrice = updatePrice,
-                                        onRefund = refund,
-                                    )
+                                2 -> OrderPaymentTab(
+                                    order = order,
+                                    price = state.startPriceResult,
+                                    canOpenPayment = management != null,
+                                    options = registrationOptions,
+                                    onManageOptions = manageOptions,
+                                    onPay = pay,
+                                    onUpdatePrice = updatePrice,
+                                    onRefund = refund,
+                                )
 
-                                    3 -> if (order.payment.isPaid && !order.isRefunded) {
-                                        OrderShareTab(order)
-                                    }
+                                3 -> if (order.payment.isPaid && !order.isRefunded) {
+                                    OrderShareTab(order)
                                 }
                             }
                         }

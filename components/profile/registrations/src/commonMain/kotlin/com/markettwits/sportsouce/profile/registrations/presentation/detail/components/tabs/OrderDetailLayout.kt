@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -39,14 +41,20 @@ import com.markettwits.sportsouce.profile.registrations.presentation.management.
 internal val LocalOrderDetailTopPadding = compositionLocalOf { 0.dp }
 
 @Composable
-internal fun OrderDetailPage(content: @Composable ColumnScope.() -> Unit) {
+internal fun OrderDetailPage(
+    systemBars: WindowInsets = WindowInsets.safeDrawing,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // The scroll viewport already reserves the dock, and wide layouts reserve the taskbar.
+    val systemBottom = systemBars.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding()
+    val bottomInset = (systemBottom - bottomNavigationOverlap()).coerceAtLeast(0.dp)
     val extraTop = LocalOrderDetailTopPadding.current
     Column(
         Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()).padding(
             start = SauceSpacing.large,
             top = if (extraTop > 0.dp) extraTop + SauceSpacing.medium else SauceSpacing.large,
             end = SauceSpacing.large,
-            bottom = SauceSpacing.large,
+            bottom = SauceSpacing.large + bottomInset,
         ),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
         content = content,

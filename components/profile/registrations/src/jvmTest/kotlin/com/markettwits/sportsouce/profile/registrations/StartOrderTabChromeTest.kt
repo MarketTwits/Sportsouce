@@ -1,7 +1,11 @@
 package com.markettwits.sportsouce.profile.registrations
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -12,6 +16,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
@@ -19,6 +25,8 @@ import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderDetailPage
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
@@ -35,6 +43,29 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartOrderTabChromeTest {
+    @Test
+    fun lastRowClearsSystemButtonsAndKeepsInheritedScrollPadding() {
+        for (inset in listOf(0, 48)) for (dark in listOf(false, true)) {
+            ImageComposeScene(360, 500, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalScrollContentBottomPadding provides 12.dp) {
+                        OrderDetailPage(systemBars = WindowInsets(bottom = inset)) {
+                            Spacer(Modifier.height(660.dp))
+                            Text("Последняя строка")
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 2000f))
+                scene.settle()
+                val row = scene.nodes().single { it.config.contains(SemanticsProperties.Text) }
+                assertEquals(500f - inset - 12f - SauceSpacing.large.value, row.boundsInRoot.bottom, 1f)
+            }
+        }
+    }
+
     @Test
     fun orderDetailHeaderStaysCompactWithFloatingTabsOverScrollableContent() {
         for (dark in listOf(false, true)) {

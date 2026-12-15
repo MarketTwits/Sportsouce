@@ -18,7 +18,7 @@ class MockStartMembersScreen : StartMembersScreen {
         )
 
     override fun handleTextFiled(value: String) = Unit
-    override fun removeSelectedFilter(title: String) = Unit
+    override fun removeSelectedFilter(section: String, title: String) = Unit
     override fun openFilter() = Unit
     override fun back() = Unit
 }

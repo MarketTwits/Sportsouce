@@ -14,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
@@ -186,19 +189,36 @@ class StartListsDesignTest {
     }
 
     @Test
-    fun participantFilterOnlyChangesTheExistingDistanceAndGenderOptions() {
+    @OptIn(InternalComposeUiApi::class)
+    fun participantGroupsSupportKeyboardAndResetInAllThemes() {
         val groups = listOf(MembersFilterGroup("Дистанция", listOf(MembersFilterItem.Selected("21 км"))),
             MembersFilterGroup("Пол", listOf(MembersFilterItem.Base("Женщины"))),
-            MembersFilterGroup("Группа", listOf(MembersFilterItem.Selected("Неизменяемая группа"))))
-        val actions = mutableListOf<Pair<String, String>>()
-        ImageComposeScene(width = 320, height = 700) {
-            SauceTheme { MembersFilterContent(groups, { group, value -> actions += group to value }, {}) }
-        }.use { scene ->
-            scene.settle()
-            assertFalse(scene.texts().contains("Неизменяемая группа"))
-            val gender = scene.targets().single { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Женщины" } == true }
-            scene.click(gender.boundsInRoot.center)
-            assertEquals(listOf("Пол" to "Женщины"), actions)
+            MembersFilterGroup("Группа", listOf(MembersFilterItem.Base("Ж3"), MembersFilterItem.Selected("Ж4"))))
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val actions = mutableListOf<Pair<String, String>>()
+            var cleared = false
+            ImageComposeScene(width = 360, height = 950, density = Density(1f, 1.5f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                        MembersFilterContent(groups, { group, value -> actions += group to value }, { cleared = true })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.assertTextFits()
+                fun target(title: String) = scene.targets().single {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == title } == true
+                }
+                scene.click(target("Женщины").boundsInRoot.center)
+                assertTrue(target("Ж3").config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(listOf("Пол" to "Женщины", "Группа" to "Ж3"), actions)
+                scene.click(target("Сбросить фильтры").boundsInRoot.center)
+                assertTrue(cleared)
+            }
         }
     }
 

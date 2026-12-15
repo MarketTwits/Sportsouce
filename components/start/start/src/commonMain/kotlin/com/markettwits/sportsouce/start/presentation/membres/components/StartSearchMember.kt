@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.sportsouce.start.presentation.common.components.StartListSearchBar
@@ -17,8 +18,8 @@ import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilte
 internal fun StartSearchMember(modifier: Modifier = Modifier, component: StartMembersScreen) {
     val query by component.filterValue.subscribeAsState()
     val state by component.state.collectAsState()
-    val selectedTitles = state.selectedFiltersUi.flatMap { group ->
-        if (group.title == "Группа") emptyList() else group.items.filterIsInstance<MembersFilterItem.Selected>().map { it.title }
+    val selected = state.selectedFiltersUi.flatMap { section ->
+        section.items.filterIsInstance<MembersFilterItem.Selected>().map { section.title to it.title }
     }
     Column(modifier.fillMaxWidth()) {
         StartListSearchBar(
@@ -26,20 +27,21 @@ internal fun StartSearchMember(modifier: Modifier = Modifier, component: StartMe
             onQueryChange = component::handleTextFiled,
             onBack = component::back,
             onClear = { component.handleTextFiled("") },
-            filterCount = selectedTitles.size,
-            onFilter = if (state.filtersUi.any { it.title == "Дистанция" || it.title == "Пол" }) component::openFilter else null,
+            filterCount = selected.size,
+            onFilter = if (state.filtersUi.isNotEmpty()) component::openFilter else null,
         )
-        if (selectedTitles.isNotEmpty()) {
+        if (selected.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = SauceSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
-                selectedTitles.forEach { title ->
+                selected.forEach { (section, title) ->
                     FilterChipBase(
                         modifier = Modifier.widthIn(max = 260.dp),
                         selected = true,
-                        onClick = { component.removeSelectedFilter(title) },
-                        label = title,
+                        onClick = { component.removeSelectedFilter(section, title) },
+                        label = if (section == "Группа") "Группа $title" else title,
+                        maxLines = 1,
                     )
                 }
             }

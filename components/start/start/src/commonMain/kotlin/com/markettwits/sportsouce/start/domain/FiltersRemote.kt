@@ -17,5 +17,5 @@ data class FiltersRemote(
 data class FilterItem(
     val value: String,
     val count: Int,
-    val id: Int? = null, // Only used for distances
+    val id: Int? = null,
 )

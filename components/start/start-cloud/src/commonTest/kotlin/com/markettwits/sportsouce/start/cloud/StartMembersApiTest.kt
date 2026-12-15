@@ -155,4 +155,37 @@ class StartMembersApiTest {
             client.close()
         }
     }
+
+    @Test
+    fun filtersSendRepeatedGroupIdsTogetherWithSearchAndPaging() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            val params = request.url.parameters
+            assertEquals("309", params["start_id"])
+            when (request.url.encodedPath) {
+                "/member-start/309/filters" -> respond("""{"cities":[],"distances":[],"genders":[],"teams":[]}""")
+                "/member-start/paid" -> {
+                    if (params["skipCount"] == "20") {
+                        assertEquals(listOf("2194", "2205"), params.getAll("groups[]"))
+                        assertEquals("418", params["distances[]"])
+                        assertEquals("Женский", params["genders[]"])
+                        assertEquals("Анна", params["filterText"])
+                    } else assertNull(params.getAll("groups[]"))
+                    respond("""{"count":0,"rows":[]}""")
+                }
+                else -> error("Unexpected path")
+            }
+        }) { defaultRequest { url("https://api.example.test/") } }
+        try {
+            val api = SportSauceStartApiBase(object : HttpClientProvider {
+                override fun provide(loggerEnabled: Boolean) = client
+                override fun json() = JsonProviderBase().provide()
+            })
+            assertEquals(emptyList(), api.filters(309).groups)
+            assertEquals(0, api.membersFiltered(309, filterText = "Анна", skipCount = 20,
+                distances = listOf(418), genders = listOf("Женский"), groups = listOf(2194, 2205)).count)
+            assertEquals(0, api.membersFiltered(309).count)
+        } finally {
+            client.close()
+        }
+    }
 }

@@ -89,6 +89,7 @@ internal class SportSauceStartApiBase(
         maxResultCount: Int,
         distances: List<Int>,
         genders: List<String>,
+        groups: List<Int>,
         sorting: String?,
     ): StartMembersRemote {
         val response = client.get("member-start/paid") {
@@ -98,6 +99,7 @@ internal class SportSauceStartApiBase(
             if (filterText.isNotBlank()) parameter("filterText", filterText)
             distances.forEach { parameter("distances[]", it) }
             genders.forEach { parameter("genders[]", it) }
+            groups.forEach { parameter("groups[]", it) }
             if (!sorting.isNullOrBlank()) parameter("sorting", sorting)
         }
         return json.decodeFromString<StartMembersRemote>(response.body<String>())

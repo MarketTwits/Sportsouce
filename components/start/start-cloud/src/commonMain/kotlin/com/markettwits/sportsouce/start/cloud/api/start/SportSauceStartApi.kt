@@ -47,6 +47,7 @@ interface SportSauceStartApi {
         maxResultCount: Int = 20,
         distances: List<Int> = emptyList(),
         genders: List<String> = emptyList(),
+        groups: List<Int> = emptyList(),
         sorting: String? = null,
     ): StartMembersRemote
 

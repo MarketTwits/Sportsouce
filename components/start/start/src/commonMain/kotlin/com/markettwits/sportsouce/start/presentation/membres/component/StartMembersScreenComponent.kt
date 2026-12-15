@@ -141,8 +141,8 @@ class StartMembersScreenComponent(
         }
     }
 
-    override fun removeSelectedFilter(title: String) {
-        store.accept(StartMembersStore.Intent.RemoveSelectedFilter(title))
+    override fun removeSelectedFilter(section: String, title: String) {
+        store.accept(StartMembersStore.Intent.RemoveSelectedFilter(section, title))
     }
 
     override fun retryLegacyMembers() = store.accept(StartMembersStore.Intent.Init)

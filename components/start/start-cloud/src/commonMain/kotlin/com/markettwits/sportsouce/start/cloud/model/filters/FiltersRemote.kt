@@ -12,7 +12,7 @@ data class FiltersRemote(
     @SerialName("genders")
     val genders: List<Gender>,
     @SerialName("groups")
-    val groups: List<Group>,
+    val groups: List<Group> = emptyList(),
     @SerialName("teams")
     val teams: List<Team>
 )

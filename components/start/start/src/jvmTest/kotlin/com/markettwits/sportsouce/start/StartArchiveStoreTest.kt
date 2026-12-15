@@ -193,16 +193,25 @@ class StartArchiveStoreTest {
             send(StartMembersStore.Intent.Init)
             assertNull(store.state.legacyError)
             assertEquals(3, store.state.totalCount)
-            val group = store.state.filtersUi.single()
+            val group = store.state.filtersUi.single { it.title == "Дистанция" }
+            val ages = store.state.filtersUi.single { it.title == "Группа" }
+            assertEquals(listOf("Ж18", "М18"), ages.items.map { it.title })
             assertEquals(listOf("1 этап", "2 этап"), group.items.map { it.title })
             send(StartMembersStore.Intent.QueryChanged("анна  ИВАНОВА"))
             assertEquals(2, store.state.totalCount)
-            send(StartMembersStore.Intent.ApplyFilters(listOf(group.copy(items = listOf(MembersFilterItem.Selected("2 этап"))))))
+            send(StartMembersStore.Intent.ApplyFilters(listOf(
+                group.copy(items = listOf(MembersFilterItem.Selected("2 этап"))),
+                ages.copy(items = listOf(MembersFilterItem.Selected("Ж18"))),
+            )))
             assertEquals(1, store.state.totalCount)
             send(StartMembersStore.Intent.QueryChanged("ветер ж18"))
             assertEquals(0, store.state.totalCount)
-            send(StartMembersStore.Intent.RemoveSelectedFilter("2 этап"))
+            send(StartMembersStore.Intent.RemoveSelectedFilter("Дистанция", "2 этап"))
             assertEquals(1, store.state.totalCount)
+            send(StartMembersStore.Intent.QueryChanged(""))
+            assertEquals(2, store.state.totalCount)
+            send(StartMembersStore.Intent.RemoveSelectedFilter("Группа", "Ж18"))
+            assertEquals(3, store.state.totalCount)
             assertEquals(2, calls)
         } finally {
             store.dispose()

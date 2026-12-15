@@ -6,6 +6,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.core.log.LogTagProvider
 import com.markettwits.core.log.errorLog
+import com.markettwits.sportsouce.start.domain.FilterItem
 import com.markettwits.sportsouce.start.domain.FiltersRemote
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
@@ -29,7 +30,7 @@ interface StartMembersStore : Store<StartMembersStore.Intent, StartMembersStore.
         data class QueryChanged(val value: String) : Intent
         data class ApplyFilters(val groups: List<MembersFilterGroup>) : Intent
         data class ResetFilters(val groups: List<MembersFilterGroup>) : Intent
-        data class RemoveSelectedFilter(val title: String) : Intent
+        data class RemoveSelectedFilter(val section: String, val title: String) : Intent
         data object Back : Intent
     }
 
@@ -82,7 +83,7 @@ class StartMembersStoreFactory(
                 is StartMembersStore.Intent.QueryChanged -> applyQuery(intent.value)
                 is StartMembersStore.Intent.ApplyFilters -> applyFilters(intent.groups)
                 is StartMembersStore.Intent.ResetFilters -> applyFilters(intent.groups)
-                is StartMembersStore.Intent.RemoveSelectedFilter -> removeSelectedByTitle(intent.title)
+                is StartMembersStore.Intent.RemoveSelectedFilter -> removeSelectedFilter(intent.section, intent.title)
                 is StartMembersStore.Intent.Back -> publish(StartMembersStore.Label.Back)
             }
         }
@@ -94,9 +95,9 @@ class StartMembersStoreFactory(
                 scope.launch {
                     repo.legacyMembers(startId).onSuccess { rows ->
                         legacyRows = rows
-                        val distances = rows.map { it.distance }.filter(String::isNotBlank).distinct()
-                        val groups = if (distances.isEmpty()) emptyList() else listOf(
-                            MembersFilterGroup("Дистанция", distances.map { MembersFilterItem.Base(it) })
+                        val groups = listOfNotNull(
+                            filterSection("Дистанция", rows.map { it.distance }),
+                            filterSection("Группа", rows.map { it.group }.sorted()),
                         )
                         dispatch(Msg.FiltersLoaded(groups))
                         dispatch(Msg.FiltersSelected(groups))
@@ -123,27 +124,24 @@ class StartMembersStoreFactory(
             scope.launch {
                 val remote = filtersRemote
                 val st = state()
+                val distances = resolveSelectedValues(st.selectedFiltersUi, "Дистанция")
+                val groups = resolveSelectedValues(st.selectedFiltersUi, "Группа")
                 if (isLegacy) {
-                    val distances = resolveSelectedValues(st.selectedFiltersUi, "Дистанция")
-                    val rows = legacyRows?.filterLegacyMembers(st.queryState, distances) ?: return@launch
+                    val rows = legacyRows?.filterLegacyMembers(st.queryState, distances, groups) ?: return@launch
                     val done = LoadState.NotLoading(endOfPaginationReached = true)
                     val page = PagingData.from<StartMembersUi>(rows, sourceLoadStates = LoadStates(done, done, done))
                     dispatch(Msg.UpdateCount(rows.size))
                     dispatch(Msg.Loaded(flowOf(page)))
                     return@launch
                 }
-                val distancesIds = resolveSelectedIds(
-                    st.selectedFiltersUi,
-                    remote,
-                    title = "Дистанция"
-                ) { it.distances.mapNotNull { d -> d.id?.let { id -> d.value to id } } }
                 val genders = resolveSelectedValues(st.selectedFiltersUi, "Пол")
                 val flow = repo.pagingMembers(
                     startId = startId,
                     params = StartMembersPagingParams(
                         query = st.queryState,
-                        distances = distancesIds,
-                        genders = genders
+                        distances = remote?.distances.orEmpty().selectedIds(distances),
+                        groups = remote?.groups.orEmpty().selectedIds(groups),
+                        genders = genders,
                     )
                 ).map {
                     it.map { d ->
@@ -169,10 +167,11 @@ class StartMembersStoreFactory(
             }
         }
 
-        private fun removeSelectedByTitle(title: String) {
+        private fun removeSelectedFilter(section: String, title: String) {
             scope.launch {
                 val current = state().selectedFiltersUi
                 val updated = current.map { group ->
+                    if (group.title != section) return@map group
                     val newItems = group.items.map { item ->
                         if (item is MembersFilterItem.Selected && item.title == title) {
                             MembersFilterItem.Base(item.title)
@@ -185,57 +184,24 @@ class StartMembersStoreFactory(
             }
         }
 
-        private fun buildUiGroups(filters: FiltersRemote): List<MembersFilterGroup> {
-            val groups = mutableListOf<MembersFilterGroup>()
-            if (filters.distances.isNotEmpty()) {
-                groups += MembersFilterGroup(
-                    title = "Дистанция",
-                    items = filters.distances.map { MembersFilterItem.Base(it.value) }
-                )
-            }
-            if (filters.teams.isNotEmpty()) {
-                groups += MembersFilterGroup(
-                    title = "Команда",
-                    items = filters.teams.map { MembersFilterItem.Base(it.value) }
-                )
-            }
-            if (filters.cities.isNotEmpty()) {
-                groups += MembersFilterGroup(
-                    title = "Город",
-                    items = filters.cities.map { MembersFilterItem.Base(it.value) }
-                )
-            }
-            if (filters.genders.isNotEmpty()) {
-                groups += MembersFilterGroup(
-                    title = "Пол",
-                    items = filters.genders.map { MembersFilterItem.Base(it.value) }
-                )
-            }
-            return groups
+        private fun buildUiGroups(filters: FiltersRemote) = listOfNotNull(
+            filterSection("Дистанция", filters.distances.filter { it.id != null }.map { it.value }),
+            filterSection("Пол", filters.genders.map { it.value }),
+            filterSection("Группа", filters.groups.filter { it.id != null }.map { it.value }.sorted()),
+        )
+
+        private fun filterSection(title: String, labels: List<String>): MembersFilterGroup? {
+            val items = labels.map(String::trim).filter(String::isNotBlank).distinct().map { MembersFilterItem.Base(it) }
+            return if (items.isEmpty()) null else MembersFilterGroup(title, items)
         }
 
-        private fun resolveSelectedValues(
-            selected: List<MembersFilterGroup>,
-            title: String,
-        ): List<String> {
-            val grp = selected.firstOrNull { it.title == title }
-            val items = grp?.items?.filterIsInstance<MembersFilterItem.Selected>()?.map { it.title } ?: emptyList()
-            return items
-        }
+        private fun resolveSelectedValues(selected: List<MembersFilterGroup>, title: String): List<String> =
+            selected.firstOrNull { it.title == title }?.items.orEmpty()
+                .filterIsInstance<MembersFilterItem.Selected>().map { it.title }
 
-        private fun resolveSelectedIds(
-            selected: List<MembersFilterGroup>,
-            filters: FiltersRemote?,
-            title: String,
-            pairs: (FiltersRemote) -> List<Pair<String, Int>>,
-        ): List<Int> {
-            if (filters == null) return emptyList()
-            val sel = selected.firstOrNull { it.title == title }?.items?.filterIsInstance<MembersFilterItem.Selected>()
-                ?.map { it.title } ?: emptyList()
-            if (sel.isEmpty()) return emptyList()
-            val dict = pairs(filters).toMap()
-            return sel.mapNotNull { dict[it] }
-        }
+        // A single group label can refer to different IDs on each distance.
+        private fun List<FilterItem>.selectedIds(labels: List<String>): List<Int> =
+            filter { it.value.trim() in labels }.mapNotNull { it.id }.distinct()
     }
 
     private sealed interface Msg {
@@ -265,10 +231,13 @@ class StartMembersStoreFactory(
 internal fun List<StartMembersUi.Single>.filterLegacyMembers(
     query: String,
     distances: List<String>,
+    groups: List<String>,
 ): List<StartMembersUi.Single> {
     val words = query.trim().split(Regex("""\s+""")).filter(String::isNotBlank)
     return filter { row ->
-        (distances.isEmpty() || row.distance in distances) && words.all { word ->
+        if (distances.isNotEmpty() && row.distance !in distances) return@filter false
+        if (groups.isNotEmpty() && row.group !in groups) return@filter false
+        words.all { word ->
             row.surname.contains(word, ignoreCase = true) || row.name.contains(word, ignoreCase = true) ||
                 row.team.contains(word, ignoreCase = true) || row.group.contains(word, ignoreCase = true) ||
                 row.distance.contains(word, ignoreCase = true)

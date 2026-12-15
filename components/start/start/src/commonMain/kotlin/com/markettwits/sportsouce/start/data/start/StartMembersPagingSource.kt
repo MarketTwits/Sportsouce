@@ -29,6 +29,7 @@ class StartMembersPagingSource(
             filterText = params.query,
             distances = params.distances,
             genders = params.genders,
+            groups = params.groups,
             skipCount = offset,
             maxResultCount = limit
         )

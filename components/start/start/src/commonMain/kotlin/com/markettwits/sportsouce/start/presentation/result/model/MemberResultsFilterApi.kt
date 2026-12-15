@@ -9,6 +9,7 @@ class MemberResultsFilterApi {
 
         val groupFilters = members
             .map { it.group }
+            .filter(String::isNotBlank)
             .distinct()
             .map {
                 GroupFilter(name = it, isSelected = false)
@@ -52,10 +53,10 @@ class MemberResultsFilterApi {
     }
 
     fun extractDistancesFromMembers(members: List<MemberResult>): List<String> {
-        return members.map { it.distance }.distinct().sorted()
+        return members.map { it.distance }.filter(String::isNotBlank).distinct().sorted()
     }
 
     fun extractGendersFromMembers(members: List<MemberResult>): List<String> {
-        return members.map { it.sex }.distinct().sorted()
+        return members.map { it.sex }.filter(String::isNotBlank).distinct().sorted()
     }
 }

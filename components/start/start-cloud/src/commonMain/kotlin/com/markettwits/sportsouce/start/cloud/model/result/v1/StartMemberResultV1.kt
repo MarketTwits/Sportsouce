@@ -12,16 +12,16 @@ data class StartMemberResultV1(
     @SerialName("birthday")
     val birthday: String? = null,
     @SerialName("body_number")
-    val bodyNumber: String = "",
+    val bodyNumber: String? = null,
     @SerialName("circles")
     @Serializable(with = CirclesSerializer::class)
     val circles: Map<Int, String>,
     @SerialName("createdAt")
     val createdAt: String = "",
     @SerialName("distance")
-    val distance: String = "",
+    val distance: String? = null,
     @SerialName("group")
-    val group: String = "",
+    val group: String? = null,
     @SerialName("id")
     val id: Int = 0,
     @SerialName("name")
@@ -31,15 +31,15 @@ data class StartMemberResultV1(
     @SerialName("registration_id")
     val registrationId: Int? = null,
     @SerialName("result")
-    val result: String = "",
+    val result: String? = null,
     @SerialName("sex")
-    val sex: String = "",
+    val sex: String? = null,
     @SerialName("shift")
     val shift: String? = null,
     @SerialName("start_id")
     val startId: Int = 0,
     @SerialName("team")
-    val team: String = "",
+    val team: String? = null,
     @SerialName("updatedAt")
     val updatedAt: String = "",
     @SerialName("user_id")

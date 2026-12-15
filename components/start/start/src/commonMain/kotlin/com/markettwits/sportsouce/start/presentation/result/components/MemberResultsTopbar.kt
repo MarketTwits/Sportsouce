@@ -113,22 +113,20 @@ private fun WideScreenFilters(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DistanceDropDownFilter(
+            if (state.filterState.distanceFilters.isNotEmpty()) DistanceDropDownFilter(
                 selectedDistanceFilter = state.filterState.distanceFilters.getSelectDistance(),
                 distances = state.filterState.distanceFilters,
                 onChoseDistance = {
                     onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(it))
                 }
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            GroupsDropdownFilter(
+            if (state.filterState.groupFilters.isNotEmpty()) GroupsDropdownFilter(
                 groups = state.filterState.groupFilters,
                 onChoseGroupFilter = {
                     onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
                 }
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            GendersDropDownFilter(
+            if (state.filterState.genderFilters.isNotEmpty()) GendersDropDownFilter(
                 modifier = Modifier,
                 genders = state.filterState.genderFilters,
                 onChoseGenderFilter = {

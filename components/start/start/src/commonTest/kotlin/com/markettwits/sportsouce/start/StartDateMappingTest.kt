@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start
 
 import com.markettwits.core.time.BaseTimeMapper
+import com.markettwits.sportsouce.start.presentation.result.model.MemberResultsFilterApi
+import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.start.*
 import com.markettwits.sportsouce.start.data.start.mapper.start.StartRemoteToUiMapperBase
 import com.markettwits.sportsouce.start.data.start.mapper.albums.StartAlbumsToUiMapperBase
@@ -137,4 +139,29 @@ class StartDateMappingTest {
     private fun map(fields: JsonObject, old: Boolean = "city" in fields) = mapper.map(
         json.decodeFromJsonElement<StartRemote>(if (old) buildJsonObject { put("start_data", fields) } else fields),
         emptyList(), emptyList(), emptyList(), emptyList())
+
+    @Test fun partialProtocolRowsPreserveCompleteRowsAndNeverInventATime() {
+        val page = json.decodeFromString<StartMemberResultRowsV1>("""{"count":2,"rows":[
+            {"id":1,"body_number":null,"distance":null,"group":null,"result":null,"team":null,"sex":null,"circles":"[]"},
+            {"id":2,"body_number":"45","result":"00:14:21","distance":"5 км_Ж","circles":"[]"}
+        ]}""")
+        val rows = mapper.mapR1(page.rows)
+        assertEquals(2, rows.size)
+        assertTrue(rows.all { it.legacy })
+        assertEquals("", rows.first().result)
+        assertEquals("00:14:21", rows.last().result)
+        assertEquals("5 км", rows.last().distance)
+        val filters = MemberResultsFilterApi().createInitialFilterState(rows)
+        assertEquals(listOf("5 км"), filters.distanceFilters.map { it.name })
+        assertTrue(filters.groupFilters.isEmpty())
+        assertEquals(listOf("Ж"), filters.genderFilters.map { it.name })
+        val original = page.rows.first()
+        val variants = mapper.mapR1(listOf(
+            original.copy(distance = "500 _м"),
+            original.copy(distance = "500_Ж"),
+            original.copy(distance = "6 км_Каникросс"),
+        ))
+        assertEquals(listOf("500", "500", "6 км_Каникросс"), variants.map { it.distance })
+        assertEquals(listOf("М", "Ж", ""), variants.map { it.sex })
+    }
 }

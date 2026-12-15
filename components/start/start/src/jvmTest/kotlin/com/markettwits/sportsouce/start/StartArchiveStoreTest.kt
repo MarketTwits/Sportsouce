@@ -3,6 +3,8 @@ package com.markettwits.sportsouce.start
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.markettwits.IntentAction
+import com.markettwits.sportsouce.start.presentation.membres.models.*
+import com.markettwits.sportsouce.start.presentation.membres.store.*
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.StartParticipantInfo
@@ -163,6 +165,79 @@ class StartArchiveStoreTest {
             assertNull(store.state.error)
             assertEquals(listOf(details.id), recommendationRequests)
             assertEquals(listOf(29), store.state.startsRecommended.map { it.id })
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun legacyRosterSupportsSearchAndDistancesWithoutCallingPaidEndpoints() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val roster = listOf(
+            StartMembersUi.Single(1, "Анна", "Иванова", "1 этап", "Ветер", "Ж18", ""),
+            StartMembersUi.Single(2, "Иван", "Петров", "2 этап", "Ветер", "М18", ""),
+            StartMembersUi.Single(3, "Анна", "Иванова", "2 этап", "Лично", "Ж18", ""),
+        )
+        var calls = 0
+        val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>> {
+                assertEquals(183, startId)
+                return if (++calls == 1) Result.failure(IllegalStateException("offline")) else Result.success(roster)
+            }
+        }
+        val store = StartMembersStoreFactory(DefaultStoreFactory(), repository, 183, isLegacy = true).create()
+        try {
+            fun send(intent: StartMembersStore.Intent) { store.accept(intent); runCurrent() }
+            send(StartMembersStore.Intent.Init)
+            assertNotNull(store.state.legacyError)
+            send(StartMembersStore.Intent.Init)
+            assertNull(store.state.legacyError)
+            assertEquals(3, store.state.totalCount)
+            val group = store.state.filtersUi.single()
+            assertEquals(listOf("1 этап", "2 этап"), group.items.map { it.title })
+            send(StartMembersStore.Intent.QueryChanged("анна  ИВАНОВА"))
+            assertEquals(2, store.state.totalCount)
+            send(StartMembersStore.Intent.ApplyFilters(listOf(group.copy(items = listOf(MembersFilterItem.Selected("2 этап"))))))
+            assertEquals(1, store.state.totalCount)
+            send(StartMembersStore.Intent.QueryChanged("ветер ж18"))
+            assertEquals(0, store.state.totalCount)
+            send(StartMembersStore.Intent.RemoveSelectedFilter("2 этап"))
+            assertEquals(1, store.state.totalCount)
+            assertEquals(2, calls)
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun legacyDetailsRouteToLocalRosterWithoutCheckingRegistrationOrRefunds() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val legacy = details.copy(
+            id = 183, legacy = StartItem.Legacy("Три этапа"), startSeries = StartItem.StartSeries.Empty,
+            startArchive = null, regLink = "https://example.com/expired", regOnSite = false,
+            startMembersUi = listOf(StartMembersUi.Single(1, "Анна", "Иванова", "1 этап", "", "", "")),
+        )
+        val repository = object : StartRepository by unused<StartRepository>() {
+            override suspend fun start(startId: String, relaunch: Boolean) = Result.success(legacy)
+            override suspend fun startsRecommended(startId: Int) = Result.success(emptyList<StartsListItem>())
+            override suspend fun isStartInFavorite(startId: String) = Result.success(false)
+        }
+        val store = StartScreenStoreFactory(DefaultStoreFactory(), repository, unused<ExceptionTracker>(), unused<IntentAction>())
+            .create(StartScreenInput.Id(183))
+        try {
+            val labels = mutableListOf<StartScreenStore.Label>()
+            store.labels.onEach { labels += it }.launchIn(backgroundScope)
+            runCurrent()
+            store.accept(StartScreenStore.Intent.OnClickRegistration)
+            store.accept(StartScreenStore.Intent.OnRetryRefundRules)
+            store.accept(StartScreenStore.Intent.OnRetryParticipantInfo)
+            store.accept(StartScreenStore.Intent.OnClickMembers)
+            runCurrent()
+            assertEquals(StartScreenStore.Label.OnClickMembers(183, isLegacy = true), labels.single())
+            val route = RootStartScreenComponent.Config.StartMembers(183, isLegacy = true)
+            val saved = Json.encodeToJsonElement(route).jsonObject
+            assertEquals(setOf("startId", "isLegacy"), saved.keys)
+            assertEquals(route, Json.decodeFromJsonElement<RootStartScreenComponent.Config.StartMembers>(saved))
         } finally {
             store.dispose()
             Dispatchers.resetMain()

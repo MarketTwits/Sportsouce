@@ -38,7 +38,9 @@ data class StartItem(
     val usefulLinks: List<Result>,
     val startTimes: StartTimes,
     val startArchive: StartArchive? = null,
+    val legacy: Legacy? = null,
 ) {
+    data class Legacy(val summary: String, val loadError: Throwable? = null)
     data class StartArchive(val id: Int, val name: String, val description: String)
     sealed class ConditionDetail(open val value: String) {
         data class Regulation(override val value: String) : ConditionDetail(value)

@@ -48,7 +48,6 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartItem
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.start.support.domain.StartDonationCheck
@@ -82,7 +81,7 @@ internal fun StartScreenContent(
     onClickRetry: () -> Unit,
     onClickBack: () -> Unit,
     onClickRegistration: () -> Unit,
-    onClickMembers: (List<StartMembersUi>) -> Unit,
+    onClickMembers: () -> Unit,
     onClickMembersResults: () -> Unit,
     onClickImage: () -> Unit,
     onClickFullAlbum: (StartItem.Album) -> Unit,
@@ -116,8 +115,8 @@ internal fun StartScreenContent(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     val density = LocalDensity.current
-                    val hasRegistration = data.startStatus.code == 3
-                    val registration = registrationCheck?.takeIf { it.hasRegistration }
+                    val hasRegistration = data.legacy == null && data.startStatus.code == 3
+                    val registration = registrationCheck?.takeIf { data.legacy == null && it.hasRegistration }
                     val topControlsHeight = with(density) { (topControlsPadding + SauceSizes.touchTarget).toPx() }
                     val minimumRegistrationSpace = SauceSizes.touchTarget + SauceSpacing.small * 2
                     var registrationHeight by remember(hasRegistration) { mutableIntStateOf(0) }

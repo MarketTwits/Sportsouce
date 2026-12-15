@@ -47,21 +47,41 @@ internal fun StartDistanceInfo(modifier: Modifier = Modifier, distances: List<Di
                 }
             }
             if (!membersUi.isNullOrEmpty()) {
-                val counts = remember(membersUi) { membersUi.groupingBy { it.distance }.eachCount() }
-                val maximum = remember(counts) { counts.values.maxOrNull() ?: 1 }
                 HorizontalDivider(color = SauceTheme.colors.border)
-                Column {
-                    StartSectionHeading("Регистрации", Icons.Outlined.BarChart,
-                        onClick = { statisticsVisible = !statisticsVisible }, expanded = statisticsVisible)
-                    SauceExpansion(statisticsVisible) {
-                        Column(Modifier.fillMaxWidth().padding(top = SauceSpacing.small),
-                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                            counts.forEach { (distance, count) ->
-                                SauceLinearProgressIndicator(label = distance, progress = count.toFloat() / maximum,
-                                    valueLabel = count.toString())
-                            }
-                        }
-                    }
+                DistanceStatistics(membersUi, statisticsVisible) { statisticsVisible = !statisticsVisible }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LegacyStartProgram(modifier: Modifier, summary: String, members: List<StartMembersUi>) {
+    if (summary.isBlank() && members.isEmpty()) return
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    StartContentBasePanel(modifier, "Программа", Icons.AutoMirrored.Filled.DirectionsRun) {
+        if (summary.isNotBlank()) {
+            HtmlText(text = remember(summary) { summary.readingHtml() },
+                style = MaterialTheme.typography.bodyMedium, selectable = true)
+        }
+        if (members.isNotEmpty()) {
+            if (summary.isNotBlank()) HorizontalDivider(color = SauceTheme.colors.border)
+            DistanceStatistics(members, expanded) { expanded = !expanded }
+        }
+    }
+}
+
+@Composable
+private fun DistanceStatistics(members: List<StartMembersUi>, expanded: Boolean, toggle: () -> Unit) {
+    val counts = remember(members) { members.groupingBy { it.distance.ifBlank { "Без дистанции" } }.eachCount() }
+    val maximum = remember(counts) { counts.values.maxOrNull() ?: 1 }
+    Column {
+        StartSectionHeading("Регистрации", Icons.Outlined.BarChart, onClick = toggle, expanded = expanded)
+        SauceExpansion(expanded) {
+            Column(Modifier.fillMaxWidth().padding(top = SauceSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                counts.forEach { (distance, count) ->
+                    SauceLinearProgressIndicator(label = distance, progress = count.toFloat() / maximum,
+                        valueLabel = count.toString())
                 }
             }
         }

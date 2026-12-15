@@ -10,6 +10,8 @@ import com.markettwits.sportsouce.start.domain.FiltersRemote
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import kotlinx.coroutines.launch
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
@@ -34,6 +36,8 @@ interface StartMembersStore : Store<StartMembersStore.Intent, StartMembersStore.
     data class State(
         val membersItems: Flow<PagingData<StartMembersUi>>,
         val totalCount: Int = 0,
+        val legacyError: Throwable? = null,
+        val loadingLegacy: Boolean = false,
         val isShowFilter: Boolean = false,
         val queryState: String = "",
         val filtersUi: List<MembersFilterGroup> = emptyList(),
@@ -49,25 +53,28 @@ class StartMembersStoreFactory(
     private val storeFactory: StoreFactory,
     private val repository: StartRepository,
     private val startId: Int,
+    private val isLegacy: Boolean = false,
 ) {
 
     fun create(): StartMembersStore = object : StartMembersStore,
         Store<StartMembersStore.Intent, StartMembersStore.State, StartMembersStore.Label> by storeFactory.create(
             name = "StartMembersStore",
             initialState = StartMembersStore.State(membersItems = flowOf(PagingData.empty())),
-            executorFactory = { Executor(repository, startId) },
+            executorFactory = { Executor(repository, startId, isLegacy) },
             reducer = ReducerImpl
         ) {}
 
     private class Executor(
         private val repo: StartRepository,
         private val startId: Int,
+        private val isLegacy: Boolean,
     ) : CoroutineExecutor<StartMembersStore.Intent, Nothing, StartMembersStore.State, Msg, StartMembersStore.Label>(),
         LogTagProvider {
 
         override val tag: String = "StartMembersExecutor"
 
         private var filtersRemote: FiltersRemote? = null
+        private var legacyRows: List<StartMembersUi.Single>? = null
 
         override fun executeIntent(intent: StartMembersStore.Intent) {
             when (intent) {
@@ -81,6 +88,23 @@ class StartMembersStoreFactory(
         }
 
         private fun launchInitial() {
+            if (isLegacy) {
+                if (state().loadingLegacy) return
+                dispatch(Msg.LegacyLoading)
+                scope.launch {
+                    repo.legacyMembers(startId).onSuccess { rows ->
+                        legacyRows = rows
+                        val distances = rows.map { it.distance }.filter(String::isNotBlank).distinct()
+                        val groups = if (distances.isEmpty()) emptyList() else listOf(
+                            MembersFilterGroup("Дистанция", distances.map { MembersFilterItem.Base(it) })
+                        )
+                        dispatch(Msg.FiltersLoaded(groups))
+                        dispatch(Msg.FiltersSelected(groups))
+                        loadPagingFlow()
+                    }.onFailure { dispatch(Msg.LegacyFailed(it)) }
+                }
+                return
+            }
             loadPagingFlow()
             scope.launch {
                 repo.membersFilters(startId).onSuccess { remote ->
@@ -99,6 +123,15 @@ class StartMembersStoreFactory(
             scope.launch {
                 val remote = filtersRemote
                 val st = state()
+                if (isLegacy) {
+                    val distances = resolveSelectedValues(st.selectedFiltersUi, "Дистанция")
+                    val rows = legacyRows?.filterLegacyMembers(st.queryState, distances) ?: return@launch
+                    val done = LoadState.NotLoading(endOfPaginationReached = true)
+                    val page = PagingData.from<StartMembersUi>(rows, sourceLoadStates = LoadStates(done, done, done))
+                    dispatch(Msg.UpdateCount(rows.size))
+                    dispatch(Msg.Loaded(flowOf(page)))
+                    return@launch
+                }
                 val distancesIds = resolveSelectedIds(
                     st.selectedFiltersUi,
                     remote,
@@ -184,9 +217,6 @@ class StartMembersStoreFactory(
         private fun resolveSelectedValues(
             selected: List<MembersFilterGroup>,
             title: String,
-            fallbackTitle: String = title,
-            altTitle: String = title,
-            key: String? = null,
         ): List<String> {
             val grp = selected.firstOrNull { it.title == title }
             val items = grp?.items?.filterIsInstance<MembersFilterItem.Selected>()?.map { it.title } ?: emptyList()
@@ -209,6 +239,8 @@ class StartMembersStoreFactory(
     }
 
     private sealed interface Msg {
+        data object LegacyLoading : Msg
+        data class LegacyFailed(val error: Throwable) : Msg
         data class Loaded(val items: Flow<PagingData<StartMembersUi>>) : Msg
 
         data class UpdateCount(val count: Int) : Msg
@@ -219,11 +251,27 @@ class StartMembersStoreFactory(
 
     private object ReducerImpl : Reducer<StartMembersStore.State, Msg> {
         override fun StartMembersStore.State.reduce(msg: Msg): StartMembersStore.State = when (msg) {
-            is Msg.Loaded -> copy(membersItems = msg.items)
+            Msg.LegacyLoading -> copy(loadingLegacy = true, legacyError = null)
+            is Msg.LegacyFailed -> copy(loadingLegacy = false, legacyError = msg.error)
+            is Msg.Loaded -> copy(membersItems = msg.items, loadingLegacy = false)
             is Msg.UpdateCount -> copy(totalCount = msg.count)
             is Msg.FiltersLoaded -> copy(filtersUi = msg.groups)
             is Msg.FiltersSelected -> copy(selectedFiltersUi = msg.groups)
             is Msg.QueryApplied -> copy(queryState = msg.value)
+        }
+    }
+}
+
+internal fun List<StartMembersUi.Single>.filterLegacyMembers(
+    query: String,
+    distances: List<String>,
+): List<StartMembersUi.Single> {
+    val words = query.trim().split(Regex("""\s+""")).filter(String::isNotBlank)
+    return filter { row ->
+        (distances.isEmpty() || row.distance in distances) && words.all { word ->
+            row.surname.contains(word, ignoreCase = true) || row.name.contains(word, ignoreCase = true) ||
+                row.team.contains(word, ignoreCase = true) || row.group.contains(word, ignoreCase = true) ||
+                row.distance.contains(word, ignoreCase = true)
         }
     }
 }

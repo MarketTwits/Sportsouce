@@ -15,6 +15,7 @@ import com.markettwits.sportsouce.start.cloud.model.donation.StartDonationCheckR
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
+import com.markettwits.sportsouce.start.cloud.model.members.StartMemberItem
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
@@ -73,6 +74,11 @@ internal class SportSauceStartApiBase(
         val response = client.get("member-start/$startId/filters") {
             parameter("start_id", startId)
         }
+        return json.decodeFromString(response.body<String>())
+    }
+
+    override suspend fun legacyMembers(startId: Int): List<StartMemberItem> {
+        val response = client.get("member-start") { parameter("start_id", startId) }
         return json.decodeFromString(response.body<String>())
     }
 

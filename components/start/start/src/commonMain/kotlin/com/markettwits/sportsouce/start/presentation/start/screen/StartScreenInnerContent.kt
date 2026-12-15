@@ -17,9 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartItem
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.start.components.*
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
@@ -44,7 +45,7 @@ internal fun StartScreenInnerContent(
     onClickArchive: () -> Unit = {},
     onRetryArchive: () -> Unit = {},
     isPartialData: Boolean = false,
-    onClickMembers: (List<StartMembersUi>) -> Unit,
+    onClickMembers: () -> Unit,
     onClickMembersResults: () -> Unit,
     onClickFullAlbum: (StartItem.Album) -> Unit,
     onClickUrl: (String) -> Unit,
@@ -73,7 +74,8 @@ internal fun StartScreenInnerContent(
             StartStatus(
                 organizers = data.organizers,
                 kindOfSports = data.kindOfSports,
-                startStatus = data.startStatus
+                startStatus = data.startStatus,
+                isLegacy = data.legacy != null,
             )
             registration()
             StartExtraFieldsPanel(
@@ -101,11 +103,21 @@ internal fun StartScreenInnerContent(
             modifier = innerModifier,
             membersCount = if (isPartialData) 0 else data.startMembersUi.size,
             resultsCount = data.membersResults.size,
-            onClickMembers = { onClickMembers(data.startMembersUi) },
+            onClickMembers = onClickMembers,
             onClickResults = onClickMembersResults,
         )
         if (!isPartialData) {
-            StartDistanceInfo(innerModifier, data.distanceInfoNew, data.startMembersUi)
+            if (data.legacy != null) {
+                data.legacy.loadError?.takeIf { error == null }?.let {
+                    it.rememberSauceError().SauceErrorNotice(
+                        modifier = innerModifier, title = "Не удалось загрузить часть архива",
+                        compact = true, onClickRetry = onClickRetry,
+                    )
+                }
+                LegacyStartProgram(innerModifier, data.legacy.summary, data.startMembersUi)
+            } else {
+                StartDistanceInfo(innerModifier, data.distanceInfoNew, data.startMembersUi)
+            }
             StartConditionGrid(innerModifier, data.conditionDetails, data.conditionFile, onClickUrl)
         }
         if (data.description.isNotBlank()) {
@@ -125,7 +137,8 @@ internal fun StartScreenInnerContent(
                 )
             }
             StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile,
-                onClickResults = onClickMembersResults, onClickFile = onClickUrl)
+                onClickResults = onClickMembersResults.takeIf { data.legacy == null || data.membersResults.isNotEmpty() },
+                onClickFile = onClickUrl)
             StartRefundRulesPanel(innerModifier, refundRules, refundRulesLoading, refundRulesError, onRetryRefundRules)
             StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)
             StartReviewPanel(innerModifier, data.reviewState)
@@ -139,8 +152,10 @@ internal fun StartScreenInnerContent(
             items = recommendedStarts,
             onItemClick = onClickRecommendedStart
         )
-        donations(innerModifier)
-        StartInsurancePanel(innerModifier, onClickUrl)
+        if (data.legacy == null) {
+            donations(innerModifier)
+            StartInsurancePanel(innerModifier, onClickUrl)
+        }
         Spacer(modifier = Modifier.height(SauceSpacing.large))
         comments(Modifier)
         Spacer(modifier = Modifier.height(SauceSpacing.large))

@@ -59,7 +59,7 @@ fun StartScreen(
         }
     }
 
-    val isShowRegButton = state.startItem?.startStatus?.code == 3
+    val isShowRegButton = state.startItem?.let { it.legacy == null && it.startStatus.code == 3 } == true
     Scaffold(
         containerColor = SauceTheme.colors.background,
         snackbarHost = {
@@ -111,7 +111,7 @@ fun StartScreen(
                             )
                         },
                         onClickMembers = {
-                            startComponent.obtainEvent(StartScreenStore.Intent.OnClickMembers(it))
+                            startComponent.obtainEvent(StartScreenStore.Intent.OnClickMembers)
                         },
                         onClickUrl = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickUrl(it))

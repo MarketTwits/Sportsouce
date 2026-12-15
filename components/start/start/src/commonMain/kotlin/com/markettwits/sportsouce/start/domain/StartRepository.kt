@@ -64,6 +64,8 @@ interface StartRepository {
         scores: List<StartReviewGrade>,
     ): CommentUiState
 
+    suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>>
+
     suspend fun membersFilters(startId: Int): Result<FiltersRemote>
 
     fun pagingMembers(

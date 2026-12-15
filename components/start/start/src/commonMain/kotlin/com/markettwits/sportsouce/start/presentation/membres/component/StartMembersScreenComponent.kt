@@ -13,7 +13,6 @@ import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.presentation.common.OnClick
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterGroup
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterItem
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.membres.store.StartMembersStore
 import com.markettwits.sportsouce.start.presentation.membres.store.StartMembersStoreFactory
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +27,7 @@ import kotlinx.serialization.builtins.serializer
 class StartMembersScreenComponent(
     componentContext: ComponentContext,
     private val startId: Int,
-    private val initialMembersUi: List<StartMembersUi>,
+    isLegacy: Boolean,
     private val onBack: OnClick,
     private val storeFactory: StoreFactory,
     private val repository: StartRepository,
@@ -41,7 +40,8 @@ class StartMembersScreenComponent(
         StartMembersStoreFactory(
             storeFactory = storeFactory,
             repository = repository,
-            startId = startId
+            startId = startId,
+            isLegacy = isLegacy,
         ).create()
     }
 
@@ -94,8 +94,8 @@ class StartMembersScreenComponent(
         }
         scope.launch {
             store.stateFlow.collect { st ->
-                if (filterItems.value.isEmpty() && st.filtersUi.isNotEmpty()) {
-                    filterItems.value = st.filtersUi
+                if (st.filtersUi.isNotEmpty()) {
+                    filterItems.value = st.selectedFiltersUi
                 }
                 if (filterValue.value != st.queryState) {
                     filterValue.value = st.queryState
@@ -144,6 +144,8 @@ class StartMembersScreenComponent(
     override fun removeSelectedFilter(title: String) {
         store.accept(StartMembersStore.Intent.RemoveSelectedFilter(title))
     }
+
+    override fun retryLegacyMembers() = store.accept(StartMembersStore.Intent.Init)
 
     override fun back() {
         onBack()

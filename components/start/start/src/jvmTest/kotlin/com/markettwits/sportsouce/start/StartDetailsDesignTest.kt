@@ -905,4 +905,37 @@ class StartDetailsDesignTest {
             File("build/design-system/$name.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }
         } }
     }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun legacyProgramSupportsKeyboardAndLargeTextInEveryTheme() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            startDetailsScene(360, 1400, Density(1f, 1.5f)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                        Column {
+                            StartStatus(Modifier, emptyList(), emptyList(), StartItem.StartStatus(6, "Завершён"), isLegacy = true)
+                            LegacyStartProgram(Modifier, "<p>Первый этап</p>", members)
+                            StartAllFiles(results = listOf(StartItem.Result(1, "Итоги", "https://example.com/1.pdf")),
+                                onClickResults = null, onClickFile = {})
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertTrue("Архивный старт" in scene.texts())
+                assertTrue("Итоги" in scene.texts())
+                assertFalse("Смотреть результаты старта" in scene.texts())
+                val target = scene.targets().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Регистрации" }
+                }
+                assertTrue(target.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(2, scene.nodes().count { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) })
+                scene.assertTextFits()
+            }
+        }
+    }
 }

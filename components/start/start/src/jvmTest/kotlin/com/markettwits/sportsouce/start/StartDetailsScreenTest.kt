@@ -370,10 +370,10 @@ class StartDetailsScreenTest {
 
     @Test
     fun detailsKeepNavigationPayloadsAndFloatingActions() {
-        var selected: List<StartMembersUi>? = null
+        var selected = false
         val actions = mutableListOf<String>()
         ImageComposeScene(width = 390, height = 844) {
-            SauceTheme { Details(start, onMembers = { selected = it }, onAction = { actions += it }) }
+            SauceTheme { Details(start, onMembers = { selected = true }, onAction = { actions += it }) }
         }.use { scene ->
             scene.settle()
             scene.click("Зарегистрироваться"); scene.clickDescription("Назад")
@@ -381,7 +381,7 @@ class StartDetailsScreenTest {
             scene.clickDescription("Открыть афишу старта")
             assertEquals(listOf("register", "back", "share", "favorite", "image"), actions)
             scene.scrollBy(350f)
-            scene.click("Участники"); assertEquals(members, selected)
+            scene.click("Участники"); assertTrue(selected)
             scene.click("Результаты"); assertEquals("results", actions.last())
             // Floating actions stay above the scrolling viewport, including after scrolling.
             val back = scene.descriptionAction("Назад")
@@ -805,7 +805,7 @@ class StartDetailsScreenTest {
 
     @Composable
     private fun Details(data: StartItem, loading: Boolean = false, partial: Boolean = false, error: Throwable? = null,
-        favorite: StartFavoriteState = StartFavoriteState.Default(false), onMembers: (List<StartMembersUi>) -> Unit = {},
+        favorite: StartFavoriteState = StartFavoriteState.Default(false), onMembers: () -> Unit = {},
         onAction: (String) -> Unit = {}, participantInfo: StartScreenStore.ParticipantInfoState = StartScreenStore.ParticipantInfoState(),
     ) {
         StartScreenContent(data, favorite, emptyList(), emptyList(), error = error, isLoading = loading, isPartialData = partial,

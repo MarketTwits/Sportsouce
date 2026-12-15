@@ -17,6 +17,8 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
+import com.markettwits.core_ui.items.components.status.SauceStatusBadge
+import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Organizer
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -25,12 +27,25 @@ import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsIc
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsColor
 
 @Composable
-internal fun StartStatus(modifier: Modifier = Modifier, organizers: List<Organizer>, kindOfSports: List<StartItem.KindOfSport>, startStatus: StartItem.StartStatus) {
+internal fun StartStatus(
+    modifier: Modifier = Modifier,
+    organizers: List<Organizer>,
+    kindOfSports: List<StartItem.KindOfSport>,
+    startStatus: StartItem.StartStatus,
+    isLegacy: Boolean = false,
+) {
     Row(modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-        StartStatusBadge(
+        val badge = Modifier.weight(1f).heightIn(min = 40.dp)
+        if (isLegacy) SauceStatusBadge(
+            modifier = badge,
+            label = "Архивный старт",
+            tone = SauceStatusTone.Neutral,
+            centered = true,
+            labelStyle = MaterialTheme.typography.labelLarge,
+        ) else StartStatusBadge(
             statusCode = startStatus.code,
-            modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+            modifier = badge,
             centered = true,
             singleLine = true,
             labelStyle = MaterialTheme.typography.labelLarge,

@@ -6,6 +6,6 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 
 internal interface StartMembersToUiMapper {
 
-    fun map(startMember: List<StartMemberItem>, paymentDisabled: Boolean): List<StartMembersUi>
+    fun map(members: List<StartMemberItem>): List<StartMembersUi.Single>
 
 }

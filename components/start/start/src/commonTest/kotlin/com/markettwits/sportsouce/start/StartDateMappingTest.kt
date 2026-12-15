@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.start
 
 import com.markettwits.core.time.BaseTimeMapper
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResultsFilterApi
+import com.markettwits.sportsouce.start.cloud.model.members.StartMemberItem
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.start.*
 import com.markettwits.sportsouce.start.data.start.mapper.start.StartRemoteToUiMapperBase
@@ -139,6 +140,37 @@ class StartDateMappingTest {
     private fun map(fields: JsonObject, old: Boolean = "city" in fields) = mapper.map(
         json.decodeFromJsonElement<StartRemote>(if (old) buildJsonObject { put("start_data", fields) } else fields),
         emptyList(), emptyList(), emptyList(), emptyList())
+
+    @Test fun onlyEnvelopeSelectsLegacyAndPreservesProgramLocationAndEveryParticipant() {
+        val fields = JsonObject(payload(true) + buildJsonObject {
+            put("slug", "TBZ_2024")
+            put("coordinates", "Промышленный парк «Томск»")
+            put("city", buildJsonObject { put("id", 1); put("name", "Томск") })
+            put("start_archive_id", 1)
+            put("start_series_id", 2)
+            put("condition_short", "<p>Этапы гонки</p>")
+        })
+        val remote = json.decodeFromJsonElement<StartRemote>(buildJsonObject { put("start_data", fields) })
+        val members = listOf(
+            StartMemberItem(1, " Анна ", "Иванова", "1 этап", "Лично", """{"name":"Ж18","sex":"female"}"""),
+            StartMemberItem(2, "Иван", "Петров", "1 этап", "Лично", "М18"),
+            StartMemberItem(3, "Иван", "Петров", "2 этап", group = "{broken"),
+        )
+        val item = mapper.map(remote, emptyList(), emptyList(), emptyList(), null, members)
+        assertEquals("Томск, Промышленный парк «Томск»", item.startPlace)
+        assertEquals("", item.slug)
+        assertEquals("<p>Этапы гонки</p>", item.legacy?.summary)
+        assertEquals(1, item.startArchive?.id)
+        assertEquals(2, assertIs<StartItem.StartSeries.Value>(item.startSeries).id)
+        assertEquals(listOf("Ж18", "М18", ""), item.startMembersUi.map { it.group })
+        assertNull(map(fields, old = false).legacy)
+        val oldFormat = JsonPrimitive("""[[{"value":"Бег","distances":[{"description":"10 км"},{"description":"5 км"}]}]]""")
+        val nested = JsonObject(fields + mapOf("condition_short" to JsonNull, "select_kinds_sport" to oldFormat,
+            "coordinates" to JsonPrimitive("г. Томск, стадион")))
+        assertEquals("10 км, 5 км", map(nested).legacy?.summary)
+        assertEquals("г. Томск, стадион", map(nested).startPlace)
+        assertEquals("", map(JsonObject(nested + ("select_kinds_sport" to JsonPrimitive("bad")))).legacy?.summary)
+    }
 
     @Test fun partialProtocolRowsPreserveCompleteRowsAndNeverInventATime() {
         val page = json.decodeFromString<StartMemberResultRowsV1>("""{"count":2,"rows":[

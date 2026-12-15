@@ -25,7 +25,6 @@ import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
@@ -52,7 +51,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data class OnClickFullAlbum(val album: StartItem.Album) : Intent
         data object OnConsumedEvent : Intent
         data object OnClickShare : Intent
-        data class OnClickMembers(val members: List<StartMembersUi>) : Intent
+        data object OnClickMembers : Intent
         data class OnClickUrl(val url: String) : Intent
         data class OnClickPhone(val url: String) : Intent
         data class OnClickStartRecommended(val startId: StartsListItem) : Intent
@@ -98,7 +97,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data object OnClickBack : Label
         data class OnClickRelatedStarts(val startId: Int, val relatedStarts: List<StartsListItem>) : Label
         data class OnApplyStartId(val startId: Int) : Label
-        data class OnClickMembers(val startId: Int, val members: List<StartMembersUi>) : Label
+        data class OnClickMembers(val startId: Int, val isLegacy: Boolean) : Label
         data class OnClickMembersResult(val startId: Int, val members: List<MemberResult>) : Label
         data class OnClickStartRecommended(val start: StartsListItem) : Label
         data class OnClickFullAlbum(val images: List<String>, val albumId: Int) : Label
@@ -177,9 +176,9 @@ class StartScreenStoreFactory(
                 Intent.RefreshFavorite -> state().startItem?.id?.let(::getFavoriteStatus)
                 is Intent.OnClickBack -> publish(OnClickBack)
 
-                is Intent.OnClickMembers -> {
+                Intent.OnClickMembers -> {
                     state().startItem?.let { startItem ->
-                        publish(OnClickMembers(startItem.id, intent.members))
+                        publish(OnClickMembers(startItem.id, startItem.legacy != null))
                     }
                 }
 
@@ -201,7 +200,7 @@ class StartScreenStoreFactory(
                 is Intent.OnClickRegistration -> {
                     val currentState = state()
                     if (currentState.isLoading || currentState.isPartialData || currentState.error != null) return
-                    currentState.startItem?.let { startItem ->
+                    currentState.startItem?.takeIf { it.legacy == null }?.let { startItem ->
                         when {
                             startItem.isExternalLinkRegistration() -> {
                                 intentAction.openWebPage(startItem.regLink)
@@ -256,10 +255,10 @@ class StartScreenStoreFactory(
                     }
                 }
                 Intent.OnRetryRefundRules -> if (refundRulesJob?.isActive != true) {
-                    state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getRefundRules)
+                    state().startItem?.takeUnless { state().isPartialData || it.legacy != null }?.id?.let(::getRefundRules)
                 }
                 Intent.OnRetryParticipantInfo -> if (participantInfoJob?.isActive != true) {
-                    state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getParticipantInfo)
+                    state().startItem?.takeUnless { state().isPartialData || it.legacy != null }?.id?.let(::getParticipantInfo)
                 }
                 Intent.OnRetryArchive -> if (!state().archiveLoading) getArchiveStarts(state().startItem?.startArchive)
 
@@ -315,15 +314,17 @@ class StartScreenStoreFactory(
                         state().startItem?.id?.let(::getFavoriteStatus)
                     },
                     onSuccess = { startItem ->
-                        publish(OnApplyStartId(startItem.id))
+                        if (startItem.legacy == null) publish(OnApplyStartId(startItem.id))
                         dispatch(Msg.StartInfoSuccess(startItem))
                         if (knownId == null) launch { getRecommendedStarts(startItem.id) }
                         getFavoriteStatus(startItem.id)
-                        handleReRegistrationIfNeeded(startInput, startItem)
                         getSeriesStarts(startItem.startSeries)
                         getArchiveStarts(startItem.startArchive)
-                        getRefundRules(startItem.id)
-                        getParticipantInfo(startItem.id)
+                        if (startItem.legacy == null) {
+                            handleReRegistrationIfNeeded(startInput, startItem)
+                            getRefundRules(startItem.id)
+                            getParticipantInfo(startItem.id)
+                        }
                     }
                 )
             }

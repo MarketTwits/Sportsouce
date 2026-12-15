@@ -14,5 +14,6 @@ interface StartMembersScreen {
     fun handleTextFiled(value: String)
     fun removeSelectedFilter(title: String)
     fun openFilter()
+    fun retryLegacyMembers() = Unit
     fun back()
 }

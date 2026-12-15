@@ -426,6 +426,7 @@ class StartCommentsStoreTest {
         override suspend fun startsRecommended(startId: Int): Result<List<StartsListItem>> = error("unused")
         override suspend fun startsArchive(archiveId: Int): Result<List<StartsListItem>> = error("unused")
         override suspend fun startsSeries(seriesId: Int): Result<List<StartsListItem>> = error("unused")
+        override suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>> = error("unused")
         override suspend fun membersFilters(startId: Int): Result<FiltersRemote> = error("unused")
         override fun pagingMembers(startId: Int, params: StartMembersPagingParams): Flow<PagingData<Pair<StartMembersUi, Int>>> = error("unused")
         override fun pagingMembersResults(startId: Int, params: StartMembersResultsPagingParams): Flow<PagingData<Pair<MemberResult, Int>>> = error("unused")

@@ -19,6 +19,7 @@ interface StartRemoteToUiMapper {
         startMemberResults: List<MemberResult>,
         startAlbum: List<StartAlbum>,
         commentsRemote: List<Comment>?,
+        legacyMembers: List<StartMemberItem> = emptyList(),
     ): StartItem
 
     fun mapR1(startMemberResultsV1: List<StartMemberResultV1>): List<MemberResult>
@@ -29,5 +30,5 @@ interface StartRemoteToUiMapper {
 
     fun mapComments(startRemote: StartRemote, commentsRemote: List<Comment>?): StartItem.Comments
 
-    fun map(startMember: List<StartMemberItem>, paymentDisabled: Boolean): List<StartMembersUi>
+    fun mapLegacyMembers(members: List<StartMemberItem>): List<StartMembersUi.Single>
 }

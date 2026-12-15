@@ -21,7 +21,6 @@ import com.markettwits.sportsouce.start.data.start.mapper.review.StartReviewToUi
 import com.markettwits.sportsouce.start.data.start.mapper.time.StartTimesMapper
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.domain.StartReviewCriterion
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.starts.common.domain.mapStartCalendarDate
 
@@ -40,6 +39,7 @@ internal class StartRemoteToUiMapperBase(
         startMemberResults: List<MemberResult>,
         startAlbum: List<StartAlbum>,
         commentsRemote: List<Comment>?,
+        legacyMembers: List<StartMemberItem>,
     ): StartItem {
         val comments = mapComments(startRemote, commentsRemote)
         return when (startRemote) {
@@ -115,49 +115,60 @@ internal class StartRemoteToUiMapperBase(
             }
 
             is StartRemoteOld -> {
+                val data = startRemote.startData
+                val place = data.coordinates.orEmpty().trim()
+                val city = data.city?.name.orEmpty().trim()
+                val hasCity = place.startsWith(city, ignoreCase = true) ||
+                    listOf("г. ", "г.", "г ", "город ").any { place.contains(it + city, ignoreCase = true) }
                 StartItem(
-                    id = startRemote.startData.id,
-                    title = startRemote.startData.name,
-                    startPlace = startRemote.startData.coordinates ?: "",
-                    image = startRemote.startData.posterLinkFile?.fullPath ?: "",
+                    id = data.id,
+                    title = data.name.trim(),
+                    legacy = StartItem.Legacy(data.programSummary()),
+                    startPlace = if (city.isBlank() || hasCity) place
+                        else listOf(city, place).filter(String::isNotBlank).joinToString(),
+                    image = data.posterLinkFile?.fullPath ?: "",
                     startStatus = StartItem.StartStatus(
-                        code = startRemote.startData.startStatus.code,
-                        name = startRemote.startData.startStatus.name
+                        code = data.startStatus.code,
+                        name = data.startStatus.name
                     ),
-                    startTime = timeMapper.mapStartCalendarDate(startRemote.startData.startDate, startRemote.startData.endDate),
-                    startData = timeMapper.mapStartCalendarDate(startRemote.startData.startDate),
-                    description = startRemote.startData.description ?: "",
-                    paymentDisabled = startRemote.startData.paymentDisabled ?: false,
-                    organizers = startRemote.startData.organizers,
+                    startTime = timeMapper.mapStartCalendarDate(data.startDate, data.endDate),
+                    startData = timeMapper.mapStartCalendarDate(data.startDate),
+                    description = data.description ?: "",
+                    paymentDisabled = data.paymentDisabled ?: false,
+                    organizers = data.organizers,
                     commentsRemote = comments,
-                    conditionFile = startRemote.startData.conditionFile?.fullPath?.trim()?.takeIf { it.isNotEmpty() }
+                    conditionFile = data.conditionFile?.fullPath?.trim()?.takeIf { it.isNotEmpty() }
                         ?.let { StartItem.ConditionFile.Base(it) } ?: StartItem.ConditionFile.Empty,
-                    paymentType = startRemote.startData.paymentType ?: "",
-                    result = startRemote.startData.results.orEmpty().mapNotNull { it.toProtocol() },
-                    kindOfSports = startRemote.startData.kindOfSports?.map {
+                    paymentType = data.paymentType ?: "",
+                    result = data.results.mapNotNull { it.toProtocol() },
+                    kindOfSports = data.kindOfSports?.map {
                         StartItem.KindOfSport(
                             id = it.id,
                             name = it.name
                         )
                     } ?: emptyList(),
-                    usefulLinks = startRemote.startData.usefulLinks.orEmpty().mapNotNull { it.toLink() },
+                    usefulLinks = data.usefulLinks.orEmpty().mapNotNull { it.toLink() },
                     startAlbum = albumsMapper.map(startAlbum),
-                    regLink = startRemote.startData.regLink ?: "",
+                    regLink = data.regLink ?: "",
                     startTimes = startTimesMapper.map(
-                        beginningRegistry = startRemote.startData.registrationStartDate,
-                        endRegistry = startRemote.startData.registrationEndDate,
-                        beginningStart = startRemote.startData.startDate,
-                        endStart = startRemote.startData.endDate
+                        beginningRegistry = data.registrationStartDate,
+                        endRegistry = data.registrationEndDate,
+                        beginningStart = data.startDate,
+                        endStart = data.endDate
                     ),
                     distanceInfoNew = emptyList(),
-                    startSeries = StartItem.StartSeries.Empty,
+                    startSeries = data.seriesId?.takeIf { it > 0 }?.let {
+                        StartItem.StartSeries.Value(it, data.name, "")
+                    } ?: StartItem.StartSeries.Empty,
+                    startArchive = data.archiveId?.takeIf { it > 0 }?.let { StartItem.StartArchive(it, data.name, "") },
                     distanceMapNew = emptyList(),
                     membersResults = startMemberResults,
-                    startMembersUi = StartMembersNewToUiMapper().map(startMembers),
+                    startMembersUi = mapLegacyMembers(legacyMembers),
                     sponsors = emptyList(),
                     conditionDetails = emptyList(),
                     reviewState = StartItem.ReviewState.NoReviews,
-                    regOnSite = startRemote.startData.regOnSite ?: false,
+                    regOnSite = data.regOnSite ?: false,
+                    // Historical slugs such as TBZ_2024 no longer resolve on the public site.
                     slug = ""
                 )
             }
@@ -186,13 +197,7 @@ internal class StartRemoteToUiMapperBase(
         )
     }
 
-    override fun map(
-        startMember: List<StartMemberItem>,
-        paymentDisabled: Boolean,
-    ): List<StartMembersUi> {
-        return membersMapper.map(startMember, paymentDisabled)
-    }
-
+    override fun mapLegacyMembers(members: List<StartMemberItem>) = membersMapper.map(members)
 }
 
 private fun RemoteResult.toProtocol(): StartItem.Result? {

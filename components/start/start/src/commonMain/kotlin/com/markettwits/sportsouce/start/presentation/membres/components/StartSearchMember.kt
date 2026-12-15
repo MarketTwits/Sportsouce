@@ -27,7 +27,7 @@ internal fun StartSearchMember(modifier: Modifier = Modifier, component: StartMe
             onBack = component::back,
             onClear = { component.handleTextFiled("") },
             filterCount = selectedTitles.size,
-            onFilter = component::openFilter,
+            onFilter = if (state.filtersUi.any { it.title == "Дистанция" || it.title == "Пол" }) component::openFilter else null,
         )
         if (selectedTitles.isNotEmpty()) {
             Row(

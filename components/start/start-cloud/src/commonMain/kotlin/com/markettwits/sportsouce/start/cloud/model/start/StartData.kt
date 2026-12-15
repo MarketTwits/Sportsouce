@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class StartData(
+    @SerialName("condition_short") val conditionShort: String? = null,
+    @SerialName("start_archive_id") val archiveId: Int? = null,
+    @SerialName("start_series_id") val seriesId: Int? = null,
     @SerialName("city") val city: City?,
     @SerialName("conditionFile") val conditionFile: ConditionFile?,
     @SerialName("coordinates") val coordinates: String?,

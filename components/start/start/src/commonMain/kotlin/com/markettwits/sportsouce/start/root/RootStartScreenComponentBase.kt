@@ -16,7 +16,6 @@ import com.markettwits.sportsouce.start.presentation.album.presentation.componen
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponentBase
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsStoreFactory
 import com.markettwits.sportsouce.start.presentation.membres.component.StartMembersScreenComponent
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.component.StartMemberResultsComponentBase
 import com.markettwits.sportsouce.start.presentation.series.component.StartSeriesComponentBase
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
@@ -93,8 +92,8 @@ class RootStartScreenComponentBase(
                             }
                         },
                         storeFactory = scope.get(),
-                        members = { id: Int, list: List<StartMembersUi> ->
-                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, list))
+                        members = { id, isLegacy ->
+                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, isLegacy))
                         },
                         album = { images, albumId ->
                             navigation.pushNew(RootStartScreenComponent.Config.StartAlbum(images, albumId))
@@ -145,7 +144,7 @@ class RootStartScreenComponentBase(
                 StartMembersScreenComponent(
                     componentContext = componentContext,
                     startId = config.startId,
-                    initialMembersUi = config.items,
+                    isLegacy = config.isLegacy,
                     onBack = navigation::pop,
                     storeFactory = scope.get(),
                     repository = scope.get()

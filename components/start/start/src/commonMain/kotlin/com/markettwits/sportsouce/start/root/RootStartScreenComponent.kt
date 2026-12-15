@@ -7,7 +7,6 @@ import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
 import com.markettwits.sportsouce.start.presentation.album.presentation.component.StartAlbumComponent
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
 import com.markettwits.sportsouce.start.presentation.membres.component.StartMembersScreenComponent
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.component.StartMemberResultsComponent
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.series.component.StartSeriesComponent
@@ -36,7 +35,7 @@ interface RootStartScreenComponent : BackHandlerOwner {
         @Serializable
         data class StartMembers(
             val startId: Int,
-            val items: List<StartMembersUi>,
+            val isLegacy: Boolean = false,
         ) : Config()
 
         @Serializable

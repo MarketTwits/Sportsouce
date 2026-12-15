@@ -161,8 +161,7 @@ internal class StartRepositoryBase(
                 maxResultCount = maxResultCount
             )
             if (allowLegacy && response.count == 0 && response.rows.isEmpty()) {
-                val legacy = startService.membersResults(maxResultCount, startId)
-                startMapper.mapR1(legacy.rows).rankedProtocol(startId, legacy.count)
+                legacyProtocol(startId, maxResultCount)
             } else {
                 startMapper.mapR2(response.rows).rankedProtocol(startId, response.count)
             }
@@ -224,22 +223,56 @@ internal class StartRepositoryBase(
     private suspend fun launches(startId: String): Result<StartItem> = runCatching {
         val result = withContext(Dispatchers.Default) {
             val startData = startService.start(startId)
-            val actualStartId = startData.id
-            val members = async { safeCallStartMembers(actualStartId) }
-            val albums = async { startService.albums(actualStartId) }
-            val comments = async { discussionComments(actualStartId) }
-            val results = async {
-                val status = when (startData) {
-                    is StartRemoteNew -> startData.startStatus.code
-                    is StartRemoteOld -> startData.startData.startStatus.code
+            when (startData) {
+                is StartRemoteOld -> loadLegacy(startData)
+                is StartRemoteNew -> {
+                    val members = async { safeCallStartMembers(startData.id) }
+                    val albums = async { startService.albums(startData.id) }
+                    val comments = async { discussionComments(startData.id) }
+                    val results = async {
+                        loadProtocol(startData.id, 10_000, allowLegacy = startData.startStatus.code == StartStatus.ENDED.id)
+                    }
+                    startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
                 }
-                loadProtocol(actualStartId, 10_000, allowLegacy = status == StartStatus.ENDED.id)
             }
-            startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
         }
-        cache.set(key = result.id, value = Result.success(result))
+        if (result.legacy?.loadError == null) cache.set(key = result.id, value = Result.success(result))
         result
     }.onFailure { if (it is CancellationException) throw it }
+
+    private suspend fun legacyProtocol(startId: Int, limit: Int): List<MemberResult> {
+        val page = startService.membersResults(limit, startId)
+        return startMapper.mapR1(page.rows).rankedProtocol(startId, page.count)
+    }
+
+    private suspend fun loadLegacy(start: StartRemoteOld): StartItem = coroutineScope {
+        val id = start.startData.id
+        val comments = async { archiveRequest { discussionComments(id) } }
+        val albums = async { archiveRequest { startService.albums(id) } }
+        val roster = async { archiveRequest { startService.legacyMembers(id) } }
+        val protocol = async { archiveRequest { legacyProtocol(id, 10_000) } }
+        val members = roster.await()
+        val results = protocol.await()
+        val item = startMapper.map(
+            startRemote = start,
+            startMembers = emptyList(),
+            legacyMembers = members.getOrNull().orEmpty(),
+            startMemberResults = results.getOrNull().orEmpty(),
+            startAlbum = albums.await().getOrNull().orEmpty(),
+            commentsRemote = comments.await().getOrNull(),
+        )
+        item.copy(legacy = item.legacy?.copy(loadError = members.exceptionOrNull() ?: results.exceptionOrNull()))
+    }
+
+    private suspend fun <T> archiveRequest(block: suspend () -> T): Result<T> =
+        runCatching { block() }.onFailure { if (it is CancellationException) throw it }
+
+    override suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>> = archiveRequest {
+        // After process recreation the navigation stack has only the ID and the schema.
+        cache.get(startId)?.getOrNull()?.takeIf { it.legacy != null }?.startMembersUi
+            ?.filterIsInstance<StartMembersUi.Single>()
+            ?: withContext(Dispatchers.Default) { startMapper.mapLegacyMembers(startService.legacyMembers(startId)) }
+    }
 
     private suspend fun discussionComments(startId: Int): List<Comment>? =
         try {

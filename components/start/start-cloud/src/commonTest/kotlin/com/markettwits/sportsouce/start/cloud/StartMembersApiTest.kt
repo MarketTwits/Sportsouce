@@ -132,4 +132,27 @@ class StartMembersApiTest {
             client.close()
         }
     }
+
+    @Test
+    fun legacyMembersArePublicFlatRowsWithoutPaymentFields() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/member-start", request.url.encodedPath)
+            assertEquals(setOf("start_id"), request.url.parameters.names())
+            assertEquals("183", request.url.parameters["start_id"])
+            respond("""[{"id":7,"name":"Анна","surname":"Иванова","team":"Лично",
+                "distance":"1 этап","group":"{\"name\":\"Ж18\"}"},{"id":8,"name":"Иван","surname":"Петров"}]""")
+        }) { defaultRequest { url("https://api.example.test/") } }
+        try {
+            val api = SportSauceStartApiBase(object : HttpClientProvider {
+                override fun provide(loggerEnabled: Boolean) = client
+                override fun json() = JsonProviderBase().provide()
+            })
+            val rows = api.legacyMembers(183)
+            assertEquals(listOf(7, 8), rows.map { it.id })
+            assertEquals("1 этап", rows.first().distance)
+            assertNull(rows.last().team)
+        } finally {
+            client.close()
+        }
+    }
 }

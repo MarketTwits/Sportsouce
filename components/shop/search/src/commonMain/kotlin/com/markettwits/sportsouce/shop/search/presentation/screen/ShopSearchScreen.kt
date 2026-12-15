@@ -1,22 +1,20 @@
 package com.markettwits.sportsouce.shop.search.presentation.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.components.list.SauceListStateCard
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.search.presentation.component.ShopSearchComponent
 import com.markettwits.sportsouce.shop.search.presentation.components.inner.SearchHistoryColumn
@@ -62,18 +60,12 @@ fun ShopSearchScreen(modifier: Modifier = Modifier, component: ShopSearchCompone
                         },
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(SauceSpacing.large),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        SauceListStateCard(
-                            title = "История поиска пуста",
-                            description = "Недавние поисковые запросы появятся здесь после первого поиска по каталогу.",
-                            icon = Icons.Default.Search,
-                        )
-                    }
+                    SauceEmptyState(
+                        modifier = Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
+                        title = "История поиска пуста",
+                        description = "Недавние поисковые запросы появятся здесь после первого поиска по каталогу.",
+                        illustration = SauceEmptyIllustration.Search,
+                    )
                 }
             }
         }

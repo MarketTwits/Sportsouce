@@ -1,18 +1,18 @@
 package com.markettwits.sportsouce.shop.cart.presentation.cart.screen
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.buttons.SauceButton
-import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
-import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.sportsouce.shop.cart.presentation.cart.component.ShopCartComponent
@@ -58,11 +58,12 @@ fun ShopCartScreen(
                     onClickDelete = component::onClickDelete
                 )
                 if (state.items.isEmpty()) item {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("Корзина пуста", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-                        Text("Добавьте товары из каталога", style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-                        SauceButton("Продолжить покупки", component::onClickGoBack)
-                    }
+                    SauceEmptyState(
+                        title = "Корзина пуста",
+                        description = "Добавьте товары из каталога",
+                        illustration = SauceEmptyIllustration.Orders,
+                        primaryAction = SauceStateAction("Продолжить покупки", component::onClickGoBack, SauceButtonVariant.Primary),
+                    )
                 }
             }
         }

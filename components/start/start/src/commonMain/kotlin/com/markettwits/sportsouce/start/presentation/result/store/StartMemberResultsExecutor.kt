@@ -22,6 +22,7 @@ class StartMemberResultsExecutor(
     private val filterApi: MemberResultsFilterApi = MemberResultsFilterApi(),
 ) : CoroutineExecutor<Intent, Nothing, State, Message, Label>() {
 
+    private var generation = 0
     private var initialFilterStateCreated = false
     private var resolvingProtocol = initialMemberResult.isEmpty()
 
@@ -71,7 +72,9 @@ class StartMemberResultsExecutor(
 
     private fun loadPagingFlow() {
         if (resolvingProtocol) return
+        val current = ++generation
         scope.launch {
+            if (generation != current) return@launch
             val st = state()
             val filterState = st.filterState
 
@@ -95,7 +98,7 @@ class StartMemberResultsExecutor(
                 )
             ).map { pagingData ->
                 pagingData.map { (memberResult, count) ->
-                    dispatch(Message.UpdateCount(count))
+                    if (generation == current && state().totalCount != count) dispatch(Message.UpdateCount(count))
                     memberResult
                 }
             }.cachedIn(scope)

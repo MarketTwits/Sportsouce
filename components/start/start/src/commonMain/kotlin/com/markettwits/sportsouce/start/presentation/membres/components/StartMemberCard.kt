@@ -1,21 +1,24 @@
 package com.markettwits.sportsouce.start.presentation.membres.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.divider.BaseDivider
+import com.markettwits.core_ui.items.theme.SauceExpansion
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -59,8 +62,17 @@ internal fun StartMemberCard(item: StartMembersUi, modifier: Modifier = Modifier
                             }
                         }
                     }
-                    if (canExpand) Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                        contentDescription = null, tint = SauceTheme.colors.textMuted, modifier = Modifier.size(SauceSizes.icon))
+                    if (canExpand) key(identity) {
+                        val rotation by animateFloatAsState(
+                            if (expanded) 180f else 0f, SauceMotion.resize(), label = "participant-details",
+                        )
+                        Icon(
+                            Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = if (expanded) SauceTheme.colors.action else SauceTheme.colors.textMuted,
+                            modifier = Modifier.size(SauceSizes.icon).graphicsLayer { rotationZ = rotation },
+                        )
+                    }
                 }
                 if (!wide && group.isNotEmpty()) {
                     FlowRow(
@@ -75,16 +87,18 @@ internal fun StartMemberCard(item: StartMembersUi, modifier: Modifier = Modifier
                     StartListTag(item.distance)
                 }
             }
-            if (wide || (canExpand && expanded)) {
-                val facts = buildList {
-                    if (wide && item is StartMembersUi.Single && team.isNotEmpty()) add("Команда" to team)
-                    if (wide && group.isNotEmpty()) add("Группа" to group)
-                    if (item.city.isNotBlank()) add("Город" to item.city)
-                }
-                if (facts.isNotEmpty()) {
-                    BaseDivider()
-                    Surface(color = SauceTheme.colors.surfaceSubtle) {
-                        StartListFacts(facts, modifier = Modifier.padding(SauceSpacing.medium))
+            if (wide || canExpand) key(identity, wide) {
+                SauceExpansion(wide || expanded) {
+                    val facts = buildList {
+                        if (wide && item is StartMembersUi.Single && team.isNotEmpty()) add("Команда" to team)
+                        if (wide && group.isNotEmpty()) add("Группа" to group)
+                        if (item.city.isNotBlank()) add("Город" to item.city)
+                    }
+                    if (facts.isNotEmpty()) Column {
+                        BaseDivider()
+                        Surface(color = SauceTheme.colors.surfaceSubtle) {
+                            StartListFacts(facts, modifier = Modifier.padding(SauceSpacing.medium))
+                        }
                     }
                 }
             }

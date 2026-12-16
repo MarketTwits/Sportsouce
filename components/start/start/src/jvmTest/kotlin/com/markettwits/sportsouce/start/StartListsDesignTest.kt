@@ -103,6 +103,35 @@ class StartListsDesignTest {
     }
 
     @Test
+    fun expandingACardMovesTheFollowingRowGraduallyAndKeepsFocus() {
+        ImageComposeScene(380, 990) {
+            SauceTheme(darkTheme = true) {
+                Column {
+                    StartMemberCard(single)
+                    Text("После карточки")
+                }
+            }
+        }.use { scene ->
+            fun nextTop() = scene.unmergedNodes().first {
+                it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "После карточки"
+            }.boundsInRoot.top
+            scene.settle()
+            val top = nextTop()
+            val card = scene.targets().single()
+            assertTrue(card.config[SemanticsActions.RequestFocus].action!!.invoke())
+            card.config[SemanticsActions.OnClick].action!!.invoke()
+            repeat(5) { frameTime += 16_000_000L; scene.render(frameTime).close() }
+            val moving = nextTop()
+            scene.settle()
+            assertTrue(top < moving && moving < nextTop(), "Expected an intermediate height: $top, $moving, ${nextTop()}")
+            assertTrue(scene.targets().single().config[SemanticsProperties.Focused])
+            scene.targets().single().config[SemanticsActions.OnClick].action!!.invoke()
+            scene.settle()
+            assertEquals(top, nextTop(), 1f)
+        }
+    }
+
+    @Test
     fun compactParticipantOmitsEmptyFieldsAndOnlyExpandsForCity() {
         var row by mutableStateOf(single.copy(team = "  Лично ", group = " М3 ", city = " "))
         ImageComposeScene(320, 600) {

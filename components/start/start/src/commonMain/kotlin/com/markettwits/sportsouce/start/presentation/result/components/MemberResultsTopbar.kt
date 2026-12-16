@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.start.presentation.result.components
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Refresh
@@ -15,7 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.sportsouce.start.presentation.common.components.AppliedStartFilter
+import com.markettwits.sportsouce.start.presentation.common.components.StartAppliedFiltersRow
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.DropDownSpinnerStage
@@ -215,35 +214,18 @@ private fun SelectedFiltersPane(
     onClickDistance: (DistanceFilter) -> Unit,
     onClickGender: (GenderFilter) -> Unit,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        selectedDistance?.let { selectedDistance ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickDistance(selectedDistance) },
-                label = selectedDistance.name
-            )
+    val filters = buildList {
+        selectedDistance?.let { distance ->
+            add(AppliedStartFilter("distance:${distance.name}", distance.name) { onClickDistance(distance) })
         }
         selectedGroups.forEach { group ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickGroup(group) },
-                label = group.name
-            )
+            add(AppliedStartFilter("group:${group.name}", group.name) { onClickGroup(group) })
         }
         selectedGenders.forEach { gender ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickGender(gender) },
-                label = gender.name
-            )
+            add(AppliedStartFilter("gender:${gender.name}", gender.name) { onClickGender(gender) })
         }
     }
+    StartAppliedFiltersRow(filters, modifier)
 }
 
 fun getActiveFiltersCount(filterState: FilterState): Int {

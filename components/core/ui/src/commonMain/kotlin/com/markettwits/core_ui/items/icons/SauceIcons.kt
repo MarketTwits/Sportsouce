@@ -1044,6 +1044,29 @@ object SauceIcons {
         }
     }
 
+    val GitHub: ImageVector by lazy {
+        icon("GitHub") {
+            outline {
+                moveTo(9f, 19f)
+                curveToRelative(-4.3f, 1.4f, -4.3f, -2.5f, -6f, -3f)
+                moveTo(15f, 21f)
+                verticalLineToRelative(-3.5f)
+                curveToRelative(0f, -1f, 0.1f, -1.4f, -0.5f, -2f)
+                curveToRelative(2.8f, -0.3f, 5.5f, -1.4f, 5.5f, -6f)
+                arcToRelative(4.6f, 4.6f, 0f, false, false, -1.3f, -3.2f)
+                arcToRelative(4.2f, 4.2f, 0f, false, false, -0.1f, -3.2f)
+                reflectiveCurveToRelative(-1.1f, -0.3f, -3.5f, 1.3f)
+                arcToRelative(12.3f, 12.3f, 0f, false, false, -6.2f, 0f)
+                curveTo(6.5f, 2.8f, 5.4f, 3.1f, 5.4f, 3.1f)
+                arcToRelative(4.2f, 4.2f, 0f, false, false, -0.1f, 3.2f)
+                arcTo(4.6f, 4.6f, 0f, false, false, 4f, 9.5f)
+                curveToRelative(0f, 4.6f, 2.7f, 5.7f, 5.5f, 6f)
+                curveToRelative(-0.6f, 0.6f, -0.6f, 1.2f, -0.5f, 2f)
+                verticalLineTo(21f)
+            }
+        }
+    }
+
     val Hanger: ImageVector by lazy {
         icon("Hanger") {
             outline {
@@ -1109,32 +1132,6 @@ object SauceIcons {
                 moveTo(3.05f, 20f)
                 verticalLineToRelative(-5f)
                 horizontalLineToRelative(5f)
-            }
-        }
-    }
-
-    val Home: ImageVector by lazy {
-        icon("Home") {
-            outline {
-                moveTo(5f, 12f)
-                horizontalLineTo(3f)
-                lineToRelative(9f, -9f)
-                lineToRelative(9f, 9f)
-                horizontalLineToRelative(-2f)
-                moveTo(5f, 12f)
-                verticalLineToRelative(7f)
-                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
-                horizontalLineToRelative(10f)
-                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
-                verticalLineToRelative(-7f)
-            }
-            outline {
-                moveTo(9f, 21f)
-                verticalLineToRelative(-6f)
-                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
-                horizontalLineToRelative(2f)
-                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
-                verticalLineToRelative(6f)
             }
         }
     }

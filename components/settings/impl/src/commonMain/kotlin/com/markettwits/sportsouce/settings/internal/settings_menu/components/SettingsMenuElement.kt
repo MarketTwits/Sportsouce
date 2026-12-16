@@ -67,11 +67,11 @@ internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(
     SettingsMenuElement.Base(
         id = 5,
         title = "GitHub",
-        icon = SauceIcons.Home
+        icon = SauceIcons.GitHub
     ),
     SettingsMenuElement.Base(
         id = 7,
         title = "Проверить обновления",
-        icon = SauceIcons.AlertCircle
+        icon = SauceIcons.Refresh
     ),
 )

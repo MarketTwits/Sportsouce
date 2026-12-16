@@ -36,6 +36,13 @@ import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommen
 import com.markettwits.sportsouce.start.presentation.comments.screen.StartCommentsScreen
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsFilter
 import com.markettwits.sportsouce.start.presentation.start.component.CommentData
+import com.markettwits.sportsouce.start.presentation.start.component.ReplyData
+import com.markettwits.sportsouce.start.presentation.comments.components.replyGroups
+import com.markettwits.sportsouce.start.presentation.comments.components.StartReplyGroup
+import com.markettwits.sportsouce.start.presentation.common.components.AppliedStartFilter
+import com.markettwits.sportsouce.start.presentation.common.components.StartAppliedFiltersRow
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +50,93 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCommentsDesignTest {
+    @Test fun onlyConsecutiveKnownAuthorsWithTheSameRoleShareAHeader() {
+        val first = ReplyData(1, true, "Иван", "", "Первый ответ", "Вчера", userId = 12)
+        val replies = listOf(first, first.copy(id = 2, commentText = "Ещё ответ", createdAt = "Сегодня"),
+            first.copy(id = 3, isAdminAnswer = false), first.copy(id = 4, userId = 13),
+            first.copy(id = 5), first.copy(id = 6, userId = 0), first.copy(id = 7, userId = 0))
+        val groups = replies.replyGroups()
+        assertEquals(listOf(2, 1, 1, 1, 1, 1), groups.map { it.size })
+        assertEquals(replies, groups.flatten())
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(320, 960, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = dark) {
+                    Column(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StartReplyGroup(groups.first(), false, 10.dp)
+                        StartReplyGroup(listOf(first.copy(userName = "Анна", commentText = "Спасибо", isAdminAnswer = false)), true, 10.dp)
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val texts = scene.texts()
+                assertEquals(1, texts.count { it == "Иван" })
+                assertEquals(1, texts.count { it == "Администратор" })
+                assertTrue(texts.containsAll(listOf("Вчера", "Сегодня", "Первый ответ", "Ещё ответ", "Спасибо")))
+                scene.save("thread-groups-$dark")
+            }
+        }
+    }
+
+    @Test fun removingAMiddleFilterKeepsOtherChipsInOneRowAndPreservesActions() {
+        for (dark in listOf(false, true)) {
+            var labels by mutableStateOf(listOf("5 км", "М", "А"))
+            ImageComposeScene(390, 180, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        Column {
+                            StartAppliedFiltersRow(labels.map { label ->
+                                AppliedStartFilter(label, label) { labels = labels - label }
+                            })
+                            androidx.compose.material3.Text("Список")
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun text(value: String) = scene.nodes().first {
+                    it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == value
+                }
+                scene.settle()
+                val original = text("А").boundsInRoot
+                scene.clickText("М")
+                scene.settle()
+                assertEquals(listOf("5 км", "А"), labels)
+                assertFalse("М" in scene.texts())
+                assertTrue(text("А").boundsInRoot.left < original.left)
+                assertEquals(text("5 км").boundsInRoot.top, text("А").boundsInRoot.top, 1f)
+                scene.clickText("А")
+                scene.settle()
+                scene.clickText("5 км")
+                scene.settle()
+                assertTrue(labels.isEmpty())
+                assertEquals(0f, text("Список").boundsInRoot.top, 1f)
+            }
+        }
+    }
+
+    @Test fun lastCommentClearsTheFloatingEditorAfterScrolling() {
+        val rows = List(25) { StartCommentsStoreTest.row(it).copy(comment = "Запись $it") }
+        val state = StartCommentsStore.State(startId = 315, comments = StartItem.Comments(315, rows))
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(360, 780, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) { StartCommentsContent(state) {} }
+            }.use { scene ->
+                scene.settle()
+                val list = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(list.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 50000f))
+                scene.settle()
+                val last = scene.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Запись 24" } == true
+                }
+                val header = scene.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Нужен ответ администратора" } == true
+                }
+                assertTrue(last.boundsInRoot.bottom < header.boundsInRoot.top)
+                assertTrue(list.boundsInRoot.bottom > header.boundsInRoot.bottom)
+            }
+        }
+    }
+
     @Test fun nativeReviewEditorKeepsItsTenScoresReachableAndPreselectsTheSavedRating() {
         val criteria = listOf(StartReviewCriterion("Трасса и разметка", "Качество разметки"))
         val review = StartCommentsStoreTest.row(2, review = true).copy(personId = "42")
@@ -369,9 +463,9 @@ class StartCommentsDesignTest {
             }
         }.use { scene ->
             scene.settle()
-            assertTrue("Сохранённый комментарий" in scene.texts())
+            assertEquals(1, scene.texts().count { it == "Сохранённый комментарий" })
             assertTrue("Не удалось обновить комментарии" in scene.texts())
-            assertTrue("Ответ: Иван" in scene.texts())
+            assertTrue("Ответить: Иван" in scene.texts())
             scene.clickText("Повторить")
             scene.settle()
             assertEquals(StartCommentsStore.Intent.OnRefresh, refreshIntents.last())

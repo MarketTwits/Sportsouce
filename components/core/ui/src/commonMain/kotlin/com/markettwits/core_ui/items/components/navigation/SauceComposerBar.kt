@@ -1,37 +1,45 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,9 +80,29 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 @Immutable
 data class SauceComposerReply(
     val author: String,
-    val quote: String? = null,
     val onCancel: () -> Unit,
 )
+
+/** The scrolling body owns the backdrop. Only the editor itself needs a refractive surface. */
+@Composable
+fun SauceComposerFooter(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val canvas = SauceTheme.colors.background
+    val shade = remember(canvas) {
+        Brush.verticalGradient(
+            0f to canvas.copy(alpha = 0f),
+            .4f to canvas.copy(alpha = .32f),
+            .9f to canvas,
+            1f to canvas,
+        )
+    }
+    Column(
+        modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.ime)
+            .background(shade)
+            .windowInsetsPadding(WindowInsets.navigationBars),
+        content = content,
+    )
+}
 
 /** Unified bottom bar composer with system/IME insets and a liquid-glass input capsule. */
 @Composable
@@ -99,8 +127,7 @@ fun SauceComposerBar(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
-    SauceActionFooter(modifier = modifier) {
-        HorizontalDivider(color = SauceTheme.colors.border)
+    SauceComposerFooter(modifier = modifier) {
         SauceComposerInput(
             value = value,
             onValueChange = onValueChange,
@@ -124,7 +151,7 @@ fun SauceComposerBar(
     }
 }
 
-/** Shared liquid-glass comment/message composer with optional header, reply quote banner, and send transition. */
+/** Shared liquid-glass comment/message composer with optional header, single-line reply label, and send transition. */
 @Composable
 fun SauceComposerInput(
     value: String,
@@ -162,28 +189,45 @@ fun SauceComposerInput(
         }
     }
 
+    val floating = !readOnly && LocalSauceTopBar.current != null
+    val material = if (floating) Modifier
+        .sauceLiquidGlassSurface(
+            shape = SauceShapes.card,
+            shadowElevation = SauceSpacing.extraSmall,
+            showSpecularHighlight = false,
+        )
+        .padding(SauceSpacing.extraSmall) else Modifier
     Column(
-        modifier = modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
-        verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        modifier = modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small).then(material),
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
         header?.invoke(this)
-        if (reply != null) {
-            SauceComposerReplyBanner(
-                reply = reply,
-                enabled = !isSending,
-            )
+        val replyVisible = remember { MutableTransitionState(false) }
+        SideEffect { replyVisible.targetState = reply != null }
+        AnimatedVisibility(
+            visibleState = replyVisible,
+            enter = expandVertically(SauceMotion.resize(), expandFrom = Alignment.Bottom) + fadeIn(SauceMotion.feedback()),
+            exit = shrinkVertically(SauceMotion.feedback(), shrinkTowards = Alignment.Bottom) + fadeOut(SauceMotion.exit()),
+        ) {
+            var previous by remember { mutableStateOf(reply) }
+            if (reply != null) SideEffect { previous = reply }
+            (reply ?: previous)?.let {
+                SauceComposerReplyLabel(reply = it, enabled = !isSending && reply != null)
+            }
         }
         val capsuleBorderColor = when {
             isOverLimit -> colors.danger.content
             editorFocused && !isSending -> colors.action
             else -> colors.border
         }
-        CompositionLocalProvider(LocalSauceTopBar provides null) {
-            BoundlessTextFieldBase(
+        // The small inline preview can be inside the scroll source itself. Never sample it recursively.
+        val field = if (floating) Modifier.background(colors.surface.copy(alpha = .52f), SauceShapes.field)
+        else Modifier.clip(SauceShapes.field).background(colors.surface)
+        BoundlessTextFieldBase(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SauceSizes.fieldMinHeight)
-                .sauceLiquidGlassSurface(shape = SauceShapes.field, shadowElevation = 2.dp)
+                .then(field)
                 .border(1.dp, capsuleBorderColor, SauceShapes.field)
                 .focusRequester(focusRequester)
                 .onFocusChanged {
@@ -234,13 +278,16 @@ fun SauceComposerInput(
                 {
                     val sendInteractions = remember { MutableInteractionSource() }
                     val showActiveBackground = effectiveCanSend || isSending
+                    val sendScale = animateFloatAsState(
+                        if (showActiveBackground) 1f else .87f, SauceMotion.feedback(), label = "Send icon",
+                    )
                     val containerColor by animateColorAsState(
-                        targetValue = colors.actionSoft.copy(alpha = if (showActiveBackground) colors.actionSoft.alpha else 0f),
+                        targetValue = colors.action.copy(alpha = if (showActiveBackground) 1f else 0f),
                         animationSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
                         label = "composer_send_bg",
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (effectiveCanSend) colors.action else colors.disabledContent,
+                        targetValue = if (showActiveBackground) colors.onAction else colors.disabledContent,
                         animationSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
                         label = "composer_send_fg",
                     )
@@ -273,14 +320,17 @@ fun SauceComposerInput(
                             if (isSending) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = colors.action,
+                                    color = contentColor,
                                     strokeWidth = 2.dp,
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = null,
-                                    modifier = Modifier.size(SauceSizes.icon),
+                                    modifier = Modifier.size(SauceSizes.icon).graphicsLayer {
+                                        scaleX = sendScale.value
+                                        scaleY = sendScale.value
+                                    },
                                 )
                             }
                         }
@@ -288,7 +338,6 @@ fun SauceComposerInput(
                 }
             },
         )
-        }
         if (maxLength != null && (textLength >= (maxLength * counterThreshold).toInt() || isOverLimit)) {
             Text(
                 text = "$textLength / $maxLength",
@@ -304,71 +353,36 @@ fun SauceComposerInput(
 }
 
 @Composable
-private fun SauceComposerReplyBanner(
+private fun SauceComposerReplyLabel(
     reply: SauceComposerReply,
     enabled: Boolean,
 ) {
     val colors = SauceTheme.colors
     val cancelInteractions = remember { MutableInteractionSource() }
-    Surface(
-        color = colors.surfaceSubtle,
-        shape = SauceShapes.field,
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = SauceSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Icon(Icons.AutoMirrored.Filled.Reply, null, Modifier.size(18.dp), tint = colors.action)
+        Text(
+            text = "Ответить: ${reply.author}",
+            modifier = Modifier.weight(1f).padding(horizontal = SauceSpacing.small),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = colors.textPrimary,
+        )
+        IconButton(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(start = SauceSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = SauceSpacing.small)
+                .size(SauceSpacing.section)
+                .sauceFocusOutline(cancelInteractions, SauceShapes.button, colors.action, enabled = enabled)
+                .semantics { contentDescription = "Отменить ответ" },
+            enabled = enabled,
+            interactionSource = cancelInteractions,
+            onClick = reply.onCancel,
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = SauceSpacing.small)
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .clip(SauceShapes.badge)
-                    .background(colors.action),
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "Ответ: ${reply.author}",
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = colors.textPrimary,
-                )
-                if (!reply.quote.isNullOrBlank()) {
-                    Text(
-                        text = reply.quote,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        color = colors.textSecondary,
-                    )
-                }
-            }
-            IconButton(
-                modifier = Modifier
-                    .size(SauceSizes.touchTarget)
-                    .clip(SauceShapes.button)
-                    .sauceFocusOutline(cancelInteractions, SauceShapes.button, colors.action, enabled = enabled)
-                    .semantics { contentDescription = "Отменить ответ" },
-                enabled = enabled,
-                interactionSource = cancelInteractions,
-                onClick = reply.onCancel,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = null,
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(Icons.Default.Close, null, Modifier.size(18.dp), tint = colors.textSecondary)
         }
     }
 }

@@ -20,6 +20,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -91,7 +95,7 @@ class SauceComposerBarTest {
     }
 
     @Test
-    fun replyBannerShowsQuoteAndCancelsByButtonAndEscape() {
+    fun compactReplyLabelCancelsByButtonAndEscape() {
         var replyActive by mutableStateOf(true)
         ImageComposeScene(width = 390, height = 360) {
             SauceTheme {
@@ -102,7 +106,6 @@ class SauceComposerBarTest {
                     reply = if (replyActive) {
                         SauceComposerReply(
                             author = "Елена",
-                            quote = "Во сколько открывается камера хранения?",
                             onCancel = { replyActive = false },
                         )
                     } else {
@@ -113,12 +116,14 @@ class SauceComposerBarTest {
             }
         }.use { scene ->
             scene.settle()
-            assertNotNull(scene.text("Ответ: Елена"))
-            assertNotNull(scene.text("Во сколько открывается камера хранения?"))
+            val label = assertNotNull(scene.text("Ответить: Елена"))
+            assertFalse(label.config.contains(SemanticsActions.OnClick))
+            val editorTop = scene.editor().boundsInRoot.top
             val cancel = scene.description("Отменить ответ")
             cancel.config[SemanticsActions.OnClick].action!!.invoke()
             scene.settle()
             assertFalse(replyActive)
+            assertTrue(editorTop - scene.editor().boundsInRoot.top in 1f..36f)
 
             replyActive = true
             scene.settle()
@@ -128,6 +133,34 @@ class SauceComposerBarTest {
             scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
             scene.settle()
             assertFalse(replyActive)
+        }
+    }
+
+    @Test
+    fun longRecipientKeepsOneLineAndLeavesTheCancelButtonAvailable() {
+        val author = "Александра Константинопольская"
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            ImageComposeScene(320, 360, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true),
+                    ) {
+                        SauceComposerInput("Черновик", {}, {}, reply = SauceComposerReply(author) {})
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val label = assertNotNull(scene.text("Ответить: $author"))
+                val cancel = scene.description("Отменить ответ")
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                assertEquals(1, layouts.single().lineCount)
+                assertFalse(label.boundsInRoot.overlaps(cancel.boundsInRoot))
+                assertTrue(cancel.boundsInRoot.bottom <= scene.editor().boundsInRoot.top)
+                assertTrue(cancel.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.description("Отменить ответ").config[SemanticsProperties.Focused])
+            }
         }
     }
 

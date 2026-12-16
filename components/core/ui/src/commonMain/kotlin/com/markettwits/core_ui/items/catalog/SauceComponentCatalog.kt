@@ -286,7 +286,6 @@ fun SauceComponentCatalog(
                             reply = if (composerReplyActive) {
                                 SauceComposerReply(
                                     author = "Анна",
-                                    quote = "Подскажите, во сколько начинается выдача стартовых пакетов?",
                                     onCancel = { composerReplyActive = false },
                                 )
                             } else {

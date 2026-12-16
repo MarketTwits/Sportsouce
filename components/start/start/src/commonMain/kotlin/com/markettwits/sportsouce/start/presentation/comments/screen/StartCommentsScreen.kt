@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -26,6 +27,7 @@ import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
+import com.markettwits.core_ui.items.components.navigation.SauceComposerFooter
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
@@ -40,6 +42,8 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.CRITERIA_REVIEW_SCALE
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentCard
+import com.markettwits.sportsouce.start.presentation.comments.components.StartReplyGroup
+import com.markettwits.sportsouce.start.presentation.comments.components.replyGroups
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentSkeleton
 import com.markettwits.sportsouce.start.presentation.comments.components.StartCommentTextField
 import com.markettwits.sportsouce.start.presentation.comments.components.StartReviewEditor
@@ -88,6 +92,7 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
     LaunchedEffect(state.sentCommentVersion) {
         if (state.sentCommentVersion > 0) keyboard?.hide()
     }
+    val floatingEditor = reviewDraft == null && !showingReviews && state.comments.postingAvailable
     SauceScaffold(
         topBar = {
             TopBarBase(title = title,
@@ -95,10 +100,35 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
         },
         snackbarHost = { SauceSnackbarHost(snackbar) },
         bottomBar = {
-            val showComposerFooter = reviewDraft != null ||
-                (showingReviews && showReviewAction) ||
-                (!showingReviews && state.comments.postingAvailable)
-            if (showComposerFooter) {
+            if (floatingEditor) {
+                SauceComposerFooter {
+                    StartCommentTextField(
+                        comment = state.comment,
+                        onCommentChanged = { onIntent(StartCommentsStore.Intent.OnCommentChanged(it)) },
+                        mode = state.mode,
+                        isLoading = state.isLoadingSendComment,
+                        onClickCloseReply = { onIntent(StartCommentsStore.Intent.OnClickCloseReply) },
+                        sendComment = { onIntent(StartCommentsStore.Intent.OnClickSendComment(it)) },
+                        header = if (state.mode is CommentMode.Base) {
+                            {
+                                SauceCheckboxRow(
+                                    checked = state.isQuestion,
+                                    enabled = !state.isLoadingSendComment,
+                                    onCheckedChange = { onIntent(StartCommentsStore.Intent.OnQuestionChanged(it)) },
+                                    label = {
+                                        Text(
+                                            "Нужен ответ администратора",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            } else if (reviewDraft != null || (showingReviews && showReviewAction)) {
                 SauceActionFooter {
                     HorizontalDivider(color = SauceTheme.colors.border)
                     when {
@@ -134,32 +164,6 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                             onIntent = onIntent,
                             modifier = Modifier.padding(SauceSpacing.large),
                         )
-
-                        !showingReviews && state.comments.postingAvailable -> StartCommentTextField(
-                            comment = state.comment,
-                            onCommentChanged = { onIntent(StartCommentsStore.Intent.OnCommentChanged(it)) },
-                            mode = state.mode,
-                            isLoading = state.isLoadingSendComment,
-                            onClickCloseReply = { onIntent(StartCommentsStore.Intent.OnClickCloseReply) },
-                            sendComment = { onIntent(StartCommentsStore.Intent.OnClickSendComment(it)) },
-                            header = if (state.mode is CommentMode.Base) {
-                                {
-                                    SauceCheckboxRow(
-                                        checked = state.isQuestion,
-                                        enabled = !state.isLoadingSendComment,
-                                        onCheckedChange = { onIntent(StartCommentsStore.Intent.OnQuestionChanged(it)) },
-                                        label = {
-                                            Text(
-                                                "Нужен ответ администратора",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                            )
-                                        },
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                        )
                     }
                 }
             }
@@ -177,8 +181,16 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
         } else if (state.error != null && state.comments.rows.isEmpty() && state.mode is CommentMode.Base) {
             state.error.SauceErrorScreen(modifier, onClickRetry = { onIntent(StartCommentsStore.Intent.OnRefresh) })
         } else {
+            // Let the grid feed the glass while keeping the final row above the editor and IME.
+            val direction = LocalLayoutDirection.current
+            val body = if (floatingEditor) Modifier.fillMaxSize().padding(
+                start = padding.calculateStartPadding(direction),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(direction),
+            ) else modifier
+            val editorHeight = if (floatingEditor) padding.calculateBottomPadding() else 0.dp
             PullToRefreshScreen(
-                modifier = modifier,
+                modifier = body,
                 isRefreshing = state.isLoadingComments && state.comments.rows.isNotEmpty(),
                 onRefresh = { onIntent(StartCommentsStore.Intent.OnRefresh) },
             ) {
@@ -191,9 +203,13 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                         requestKey = state.filter,
                     ) { reveal ->
                         SauceLazyVerticalGrid(
+                            scrollToTop = true,
                             columns = GridCells.Adaptive(320.dp),
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
+                            contentPadding = PaddingValues(
+                                start = SauceSpacing.large, end = SauceSpacing.large,
+                                top = SauceSpacing.large, bottom = SauceSpacing.large + editorHeight,
+                            ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -287,14 +303,10 @@ internal fun StartCommentsContent(state: StartCommentsStore.State, onIntent: (St
                                             isReply = true, onClickReply = {},
                                         )
                                     }
-                                    items(parent.replies.size, key = { "reply_${parent.replies[it].id}_$it" }) { index ->
-                                        val reply = parent.replies[index]
-                                        StartCommentCard(
-                                            modifier = Modifier.padding(start = 12.dp),
-                                            userImageUrl = reply.userPhoto, userName = reply.userName,
-                                            commentCreateDate = reply.createdAt, message = reply.commentText,
-                                            isReply = true, isAdminAnswer = reply.isAdminAnswer, onClickReply = {},
-                                        )
+                                    val groups = parent.replies.replyGroups()
+                                    items(groups.size, key = { "reply_${groups[it].first().id}_$it" },
+                                        span = { GridItemSpan(maxLineSpan) }) { index ->
+                                        StartReplyGroup(groups[index], last = index == groups.lastIndex, gap = 10.dp)
                                     }
                                     if (parent.replies.isEmpty()) item(key = "no_replies", span = { GridItemSpan(maxLineSpan) }) {
                                         SauceEmptyState(

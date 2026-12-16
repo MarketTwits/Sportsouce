@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.start.presentation.start.component
 
 import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
 import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
+import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
@@ -64,10 +65,11 @@ data class ReplyData(
     val userPhoto: String,
     val commentText: String,
     val createdAt: String,
+    val userId: Int = 0,
 )
 
 
-internal fun com.markettwits.sportsouce.start.domain.StartItem.Comments.Row.toCommentData() = CommentData(
+internal fun StartItem.Comments.Row.toCommentData() = CommentData(
     userName = "${user.surname} ${user.name}".trim(),
     userPhoto = user.photo.orEmpty(),
     commentText = comment,
@@ -78,14 +80,15 @@ internal fun com.markettwits.sportsouce.start.domain.StartItem.Comments.Row.toCo
     averageScore = averageScore,
     reviewScale = reviewScale,
     reviewCriteria = reviewCriteria,
-    replies = replies.map { reply ->
-        ReplyData(
-            id = reply.id,
-            isAdminAnswer = reply.isAdminAnswer,
-            userName = "${reply.user.surname} ${reply.user.name}".trim(),
-            userPhoto = reply.user.photo.orEmpty(),
-            commentText = reply.comment,
-            createdAt = reply.createdAt,
-        )
-    },
+    replies = replies.map { it.toReplyData() },
+)
+
+internal fun StartItem.Comments.Reply.toReplyData() = ReplyData(
+    id = id,
+    userId = user.id,
+    isAdminAnswer = isAdminAnswer,
+    userName = "${user.surname} ${user.name}".trim(),
+    userPhoto = user.photo.orEmpty(),
+    commentText = comment,
+    createdAt = createdAt,
 )

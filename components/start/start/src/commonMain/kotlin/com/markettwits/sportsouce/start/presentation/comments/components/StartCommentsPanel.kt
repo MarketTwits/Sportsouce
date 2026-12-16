@@ -24,7 +24,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.Dp
+import com.markettwits.sportsouce.start.presentation.start.component.ReplyData
+import com.markettwits.sportsouce.start.presentation.start.component.toReplyData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -151,6 +155,7 @@ internal fun StartCommentCard(
     replyAvailable: Boolean = true,
     isAdminAnswer: Boolean = false,
     actionsEnabled: Boolean = true,
+    continuation: List<ReplyData> = emptyList(),
 ) {
     var showReply by rememberSaveable { mutableStateOf(false) }
     var showAvatar by rememberSaveable { mutableStateOf(false) }
@@ -228,9 +233,14 @@ internal fun StartCommentCard(
                         }
                     }
                     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.action, colors.actionSoft)) {
-                        SelectionContainer {
-                            ClickableText(text = message,
-                                style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                        CommentBody(message)
+                        continuation.forEachIndexed { index, reply ->
+                            HorizontalDivider(color = colors.border)
+                            val previousDate = continuation.getOrNull(index - 1)?.createdAt ?: commentCreateDate
+                            if (reply.createdAt != previousDate) {
+                                Text(reply.createdAt, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                            }
+                            CommentBody(reply.commentText)
                         }
                     }
                     if (isReview && reviewCriteria.isNotEmpty()) {
@@ -279,17 +289,64 @@ internal fun StartCommentCard(
                 }
             }
             SauceExpansion(showReply && showRepliesButton && !isReply) {
-                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    replies.forEach { reply ->
-                        StartCommentCard(
-                            userImageUrl = reply.user.photo.orEmpty(), userName = "${reply.user.surname} ${reply.user.name}".trim(),
-                            commentCreateDate = reply.createdAt, message = reply.comment, isReply = true,
-                            isAdminAnswer = reply.isAdminAnswer, onClickReply = {},
-                        )
+                val groups = remember(replies) { replies.map { it.toReplyData() }.replyGroups() }
+                Column(Modifier.padding(top = SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    groups.forEachIndexed { index, group ->
+                        StartReplyGroup(group, last = index == groups.lastIndex, gap = SauceSpacing.small)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CommentBody(message: String) {
+    SelectionContainer {
+        ClickableText(text = message, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textPrimary)
+    }
+}
+
+// Older payloads may lack a user id. Matching display names alone cannot establish authorship.
+internal fun List<ReplyData>.replyGroups(): List<List<ReplyData>> {
+    val groups = mutableListOf<MutableList<ReplyData>>()
+    for (reply in this) {
+        val group = groups.lastOrNull()
+        if (group != null && reply.userId > 0 && group.first().userId == reply.userId &&
+            group.first().isAdminAnswer == reply.isAdminAnswer) {
+            group.add(reply)
+        } else groups.add(mutableListOf(reply))
+    }
+    return groups
+}
+
+@Composable
+internal fun StartReplyGroup(group: List<ReplyData>, last: Boolean, gap: Dp) {
+    val first = group.first()
+    val line = SauceTheme.colors.action.copy(alpha = .32f)
+    val inset = SauceSpacing.extraLarge
+    Box(Modifier.fillMaxWidth().drawBehind {
+        val x = SauceSpacing.small.toPx()
+        val y = (SauceSpacing.medium + 18.dp).toPx()
+        val bend = SauceSpacing.small.toPx()
+        val path = Path().apply {
+            moveTo(x, -gap.toPx())
+            lineTo(x, y - bend)
+            quadraticTo(x, y, x + bend, y)
+            lineTo(inset.toPx(), y)
+            if (!last) {
+                moveTo(x, y - bend)
+                lineTo(x, size.height)
+            }
+        }
+        drawPath(path, line, style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round))
+    }.padding(start = inset)) {
+        StartCommentCard(
+            userImageUrl = first.userPhoto, userName = first.userName,
+            commentCreateDate = first.createdAt, message = first.commentText,
+            isReply = true, isAdminAnswer = first.isAdminAnswer, onClickReply = {},
+            continuation = group.drop(1),
+        )
     }
 }
 

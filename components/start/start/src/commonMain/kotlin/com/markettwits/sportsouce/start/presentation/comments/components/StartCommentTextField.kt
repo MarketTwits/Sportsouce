@@ -62,7 +62,6 @@ internal fun StartCommentTextField(
         reply = (mode as? CommentMode.Reply)?.let { replyMode ->
             SauceComposerReply(
                 author = replyMode.replier,
-                quote = replyMode.parentComment.commentText.takeIf { it.isNotBlank() },
                 onCancel = {
                     keyboard?.hide()
                     onClickCloseReply()

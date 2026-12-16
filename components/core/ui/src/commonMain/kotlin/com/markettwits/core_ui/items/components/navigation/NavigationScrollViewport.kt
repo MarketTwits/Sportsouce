@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -36,7 +37,10 @@ val LocalScrollContentBottomPadding = compositionLocalOf { 0.dp }
 
 /** Only the outer vertical viewport owns the overlap; embedded scroll areas keep their size. */
 @Composable
-internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
+internal fun rememberNavigationScrollViewport(
+    scroll: ScrollableState,
+    reversed: Boolean,
+): NavigationScrollViewport {
     val host = LocalNavigationViewport.current
     val topHost = LocalSauceTopBar.current
     val safeBottom = LocalScrollContentBottomPadding.current
@@ -92,17 +96,26 @@ internal fun rememberNavigationScrollViewport(): NavigationScrollViewport {
             layout(child.width, (child.height - grow).coerceAtLeast(0)) { child.placeRelative(0, -growTop) }
         }
     val source = if (reachesTop) {
-        val viewport = TopBarViewport(TopBarBounds(current.root, current.rect), maxOf(visibleTop, current.rect.top - underlap))
+        val viewport = TopBarViewport(
+            TopBarBounds(current.root, current.rect), maxOf(visibleTop, current.rect.top - underlap), scroll, reversed,
+        )
         Modifier.onGloballyPositioned { visibleTop = it.boundsInRoot().top }
             .then(topHost.sourceModifier(viewport = viewport))
     } else Modifier
+    val bottom = padding + if (!hasScrollParent) safeBottom else 0.dp
     return NavigationScrollViewport(
-        modifier.then(source),
-        padding + if (!hasScrollParent) safeBottom else 0.dp, topPadding,
+        modifier.then(source), bottom, topPadding,
+        // The list can grow below its slot. Only the overlap inside the slot affects pinned actions.
+        overlayBottomPadding = bottom - with(density) { extra.toDp() },
     )
 }
 
-internal class NavigationScrollViewport(val modifier: Modifier, val bottomPadding: Dp, val topPadding: Dp)
+internal class NavigationScrollViewport(
+    val modifier: Modifier,
+    val bottomPadding: Dp,
+    val topPadding: Dp,
+    val overlayBottomPadding: Dp = 0.dp,
+)
 
 @Composable
 internal fun PaddingValues.withNavigationPadding(extra: Dp, topExtra: Dp = 0.dp): PaddingValues {

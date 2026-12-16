@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -53,6 +56,42 @@ internal fun sauceScrollbarThumb(metrics: SauceScrollbarMetrics, start: Float, e
     val travel = (track - length).coerceAtLeast(0f)
     val progress = if (metrics.maxOffset > 0f) (metrics.offset / metrics.maxOffset).coerceIn(0f, 1f) else 0f
     return SauceScrollbarThumb(start + travel * progress, length, travel)
+}
+
+/** Passive list indicator. Read offsets in the draw phase and leave the edge available for swipes. */
+@Composable
+internal fun SauceListScrollIndicator(state: ScrollableState, modifier: Modifier = Modifier) {
+    val opacity = remember(state) { Animatable(0f) }
+    val color = SauceTheme.colors.textMuted
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress }.collectLatest { scrolling ->
+            if (scrolling) {
+                opacity.animateTo(1f, SauceMotion.press())
+            } else if (opacity.value > 0f) {
+                delay(650)
+                opacity.animateTo(0f, SauceMotion.resize())
+            }
+        }
+    }
+    Canvas(modifier.width(SauceSpacing.extraSmall).fillMaxHeight()) {
+        val alpha = opacity.value
+        if (alpha <= 0f) return@Canvas
+        val indicator = state.scrollIndicatorState ?: return@Canvas
+        val viewport = indicator.viewportSize.toFloat()
+        val content = indicator.contentSize.toFloat()
+        if (viewport <= 0f || content < viewport * 2f || size.height <= 0f) return@Canvas
+        val length = (size.height * viewport / content).coerceIn(32.dp.toPx(), 80.dp.toPx())
+        val thumb = sauceScrollbarThumb(
+            SauceScrollbarMetrics(viewport, content, indicator.scrollOffset.toFloat()),
+            0f, size.height, length, length,
+        )
+        val width = size.width * .75f
+        drawRoundRect(
+            color = color, alpha = alpha * .56f,
+            topLeft = Offset((size.width - width) / 2f, thumb.top),
+            size = Size(width, thumb.length), cornerRadius = CornerRadius(width / 2f),
+        )
+    }
 }
 
 /** Thumb-only gallery scrollbar. Its invisible track never steals taps or ordinary photo swipes. */

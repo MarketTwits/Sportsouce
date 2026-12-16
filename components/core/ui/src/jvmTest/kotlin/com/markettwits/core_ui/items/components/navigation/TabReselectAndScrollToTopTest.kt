@@ -2,6 +2,15 @@ package com.markettwits.core_ui.items.components.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -88,6 +97,62 @@ class TabReselectAndScrollToTopTest {
                 button.config[SemanticsActions.OnClick].action!!.invoke()
                 scene.settle()
                 assertEquals(1, clicks)
+            }
+        }
+    }
+
+    @Test
+    fun twoViewportsTriggerTheSameActionForAListAndAMultiColumnGrid() {
+        for (grid in listOf(false, true)) {
+            val listState = LazyListState()
+            val gridState = LazyGridState()
+            val scroll = if (grid) gridState else listState
+            var page by mutableIntStateOf(0)
+            val navigation = NavigationViewport()
+            val dock = 64
+            ImageComposeScene(320, 240 + dock, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = grid) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true),
+                        LocalNavigationViewport provides navigation,
+                    ) {
+                        Box(Modifier.fillMaxSize().onGloballyPositioned { navigation.update(it, dock) }) {
+                            // A full-height grid and a list whose parent already reserved the dock.
+                            if (grid) {
+                                SauceLazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), gridState, scrollToTop = true) {
+                                    items(150) { Box(Modifier.height(60.dp)) }
+                                }
+                            } else {
+                                Box(Modifier.fillMaxSize().padding(bottom = dock.dp)) {
+                                    SauceLazyColumn(Modifier.fillMaxSize(), listState, scrollToTop = true) {
+                                        items(50) { Box(Modifier.height(60.dp)) }
+                                    }
+                                }
+                            }
+                        }
+                        LaunchedEffect(page) {
+                            if (page > 0) scroll.scroll {
+                                scrollBy((240 + dock).toFloat())
+                                repeat(3) { withFrameNanos { } }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                page = 1
+                scene.settle()
+                assertFalse(scene.hasDescription("Прокрутить вверх"))
+                page = 2
+                scene.settle()
+                var button = scene.description("Прокрутить вверх")
+                while (!button.config.contains(SemanticsActions.OnClick)) button = button.parent!!
+                assertEquals(224f, button.boundsInRoot.bottom, 1f)
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+                repeat(4) { scene.settle() }
+                assertFalse(scroll.canScrollBackward)
+                assertFalse(scene.hasDescription("Прокрутить вверх"))
             }
         }
     }

@@ -25,10 +25,14 @@ fun SauceLinearProgressIndicator(
     modifier: Modifier = Modifier,
     showValue: Boolean = true,
     valueLabel: String? = null,
+    animateOnEnter: Boolean = false,
 ) {
     val colors = SauceTheme.colors
     val value = progress?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
-    val animated by animateFloatAsState(value ?: 0f,
+    val fillOnEnter = animateOnEnter && LocalSauceEffects.current != SauceEffects.Minimal
+    var started by remember(fillOnEnter) { mutableStateOf(!fillOnEnter) }
+    if (!started) LaunchedEffect(Unit) { started = true }
+    val animated by animateFloatAsState(if (started) value ?: 0f else 0f,
         tween(SauceMotion.progressMillis, easing = SauceMotion.progressEasing))
     Column(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) {

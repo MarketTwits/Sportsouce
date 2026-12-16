@@ -1,6 +1,10 @@
 package com.markettwits.core_ui.items.components.list
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -14,6 +18,47 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SauceScrollbarInteractionTest {
+    @Test fun listIndicatorShowsOnlyDuringScrollOnLongListsAndDoesNotCatchEdgeTaps() {
+        for (dark in listOf(false, true)) for (rows in listOf(6, 40)) {
+            val state = LazyListState()
+            var scroll by mutableStateOf(false)
+            var hits = 0
+            ImageComposeScene(320, 240) {
+                SauceTheme(darkTheme = dark) {
+                    Box(Modifier.fillMaxSize()) {
+                        SauceLazyColumn(Modifier.fillMaxSize(), state) {
+                            items(rows) { Box(Modifier.fillMaxWidth().height(48.dp).clickable { hits++ }) }
+                        }
+                        SauceListScrollIndicator(state, Modifier.align(Alignment.CenterEnd))
+                    }
+                    LaunchedEffect(scroll) {
+                        if (scroll) state.scroll {
+                            scrollBy(36f)
+                            repeat(30) { withFrameNanos {} }
+                        }
+                    }
+                }
+            }.use { scene ->
+                var time = System.nanoTime()
+                fun ink(): Int {
+                    repeat(10) { time += 20_000_000L; scene.render(time).close() }
+                    return scene.render(++time).use { frame ->
+                        val pixels = frame.toComposeImageBitmap().toPixelMap()
+                        (0 until 240).count { pixels[318, it].alpha > .1f }
+                    }
+                }
+                assertEquals(0, ink())
+                scroll = true
+                val lines = ink()
+                if (rows == 6) assertEquals(0, lines) else assertTrue(lines in 30..82, "Thumb length $lines")
+                val point = Offset(318f, 23f)
+                scene.sendPointerEvent(PointerEventType.Press, point)
+                scene.sendPointerEvent(PointerEventType.Release, point)
+                assertEquals(1, hits)
+            }
+        }
+    }
+
     @Test fun aShortScrollableListHasAThumbWithAComfortableTouchTarget() = java.awt.EventQueue.invokeAndWait {
         var content by mutableFloatStateOf(900f)
         var offset by mutableFloatStateOf(0f)

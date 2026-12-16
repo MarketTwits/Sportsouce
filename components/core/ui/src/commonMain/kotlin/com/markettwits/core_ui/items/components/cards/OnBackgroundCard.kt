@@ -25,12 +25,13 @@ fun OnBackgroundCard(
         contentColor = SauceTheme.colors.textPrimary,
     ),
     onClick: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
     val border = BorderStroke(1.dp, SauceTheme.colors.border)
     if (onClick != null) {
-        val interactions = remember { MutableInteractionSource() }
+        val interactions = interactionSource ?: remember { MutableInteractionSource() }
         Card(
             modifier = modifier
                 .fillMaxWidth()

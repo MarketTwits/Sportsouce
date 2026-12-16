@@ -1,7 +1,6 @@
 package com.markettwits.core_ui.items.components.buttons
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -30,8 +29,8 @@ fun ScrollToTopBabButton(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(tween(SauceMotion.feedbackMillis)) + scaleIn(tween(SauceMotion.feedbackMillis), initialScale = 0.85f),
-        exit = fadeOut(tween(SauceMotion.feedbackMillis)) + scaleOut(tween(SauceMotion.feedbackMillis), targetScale = 0.85f),
+        enter = fadeIn(SauceMotion.feedback()) + scaleIn(SauceMotion.feedback(), initialScale = 0.85f),
+        exit = fadeOut(SauceMotion.exit()) + scaleOut(SauceMotion.exit(), targetScale = 0.85f),
     ) {
         SauceGlassIconButton(
             onClick = onClick,
@@ -59,7 +58,7 @@ fun rememberScrollToTopVisibility(
             visible = false
         } else if (isScrollInProgress) {
             visible = true
-        } else {
+        } else if (visible) {
             delay(idleHideMillis)
             visible = false
         }

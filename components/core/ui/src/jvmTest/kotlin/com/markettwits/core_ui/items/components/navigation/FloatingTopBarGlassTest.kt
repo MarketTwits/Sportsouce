@@ -1,6 +1,11 @@
 package com.markettwits.core_ui.items.components.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.rememberScrollState
+import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarState
+import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -21,9 +26,20 @@ import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffol
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold
+import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
+import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarFilterButton
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import androidx.compose.ui.unit.Density
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.theme.DarkSauceColors
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
@@ -35,6 +51,201 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FloatingTopBarGlassTest {
+    @Test
+    fun toolbarRespondsToTheScrollBoundaryWithoutMovingItsControls() {
+        for (effects in SauceEffects.entries) for (lazy in listOf(false, true)) {
+            lateinit var host: SauceTopBarState
+            ImageComposeScene(360, 540) {
+                SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                    SauceEffectsProvider(effects) {
+                        SauceScaffold(topBar = {
+                            host = checkNotNull(LocalSauceTopBar.current)
+                            Box(Modifier.fillMaxWidth().height(56.dp)) {
+                                SauceGlassIconButton({}, contentDescription = "Назад") {}
+                            }
+                        }) { padding ->
+                            val body = Modifier.fillMaxSize().padding(padding)
+                            if (lazy) SauceLazyColumn(body) { items(25) { Box(Modifier.height(64.dp)) } }
+                            else Column(body.sauceVerticalScroll(rememberScrollState())) { Spacer(Modifier.height(1600.dp)) }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val anchor = scene.action("Назад").boundsInRoot
+                assertEquals(0f, host.scrollReveal.value)
+                fun scroll(amount: Float) {
+                    assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, amount))
+                    scene.settle()
+                }
+                scroll(260f)
+                assertEquals(effects != SauceEffects.Minimal, host.hasRecordedBackdrop)
+                assertEquals(if (effects == SauceEffects.Minimal) 0f else 1f, host.scrollReveal.value)
+                scroll(-260f)
+                assertEquals(0f, host.scrollReveal.value)
+                assertEquals(anchor, scene.action("Назад").boundsInRoot)
+            }
+        }
+    }
+
+    @Test
+    fun floatingActionKeepsItsTouchTargetAndDoesNotActivateOnCancelledPress() {
+        for (effects in SauceEffects.entries) {
+            var clicks = 0
+            ImageComposeScene(320, 200) {
+                SauceTheme {
+                    SauceEffectsProvider(effects) {
+                        SauceFloatingActionButton(onClick = { clicks++ }) { Text("A") }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val action = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                val target = action.boundsInRoot.center
+                scene.sendPointerEvent(PointerEventType.Press, target)
+                scene.settle()
+                val outside = target.copy(x = 280f)
+                scene.sendPointerEvent(PointerEventType.Move, outside)
+                scene.sendPointerEvent(PointerEventType.Release, outside)
+                scene.settle()
+                assertEquals(0, clicks)
+                scene.sendPointerEvent(PointerEventType.Press, target)
+                scene.sendPointerEvent(PointerEventType.Release, target)
+                assertEquals(1, clicks)
+            }
+        }
+    }
+
+    @Test
+    fun cursorHandleUsesTheAccentEvenWhenMaterialPrimaryIsTheLegacySurface() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var handle = Color.Unspecified
+            ImageComposeScene(320, 100) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors,
+                    materialColors = palette.material.copy(primary = palette.surface)) {
+                    handle = LocalTextSelectionColors.current.handleColor
+                    SauceSearchBar("Кросс", "Поиск", {}, {}, {})
+                }
+            }.use { scene ->
+                scene.settle()
+                assertEquals(palette.action, handle)
+                val a = handle.luminance()
+                val b = palette.surface.luminance()
+                assertTrue((maxOf(a, b) + .05f) / (minOf(a, b) + .05f) >= 3f)
+            }
+        }
+    }
+
+    @Test
+    fun darkSearchLinkHasNoCentralWhiteSpotAtRestOrAfterRelease() {
+        for (palette in listOf(DarkSauceColors, DeepBlackSauceColors)) {
+            var clicks = 0
+            ImageComposeScene(390, 160) {
+                SauceTheme(colors = palette, darkTheme = true) {
+                    SauceScaffold(topBar = {
+                        SauceSearchLink("Поиск", { clicks++ }, Modifier.fillMaxWidth())
+                    }) {
+                        SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().background(palette.background))
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val center = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) }.boundsInRoot.center
+                fun assertUniform() {
+                    val image = scene.renderImage()
+                    val x = center.x.toInt()
+                    val y = center.y.toInt()
+                    val delta = rgbDifference(image.getRGB(x, y), image.getRGB(x + 70, y))
+                    assertTrue(delta <= 8, "Unexpected central highlight on an even background: $delta")
+                }
+                assertUniform()
+                scene.sendPointerEvent(PointerEventType.Press, center)
+                scene.sendPointerEvent(PointerEventType.Release, center)
+                scene.settle()
+                assertUniform()
+                assertEquals(1, clicks)
+            }
+        }
+    }
+
+    @Test
+    fun searchGlassResizesWithoutMovingBackAndFilterOrLosingFocus() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (reduced in listOf(false, true)) {
+                var query by mutableStateOf("")
+                ImageComposeScene(320, 220, density = Density(1f, 1.7f)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        CompositionLocalProvider(
+                            LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = reduced)
+                        ) {
+                            SauceScaffold(topBar = {
+                                SauceSearchBar(query, "Поиск", { query = it }, {}, { query = "" }) {
+                                    SauceTopBarFilterButton({})
+                                }
+                            }) {
+                                SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                                    Box(Modifier.fillMaxSize().background(palette.actionSoft))
+                                }
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    fun editor() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                    val anchors = listOf("Назад", "Фильтры")
+                    val before = anchors.map { scene.action(it).boundsInRoot }
+                    val width = editor().size.width
+                    val point = editor().boundsInRoot.centerRight - androidx.compose.ui.geometry.Offset(14f, 0f)
+                    val beforePress = scene.renderImage().getRGB(point.x.toInt(), point.y.toInt())
+                    scene.sendPointerEvent(PointerEventType.Press, point)
+                    scene.sendPointerEvent(PointerEventType.Release, point)
+                    scene.settle()
+                    val afterRelease = scene.renderImage().getRGB(point.x.toInt(), point.y.toInt())
+                    assertTrue(rgbDifference(beforePress, afterRelease) <= 6, "Light remained in the focused field")
+                    assertTrue(editor().config[SemanticsActions.RequestFocus].action!!.invoke())
+                    query = "Трейл"
+                    scene.settle()
+                    assertTrue(editor().size.width < width)
+                    assertEquals(before, anchors.map { scene.action(it).boundsInRoot })
+                    val clear = scene.action("Очистить поиск")
+                    assertTrue(clear.size.width >= 48)
+                    assertTrue(clear.config[SemanticsActions.OnClick].action!!.invoke())
+                    scene.settle()
+                    assertEquals("", query)
+                    assertEquals(width, editor().size.width)
+                    assertTrue(editor().config[SemanticsProperties.Focused])
+                }
+            }
+        }
+    }
+
+    @Test
+    fun messageKeepsItsStatusColorUntilTheBackdropIsReady() {
+        for (effects in SauceEffects.entries) {
+            val palette = DeepBlackSauceColors
+            val status = palette.danger.container
+            ImageComposeScene(320, 100) {
+                SauceTheme(colors = palette, darkTheme = true) {
+                    SauceEffectsProvider(effects) {
+                        SauceScaffold {
+                            Box(Modifier.fillMaxSize().background(palette.textPrimary)) {
+                                Box(Modifier.fillMaxWidth().height(48.dp)
+                                    .sauceLiquidGlassSurface(shape = SauceShapes.card, surfaceColor = status))
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val fill = scene.renderImage().getRGB(160, 24)
+                assertTrue(rgbDifference(fill, status.toArgb()) <= 3, "Missing status background in $effects")
+            }
+        }
+    }
+
     @Test
     fun darkPillsStayCloseToTheCanvasAndRespondToCoverTintChanges() {
         for (palette in listOf(DarkSauceColors, DeepBlackSauceColors)) {

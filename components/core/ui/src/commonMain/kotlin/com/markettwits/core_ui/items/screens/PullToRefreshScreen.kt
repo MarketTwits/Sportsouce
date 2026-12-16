@@ -35,6 +35,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionSize
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionSurface
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /**
@@ -126,12 +127,12 @@ internal fun SauceRefreshIndicator(
             },
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(targetState = isRefreshing) { refreshing ->
+            Crossfade(targetState = isRefreshing, animationSpec = SauceMotion.feedback()) { refreshing ->
                 if (refreshing) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         color = glyphColor,
-                        trackColor = Color.Transparent,
+                        trackColor = glyphColor.copy(alpha = .14f),
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -141,6 +142,8 @@ internal fun SauceRefreshIndicator(
                         tint = glyphColor,
                         modifier = Modifier.size(20.dp).graphicsLayer {
                             val progress = state.distanceFraction.coerceIn(0f, 1f)
+                            scaleX = .84f + .16f * progress
+                            scaleY = scaleX
                             rotationZ = 180f * progress
                             alpha = 0.6f + 0.4f * progress
                         },

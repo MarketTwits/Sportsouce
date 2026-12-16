@@ -1,5 +1,11 @@
 package com.markettwits.core_ui.items.components.topbar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -16,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +47,9 @@ import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
 import com.markettwits.core_ui.items.components.textField.FormTextFieldState
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -75,7 +85,8 @@ fun SauceSearchBar(
         Row(
             modifier = Modifier.weight(1f)
                 .heightIn(min = SauceSizes.touchTarget)
-                .sauceLiquidGlassSurface(shadowElevation = 0.dp)
+                // Editing keeps focus after release. Keep its outline independent of the glass light.
+                .sauceLiquidGlassSurface(shadowElevation = 0.dp, showSpecularHighlight = false)
                 .sauceFocusOutline(interactions, SauceShapes.button, colors.action)
                 .padding(start = SauceSpacing.medium, end = SauceSpacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
@@ -112,11 +123,21 @@ fun SauceSearchBar(
                     },
                 )
             }
-            if (query.isNotEmpty()) {
-                SearchAction(Icons.Default.Close, "Очистить поиск", onClear)
-            } else if (onVoiceSearch != null) {
+            if (query.isEmpty() && onVoiceSearch != null) {
                 SearchAction(Icons.Default.Mic, "Голосовой поиск", onVoiceSearch)
             }
+        }
+        AnimatedVisibility(
+            visible = query.isNotEmpty(),
+            enter = expandHorizontally(SauceMotion.resize(), expandFrom = Alignment.Start, clip = false) + fadeIn(SauceMotion.feedback()),
+            exit = shrinkHorizontally(SauceMotion.feedback(), shrinkTowards = Alignment.Start, clip = false) + fadeOut(SauceMotion.press()),
+        ) {
+            SauceGlassIconButton(
+                onClick = onClear,
+                contentDescription = "Очистить поиск",
+                visualSize = SauceSizes.touchTarget - SauceSpacing.extraSmall,
+                shadowElevation = 0.dp,
+            ) { Icon(Icons.Default.Close, null, tint = colors.textSecondary) }
         }
         actions()
     }
@@ -128,13 +149,22 @@ fun SauceSearchBarRow(
     onBack: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val full = LocalSauceEffects.current == SauceEffects.Full
+    var separated by remember { mutableStateOf(!full || onBack == null) }
+    LaunchedEffect(Unit) { separated = true }
+    val gap by animateDpAsState(
+        if (separated) SauceSpacing.extraSmall else 0.dp,
+        SauceMotion.resize(), label = "Search glass gap",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall)
+            // The surfaces bridge during entry, then separate as their gap reaches 6–7 dp.
+            .sauceGlassCluster(SauceSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         if (onBack != null) SauceTopBarBackButton(onClick = onBack)
         content()
@@ -155,7 +185,7 @@ fun SauceSearchLink(
     Row(
         modifier = modifier
             .heightIn(min = SauceSizes.touchTarget)
-            .sauceLiquidGlassSurface(shadowElevation = 0.dp)
+            .sauceLiquidGlassSurface(shadowElevation = 0.dp, showSpecularHighlight = false)
             .sauceFocusOutline(interactions, shape, colors.action)
             .clickable(interactions, ripple(bounded = true, color = colors.action), role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

@@ -1,5 +1,7 @@
 package com.markettwits.core_ui.items.components.checkbox
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -24,6 +26,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +36,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -48,6 +52,7 @@ fun FilterChipBase(
     label: String,
     selectedColors: SauceStatusColors? = null,
     maxLines: Int = Int.MAX_VALUE,
+    compact: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     SauceFilterChip(
@@ -58,6 +63,7 @@ fun FilterChipBase(
         label = label,
         selectedColors = selectedColors,
         maxLines = maxLines,
+        compact = compact,
         leadingIcon = leadingIcon ?: if (selected) {
             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
         } else null,
@@ -86,6 +92,7 @@ private fun SauceFilterChip(
     enabled: Boolean = true,
     selectedColors: SauceStatusColors? = null,
     maxLines: Int = 2,
+    compact: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -93,16 +100,16 @@ private fun SauceFilterChip(
     val labelStyle = MaterialTheme.typography.labelLarge
     val shape = SauceShapes.button
     val interactions = remember { MutableInteractionSource() }
-    val contentColor = when {
+    val contentColor by animateColorAsState(when {
         !enabled -> colors.disabledContent
         selected == false -> colors.textSecondary
         else -> selectedColors?.content ?: colors.onActionSoft
-    }
-    val containerColor = when {
+    }, SauceMotion.feedback())
+    val containerColor by animateColorAsState(when {
         !enabled -> colors.disabledContainer
         selected == false -> colors.surfaceSubtle
         else -> selectedColors?.container ?: colors.actionSoft
-    }
+    }, SauceMotion.feedback())
     val action = if (selected == null) {
         Modifier.clickable(interactions, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
     } else {
@@ -119,8 +126,10 @@ private fun SauceFilterChip(
                 .sauceFocusOutline(interactions, shape, colors.action, enabled)
                 .clip(shape)
                 .background(containerColor)
+                .animateContentSize(SauceMotion.feedback(), alignment = Alignment.CenterStart)
                 .indication(interactions, ripple())
-                .padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.extraSmall),
+                .padding(horizontal = if (compact) SauceSpacing.small else SauceSpacing.medium,
+                    vertical = SauceSpacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

@@ -44,10 +44,19 @@ fun SauceScaffold(
             }
         },
         bottomBar = {
-            DockSafeSlot(dockOverlap, { hasFooter = it }, bottomBar)
+            CompositionLocalProvider(LocalSauceTopBar provides glass) {
+                DockSafeSlot(dockOverlap, { hasFooter = it }, bottomBar)
+            }
         },
         snackbarHost = {
-            DockSafeSlot(if (hasFooter || hasFab) 0.dp else dockOverlap, content = snackbarHost)
+            CompositionLocalProvider(LocalSauceTopBar provides glass) {
+                DockSafeSlot(if (hasFooter || hasFab) 0.dp else dockOverlap) {
+                    // Footers already reserve the keyboard. Do not lift the message twice.
+                    Box(if (hasFooter) Modifier.consumeWindowInsets(WindowInsets.ime) else Modifier) {
+                        snackbarHost()
+                    }
+                }
+            }
         },
         floatingActionButton = {
             val overlap = if (hasFooter && floatingActionButtonPosition != FabPosition.EndOverlay) 0.dp else dockOverlap

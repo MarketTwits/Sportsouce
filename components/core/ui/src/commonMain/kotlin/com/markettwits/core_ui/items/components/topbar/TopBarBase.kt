@@ -16,6 +16,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -89,7 +90,7 @@ fun SauceTopBarFilterButton(onClick: () -> Unit, active: Boolean = false, count:
         visualSize = 40.dp,
         shadowElevation = 2.dp,
         badge = if (count > 0) {
-            { Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.action, contentColor = colors.onAction) { Text(count.toString()) } }
+            { Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.action, contentColor = colors.onAction) { SauceAnimatedCount(count) } }
         } else null,
     ) {
         Icon(Icons.Default.FilterList, contentDescription = null, tint = if (active || count > 0) colors.action else colors.textPrimary)

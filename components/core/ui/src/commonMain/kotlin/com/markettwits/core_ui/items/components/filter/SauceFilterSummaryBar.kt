@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
@@ -58,8 +58,8 @@ fun SauceFilterSummaryBar(
                             color = colors.onActionSoft.copy(alpha = .11f),
                             contentColor = colors.onActionSoft,
                         ) {
-                            Text(
-                                text = activeCount.toString(),
+                            SauceAnimatedCount(
+                                count = activeCount,
                                 modifier = Modifier.padding(horizontal = SauceSpacing.extraSmall),
                                 style = MaterialTheme.typography.labelSmall,
                             )

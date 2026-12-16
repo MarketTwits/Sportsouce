@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.list.SauceListGroup
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -63,7 +61,7 @@ internal fun CacheSettingsContent(
         item {
             SauceActionRow(
                 title = "Лимит кэша изображений",
-                icon = Icons.Outlined.Image,
+                icon = SauceIcons.Photo,
                 value = limit?.let { formatCacheBytes(it.bytes) },
                 enabled = limit != null && !busy,
                 onClick = onEditLimit,
@@ -72,7 +70,7 @@ internal fun CacheSettingsContent(
         item {
             SauceActionRow(
                 title = "Очистить кэш",
-                icon = Icons.Outlined.DeleteOutline,
+                icon = SauceIcons.Delete,
                 enabled = usage.total > 0 && !busy,
                 onClick = onClear,
             )

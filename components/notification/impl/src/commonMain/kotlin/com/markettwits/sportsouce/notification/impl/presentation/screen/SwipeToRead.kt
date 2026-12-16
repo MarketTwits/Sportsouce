@@ -5,8 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 
 @Composable
@@ -54,7 +53,7 @@ internal fun SwipeToRead(
         if (offset > 0f) {
             val success = SauceTheme.colors.success
             Box(Modifier.matchParentSize().background(success.container), contentAlignment = Alignment.CenterStart) {
-                Icon(Icons.Outlined.Done, null, Modifier.padding(start = SauceSpacing.large),
+                Icon(SauceIcons.Check, null, Modifier.padding(start = SauceSpacing.large),
                     tint = if (drag >= threshold) success.content else SauceTheme.colors.textMuted)
             }
         }

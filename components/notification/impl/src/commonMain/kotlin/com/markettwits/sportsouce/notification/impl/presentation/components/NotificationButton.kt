@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -56,7 +55,7 @@ fun NotificationButton(count: Int, onClick: () -> Unit) {
         } else null,
     ) {
         Icon(
-            imageVector = Icons.Outlined.Notifications,
+            imageVector = SauceIcons.Notifications,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
         )

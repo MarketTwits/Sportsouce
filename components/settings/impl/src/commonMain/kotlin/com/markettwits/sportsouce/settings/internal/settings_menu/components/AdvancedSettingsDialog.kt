@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,6 +14,7 @@ import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.selection.SauceRadioRow
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.settings.api.api.params.VisualEffectsMode
 
@@ -75,7 +74,7 @@ internal fun AdvancedSettingsDialog(
                     SauceActionRow(
                         title = "Визуальные эффекты",
                         subtitle = effects.title,
-                        icon = Icons.Outlined.AutoAwesome,
+                        icon = SauceIcons.Sparkles,
                         onClick = { choosing = true },
                     )
                 }

@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,6 +42,7 @@ import com.markettwits.core_ui.items.components.snackbar.*
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.*
@@ -210,7 +209,7 @@ private fun NotificationFeedPage(
                         IconButton(onClick = { event(Intent.ReadAll) },
                             enabled = !state.readingAll && state.pending.isEmpty()) {
                             if (state.readingAll) CircularProgressIndicator(Modifier.size(SauceSizes.icon), strokeWidth = 2.dp)
-                            else Icon(Icons.Outlined.DoneAll, "Прочитать все", tint = SauceTheme.colors.action)
+                            else Icon(SauceIcons.Checks, "Прочитать все", tint = SauceTheme.colors.action)
                         }
                     }
                 }
@@ -282,12 +281,12 @@ internal fun NotificationCard(
         tween(SauceMotion.feedbackMillis),
     )
     val icon = when (content.templateKind) {
-        "start_completed" -> Icons.Outlined.EmojiEvents
-        "registration_open" -> Icons.Outlined.EventAvailable
-        "registration_closed", "start_reminder" -> Icons.Outlined.Timer
-        "start_started" -> Icons.Outlined.Flag
-        "start_postponed" -> Icons.Outlined.EventBusy
-        else -> if (content.isSystem) Icons.Outlined.Notifications else Icons.Outlined.Campaign
+        "start_completed" -> SauceIcons.Trophy
+        "registration_open" -> SauceIcons.CalendarCheck
+        "registration_closed", "start_reminder" -> SauceIcons.Stopwatch
+        "start_started" -> SauceIcons.Flag
+        "start_postponed" -> SauceIcons.CalendarX
+        else -> if (content.isSystem) SauceIcons.Notifications else SauceIcons.Speakerphone
     }
     SwipeToRead(item.id, enabled = !item.isRead && !pending, onRead = { event(Intent.Read(item)) }) {
         OnBackgroundCard(colors = CardDefaults.cardColors(containerColor = surface, contentColor = colors.textPrimary)) {
@@ -317,7 +316,7 @@ internal fun NotificationCard(
                     if (!item.isRead) IconButton(onClick = { event(Intent.Read(item)) }, enabled = !pending,
                         modifier = Modifier.clip(SauceShapes.button)) {
                         if (pending && content.startId == null) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Outlined.Done, "Отметить прочитанным", tint = colors.action)
+                        else Icon(SauceIcons.Check, "Отметить прочитанным", tint = colors.action)
                     }
                 }
             }

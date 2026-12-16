@@ -2,12 +2,6 @@ package com.markettwits.sportsouce.review.review.presentation.components.review_
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -16,6 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 
@@ -84,35 +79,35 @@ private fun menu() = listOf<ReviewMenuItem>(
     ReviewMenuItem(
         0,
         "Популярные",
-        Icons.Filled.LocalFireDepartment,
+        SauceIcons.Flame,
         accentColor = Color(0xFFFF5E2B),
         backgroundColor = Color(0xFFF5E5E4),
     ),
     ReviewMenuItem(
         1,
         "Новости",
-        Icons.AutoMirrored.Filled.Article,
+        SauceIcons.Article,
         accentColor = Color(0xFF2D93E6),
         backgroundColor = Color(0xFFDDECF9),
     ),
     ReviewMenuItem(
         2,
         "Клуб",
-        Icons.Filled.TableChart,
+        SauceIcons.Table,
         accentColor = Color(0xFFA24AC7),
         backgroundColor = Color(0xFFEBDDF4),
     ),
     ReviewMenuItem(
         3,
         "Фотоархив",
-        Icons.Filled.PhotoLibrary,
+        SauceIcons.LibraryPhoto,
         accentColor = Color(0xFF0F9D95),
         backgroundColor = Color(0xFFD9ECEE),
     ),
     ReviewMenuItem(
         4,
         "Магазин",
-        Icons.Filled.ShoppingCart,
+        SauceIcons.ShoppingCart,
         accentColor = Color(0xFF4CAF57),
         backgroundColor = Color(0xFFDDEADE),
     )

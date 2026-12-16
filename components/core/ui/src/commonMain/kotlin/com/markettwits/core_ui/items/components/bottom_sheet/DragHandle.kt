@@ -8,10 +8,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -20,6 +23,8 @@ import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+
+internal val LocalSheetReveal = staticCompositionLocalOf<State<Float>?> { null }
 
 @Composable
 fun DefaultDragHandle(
@@ -30,9 +35,13 @@ fun DefaultDragHandle(
     color: Color = SauceTheme.colors.textMuted.copy(alpha = 0.4f),
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
+    val reveal = LocalSheetReveal.current
     Column(modifier = modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(width, height).background(color, shape))
+            Box(Modifier.size(width, height).then(if (reveal == null) Modifier else Modifier.graphicsLayer {
+                scaleX = .76f + .24f * reveal.value
+                alpha = .6f + .4f * reveal.value
+            }).background(color, shape))
         }
         content?.invoke(this)
     }

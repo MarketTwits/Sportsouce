@@ -1,6 +1,17 @@
 package com.markettwits.core_ui.items.components
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import com.markettwits.core_ui.items.components.topbar.LocalOverlayBackdrop
+import com.markettwits.core_ui.items.components.dialog.SauceDialog
+import com.markettwits.core_ui.items.components.dialog.SauceDialogContent
+import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.theme.*
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -17,13 +28,54 @@ import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import java.io.File
-import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SheetInteractionTest {
+    @Test
+    fun glassWindowsKeepActionsFocusableWhenEffectsChange() {
+        for (sheet in listOf(true, false)) for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val mode = mutableStateOf(SauceEffects.Full)
+            var clicks = 0
+            ImageComposeScene(360, 640, density = Density(1f, 1.6f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    val source = rememberHazeState()
+                    Box(Modifier.fillMaxSize().hazeSource(source).background(palette.action))
+                    CompositionLocalProvider(LocalOverlayBackdrop provides source) {
+                        SauceEffectsProvider(mode.value) {
+                            if (sheet) {
+                                DefaultModalBottomSheet(title = "Параметры", onDismissRequest = {}) {
+                                    SauceButton("Готово", onClick = { clicks++ })
+                                }
+                            } else {
+                                SauceDialog(onDismissRequest = {}) {
+                                    SauceDialogContent("Параметры", actions = {
+                                        SauceButton("Готово", onClick = { clicks++ })
+                                    }) { Text("Настройки отображения") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun action() = scene.nodes().single { "Готово" in it.texts() && it.config.contains(SemanticsActions.OnClick) }
+                settle(scene)
+                val initial = action().boundsInRoot
+                assertTrue(action().config[SemanticsActions.RequestFocus].action!!.invoke())
+                for (effects in SauceEffects.entries) {
+                    mode.value = effects
+                    settle(scene)
+                    assertEquals(initial, action().boundsInRoot)
+                    assertTrue(action().config[SemanticsProperties.Focused])
+                }
+                scene.tap(action())
+                assertEquals(1, clicks)
+            }
+        }
+    }
+
     @Test
     fun tappingTheSheetHeadingDoesNotDismissItAndCloseRemainsASeparateTarget() {
         for (dark in listOf(false, true)) {

@@ -37,7 +37,7 @@ import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.list.SauceListGroup
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -129,22 +129,24 @@ class ListGroupAndActionMenuTest {
 
     @Test
     fun actionMenuShowsDestructiveItemAndHandlesClickAndEscape() {
-        for (dark in listOf(false, true)) {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
             var expanded by mutableStateOf(false)
             var selected by mutableStateOf<String?>(null)
-            ImageComposeScene(width = 390, height = 560) {
-                SauceTheme(darkTheme = dark) {
-                    Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(20.dp)) {
-                        SauceButton("Открыть меню", onClick = { expanded = true })
-                        SauceActionMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false },
-                            items = listOf(
-                                SauceActionMenuItem("Редактировать", { selected = "edit" }, icon = Icons.Outlined.Edit),
-                                SauceActionMenuItem("Поделиться", { selected = "share" }, icon = Icons.Outlined.Share),
-                                SauceActionMenuItem("Удалить", { selected = "delete" }, icon = Icons.Outlined.DeleteOutline, destructive = true),
-                            ),
-                        )
+            ImageComposeScene(width = 390, height = 560, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(if (colors == DeepBlackSauceColors) SauceEffects.Minimal else SauceEffects.Full) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background).padding(20.dp)) {
+                            SauceButton("Открыть меню", onClick = { expanded = true })
+                            SauceActionMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false },
+                                items = listOf(
+                                    SauceActionMenuItem("Редактировать", { selected = "edit" }, icon = Icons.Outlined.Edit),
+                                    SauceActionMenuItem("Поделиться", { selected = "share" }, icon = Icons.Outlined.Share),
+                                    SauceActionMenuItem("Удалить", { selected = "delete" }, icon = Icons.Outlined.DeleteOutline, destructive = true),
+                                ),
+                            )
+                        }
                     }
                 }
             }.use { scene ->

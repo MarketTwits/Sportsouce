@@ -2,29 +2,47 @@ package com.markettwits.core_ui.items.components
 
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class IconArchitectureTest {
+    private val iconPackage = Regex("""androidx\s*\.\s*compose\s*\.\s*material\s*\.\s*icons\b""")
+    private val iconArtifact = Regex("""material[._-]?icons[._-]?(?:core|extended)""", RegexOption.IGNORE_CASE)
+
     @Test
-    fun onlyExistingReferencesToTheLegacyIconLibraryAreAllowed() {
+    fun applicationAndTestsUseLocalVectors() {
         val root = File(checkNotNull(System.getProperty("sportsauce.repositoryRoot")))
-        val expected = checkNotNull(javaClass.getResource("/legacy-icons.txt")).readText().lines().filter(String::isNotBlank)
-        val actual = listOf("components", "instances").flatMap { parent ->
+        val sources = listOf("components", "instances").flatMap { parent ->
             root.resolve(parent).walkTopDown().onEnter { it.name != "build" }
-                .filter { it.extension == "kt" && "/src/" in it.invariantSeparatorsPath }
-                .mapNotNull { file ->
-                    val text = file.readText()
-                    val imports = Regex("""(?m)^import androidx\.compose\.material\.icons\.(\S+)""")
-                        .findAll(text).map { "import:" + it.groupValues[1] }
-                    val calls = Regex("""\bIcons\.((?:AutoMirrored\.)?(?:Default|Filled|Outlined|Rounded|Sharp|TwoTone)\.\w+)""")
-                        .findAll(text).map { it.groupValues[1] }
-                    val usages = (imports + calls).sorted().toList()
-                    val path = file.relativeTo(root).invariantSeparatorsPath
-                    check(!Regex("""androidx\s*\.\s*compose\s*\.\s*material\s*\.\s*icons\b""")
-                        .containsMatchIn(text.lineSequence().filterNot { it.startsWith("import androidx.compose.material." + "icons.") && " as " !in it }.joinToString("\n"))) { path }
-                    if (usages.isEmpty()) null else "$path ${usages.joinToString(" ")}"
-                }.toList()
-        }.sorted()
-        assertEquals(expected, actual, "Use SauceIcons and remove migrated entries from legacy-icons.txt")
+                .filter { it.extension == "kt" && "/src/" in it.invariantSeparatorsPath }.toList()
+        }
+        assertTrue(sources.isNotEmpty())
+        val violations = sources.filter { file -> iconPackage.containsMatchIn(file.readText().replace("`", "")) }
+        assertTrue(violations.isEmpty(), "Use SauceIcons in ${violations.map { it.relativeTo(root) }}")
+    }
+
+    @Test
+    fun buildScriptsAndVersionCatalogsDoNotRestoreMaterialIcons() {
+        val root = File(checkNotNull(System.getProperty("sportsauce.repositoryRoot")))
+        val scripts = root.walkTopDown()
+            .onEnter { it.name !in setOf(".git", ".gradle", ".idea", ".kotlin", "build", "node_modules", "tmp") }
+            .filter { it.name.endsWith(".gradle.kts") || it.name.endsWith(".gradle") || it.name.endsWith(".toml") }
+            .toList()
+        assertTrue(root.resolve("gradle/libs.versions.toml") in scripts)
+        for (file in scripts) {
+            assertFalse(iconArtifact.containsMatchIn(file.readText()), "Legacy icon dependency in ${file.relativeTo(root)}")
+        }
+    }
+
+    @Test
+    fun detectsAliasesWildcardsQualifiedCallsAndGradleAccessors() {
+        val pkg = "androidx.compose.material." + "icons"
+        for (source in listOf("import $pkg.filled.*", "import $pkg.Icons as UI", "$pkg.Icons.Filled.Close")) {
+            assertTrue(iconPackage.containsMatchIn(source))
+        }
+        assertFalse(iconPackage.containsMatchIn("import androidx.compose.material3.Icon"))
+        for (dependency in listOf("material-icons-extended", "compose.materialIconsExtended", "libs.compose.material.icons.core")) {
+            assertTrue(iconArtifact.containsMatchIn(dependency))
+        }
     }
 }

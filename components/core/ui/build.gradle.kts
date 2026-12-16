@@ -10,18 +10,11 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     inputs.file(rootProject.file("settings.gradle.kts"))
         .withPropertyName("architectureSettings")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(
-        rootProject.fileTree("components") {
-            include("**/src/*Main/**/*.kt", "**/src/main/**/*.kt")
-            include("**/src/*Test/**/*.kt", "**/src/test/**/*.kt")
-            exclude("**/build/**")
-        },
-        rootProject.fileTree("instances") {
-            include("**/src/*Main/**/*.kt", "**/src/main/**/*.kt")
-            include("**/src/*Test/**/*.kt", "**/src/test/**/*.kt")
-            exclude("**/build/**")
-        },
-    ).withPropertyName("navigationArchitectureSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.fileTree(rootProject.projectDir) {
+        include("components/**/src/**/*.kt", "instances/**/src/**/*.kt")
+        include("**/*.gradle.kts", "**/*.gradle", "**/*.toml")
+        exclude("**/build/**", "**/.gradle/**", "**/node_modules/**", "tmp/**", ".git/**", ".kotlin/**", ".idea/**")
+    }).withPropertyName("architectureSources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kotlin {
@@ -49,7 +42,6 @@ kotlin {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.material3)
-            api(libs.compose.material.icons.extended)
             api(libs.compose.ui.tooling.preview)
             api(libs.compose.ui)
             api(libs.haze)

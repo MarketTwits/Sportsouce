@@ -40,6 +40,7 @@ internal fun StartsPopularContent(
         onRefresh = onRefresh
     ) {
         SauceLazyColumn(
+            scrollToTop = true,
             verticalArrangement = Arrangement.Center,
             modifier = modifier
         ) {

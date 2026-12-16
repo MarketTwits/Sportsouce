@@ -158,6 +158,7 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                     content.error.SauceErrorScreen(onClickRetry = { onEvent(Intent.Refresh) })
                 } else {
                     SauceLazyColumn(
+                        scrollToTop = true,
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),

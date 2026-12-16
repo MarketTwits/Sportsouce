@@ -59,6 +59,7 @@ internal fun ExternalRegistrationList(
     val loading = state.externalLoading && state.external == null && state.externalError == null
     SauceSkeletonRegion(active = loading, contentDescription = "Загрузка внешних регистраций") { reveal ->
         SauceLazyVerticalGrid(
+            scrollToTop = true,
             columns = GridCells.Adaptive(320.dp * LocalDensity.current.fontScale),
             state = gridState,
             modifier = Modifier.fillMaxSize(),

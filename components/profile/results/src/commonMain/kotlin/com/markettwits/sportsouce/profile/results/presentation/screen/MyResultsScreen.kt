@@ -63,6 +63,7 @@ internal fun MyResultsContent(state: State, event: (Intent) -> Unit, action: (Re
     PullToRefreshScreen(isRefreshing = state.summary != null && (state.summaryLoading || (state.feedRefreshVersion > 0 && feed.loadState.refresh is LoadState.Loading)),
         onRefresh = { event(Intent.Refresh) }) {
         SauceLazyVerticalGrid(GridCells.Adaptive(310.dp), Modifier.fillMaxSize(), state = grid,
+            scrollToTop = true,
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             item("intro", span = { GridItemSpan(maxLineSpan) }) {

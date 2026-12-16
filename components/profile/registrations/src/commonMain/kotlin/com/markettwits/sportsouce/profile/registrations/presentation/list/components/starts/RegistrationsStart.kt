@@ -39,6 +39,7 @@ fun RegistrationsStart(
     val activeFiltersCount = filter.count { it.checked }
 
     SauceLazyVerticalGrid(
+        scrollToTop = true,
         state = gridState,
         modifier = modifier,
         columns = GridCells.Adaptive(minSize = 320.dp * LocalDensity.current.fontScale),

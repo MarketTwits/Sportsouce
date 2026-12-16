@@ -16,8 +16,6 @@ import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
-import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
 import com.markettwits.core_ui.items.components.filter.SauceFilterSummaryBar
 import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.list.SauceEmptyState
@@ -28,13 +26,11 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceExpansion
-import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.albums.domain.StartAlbumsItem
 import com.markettwits.sportsouce.starts.albums.presentation.component.StartsAlbumsComponent
 import com.markettwits.sportsouce.starts.albums.presentation.components.*
 import com.markettwits.sportsouce.starts.albums.presentation.store.StartsAlbumsStore
-import kotlinx.coroutines.launch
 
 @Composable
 fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
@@ -119,22 +115,18 @@ internal fun StartsAlbumsContent(
                 active = skeletonActive,
             ) {
                 val gridState = rememberLazyGridState()
-                val scope = rememberCoroutineScope()
                 ObserveTabReselect {
                     if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
                         gridState.animateScrollToItem(0)
                     }
                 }
-                val showScrollToTop = rememberScrollToTopVisibility(
-                    scrolledPastThreshold = gridState.firstVisibleItemIndex >= 4,
-                    isScrollInProgress = gridState.isScrollInProgress,
-                )
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val gutter = 16.dp
                     val gap = 12.dp
                     val columns = ((maxWidth - gutter * 2 + gap) / (280.dp + gap)).toInt().coerceAtLeast(1)
                     val showStartInCard = columns > 1
                     SauceLazyVerticalGrid(
+                        scrollToTop = true,
                         columns = GridCells.Fixed(columns),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
@@ -199,14 +191,6 @@ internal fun StartsAlbumsContent(
                             )
                         }
                     }
-                    ScrollToTopBabButton(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(SauceSpacing.large),
-                        visible = showScrollToTop,
-                        onClick = { scope.launch { gridState.animateScrollToItem(0) } },
-                    )
                 }
             }
         }

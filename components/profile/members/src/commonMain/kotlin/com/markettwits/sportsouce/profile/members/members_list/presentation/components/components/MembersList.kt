@@ -37,6 +37,7 @@ internal fun MembersList(
         onRefresh = onRefresh,
     ) {
         SauceLazyColumn(
+            scrollToTop = true,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = SauceSpacing.large,

@@ -4,20 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -26,8 +21,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
-import com.markettwits.core_ui.items.components.buttons.rememberScrollToTopVisibility
 import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
@@ -39,7 +32,6 @@ import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun StartsScreenList(
@@ -60,7 +52,6 @@ internal fun StartsScreenList(
 
     val uriHandler = LocalUriHandler.current
     val gridState = key(filter) { rememberLazyGridState() }
-    val scope = rememberCoroutineScope()
 
     ObserveTabReselect(enabled = isActiveTab) {
         if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
@@ -68,10 +59,6 @@ internal fun StartsScreenList(
         }
     }
 
-    val showScrollToTop = rememberScrollToTopVisibility(
-        scrolledPastThreshold = gridState.firstVisibleItemIndex >= 4,
-        isScrollInProgress = gridState.isScrollInProgress,
-    )
 
     ObservePagination(
         state = gridState,
@@ -96,6 +83,7 @@ internal fun StartsScreenList(
         } else 0.dp
         SauceSkeletonRegion(active = loading, contentDescription = "Загрузка стартов", requestKey = page) { reveal ->
             SauceLazyVerticalGrid(
+                scrollToTop = true,
                 modifier = Modifier.fillMaxSize(),
                 state = gridState,
                 userScrollEnabled = !loading,
@@ -174,14 +162,6 @@ internal fun StartsScreenList(
                 }
             }
         }
-        ScrollToTopBabButton(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(SauceSpacing.large),
-            visible = showScrollToTop,
-            onClick = { scope.launch { gridState.animateScrollToItem(0) } },
-        )
     }
 }
 

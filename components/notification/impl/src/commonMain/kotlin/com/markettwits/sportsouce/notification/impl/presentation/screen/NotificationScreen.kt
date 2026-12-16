@@ -195,6 +195,7 @@ private fun NotificationFeedPage(
         onRefresh = { event(Intent.Refresh) },
     ) {
         SauceLazyVerticalGrid(
+            scrollToTop = true,
             columns = GridCells.Adaptive(340.dp), modifier = Modifier.fillMaxSize(), state = grid,
             contentPadding = PaddingValues(top = topContentPadding + 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),

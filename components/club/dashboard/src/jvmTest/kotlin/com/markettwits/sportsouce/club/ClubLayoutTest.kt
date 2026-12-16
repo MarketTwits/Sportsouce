@@ -13,7 +13,18 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
+import com.markettwits.sportsouce.club.common.presentation.clubColors
+import com.markettwits.sportsouce.club.common.presentation.ClubActionButton
+import com.markettwits.sportsouce.club.common.presentation.ClubActionTheme
+import com.markettwits.sportsouce.club.common.presentation.ClubSport
+import com.markettwits.sportsouce.club.common.presentation.discipline
 import com.markettwits.sportsouce.club.dashboard.presentation.screen.ClubDashboardContent
 import com.markettwits.sportsouce.club.dashboard.presentation.components.ClubTrainingPreview
 import com.markettwits.sportsouce.club.dashboard.presentation.components.ClubTrainerPreview
@@ -64,6 +75,215 @@ class ClubLayoutTest {
         }
     }
 
+    @Test fun publicClubKeepsShortcutsInReachAndSkipsUnavailableActions() {
+        val group = Training(14, "Начинающая", "Лыжи · Взрослые", "", canRegister = false, sport = "Лыжи")
+        assertEquals(ClubSport.Skiing, group.discipline)
+        assertEquals(ClubSport.Swimming, group.copy(sport = "Плавание").discipline)
+        assertEquals(ClubSport.Running, group.copy(sport = "", type = "Беговые тренировки").discipline)
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for ((width, scale) in listOf(390 to 1f, 320 to 1.6f, 800 to 1f)) {
+                val state = mutableStateOf(ClubDashboardStore.State(isLoading = true))
+                val events = mutableListOf<ClubDashboardStore.Intent>()
+                ImageComposeScene(width, 1800, density = Density(1f, scale)) {
+                    SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                        SauceEffectsProvider(SauceEffects.Minimal) {
+                            ClubDashboardContent(state.value, topContentPadding = 96.dp) { events += it }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val original = assertNotNull(scene.text("Расписание")).boundsInRoot
+                    val data = ClubDashboardStore.BottomSheetData(trainings = listOf(group))
+                    state.value = ClubDashboardStore.State(hasLoaded = true, bottomSheetData = data)
+                    scene.settle()
+                    assertEquals(original, scene.text("Расписание")!!.boundsInRoot)
+                    assertTrue(scene.text("Абонементы")!!.boundsInRoot.bottom < scene.text("Направления")!!.boundsInRoot.top)
+                    assertTrue(scene.text(group.type)!!.boundsInRoot.bottom < 720f || scale > 1f)
+                    assertNull(scene.text("Наши тренеры"))
+                    assertNull(scene.text("Все 1"))
+                    assertNull(scene.text("Первая тренировка бесплатно"))
+                    assertNull(scene.label("Загрузка клуба"))
+                    scene.assertTextFits()
+                    for (label in listOf("Расписание", "Абонементы", group.type, "Клуб в цифрах")) {
+                        var button = assertNotNull(scene.text(label))
+                        while (!button.config.contains(SemanticsActions.OnClick)) button = assertNotNull(button.parent)
+                        assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                        click(button)
+                    }
+                    assertEquals(
+                        listOf<ClubDashboardStore.Intent>(
+                            ClubDashboardStore.Intent.OnClickSchedule,
+                            ClubDashboardStore.Intent.OnClickSubscriptions,
+                            ClubDashboardStore.Intent.OpenClubInfoDetail(MenuBottomSheetType.TrainingDetails(group.id), data),
+                            ClubDashboardStore.Intent.OpenClubInfoDetail(MenuBottomSheetType.Statistics, data),
+                        ),
+                        events,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun photosFillTheSheetWidthAndLeaveHeadingsAndRegistrationOutsideTheImage() {
+        val image = File("src/commonMain/composeResources/drawable/im_club_main_image.jpg").toURI().toString()
+        val trainer = Trainer(4, "Анастасия", "Иванова", "Тренер", image, listOf("лыжи"))
+        val training = Training(1, "Лыжные тренировки", "Описание", image)
+        val feature = ClubFeature(8, "Штаб около трассы", "Описание", image)
+        val data = ClubDashboardStore.BottomSheetData(
+            trainers = listOf(trainer), trainings = listOf(training), features = listOf(feature),
+        )
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val tab = mutableStateOf<MenuBottomSheetType>(MenuBottomSheetType.OurTeam)
+            ImageComposeScene(320, 1000, density = Density(1f, 1.5f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        MenuBottomSheet(tab.value, data, {}, {}, {})
+                    }
+                }
+            }.use { scene ->
+                for ((target, heading) in listOf(
+                    MenuBottomSheetType.OurTeam to trainer.fullName(),
+                    MenuBottomSheetType.Trainings to training.type,
+                    MenuBottomSheetType.ClubBonuses to feature.name,
+                )) {
+                    tab.value = target
+                    scene.settle()
+                    var photo = assertNotNull(scene.label(heading))
+                    assertEquals(288, photo.size.width)
+                    assertTrue(photo.size.height >= 216)
+                    assertTrue(assertNotNull(scene.text(heading)).boundsInRoot.top > photo.boundsInRoot.bottom)
+                    while (!photo.config.contains(SemanticsActions.OnClick)) photo = assertNotNull(photo.parent)
+                    assertTrue(photo.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    if (target != MenuBottomSheetType.ClubBonuses) assertNotNull(scene.text("Записаться"))
+                    scene.assertTextFits()
+                }
+            }
+        }
+    }
+
+    @Test fun selectingAPlanMovesTheOnlyRegistrationButtonAndKeepsTheCorrectId() {
+        val image = File("src/commonMain/composeResources/drawable/im_club_main_image.jpg").toURI().toString()
+        val single = subscriptionFixture.copy(name = "Разовая тренировка", id = 16, description = "<p>.</p>", priceDependsOnCount = false)
+        val swim = single.copy(name = "Бассейн на месяц", id = 21, description = "Вход включён")
+        val plans = listOf(
+            SubscriptionItems("Беговые тренировки", listOf(subscriptionFixture, single), image),
+            SubscriptionItems("Тренировка по плаванию", listOf(swim, swim.copy(id = 22, name = "Один визит")), image),
+        )
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val events = mutableListOf<SubscriptionPricingStore.Intent>()
+            ImageComposeScene(320, 1150, density = Density(1f, 1.5f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        SubscriptionPricingContent(SubscriptionPricingStore.State(subscriptions = plans)) { events += it }
+                    }
+                }
+            }.use { scene ->
+                fun oneLabel(label: String) = assertEquals(1, scene.nodes().count { n ->
+                    n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                })
+                scene.settle()
+                oneLabel("Записаться")
+                assertNotNull(scene.label("Увеличить количество"))
+                scene.click(single.name)
+                oneLabel("Записаться")
+                assertNull(scene.text("."))
+                assertNull(scene.label("Увеличить количество"))
+                scene.click("Записаться")
+                assertEquals(SubscriptionPricingStore.Intent.OnClickSubscribe(16, single.name), events.single())
+                scene.click("Плавание")
+                oneLabel("Вход включён")
+                oneLabel("Записаться")
+                scene.click("Записаться")
+                assertEquals(SubscriptionPricingStore.Intent.OnClickSubscribe(21, swim.name), events.last())
+                scene.assertTextFits()
+            }
+        }
+    }
+
+    @Test fun actionKeepsFocusAndAnOpaqueFallbackAtLargeFontSizes() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val effect = mutableStateOf(SauceEffects.Full)
+            val loading = mutableStateOf(false)
+            var submitted = 0
+            ImageComposeScene(320, 140, density = Density(1f, 1.5f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(effect.value) {
+                        ClubActionTheme(SubscriptionColor.GREEN) {
+                            Box(Modifier.fillMaxSize().background(colors.surface)) {
+                                ClubActionButton("Записаться", { submitted++ }, loading = loading.value)
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                for (mode in SauceEffects.entries) {
+                    effect.value = mode
+                    scene.settle()
+                    val button = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) }
+                    val y = button.boundsInRoot.center.y.toInt()
+                    scene.render(time).use {
+                        val pixels = it.toComposeImageBitmap().toPixelMap()
+                        assertEquals(mode == SauceEffects.Minimal, pixels[27, y] == pixels[254, y])
+                    }
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.assertTextFits()
+                }
+                scene.click("Записаться")
+                assertEquals(1, submitted)
+                loading.value = true
+                scene.settle()
+                val busy = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(busy.config.contains(SemanticsProperties.Disabled))
+                assertEquals("Загрузка", busy.config[SemanticsProperties.StateDescription])
+            }
+        }
+    }
+
+    @Test fun serverAccentFollowsTheChosenTariffEvenWhenItsNameSuggestsAnotherSport() {
+        val image = File("src/commonMain/composeResources/drawable/im_club_main_image.jpg").toURI().toString()
+        val first = subscriptionFixture.copy(name = "Бег", priceDependsOnCount = false, color = SubscriptionColor.PURPLE)
+        val second = first.copy(id = 12, name = "Разовое занятие", color = SubscriptionColor.ORANGE)
+        val groups = listOf(
+            SubscriptionItems("Беговые тренировки", listOf(first, second), image),
+            SubscriptionItems("Лыжные тренировки", listOf(first.copy(id = 13, color = SubscriptionColor.GREEN)), image),
+        )
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val dark = colors != LightSauceColors
+            ImageComposeScene(360, 960, density = Density(1f, if (dark) 1.4f else 1f)) {
+                SauceTheme(colors, darkTheme = dark) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        SubscriptionPricingContent(SubscriptionPricingStore.State(subscriptions = groups)) {}
+                    }
+                }
+            }.use { scene ->
+                fun action(text: String): SemanticsNode {
+                    var node = assertNotNull(scene.text(text))
+                    while (!node.config.contains(SemanticsActions.OnClick)) node = assertNotNull(node.parent)
+                    return node
+                }
+                fun assertButtonColor(tone: SubscriptionColor) {
+                    scene.settle()
+                    val bounds = action("Записаться").boundsInRoot
+                    val expected = tone.clubColors(dark).content
+                    scene.render(time).use {
+                        val pixels = it.toComposeImageBitmap().toPixelMap()
+                        val actual = pixels[(bounds.left + 24).toInt(), bounds.center.y.toInt()]
+                        assertEquals(expected.red, actual.red, .02f)
+                        assertEquals(expected.green, actual.green, .02f)
+                        assertEquals(expected.blue, actual.blue, .02f)
+                    }
+                }
+                assertButtonColor(SubscriptionColor.PURPLE)
+                val row = action(second.name)
+                assertTrue(row.config[SemanticsActions.RequestFocus].action!!.invoke())
+                click(row)
+                assertButtonColor(SubscriptionColor.ORANGE)
+                scene.click("Лыжи")
+                assertButtonColor(SubscriptionColor.GREEN)
+            }
+        }
+    }
+
     @Test fun scrolledCoverRemainsVisibleAtTheStatusBarEdge() {
         for (dark in listOf(false, true)) {
             ImageComposeScene(390, 520, density = Density(1f, 1.5f)) {
@@ -81,6 +301,44 @@ class ClubLayoutTest {
                     assertTrue((80..310 step 5).map { x -> pixels[x, 8] }.distinct().size > 8)
                 }
             }
+        }
+    }
+
+    @Test fun carouselHeadingClearsSystemControlsAndReturnsOnReverseScroll() {
+        val data = ClubDashboardStore.BottomSheetData(
+            trainings = listOf(Training(1, "Лыжи", "", "")),
+            trainers = listOf(Trainer(2, "Анна", "Иванова", "", "", listOf("лыжи"))),
+        )
+        val events = mutableListOf<ClubDashboardStore.Intent>()
+        ImageComposeScene(390, 580) {
+            SauceTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                    ClubDashboardContent(ClubDashboardStore.State(hasLoaded = true, bottomSheetData = data),
+                        topContentPadding = 84.dp, onBack = {}) { events += it }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            val axis = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+            val scroll = assertNotNull(axis.config[SemanticsActions.ScrollBy].action)
+            val distance = assertNotNull(scene.text("Направления")).boundsInRoot.center.y - 28f
+            assertTrue(scroll(0f, distance))
+            scene.settle()
+            scene.render(time).use {
+                val pixels = it.toComposeImageBitmap().toPixelMap()
+                assertEquals(1, (80..220).flatMap { x -> (21..35).map { y -> pixels[x, y] } }.distinct().size)
+            }
+            assertNotNull(scene.text("Лыжи"))
+            assertTrue(scroll(0f, -150f))
+            scene.settle()
+            val title = assertNotNull(scene.text("Направления")).boundsInRoot
+            scene.render(time).use {
+                val pixels = it.toComposeImageBitmap().toPixelMap()
+                val line = title.center.y.toInt()
+                assertTrue((25..140).map { x -> pixels[x, line] }.distinct().size > 2)
+            }
+            scene.click("Направления")
+            assertEquals(ClubDashboardStore.Intent.OpenClubInfoDetail(MenuBottomSheetType.Trainings, data), events.single())
         }
     }
 
@@ -117,6 +375,34 @@ class ClubLayoutTest {
             assertNotEquals(opaque, buttonColor())
             assertTrue(backButton().config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, backClicks)
+        }
+    }
+
+    @Test fun portraitLabelsStayAlignedAndOpenTheCorrespondingTrainer() {
+        val image = File("src/commonMain/composeResources/drawable/im_club_main_image.jpg").toURI().toString()
+        val trainers = listOf(
+            Trainer(1, "Пётр", "Ярцев", "", image, emptyList()),
+            Trainer(2, "Анастасия", "Одинокова", "", image, emptyList()),
+        )
+        for (scale in listOf(1f, 1.5f)) {
+            var selected = 0
+            ImageComposeScene(520, 400, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = scale > 1f) {
+                    SauceEffectsProvider(if (scale > 1f) SauceEffects.Minimal else SauceEffects.Full) {
+                        Row {
+                            trainers.forEach { trainer -> ClubTrainerPreview(trainer) { selected = trainer.id } }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val short = assertNotNull(scene.text("Пётр\nЯрцев"))
+                val long = assertNotNull(scene.text("Анастасия\nОдинокова"))
+                assertEquals(short.boundsInRoot.top, long.boundsInRoot.top)
+                assertEquals(short.boundsInRoot.bottom, long.boundsInRoot.bottom)
+                click(long)
+                assertEquals(2, selected)
+            }
         }
     }
 
@@ -190,7 +476,7 @@ class ClubLayoutTest {
                     return node
                 }
                 val sections = listOf(
-                    Triple("Направления тренировок", trainings.first().type, trainings.last().type),
+                    Triple("Направления", trainings.first().type, trainings.last().type),
                     Triple("Наши тренеры", trainers.first().fullName(), trainers.last().fullName()),
                 )
                 sections.forEachIndexed { index, (heading, first, last) ->
@@ -268,9 +554,15 @@ class ClubLayoutTest {
             }.use { scene ->
                 scene.settle()
                 assertNotNull(scene.label("Загрузка клуба"))
-                dashboard.value = ClubDashboardStore.State(hasLoaded = true)
+                dashboard.value = ClubDashboardStore.State(
+                    hasLoaded = true,
+                    bottomSheetData = ClubDashboardStore.BottomSheetData(
+                        trainings = listOf(Training(1, "Лыжи", "Для взрослых", "")),
+                        trainers = listOf(Trainer(2, "Анна", "Иванова", "", "", listOf("лыжи"))),
+                    ),
+                )
                 scene.settle(); assertNull(scene.label("Загрузка клуба"))
-                for (title in listOf("Расписание тренировок", "Абонементы и цены", "Направления тренировок", "Наши тренеры",
+                for (title in listOf("Расписание", "Абонементы", "Направления", "Наши тренеры",
                     "Возможности клуба", "Как начать", "Вопросы и ответы", "Клуб в цифрах")) scene.click(title)
                 assertEquals(8, dashboardEvents.size)
                 scene.assertTextFits(); scene.save("club-home-${if (dark) "dark" else "light"}-$width")
@@ -308,8 +600,9 @@ class ClubLayoutTest {
             val tab = mutableStateOf<MenuBottomSheetType>(MenuBottomSheetType.OurTeam)
             val trainer = Trainer(1, "Анна", "Иванова", "<p>Тренер по бегу</p>", "", listOf("бег"))
             val closed = Trainer(2, "Мария", "Петрова", "Тренер", "", emptyList(), isAcceptingRequests = false)
+            val publicTrainer = Trainer(3, "Людмила", "Попова", "Тренер", "", emptyList(), canRegister = false)
             val training = Training(13, "Беговые тренировки", "<p>Улучшаем технику</p>", "")
-            val data = ClubDashboardStore.BottomSheetData(trainers = listOf(trainer, closed), trainings = listOf(training),
+            val data = ClubDashboardStore.BottomSheetData(trainers = listOf(trainer, closed, publicTrainer), trainings = listOf(training),
                 questions = listOf(Question("<p>С семи лет</p>", 1, "С какого возраста?")),
                 features = listOf(ClubFeature(1, "Лыжный сервис", "<p>Подготовка лыж</p>", null)),
                 statistics = listOf(Statistic(1, "140+", "Участников клуба")),
@@ -322,12 +615,16 @@ class ClubLayoutTest {
                     }
                 }
             }.use { scene ->
-                scene.settle(); assertNotNull(scene.text("Набор временно закрыт"))
+                scene.settle()
+                assertNotNull(scene.text(publicTrainer.fullName()))
+                assertEquals(1, scene.nodes().count { n ->
+                    n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Набор временно закрыт" }
+                })
                 assertEquals(1, scene.nodes().count { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Записаться" } })
                 scene.click("Записаться"); assertEquals(listOf(trainer), trainers); scene.assertTextFits()
                 tab.value = MenuBottomSheetType.Trainings; scene.settle(); scene.click("Записаться")
                 assertEquals(listOf(training), trainings); scene.assertTextFits()
-                tab.value = MenuBottomSheetType.Plan; scene.settle(); scene.click("Записаться на тренировку")
+                tab.value = MenuBottomSheetType.Plan; scene.settle(); scene.click("Посмотреть расписание")
                 assertEquals(1, subscriptions); scene.assertTextFits()
                 tab.value = MenuBottomSheetType.ClubBonuses; scene.settle(); assertNotNull(scene.text("Лыжный сервис")); scene.assertTextFits()
                 tab.value = MenuBottomSheetType.Statistics; scene.settle(); assertNotNull(scene.text("140+")); scene.assertTextFits()
@@ -368,7 +665,7 @@ class ClubLayoutTest {
             if (!getTextLayout(results)) return@forEach
             results.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
                 assertFalse(layout.didOverflowHeight, "Clipped: ${layout.layoutInput.text}")
-                for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + .5f, "Clipped: ${layout.layoutInput.text}")
+                for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + .5f, "Clipped: ${layout.layoutInput.text} (${layout.getLineRight(line)} > ${layout.size.width})")
             }
         }
     }

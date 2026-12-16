@@ -5,43 +5,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
-import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
-import com.markettwits.sportsouce.club.common.presentation.clubColors
 
+/** The scrim travels with the photograph. Content can scroll right up to the status bar. */
 @Composable
-internal fun Modifier.clubHeroBackground(phase: () -> Float): Modifier {
+internal fun Modifier.clubCoverFade(wide: Boolean, phase: () -> Float): Modifier {
     val colors = SauceTheme.colors
-    val strength = if (LocalDarkOrLightTheme.current) .20f else .26f
-    val blue = SubscriptionColor.BLUE.clubColors().stripeEnd
-    val green = SubscriptionColor.GREEN.clubColors().stripeEnd
+    val background = colors.background
+    val wash = lerp(background, colors.actionSoft, .45f)
     return drawWithCache {
-        val wash = Brush.verticalGradient(
-            0f to lerp(colors.background, colors.actionSoft, .94f),
-            .34f to lerp(colors.background, colors.actionSoft, .72f),
-            .70f to lerp(colors.background, colors.actionSoft, .36f),
-            1f to colors.background,
+        val fade = Brush.verticalGradient(
+            0f to background.copy(alpha = .92f),
+            .30f to wash.copy(alpha = .10f),
+            .46f to wash.copy(alpha = .05f),
+            .75f to wash.copy(alpha = .88f),
+            1f to background,
         )
-        val radius = minOf(size.width * .70f, size.height * .42f).coerceAtLeast(1f)
-        val blueCenter = Offset(size.width * .12f, size.height * .13f)
-        val greenCenter = Offset(size.width * .93f, size.height * .49f)
-        val blueGlow = Brush.radialGradient(listOf(blue.copy(alpha = strength), blue.copy(alpha = 0f)), blueCenter, radius)
-        val greenGlow = Brush.radialGradient(listOf(green.copy(alpha = strength), green.copy(alpha = 0f)), greenCenter, radius)
-        onDrawBehind {
-            val progress = phase()
-            drawRect(wash)
-            clipRect {
-                translate(left = size.width * .33f * progress, top = size.height * .09f * progress) {
-                    drawCircle(blueGlow, radius, blueCenter)
-                }
-                translate(left = -size.width * .24f * progress, top = -size.height * .17f * progress) {
-                    drawCircle(greenGlow, radius, greenCenter)
-                }
+        val edge = if (wide) Brush.horizontalGradient(
+            .52f to background.copy(alpha = 0f), 1f to background,
+        ) else null
+        val radius = size.width * .72f
+        val center = Offset(0f, size.height * .45f)
+        val glow = Brush.radialGradient(
+            listOf(colors.action.copy(alpha = .17f), colors.action.copy(alpha = 0f)), center, radius,
+        )
+        onDrawWithContent {
+            drawContent()
+            translate(left = size.width * phase() * .85f) {
+                drawCircle(glow, radius, center)
             }
+            drawRect(fade)
+            if (edge != null) drawRect(edge)
         }
     }
 }

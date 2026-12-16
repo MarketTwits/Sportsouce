@@ -14,35 +14,35 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.club.info.domain.models.Statistic
 
 @Composable
-internal fun ClubMetricsRow(statistics: List<Statistic>, modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun ClubMetricsRow(statistics: List<Statistic>, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         statistics.forEach { statistic ->
-            ClubMetric(statistic, Modifier.weight(1f).fillMaxHeight(), compact)
+            ClubMetric(statistic, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
 
 @Composable
-private fun ClubMetric(statistic: Statistic, modifier: Modifier, compact: Boolean) {
+private fun ClubMetric(statistic: Statistic, modifier: Modifier) {
     val colors = SauceTheme.colors
     val typography = MaterialTheme.typography
-    Surface(modifier, shape = SauceShapes.field, color = if (compact) colors.surfaceSubtle else colors.actionSoft) {
+    Surface(modifier, shape = SauceShapes.field, color = colors.actionSoft) {
         Column(
-            Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 statistic.value,
-                style = (if (compact) typography.headlineSmall else typography.headlineMedium).copy(fontFeatureSettings = "tnum"),
+                style = typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = colors.action,
             )
             HtmlText(
                 text = statistic.title,
-                style = if (compact) typography.bodySmall else typography.bodyMedium,
+                style = typography.bodyMedium,
                 color = colors.textSecondary,
                 showImages = false,
             )

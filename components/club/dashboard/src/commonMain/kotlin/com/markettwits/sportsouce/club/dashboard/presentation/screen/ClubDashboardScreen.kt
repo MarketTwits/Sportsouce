@@ -3,11 +3,12 @@ package com.markettwits.sportsouce.club.dashboard.presentation.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,9 +35,10 @@ import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverl
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.sportsouce.club.common.presentation.ClubLoading
 import com.markettwits.sportsouce.club.common.presentation.ClubNotice
 import com.markettwits.sportsouce.club.dashboard.presentation.component.ClubDashboardComponent
 import com.markettwits.sportsouce.club.dashboard.presentation.components.*
@@ -44,8 +47,9 @@ import com.markettwits.sportsouce.club.info.presentation.components.bottomsheet.
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
-private val ClubGutter = 20.dp
 private const val IntroKey = "intro"
+private const val DirectionsKey = "directions"
+private const val TrainersKey = "trainers"
 
 @Composable
 fun ClubDashboardScreen(component: ClubDashboardComponent) {
@@ -80,10 +84,12 @@ internal fun ClubDashboardContent(
     val data = state.bottomSheetData
     val listState = rememberLazyListState()
     val heroBackdrop = rememberHazeState()
+    val useGlass = onBack != null && LocalSauceEffects.current != SauceEffects.Minimal
+    val backCenter = if (onBack != null) sauceFloatingActionCenterY() else null
     val parallaxDistance = with(LocalDensity.current) { 264.dp.toPx() }
     val open: (MenuBottomSheetType) -> Unit = { event(ClubDashboardStore.Intent.OpenClubInfoDetail(it, data)) }
     val retry = { event(ClubDashboardStore.Intent.RetryRequest) }
-    val glass = if (onBack != null) rememberSauceFloatingActionGlass(
+    val glass = if (useGlass) rememberSauceFloatingActionGlass(
         backdrop = heroBackdrop,
         tint = SauceTheme.colors.surfaceSubtle.copy(alpha = .54f),
     ) {
@@ -94,26 +100,25 @@ internal fun ClubDashboardContent(
         PullToRefreshScreen(
             isRefreshing = state.isLoading && state.hasLoaded,
             onRefresh = retry,
-            indicatorCenterY = if (onBack != null) sauceFloatingActionCenterY() else null,
+            indicatorCenterY = backCenter,
             floatingGlass = if (onBack != null) ({ glass }) else null,
         ) {
             SauceLazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                contentPadding = PaddingValues(bottom = SauceSpacing.section),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
             ) {
                 item(key = IntroKey) {
                     ClubDashboardHeader(
-                        modifier = if (onBack != null) Modifier.hazeSource(heroBackdrop) else Modifier,
+                        modifier = if (useGlass) Modifier.hazeSource(heroBackdrop) else Modifier,
                         imageUrl = data.mainImage?.imageUrl.orEmpty(),
-                        statistics = data.statistics,
                         topPadding = topContentPadding,
                         scrollFraction = {
                             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset / parallaxDistance else 1f
                         },
                         onSchedule = { event(ClubDashboardStore.Intent.OnClickSchedule) },
-                        onStatistics = { open(MenuBottomSheetType.Statistics) },
+                        onSubscriptions = { event(ClubDashboardStore.Intent.OnClickSubscriptions) },
                     )
                 }
                 if (state.error != null) item(key = "error") {
@@ -123,43 +128,32 @@ internal fun ClubDashboardContent(
                 }
                 when {
                     state.isLoading && !state.hasLoaded -> item(key = "loading") {
-                        ClubInsetSection { ClubLoading() }
+                        ClubDashboardLoading()
                     }
                     state.hasLoaded -> {
-                        item(key = "directions") {
-                            ClubCarouselSection("Направления тренировок", { open(MenuBottomSheetType.Trainings) }) {
+                        if (data.trainings.isNotEmpty()) item(key = DirectionsKey) {
+                            ClubCarouselSection("Направления", data.trainings.size,
+                                Modifier.fadeUnderBackButton(listState, DirectionsKey, backCenter),
+                                { open(MenuBottomSheetType.Trainings) }) {
                                 items(data.trainings, key = { it.id }) { training ->
                                     ClubTrainingPreview(training) { open(MenuBottomSheetType.TrainingDetails(training.id)) }
                                 }
                             }
                         }
-                        item(key = "subscriptions") {
-                            ClubInsetSection {
-                                SubscriptionInfoCard(
-                                    onClick = { event(ClubDashboardStore.Intent.OnClickSubscriptions) },
-                                    onTrialClick = { open(MenuBottomSheetType.Trainings) },
-                                )
-                            }
+                        if (data.trainings.any { it.canRegister }) item(key = "trial") {
+                            ClubInsetSection { ClubTrialRow { open(MenuBottomSheetType.Trainings) } }
                         }
-                        item(key = "trainers") {
-                            ClubCarouselSection("Наши тренеры", { open(MenuBottomSheetType.OurTeam) }) {
+                        if (data.trainers.isNotEmpty()) item(key = TrainersKey) {
+                            ClubCarouselSection("Наши тренеры", data.trainers.size,
+                                Modifier.fadeUnderBackButton(listState, TrainersKey, backCenter),
+                                { open(MenuBottomSheetType.OurTeam) }) {
                                 items(data.trainers, key = { it.id }) { trainer ->
                                     ClubTrainerPreview(trainer) { open(MenuBottomSheetType.TrainerDetails(trainer.id)) }
                                 }
                             }
                         }
                         item(key = "about") {
-                            ClubInsetSection {
-                                ClubAboutSection(
-                                    onPlanClick = { open(MenuBottomSheetType.Plan) },
-                                    onClubBonusesClick = { open(MenuBottomSheetType.ClubBonuses) },
-                                    onFaqClick = { open(MenuBottomSheetType.Faq) },
-                                    questionCount = data.questions.size,
-                                    onStatisticsClick = if (data.statistics.isEmpty()) {
-                                        { open(MenuBottomSheetType.Statistics) }
-                                    } else null,
-                                )
-                            }
+                            ClubInsetSection { ClubAboutSection(data.questions.size, open) }
                         }
                     }
                 }
@@ -177,35 +171,58 @@ private fun ClubInsetSection(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ClubCarouselSection(title: String, onClick: () -> Unit, content: LazyListScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun ClubCarouselSection(
+    title: String,
+    count: Int,
+    headingModifier: Modifier,
+    onClick: () -> Unit,
+    content: LazyListScope.() -> Unit,
+) {
+    val colors = SauceTheme.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
         ClubInsetSection {
-            SauceClickTarget(modifier = Modifier.fillMaxWidth(), onClick = onClick, onClickLabel = "Показать все") {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+            SauceClickTarget(
+                modifier = headingModifier.fillMaxWidth(),
+                onClick = onClick,
+                onClickLabel = "Показать все",
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
                         Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = SauceTheme.colors.textPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
                     )
-                    Box(
-                        Modifier.size(36.dp).background(SauceTheme.colors.actionSoft, SauceShapes.field),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(19.dp), tint = SauceTheme.colors.action)
+                    if (count > 1) {
+                        Text(
+                            "Все $count",
+                            Modifier.padding(start = SauceSpacing.small),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.action,
+                        )
                     }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.action)
                 }
             }
         }
         LazyRow(
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = ClubGutter),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             content = content,
         )
+    }
+}
+
+// Only fade the heading. The photos keep scrolling edge to edge, with no status bar scrim.
+private fun Modifier.fadeUnderBackButton(list: LazyListState, key: String, center: Dp?): Modifier {
+    if (center == null) return this
+    return layout { measurable, constraints ->
+        val header = measurable.measure(constraints)
+        layout(header.width, header.height) {
+            val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset
+            val fraction = if (top == null) 1f else ((top - center.toPx()) / SauceSpacing.section.toPx()).coerceIn(0f, 1f)
+            if (fraction > 0f) header.placeRelativeWithLayer(0, 0) { alpha = fraction }
+        }
     }
 }

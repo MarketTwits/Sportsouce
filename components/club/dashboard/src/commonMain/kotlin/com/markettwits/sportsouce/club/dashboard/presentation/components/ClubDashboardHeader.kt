@@ -1,22 +1,15 @@
 package com.markettwits.sportsouce.club.dashboard.presentation.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,125 +17,112 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.buttons.SauceButton
+import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
-import com.markettwits.core_ui.items.theme.SauceShapes
-import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.sportsouce.club.common.presentation.ClubMetricsRow
-import com.markettwits.sportsouce.club.info.domain.models.Statistic
+import com.markettwits.core_ui.items.theme.*
+import com.markettwits.sportsouce.club.common.presentation.clubActionSurface
 import org.jetbrains.compose.resources.painterResource
 import sportsouce.components.club.dashboard.generated.resources.Res
 import sportsouce.components.club.dashboard.generated.resources.im_club_main_image
+
+internal val ClubGutter = SauceSpacing.large + SauceSpacing.extraSmall
 
 @Composable
 internal fun ClubDashboardHeader(
     modifier: Modifier = Modifier,
     imageUrl: String,
-    statistics: List<Statistic>,
     topPadding: Dp,
     scrollFraction: () -> Float,
     onSchedule: () -> Unit,
-    onStatistics: () -> Unit,
+    onSubscriptions: () -> Unit,
 ) {
-    var introPlayed by rememberSaveable { mutableStateOf(false) }
-    val photoReveal = remember { Animatable(if (introPlayed) 1f else 0f) }
-    var motionEnabled by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        val motionScale = coroutineContext[MotionDurationScale]
-        snapshotFlow { (motionScale?.scaleFactor ?: 1f) > 0f }.collect { motionEnabled = it }
-    }
-    LaunchedEffect(photoReveal) {
-        if (!introPlayed) {
-            introPlayed = true
-            photoReveal.animateTo(1f, tween(850))
-        }
-    }
-    val gradientPhase = if (motionEnabled) {
-        rememberInfiniteTransition(label = "Club cover gradient").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(7600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "Gradient drift",
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 680.dp
+        val coverHeight = (maxWidth * .66f).coerceIn(240.dp, 304.dp).coerceAtLeast(topPadding + 132.dp)
+        ClubCoverPhoto(
+            imageUrl, wide, scrollFraction,
+            Modifier.fillMaxWidth(if (wide) .55f else 1f).height(coverHeight),
         )
-    } else {
-        rememberUpdatedState(0f)
-    }
-    val description: @Composable () -> Unit = { ClubIntroduction(onSchedule) }
-    val photo: @Composable (Modifier) -> Unit = { modifier ->
-        ClubCoverPhoto(imageUrl, modifier.aspectRatio(1.18f)) {
-            val reveal = if (motionEnabled) photoReveal.value else 1f
-            val scroll = if (motionEnabled) scrollFraction().coerceIn(0f, 1f) else 0f
-            val zoom = 1f + .065f * (1f - reveal) + .075f * scroll
-            scaleX = zoom
-            scaleY = zoom
-            translationY = size.height * .03f * scroll
-            alpha = .88f + .12f * reveal
-        }
-    }
-    Column(
-        modifier.fillMaxWidth().clubHeroBackground { gradientPhase.value }
-            .padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 620.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    photo(Modifier.weight(1.1f))
-                    Column(Modifier.weight(1f)) { description() }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    photo(Modifier.fillMaxWidth())
-                    description()
-                }
+        Column(
+            modifier = Modifier.align(if (wide) Alignment.CenterEnd else Alignment.TopCenter)
+                .fillMaxWidth(if (wide) .5f else 1f)
+                .padding(horizontal = ClubGutter)
+                .padding(top = if (wide) topPadding else coverHeight - 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                "Клуб «Спорт Союз»",
+                Modifier.fillMaxWidth().semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium,
+                color = SauceTheme.colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+            ) {
+                Icon(Icons.Outlined.Place, null, Modifier.size(16.dp), tint = SauceTheme.colors.textSecondary)
+                Text("Новосибирск", style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
             }
+            Spacer(Modifier.height(SauceSpacing.large))
+            ClubShortcuts(onSchedule, onSubscriptions)
         }
-        if (statistics.isNotEmpty()) ClubStatisticsStrip(statistics.take(2), onStatistics)
     }
 }
 
 @Composable
 private fun ClubCoverPhoto(
     imageUrl: String,
+    wide: Boolean,
+    scrollFraction: () -> Float,
     modifier: Modifier,
-    motion: GraphicsLayerScope.() -> Unit,
 ) {
-    val shape = SauceShapes.card
-    val cropAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -.55f)
-    Box(modifier.clip(shape).background(SauceTheme.colors.surfaceSubtle)) {
-        Box(Modifier.matchParentSize().graphicsLayer(motion)) {
-            Image(
-                painter = painterResource(Res.drawable.im_club_main_image),
-                contentDescription = "Тренировки и команда Спорт Союз",
-                modifier = Modifier.fillMaxSize(),
-                alignment = cropAlignment,
-                contentScale = ContentScale.Crop,
-            )
-            if (imageUrl.isNotBlank()) {
-                SubcomposeAsyncImage(
-                    model = imageRequestCrossfade(imageUrl),
+    val effects = LocalSauceEffects.current
+    var played by rememberSaveable { mutableStateOf(false) }
+    val reveal = remember { Animatable(if (played) 1f else 0f) }
+    var motion by remember { mutableStateOf(effects != SauceEffects.Minimal) }
+    LaunchedEffect(effects) {
+        val scale = coroutineContext[MotionDurationScale]
+        snapshotFlow { effects != SauceEffects.Minimal && (scale?.scaleFactor ?: 1f) > 0f }.collect { motion = it }
+    }
+    if (motion) LaunchedEffect(Unit) {
+        if (!played) {
+            played = true
+            reveal.animateTo(1f, tween(if (effects == SauceEffects.Full) 4200 else SauceMotion.progressMillis))
+        }
+    }
+    val alignment = BiasAlignment(0f, -.34f)
+    Box(modifier.clipToBounds().clubCoverFade(wide) { if (motion) reveal.value else 1f }) {
+        Box(Modifier.matchParentSize().graphicsLayer {
+            val scroll = if (motion) scrollFraction().coerceIn(0f, 1f) else 0f
+            val intro = if (motion) (1f - 3f * reveal.value).coerceAtLeast(0f) else 0f
+            scaleX = 1f + .045f * intro + .09f * scroll
+            scaleY = scaleX
+            translationY = size.height * .04f * scroll
+        }) {
+            val placeholder = painterResource(Res.drawable.im_club_main_image)
+            if (imageUrl.isBlank()) {
+                Image(placeholder, null, Modifier.fillMaxSize(), alignment, ContentScale.Crop)
+            } else {
+                AsyncImage(
+                    model = imageRequestCrossfade(imageUrl, fade = motion),
                     contentDescription = null,
+                    placeholder = placeholder,
+                    error = placeholder,
                     modifier = Modifier.fillMaxSize(),
-                    alignment = cropAlignment,
+                    alignment = alignment,
                     contentScale = ContentScale.Crop,
-                    loading = {},
-                    error = {},
-                    success = { SubcomposeAsyncImageContent() },
                 )
             }
         }
@@ -150,60 +130,41 @@ private fun ClubCoverPhoto(
 }
 
 @Composable
-private fun ClubIntroduction(onSchedule: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Icon(Icons.Outlined.Place, null, Modifier.size(16.dp), tint = SauceTheme.colors.action)
-            Text("Новосибирск", style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.action)
+private fun ClubShortcuts(onSchedule: () -> Unit, onSubscriptions: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = maxWidth < 284.dp * LocalDensity.current.fontScale
+        val buttons: @Composable (Modifier) -> Unit = { modifier ->
+            ClubShortcut("Расписание", Icons.Outlined.CalendarMonth, onSchedule, modifier, primary = true)
+            ClubShortcut("Абонементы", Icons.Outlined.ConfirmationNumber, onSubscriptions, modifier)
         }
-        Text(
-            "Клуб «Спорт Союз»",
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = SauceTheme.colors.textPrimary,
-        )
-        Text(
-            "Бег, плавание и лыжи. Тренируйтесь в группе и готовьтесь к стартам вместе.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = SauceTheme.colors.textSecondary,
-        )
-        SauceButton("Расписание тренировок", onSchedule, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { buttons(Modifier.fillMaxWidth()) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) { buttons(Modifier.weight(1f)) }
+        }
     }
 }
 
 @Composable
-private fun ClubStatisticsStrip(statistics: List<Statistic>, onClick: () -> Unit) {
+private fun ClubShortcut(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    primary: Boolean = false,
+) {
     val colors = SauceTheme.colors
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = SauceShapes.card,
-        color = colors.surface.copy(alpha = .82f),
-        border = BorderStroke(1.dp, colors.border),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    "Клуб в цифрах",
-                    Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(20.dp), tint = colors.action)
-            }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = if (maxWidth >= 220.dp * LocalDensity.current.fontScale) 2 else 1
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    statistics.chunked(columns).forEach { metrics ->
-                        ClubMetricsRow(metrics, compact = true)
-                    }
-                }
-            }
+    val content = if (primary) colors.onAction else colors.action
+    SauceClickTarget(onClick, modifier, shape = SauceShapes.button) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = SauceSizes.touchTarget)
+                .clubActionSurface(primary)
+                .padding(SauceSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, Modifier.size(20.dp), tint = content)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content)
         }
     }
 }

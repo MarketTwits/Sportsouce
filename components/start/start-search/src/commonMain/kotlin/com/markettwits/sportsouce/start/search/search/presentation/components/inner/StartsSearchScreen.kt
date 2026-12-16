@@ -38,12 +38,13 @@ import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.extensions.showUndoSnackbar
 import com.markettwits.sportsouce.start.search.search.presentation.component.StartsSearchComponent
 import com.markettwits.sportsouce.start.search.search.presentation.store.StartsSearchStore
+import com.markettwits.core_ui.items.theme.SauceMotion
 import kotlinx.coroutines.launch
 
 @Composable
 fun StartsSearchScreen(component: StartsSearchComponent) {
     val state by component.model.collectAsState()
-    val filterSummary = state.filter.selectedSummary()
+    val filterSummary = remember(state.filter) { state.filter.summaryValues() }
     val focusManager = LocalFocusManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -90,11 +91,9 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                     },
                 )
                 AnimatedVisibility(
-                    visible = filterSummary.isNotBlank(),
-                    enter = expandVertically(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                        fadeIn(animationSpec = tween(220)),
-                    exit = shrinkVertically(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                        fadeOut(animationSpec = tween(200)),
+                    visible = filterSummary.isNotEmpty(),
+                    enter = expandVertically(SauceMotion.resize()) + fadeIn(SauceMotion.feedback()),
+                    exit = shrinkVertically(SauceMotion.feedback()) + fadeOut(SauceMotion.exit()),
                 ) {
                     SearchFilterContent(
                         modifier = Modifier.widthIn(max = 1350.dp),
@@ -118,7 +117,9 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
             Box(Modifier.widthIn(max = 1350.dp).fillMaxSize()) {
                 val error = state.error
                 val screenState = when {
-                    state.query.isBlank() && state.filter.filterIsEmpty() -> ScreenState.HISTORY
+                    state.query.isBlank() && state.filter.filterIsEmpty() -> {
+                        if (state.searchHistory.isEmpty()) ScreenState.EmptyHistory else ScreenState.History(state.searchHistory)
+                    }
                     state.isLoading && state.starts.isEmpty() && error == null -> ScreenState.LOADING
                     error != null && state.starts.isEmpty() -> ScreenState.Error(error)
                     else -> ScreenState.RESULTS
@@ -144,31 +145,25 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                             onClickRetry = { component.obtainEvent(StartsSearchStore.Intent.OnClickRetry) },
                         )
 
-                        ScreenState.HISTORY -> {
-                            if (state.searchHistory.isNotEmpty()) {
-                                SearchHistoryColumn(
-                                    items = state.searchHistory,
-                                    onClick = {
-                                        component.obtainEvent(StartsSearchStore.Intent.OnClickHistoryItem(it))
-                                    },
-                                    onDelete = { historyItem ->
-                                        component.obtainEvent(StartsSearchStore.Intent.OnDeleteHistoryItem(historyItem))
-                                        scope.launch {
-                                            snackbar.showUndoSnackbar("Запрос «$historyItem» удалён") {
-                                                component.obtainEvent(StartsSearchStore.Intent.OnRestoreHistoryItem(historyItem))
-                                            }
-                                        }
-                                    },
-                                )
-                            } else {
-                                SearchHistoryEmptyCard(
-                                    onOpenFilters = {
-                                        focusManager.clearFocus()
-                                        component.obtainEvent(StartsSearchStore.Intent.OnClickFilter)
-                                    },
-                                )
-                            }
-                        }
+                        is ScreenState.History -> SearchHistoryColumn(
+                            items = currentState.items,
+                            onClick = { component.obtainEvent(StartsSearchStore.Intent.OnClickHistoryItem(it)) },
+                            onDelete = { historyItem ->
+                                component.obtainEvent(StartsSearchStore.Intent.OnDeleteHistoryItem(historyItem))
+                                scope.launch {
+                                    snackbar.showUndoSnackbar("Запрос удалён") {
+                                        component.obtainEvent(StartsSearchStore.Intent.OnRestoreHistoryItem(historyItem))
+                                    }
+                                }
+                            },
+                        )
+
+                        ScreenState.EmptyHistory -> SearchHistoryEmptyCard(
+                            onOpenFilters = {
+                                focusManager.clearFocus()
+                                component.obtainEvent(StartsSearchStore.Intent.OnClickFilter)
+                            },
+                        )
 
                         ScreenState.RESULTS -> {
                             SearchResultColumn(
@@ -221,6 +216,7 @@ private fun StartsSearchSkeletonList() {
 private sealed interface ScreenState {
     data object LOADING : ScreenState
     data class Error(val error: SauceError) : ScreenState
-    data object HISTORY : ScreenState
+    data class History(val items: List<String>) : ScreenState
+    data object EmptyHistory : ScreenState
     data object RESULTS : ScreenState
 }

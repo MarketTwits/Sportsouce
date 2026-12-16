@@ -27,11 +27,16 @@ import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi.Key
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Intent
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -56,6 +61,7 @@ internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
         }
 
         FilterSection("Период старта") {
+            StartDatePresets(filter, onEvent)
             StartDateFields(filter, onEvent)
             filter.item(Key.Status)?.let { item ->
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,6 +120,51 @@ private fun FilterSection(title: String, content: @Composable ColumnScope.() -> 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         content()
+    }
+}
+
+internal enum class StartDatePreset(val label: String) {
+    Today("Сегодня"), Weekend("Выходные"), SevenDays("7 дней"), ThirtyDays("30 дней");
+
+    fun period(today: LocalDate): ClosedRange<LocalDate> = when (this) {
+        Today -> today..today
+        Weekend -> {
+            val saturday = today.plus(DayOfWeek.SATURDAY.ordinal - today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+            saturday..saturday.plus(1, DateTimeUnit.DAY)
+        }
+        SevenDays -> today..today.plus(6, DateTimeUnit.DAY)
+        ThirtyDays -> today..today.plus(29, DateTimeUnit.DAY)
+    }
+}
+
+@Composable
+internal fun StartDatePresets(
+    filter: StartFilterUi,
+    onEvent: (Intent) -> Unit,
+    today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+) {
+    val haptics = rememberSauceHaptics()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val oneLine = maxWidth >= 336.dp * LocalDensity.current.fontScale
+        FlowRow(
+            maxItemsInEachRow = if (oneLine) 4 else 2,
+            horizontalArrangement = Arrangement.spacedBy(if (oneLine) SauceSpacing.extraSmall else SauceSpacing.small),
+        ) {
+            StartDatePreset.entries.forEach { preset ->
+                val period = preset.period(today)
+                val selected = filter.fromDate == period.start && filter.toDate == period.endInclusive
+                FilterChipBase(
+                    selected = selected,
+                    label = preset.label,
+                    compact = oneLine,
+                    onClick = {
+                        haptics.selection()
+                        onEvent(if (selected) Intent.SetPeriod(null, null)
+                            else Intent.SetPeriod(period.start, period.endInclusive))
+                    },
+                )
+            }
+        }
     }
 }
 

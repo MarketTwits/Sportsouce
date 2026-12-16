@@ -58,6 +58,7 @@ fun SearchResultColumn(
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val columns = if (maxWidth >= 680.dp) 2 else 1
                     SauceLazyVerticalGrid(
+                        scrollToTop = true,
                         modifier = Modifier.fillMaxSize(),
                         columns = GridCells.Fixed(columns),
                     ) {

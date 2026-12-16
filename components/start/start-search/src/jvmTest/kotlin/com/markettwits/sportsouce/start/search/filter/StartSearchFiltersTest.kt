@@ -19,10 +19,12 @@ import com.markettwits.sportsouce.start.search.filter.domain.StartFilter
 import com.markettwits.sportsouce.start.search.filter.domain.StartFilterRepository
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi.Key
+import com.markettwits.sportsouce.start.search.filter.presentation.components.StartDatePreset
 import com.markettwits.sportsouce.start.search.filter.presentation.components.StartFilterList
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilerStoreFactory
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Intent
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Label
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.summaryValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -42,6 +44,37 @@ import kotlin.test.assertTrue
 class StartSearchFiltersTest {
     private val from = LocalDate(2026, 10, 1)
     private val to = LocalDate(2026, 10, 31)
+
+    @Test
+    fun presetsIncludeTodayAndCrossMonthYearAndLeapDayBoundaries() {
+        val today = LocalDate(2026, 12, 31)
+        assertEquals(today..today, StartDatePreset.Today.period(today))
+        assertEquals(today..LocalDate(2027, 1, 6), StartDatePreset.SevenDays.period(today))
+        assertEquals(today..LocalDate(2027, 1, 29), StartDatePreset.ThirtyDays.period(today))
+        val february = LocalDate(2028, 2, 1)
+        assertEquals(february..LocalDate(2028, 3, 1), StartDatePreset.ThirtyDays.period(february))
+        val saturday = LocalDate(2028, 1, 1)
+        val sunday = LocalDate(2028, 1, 2)
+        for (day in listOf(LocalDate(2027, 12, 31), saturday, sunday)) {
+            assertEquals(saturday..sunday, StartDatePreset.Weekend.period(day))
+        }
+    }
+
+    @Test
+    fun summaryOmitsSortingAndKeepsYearsForDatesOutsideTheCurrentYear() {
+        val sort = option(Key.Sort, "Сначала ранние")
+        assertTrue(StartFilterUi(listOf(sort)).summaryValues(2026).isEmpty())
+        val filter = StartFilterUi(listOf(option(Key.City, "Омск"), sort), from, to)
+        assertEquals(listOf("1–31 октября", "Омск"), filter.summaryValues(2026))
+        assertEquals("1–31 октября 2026", filter.summaryValues(2027).first())
+        assertEquals("С 1 октября", filter.copy(toDate = null).summaryValues(2026).first())
+        assertEquals("По 31 октября", filter.copy(fromDate = null).summaryValues(2026).first())
+        assertEquals("1 октября", filter.copy(toDate = from).summaryValues(2026).first())
+        val crossYear = filter.copy(fromDate = LocalDate(2026, 12, 31), toDate = LocalDate(2027, 1, 2))
+        for (year in listOf(2026, 2027)) {
+            assertEquals("31 декабря 2026 — 2 января 2027", crossYear.summaryValues(year).first())
+        }
+    }
 
     @Test
     fun reorderedFiltersAndOpenEndedPeriodReachTheSearchRequest() {
@@ -94,14 +127,16 @@ class StartSearchFiltersTest {
                 store.accept(Intent.Apply)
                 assertTrue(labels.isEmpty())
 
-                store.accept(Intent.SetFromDate(from))
-                store.accept(Intent.SetToDate(to))
+                store.accept(Intent.SetPeriod(from, to))
                 store.accept(Intent.Apply)
                 val applied = assertIs<Label.Apply>(labels.single())
                 assertEquals(StartFilter.Sorted.LastBefore, applied.sorted)
                 assertEquals("Спорт Союз", applied.item.item(Key.Organizer)?.selected?.single())
                 assertEquals(from, applied.item.fromDate)
                 assertEquals(to, applied.item.toDate)
+
+                store.accept(Intent.SetPeriod(null, null))
+                assertEquals(initial, store.state.filter)
 
                 store.accept(Intent.Reset)
                 assertTrue(store.state.filter.filterIsEmpty())

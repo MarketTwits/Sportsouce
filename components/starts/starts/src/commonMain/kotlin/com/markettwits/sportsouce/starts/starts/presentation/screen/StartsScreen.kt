@@ -35,7 +35,7 @@ fun StartsScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= SauceSizes.wideFilterBreakpoint
         val title = "Настройки вкладки"
-        val hint = "Выберите, какие старты показывать. Настройки сохранятся на этом устройстве."
+        val hint = "Настройки сохранятся на этом устройстве. Выбранные даты не сдвигаются со временем."
         if (!wide && editor != null) {
             StartFilterScreen(editor.instance, title, hint, allowEmpty = !editor.configuration.filterIsEmpty())
         }

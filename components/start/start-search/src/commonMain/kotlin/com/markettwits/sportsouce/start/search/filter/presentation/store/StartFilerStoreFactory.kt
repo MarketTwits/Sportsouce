@@ -62,6 +62,8 @@ internal class StartFilerStoreFactory(
                     dispatch(Msg.ChangeFilter(state().filter.copy(fromDate = intent.date)))
                 is StartFilterStore.Intent.SetToDate ->
                     dispatch(Msg.ChangeFilter(state().filter.copy(toDate = intent.date)))
+                is StartFilterStore.Intent.SetPeriod ->
+                    dispatch(Msg.ChangeFilter(state().filter.copy(fromDate = intent.from, toDate = intent.to)))
                 StartFilterStore.Intent.Apply -> {
                     val current = state()
                     if (!current.isLoading && !current.loadFailed && !current.filter.hasInvalidPeriod) {

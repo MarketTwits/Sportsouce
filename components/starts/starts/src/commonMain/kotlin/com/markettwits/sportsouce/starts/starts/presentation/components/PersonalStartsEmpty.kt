@@ -14,19 +14,20 @@ import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
-import com.markettwits.sportsouce.start.search.search.presentation.components.inner.selectedSummary
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.compactFilterSummary
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.summaryValues
 
 @Composable
 internal fun PersonalFilterSummary(filter: StartFilterUi, onConfigure: () -> Unit) {
-    val summary = remember(filter) {
-        filter.selectedSummary().ifBlank { filter.item(StartFilterUi.Key.Sort)?.selected?.firstOrNull().orEmpty() }
+    val values = remember(filter) { filter.summaryValues() }
+    BoxWithConstraints(Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.extraSmall)) {
+        val textWidth = maxWidth - SauceSizes.icon - SauceSpacing.medium * 2 - SauceSpacing.small
+        SauceAppliedFilterChip(
+            label = compactFilterSummary(values, textWidth).ifBlank { "Настройки вкладки" },
+            onClick = onConfigure,
+            leadingIcon = { Icon(Icons.Outlined.Tune, "Изменить фильтры", Modifier.size(SauceSizes.icon)) },
+        )
     }
-    SauceAppliedFilterChip(
-        label = summary.ifBlank { "Настройки вкладки" },
-        onClick = onConfigure,
-        modifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.extraSmall),
-        leadingIcon = { Icon(Icons.Outlined.Tune, "Изменить фильтры", Modifier.size(SauceSizes.icon)) },
-    )
 }
 
 @Composable

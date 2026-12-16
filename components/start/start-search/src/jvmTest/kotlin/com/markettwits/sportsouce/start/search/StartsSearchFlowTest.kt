@@ -22,12 +22,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.search.filter.domain.StartFilter
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
+import com.markettwits.sportsouce.start.search.filter.presentation.components.StartDatePresets
+import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore
 import com.markettwits.sportsouce.start.search.search.data.repository.StartsSearchRepository
 import com.markettwits.sportsouce.start.search.search.domain.StartsSearch
 import com.markettwits.sportsouce.start.search.search.presentation.component.StartsSearchComponent
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.SearchFilterContent
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.SearchHistoryColumn
+import com.markettwits.sportsouce.start.search.search.presentation.components.inner.SearchResultColumn
 import com.markettwits.sportsouce.start.search.search.presentation.components.inner.StartsSearchBarInner
 import com.markettwits.sportsouce.start.search.search.presentation.components.inner.StartsSearchScreen
 import com.markettwits.sportsouce.start.search.search.presentation.components.publish.StartsSearchBarPublic
@@ -37,6 +45,7 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -293,6 +302,162 @@ class StartsSearchFlowTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun compactSummaryKeepsWholeValuesAndAccessibleResetAtLargeFontSizes() {
+        val values = listOf("Бег", "Очень длинное название спортивного клуба", "Название организатора длиннее строки")
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var resets = 0
+            ImageComposeScene(390, 180, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        SearchFilterContent(summary = values, onClickRemoveFilter = { resets++ })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val label = scene.text("Бег · ещё 2")
+                assertTrue(scene.hasDescription(values.joinToString(", ")))
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                val layout = layouts.single()
+                assertEquals(1, layout.lineCount)
+                assertFalse(layout.isLineEllipsized(0))
+                assertEquals("Бег · ещё 2".length, layout.getLineEnd(0, visibleEnd = true))
+                assertTrue(layout.getLineRight(0) <= layout.size.width + 1f)
+                assertTrue(layout.multiParagraph.height <= layout.size.height + 1f)
+                var reset = scene.text("Сбросить")
+                while (!reset.config.contains(SemanticsActions.RequestFocus)) reset = checkNotNull(reset.parent)
+                assertTrue(reset.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(1, resets)
+            }
+        }
+    }
+
+    @Test
+    fun datePresetsStayOnOneRowWhenSelectingAnyPeriodOnAPhone() {
+        var filter by mutableStateOf(StartFilterUi(emptyList()))
+        val today = LocalDate(2026, 12, 16)
+        ImageComposeScene(352, 240) {
+            SauceTheme {
+                StartDatePresets(filter, today = today, onEvent = {
+                    val period = it as StartFilterStore.Intent.SetPeriod
+                    filter = filter.copy(fromDate = period.from, toDate = period.to)
+                })
+            }
+        }.use { scene ->
+            scene.settle()
+            val choices = listOf("Сегодня", "Выходные", "7 дней", "30 дней")
+            for (choice in choices) {
+                scene.clickText(choice)
+                scene.settle()
+                val bounds = choices.map { scene.text(it).boundsInRoot }
+                assertTrue(bounds.all { it.top == bounds.first().top && it.right <= 352f }, bounds.toString())
+                assertTrue(bounds.zipWithNext().all { (left, right) -> left.right < right.left })
+            }
+        }
+    }
+
+    @Test
+    fun quickDatesWrapAndToggleTheWholePeriod() {
+        val today = LocalDate(2026, 12, 31)
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var filter by mutableStateOf(StartFilterUi(emptyList()))
+            ImageComposeScene(320, 650, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartDatePresets(filter, today = today, onEvent = {
+                            val period = it as StartFilterStore.Intent.SetPeriod
+                            filter = filter.copy(fromDate = period.from, toDate = period.to)
+                        })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                for (label in listOf("Сегодня", "Выходные", "7 дней", "30 дней")) {
+                    assertTrue(scene.hasText(label))
+                }
+                scene.clickText("7 дней")
+                scene.settle()
+                assertEquals(today, filter.fromDate)
+                assertEquals(LocalDate(2027, 1, 6), filter.toDate)
+                scene.clickText("7 дней")
+                assertNull(filter.fromDate)
+                assertNull(filter.toDate)
+            }
+        }
+    }
+
+    @Test
+    fun resultTitleKeepsItsNormalStyleForEverySearchQuery() {
+        val title = "БЕГ+ / бег+ / Бег"
+        val item = sampleStart(1, title)
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var query by mutableStateOf("  бег+ ")
+            var clicked: StartsListItem? = null
+            ImageComposeScene(390, 600, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        SearchResultColumn(listOf(item), query = query) { start, _ -> clicked = start }
+                    }
+                }
+            }.use { scene ->
+                fun titleText() = scene.text(title).config[SemanticsProperties.Text].single()
+                scene.settle()
+                val original = scene.text(title).boundsInRoot
+                assertTrue(titleText().spanStyles.isEmpty())
+                scene.clickText(title)
+                assertEquals(item, clicked)
+                for (other in listOf("нет совпадений", " ")) {
+                    query = other
+                    scene.settle()
+                    assertTrue(titleText().spanStyles.isEmpty())
+                    assertEquals(original, scene.text(title).boundsInRoot)
+                }
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun deletingAMiddleQueryMovesTheNextRowAndKeepsItsKeyboardAction() {
+        val last = "Новосибирский классический марафон"
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var history by mutableStateOf(listOf("Кросс", "Лыжи", last))
+            var clicked: String? = null
+            ImageComposeScene(320, 560, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        SearchHistoryColumn(items = history, onClick = { clicked = it }, onDelete = { history = history - it })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val before = scene.text(last).boundsInRoot
+                var remove = scene.nodes().first {
+                    "Удалить запрос «Лыжи»" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                while (!remove.config.contains(SemanticsActions.OnClick)) remove = checkNotNull(remove.parent)
+                assertTrue(remove.config[SemanticsActions.OnClick].action!!.invoke())
+                scene.settle()
+                assertFalse(scene.hasText("Лыжи"))
+                assertNull(clicked)
+                var row = scene.text(last)
+                assertTrue(row.boundsInRoot.top < before.top)
+                while (!row.config.contains(SemanticsActions.OnClick)) row = checkNotNull(row.parent)
+                assertTrue(row.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(last, clicked)
+                assertEquals(listOf("Кросс", last), history)
+            }
+        }
+    }
+
     @Test
     fun historyDeletionSupportsUndo() {
         val stateFlow = MutableStateFlow(
@@ -306,6 +471,11 @@ class StartsSearchFlowTest {
             override val model = stateFlow
             override fun obtainEvent(intent: StartsSearchStore.Intent) {
                 events += intent
+                when (intent) {
+                    is StartsSearchStore.Intent.OnDeleteHistoryItem -> stateFlow.value = stateFlow.value.copy(searchHistory = emptyList())
+                    is StartsSearchStore.Intent.OnRestoreHistoryItem -> stateFlow.value = stateFlow.value.copy(searchHistory = listOf(intent.value))
+                    else -> Unit
+                }
             }
         }
 
@@ -322,10 +492,14 @@ class StartsSearchFlowTest {
             assertTrue(deleteButton.config[SemanticsActions.OnClick].action!!.invoke())
             assertTrue(StartsSearchStore.Intent.OnDeleteHistoryItem("Трейл") in events)
             scene.settle()
+            assertTrue(scene.hasText("История поиска пуста"))
+            assertFalse(scene.hasText("Трейл"))
             assertTrue(scene.hasText("Отменить"))
             scene.clickText("Отменить")
             scene.settle()
             assertTrue(StartsSearchStore.Intent.OnRestoreHistoryItem("Трейл") in events)
+            assertTrue(scene.hasText("Трейл"))
+            assertFalse(scene.hasText("История поиска пуста"))
         }
     }
 
@@ -419,9 +593,13 @@ class StartsSearchFlowTest {
         views = 100,
     )
 
+    private var frameTime = System.nanoTime()
+
     private fun ImageComposeScene.settle() {
-        val time = System.nanoTime()
-        repeat(12) { render(time + it * 100_000_000L).close() }
+        repeat(12) {
+            frameTime += 100_000_000L
+            render(frameTime).close()
+        }
     }
 
     private fun ImageComposeScene.nodes(): List<SemanticsNode> {

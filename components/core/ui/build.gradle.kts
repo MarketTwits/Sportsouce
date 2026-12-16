@@ -13,10 +13,12 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     inputs.files(
         rootProject.fileTree("components") {
             include("**/src/*Main/**/*.kt", "**/src/main/**/*.kt")
+            include("**/src/*Test/**/*.kt", "**/src/test/**/*.kt")
             exclude("**/build/**")
         },
         rootProject.fileTree("instances") {
             include("**/src/*Main/**/*.kt", "**/src/main/**/*.kt")
+            include("**/src/*Test/**/*.kt", "**/src/test/**/*.kt")
             exclude("**/build/**")
         },
     ).withPropertyName("navigationArchitectureSources").withPathSensitivity(PathSensitivity.RELATIVE)

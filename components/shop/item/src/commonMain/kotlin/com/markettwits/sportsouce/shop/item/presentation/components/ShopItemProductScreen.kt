@@ -30,7 +30,6 @@ import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
-import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.shop.item.domain.models.ShopExtraOptions
 import com.markettwits.sportsouce.shop.item.presentation.components.panes.ShopItemCompactPane
@@ -39,7 +38,6 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlin.math.min
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
 @Composable
@@ -111,50 +109,46 @@ internal fun ShopItemProductScreen(
                 val similarItems = remember(similarProducts, productId) {
                     similarProducts.map { page -> page.filter { it.id != productId } }
                 }.collectAsLazyPagingItems()
-                val screenWidth = rememberScreenSizeInfo().wDP
-                val maxColumns = 4
-                val minColumnWidth = 180.dp
-                val horizontalPadding = 16.dp
-                val columns = remember(screenWidth) {
-                    min(maxColumns, ((screenWidth - horizontalPadding) / minColumnWidth).toInt()).coerceAtLeast(1)
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = paddingValues.calculateBottomPadding()),
-                    state = listState,
-                    contentPadding = PaddingValues(top = if (isLarge) safeTopPadding else 0.dp),
-                ) {
-                    item {
-                        if (isLarge) {
-                            ShopItemLargePane(
-                                item = item,
-                                options = options,
-                                cartContent = cartContent,
-                                onClickOption = onClickOption
-                            )
-                        } else {
-                            ShopItemCompactPane(
-                                item = item,
-                                options = options,
-                                galleryTopPadding = galleryTopPadding,
-                                galleryAtStatusBar = galleryAtStatusBar,
-                                galleryModifier = Modifier.hazeSource(galleryBackdrop),
-                                onClickOption = onClickOption
-                            )
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val minWidth = 160.dp * LocalDensity.current.fontScale.coerceAtMost(1.5f)
+                    val columns = ((maxWidth - SauceSpacing.large * 2) / minWidth).toInt().coerceIn(1, 4)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = paddingValues.calculateBottomPadding()),
+                        state = listState,
+                        contentPadding = PaddingValues(top = if (isLarge) safeTopPadding else 0.dp),
+                    ) {
+                        item {
+                            if (isLarge) {
+                                ShopItemLargePane(
+                                    item = item,
+                                    options = options,
+                                    cartContent = cartContent,
+                                    onClickOption = onClickOption
+                                )
+                            } else {
+                                ShopItemCompactPane(
+                                    item = item,
+                                    options = options,
+                                    galleryTopPadding = galleryTopPadding,
+                                    galleryAtStatusBar = galleryAtStatusBar,
+                                    galleryModifier = Modifier.hazeSource(galleryBackdrop),
+                                    onClickOption = onClickOption
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
 
-                    similarProductsItems(
-                        items = similarItems,
-                        columns = columns,
-                        onClickItem = onClickItem
-                    )
+                        similarProductsItems(
+                            items = similarItems,
+                            columns = columns,
+                            onClickItem = onClickItem
+                        )
 
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        item {
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
                     }
                 }
                 ShopItemActionRow(

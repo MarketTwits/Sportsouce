@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -67,11 +68,17 @@ fun SauceSearchBar(
     onSearch: KeyboardActionHandler? = null,
     onVoiceSearch: (() -> Unit)? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    autoFocus: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
     val searchFocus = remember { FocusRequester() }
+    if (autoFocus) LaunchedEffect(searchFocus) {
+        // The keyboard shortcut scope takes focus on entry. Hand it to the editor after placement.
+        withFrameNanos { }
+        searchFocus.requestFocus()
+    }
     var fieldFocused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     SauceSearchBarRow(

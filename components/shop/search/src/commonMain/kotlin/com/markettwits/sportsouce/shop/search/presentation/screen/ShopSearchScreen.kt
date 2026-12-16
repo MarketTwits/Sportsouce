@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ fun ShopSearchScreen(modifier: Modifier = Modifier, component: ShopSearchCompone
                     .fillMaxSize()
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
+                    .imePadding()
                     .background(SauceTheme.colors.background),
             ) {
                 if (state.historyItems.isNotEmpty()) {
@@ -62,8 +64,8 @@ fun ShopSearchScreen(modifier: Modifier = Modifier, component: ShopSearchCompone
                 } else {
                     SauceEmptyState(
                         modifier = Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
-                        title = "История поиска пуста",
-                        description = "Недавние поисковые запросы появятся здесь после первого поиска по каталогу.",
+                        title = "Поиск по магазину",
+                        description = "Введите название товара или бренда.",
                         illustration = SauceEmptyIllustration.Search,
                     )
                 }

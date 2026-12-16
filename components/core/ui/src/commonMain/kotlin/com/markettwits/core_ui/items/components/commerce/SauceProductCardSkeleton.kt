@@ -14,7 +14,7 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 fun SauceProductCardSkeleton(modifier: Modifier = Modifier) {
     OnBackgroundCard(modifier, shape = SauceShapes.field) {
         Column(Modifier.padding(SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-            SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(0.9f))
+            SauceSkeleton(Modifier.padding(bottom = SauceSpacing.extraSmall).fillMaxWidth().aspectRatio(.9f))
             Column {
                 SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.96f))
                 SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.7f))

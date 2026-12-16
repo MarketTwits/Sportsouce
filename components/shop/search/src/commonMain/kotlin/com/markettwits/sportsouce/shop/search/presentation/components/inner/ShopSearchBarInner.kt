@@ -17,6 +17,7 @@ internal fun ShopSearchBarInner(
         modifier = modifier,
         query = query,
         placeholder = "Поиск товара",
+        autoFocus = true,
         onQueryChange = onQueryChanged,
         onBack = onClickBack,
         onClear = onBrushClicked,

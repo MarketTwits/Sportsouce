@@ -20,6 +20,8 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,7 +32,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
@@ -63,18 +69,29 @@ fun ShopCatalogScreen(
     val shopItems = state.shopItems.collectAsLazyPagingItems()
     val colors = SauceTheme.colors
     val systemBottomInset = WindowInsets.safeDrawing.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding()
-    val dockCleared = bottomNavigationOverlap() <= systemBottomInset
+    val dockOverlap = bottomNavigationOverlap()
+    val dockCleared = dockOverlap <= systemBottomInset
+    // SauceLazyVerticalGrid already adds the dock overlap, even during the exit animation.
+    val remainingInset = (systemBottomInset - dockOverlap).coerceAtLeast(0.dp)
     val openSearch = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickSearch) }
     val toggleFilter = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val wide = maxWidth >= SauceSizes.wideFilterBreakpoint
         val catalogue: @Composable BoxScope.() -> Unit = {
+            var cartHeight by remember { mutableIntStateOf(0) }
+            val clearance = if (dockCleared && cartHeight > 0) {
+                with(LocalDensity.current) { cartHeight.toDp() } + SauceSpacing.large
+            } else 0.dp
             AdaptivePane(backgroundColor = colors.background) {
                 Column {
                     SauceTopBarSection { SelectedFilterParams(component = filterComponent) }
-                    ShopItemsContent(items = shopItems, onClickItem = {
-                        catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickItem(it))
-                    })
+                    CompositionLocalProvider(
+                        LocalScrollContentBottomPadding provides LocalScrollContentBottomPadding.current + remainingInset + clearance,
+                    ) {
+                        ShopItemsContent(items = shopItems, onClickItem = {
+                            catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickItem(it))
+                        })
+                    }
                 }
             }
             // The shop hides the root dock. Wait for it to clear before showing the fixed cart.
@@ -88,7 +105,10 @@ fun ShopCatalogScreen(
                     enter = fadeIn(),
                     exit = fadeOut(),
                 ) {
-                    ShopCartCatalogWidget(component = cartComponent)
+                    // The wrapper shrinks to zero when the last item leaves the cart.
+                    Box(Modifier.onSizeChanged { cartHeight = it.height }) {
+                        ShopCartCatalogWidget(component = cartComponent)
+                    }
                 }
             }
         }

@@ -21,9 +21,10 @@ import androidx.paging.compose.itemKey
 import com.markettwits.core.errors.api.composable.SauceErrorSimpleContent
 import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 
 @Composable
 fun ShopItemsBase(
@@ -48,7 +49,8 @@ fun ShopItemsBase(
             }
             items(
                 items.itemCount,
-                key = items.itemKey { it.id }
+                key = items.itemKey { it.id },
+                contentType = { "product" },
             ) { index ->
                 items[index]?.let { shopItem ->
                     ShopItemCard(
@@ -79,13 +81,13 @@ internal fun ShopItemsGrid(
     val backgroundColor = SauceTheme.colors.background
     BoxWithConstraints(modifier) {
         val minimumWidth = 160.dp * LocalDensity.current.fontScale.coerceAtMost(1.5f)
-        val columns = ((maxWidth - 32.dp) / minimumWidth).toInt().coerceIn(1, 5)
-        LazyVerticalGrid(
+        val columns = ((maxWidth - SauceSpacing.large * 2) / minimumWidth).toInt().coerceIn(1, 5)
+        SauceLazyVerticalGrid(
             modifier = Modifier.fillMaxSize().background(backgroundColor),
             columns = GridCells.Fixed(columns),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(SauceSpacing.large),
+            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             content = content,
         )
     }

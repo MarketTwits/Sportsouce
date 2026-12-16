@@ -27,10 +27,18 @@ import com.markettwits.sportsouce.shop.orders.presentation.components.ShopUserOr
 import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersReducer
 import com.markettwits.sportsouce.shop.orders.presentation.store.ShopUserOrdersStore
 import com.markettwits.sportsouce.shop.orders.domain.models.ShopUserOrder
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.shop.catalog.presentation.components.*
 import com.markettwits.sportsouce.shop.catalog.presentation.screen.ShopCatalogScreen
+import com.markettwits.sportsouce.shop.search.presentation.component.ShopSearchComponent
+import com.markettwits.sportsouce.shop.search.presentation.screen.ShopSearchScreen
+import com.markettwits.sportsouce.shop.search.presentation.store.ShopSearchStore
 import com.markettwits.sportsouce.shop.catalog.presentation.component.ShopCatalogComponent
 import com.markettwits.sportsouce.shop.catalog.presentation.component.bindShopFilterBackHandler
 import com.arkivanov.decompose.DefaultComponentContext
@@ -126,6 +134,72 @@ class ShopDesignSystemTest {
                 assertNotNull(scene.text("12 999 ₽"))
                 scene.assertTextFits()
                 scene.save("shop-catalog-$width-${(scale*100).toInt()}")
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun catalogueAlignsSingleAndMultiplePhotosAndKeepsTheDiscountAccessible() {
+        val single = product.copy(visual = product.visual.copy(displayName = "Куртка",
+            imageUrl = listOf("", "file:///test/jacket.png")), price = ShopItem.Price("990", null, null),
+            options = listOf(ShopItem.Option("size", "Размер", "S"), ShopItem.Option("color", "Цвет", "Чёрный")))
+        val gallery = product.copy(id = "gallery", visual = product.visual.copy(displayName = "Бафф",
+            imageUrl = listOf("file:///test/red.png", " ", "file:///test/blue.png")),
+            price = ShopItem.Price("504", "630", 20))
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var selected: ShopItem? = null
+            ImageComposeScene(520, 800, density = Density(1f, 1.6f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ShopItemCard(Modifier.weight(1f), single) { selected = it }
+                            ShopItemCard(Modifier.weight(1f), gallery) { selected = it }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun top(label: String) = assertNotNull(scene.text(label)).boundsInRoot.top
+                assertEquals(top("Куртка\nРазмер S · Чёрный"), top("Бафф"), .5f)
+                assertEquals(top("990 ₽"), top("504 ₽"), .5f)
+                assertTrue(top("−20%") < top("Бафф"))
+                assertNotNull(scene.text("630 ₽"))
+                assertEquals(1, scene.nodes().count {
+                    it.config.getOrNull(SemanticsProperties.StateDescription) == "Фото 1 из 2"
+                })
+                val card = scene.button("Бафф")
+                assertTrue(card.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                assertEquals(gallery, selected)
+                scene.assertTextFits()
+            }
+        }
+    }
+
+    @Test fun openingShopSearchFocusesTheQueryAndKeepsClearAccessible() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val events = mutableListOf<ShopSearchStore.Intent>()
+            val component = object : ShopSearchComponent {
+                override val state = MutableStateFlow(ShopSearchStore.State())
+                override fun obtainEvent(intent: ShopSearchStore.Intent) { events += intent }
+            }
+            ImageComposeScene(390, 750, density = Density(1f, 1.5f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(SauceEffects.Minimal) { ShopSearchScreen(component = component) }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun field() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                assertTrue(field().config[SemanticsProperties.Focused])
+                assertNotNull(scene.text("Поиск по магазину"))
+                component.state.value = ShopSearchStore.State(query = "MOAX")
+                scene.settle()
+                assertTrue(field().config[SemanticsProperties.Focused])
+                scene.clickable(assertNotNull(scene.label("Очистить поиск"))).config[SemanticsActions.OnClick].action!!.invoke()
+                assertEquals(ShopSearchStore.Intent.OnClearQuery, events.last())
+                scene.assertTextFits()
             }
         }
     }
@@ -546,6 +620,17 @@ class ShopDesignSystemTest {
                 assertEquals(1, opened)
                 assertEquals(initial, cartAction().boundsInRoot)
 
+                paging.value = PagingData.from(List(10) { index ->
+                    product.copy(id = "item-$index", price = ShopItem.Price("${100 + index}", null, null))
+                }, sourceLoadStates = ready)
+                scene.settle()
+                val grid = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(grid.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 20_000f))
+                scene.settle()
+                val lastPrice = assertNotNull(scene.text("109 ₽")).boundsInRoot
+                assertTrue(lastPrice.height > 0 && lastPrice.bottom < initial.top, "Last price overlaps the cart")
+                assertEquals(initial, cartAction().boundsInRoot)
+
                 scene.pointerClick(scene.clickable(assertNotNull(scene.label("Фильтры"))))
                 assertNull(scene.label("Корзина"))
                 scene.pointerClick(scene.clickable(assertNotNull(scene.label("Закрыть фильтры"))))
@@ -617,7 +702,7 @@ class ShopDesignSystemTest {
                 scene.settle()
                 val close = scene.clickable(assertNotNull(scene.label("Закрыть фильтры")))
                 assertEquals(48, close.size.width)
-                val results = assertNotNull(scene.text("По вашему запросу не были найдены данные"))
+                val results = assertNotNull(scene.text("Товары не найдены"))
                 assertTrue(results.boundsInRoot.right < close.boundsInRoot.left)
                 assertTrue(close.config[SemanticsActions.RequestFocus].action?.invoke() == true)
                 scene.settle()

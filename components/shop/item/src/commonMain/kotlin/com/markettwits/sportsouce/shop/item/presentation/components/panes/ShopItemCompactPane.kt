@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.commerce.rememberProductPhotos
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.shop.item.domain.models.ShopExtraOptions
 import com.markettwits.sportsouce.shop.item.presentation.components.ShopItemDescriptionOrOptions
@@ -26,11 +27,11 @@ internal fun ShopItemCompactPane(
 ) {
     ShopItemImageContent(
         modifier = galleryModifier,
-        imageUrl = item.visual.imageUrl,
+        imageUrl = rememberProductPhotos(item.visual.imageUrl),
         topContentPadding = galleryTopPadding,
         galleryAtStatusBar = galleryAtStatusBar,
     )
-    Column(modifier = modifier.padding(horizontal = 16.dp)) {
+    Column(modifier = modifier.padding(horizontal = SauceSpacing.large)) {
         ShopItemTitle(title = item.visual.displayName)
         ShopItemPriceRow(price = item.price)
         ShopItemExtraOptions(

@@ -3,7 +3,12 @@ package com.markettwits.sportsouce.shop.item.presentation.components
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.screens.AdaptivePane
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.window.currentWindowSizeClass
+import com.markettwits.core_ui.items.window.isLarge
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.buttons.BackFloatingActionButton
 import androidx.compose.runtime.Composable
@@ -33,22 +38,7 @@ internal fun ShopItemPageContent(
         )
     }
     if (state.isLoading && state.shopItem == null && error == null) {
-        val galleryTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + SauceSpacing.small
-        Box(Modifier.fillMaxSize()) {
-            SauceSkeletonGroup(contentDescription = "Загрузка товара") {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SauceSkeleton(
-                        Modifier.fillMaxWidth().height(ShopItemPhotoHeight + galleryTopPadding)
-                            .background(SauceTheme.colors.surfaceSubtle),
-                        shape = RectangleShape,
-                    )
-                    SauceSkeleton(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(26.dp))
-                    SauceSkeleton(Modifier.padding(horizontal = 16.dp).width(120.dp).height(24.dp))
-                    SauceSkeleton(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(80.dp))
-                }
-            }
-            BackFloatingActionButton(back = onClickGoBack)
-        }
+        ShopProductSkeleton(onClickGoBack)
     }
     if (state.shopItem != null) {
         ShopItemProductScreen(
@@ -65,5 +55,51 @@ internal fun ShopItemPageContent(
             onClickItem = onClickItem,
             cartContent = cartContent
         )
+    }
+}
+
+
+@Composable
+private fun ShopProductSkeleton(back: () -> Unit) {
+    val wide = currentWindowSizeClass().isLarge
+    val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    AdaptivePane {
+        Box(Modifier.fillMaxSize()) {
+            SauceSkeletonGroup(contentDescription = "Загрузка товара") {
+                if (wide) {
+                    Row(Modifier.fillMaxWidth().padding(top = safeTop + SauceSpacing.extraLarge)) {
+                        SauceSkeleton(Modifier.weight(1.5f).aspectRatio(1f), SauceShapes.card)
+                        ProductDetailsSkeleton(Modifier.weight(2f))
+                    }
+                } else {
+                    Column {
+                        SauceSkeleton(
+                            Modifier.fillMaxWidth().height(ShopItemPhotoHeight + safeTop + SauceSpacing.small)
+                                .background(SauceTheme.colors.surfaceSubtle),
+                            shape = RectangleShape,
+                        )
+                        ProductDetailsSkeleton(Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            BackFloatingActionButton(back = back)
+        }
+    }
+}
+
+@Composable
+private fun ProductDetailsSkeleton(modifier: Modifier) {
+    val type = MaterialTheme.typography
+    Column(modifier.padding(horizontal = SauceSpacing.large).padding(top = SauceSpacing.medium)) {
+        SauceSkeletonLine(type.titleMedium, Modifier.fillMaxWidth(.9f))
+        SauceSkeletonLine(type.titleMedium, Modifier.fillMaxWidth(.56f))
+        Spacer(Modifier.height(SauceSpacing.small))
+        SauceSkeletonLine(type.titleMedium, Modifier.fillMaxWidth(.3f))
+        Spacer(Modifier.height(SauceSpacing.medium))
+        SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.4f))
+        Spacer(Modifier.height(SauceSpacing.large))
+        Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+            repeat(3) { SauceSkeleton(Modifier.weight(1f).height(SauceSpacing.section), SauceShapes.button) }
+        }
     }
 }

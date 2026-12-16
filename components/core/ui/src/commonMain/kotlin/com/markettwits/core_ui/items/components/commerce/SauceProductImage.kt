@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +20,12 @@ import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceTheme
+
+/** Some catalog responses contain image records without a file. Preserve valid page order. */
+@Composable
+fun rememberProductPhotos(images: List<String>): List<String> = remember(images) {
+    if (images.any(String::isBlank)) images.filter(String::isNotBlank) else images
+}
 
 /** Product photography keeps its original light studio background in either theme. */
 @Composable

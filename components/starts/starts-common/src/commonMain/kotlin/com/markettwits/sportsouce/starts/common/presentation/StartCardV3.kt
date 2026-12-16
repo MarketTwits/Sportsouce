@@ -5,13 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
@@ -110,7 +104,7 @@ fun StartCardV3(
                         icon = {
                             Icon(
                                 modifier = Modifier.size(13.dp),
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = SauceIcons.Clock,
                                 contentDescription = null,
                                 tint = SauceTheme.colors.textSecondary
                             )
@@ -135,7 +129,7 @@ fun StartCardV3(
                             {
                                 Icon(
                                     modifier = Modifier.size(13.dp),
-                                    imageVector = Icons.Default.Person,
+                                    imageVector = SauceIcons.User,
                                     contentDescription = null,
                                     tint = Color.White
                                 )
@@ -188,7 +182,7 @@ fun StartCardV3(
                                     if (unavailable) {
                                         Icon(
                                             modifier = Modifier.size(16.dp),
-                                            imageVector = Icons.Default.Person,
+                                            imageVector = SauceIcons.User,
                                             contentDescription = null,
                                             tint = SauceTheme.colors.onBrandContainer,
                                         )
@@ -227,7 +221,7 @@ fun StartCardV3(
                                 backgroundColor = SauceTheme.colors.surfaceSubtle,
                                 contentColor = SauceTheme.colors.textSecondary,
                                 icon = {
-                                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null,
+                                    Icon(SauceIcons.LibraryPhoto, contentDescription = null,
                                         modifier = Modifier.size(14.dp), tint = SauceTheme.colors.textSecondary)
                                 },
                             )
@@ -238,7 +232,7 @@ fun StartCardV3(
                                 backgroundColor = SauceTheme.colors.surfaceSubtle,
                                 contentColor = SauceTheme.colors.textSecondary,
                                 icon = {
-                                    Icon(Icons.Outlined.EmojiEvents, contentDescription = null,
+                                    Icon(SauceIcons.Trophy, contentDescription = null,
                                         modifier = Modifier.size(14.dp), tint = SauceTheme.colors.textSecondary)
                                 },
                             )
@@ -290,7 +284,7 @@ fun StartCardV3(
                     ) {
                         Icon(
                             modifier = Modifier.size(14.dp),
-                            imageVector = Icons.Default.NearMe,
+                            imageVector = SauceIcons.Navigation,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )
@@ -309,7 +303,7 @@ fun StartCardV3(
                     icon = {
                         Icon(
                             modifier = Modifier.size(14.dp),
-                            imageVector = Icons.Default.LocationOn,
+                            imageVector = SauceIcons.Location,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )

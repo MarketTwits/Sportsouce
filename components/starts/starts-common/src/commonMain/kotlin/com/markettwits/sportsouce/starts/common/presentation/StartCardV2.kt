@@ -9,12 +9,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +41,7 @@ import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
@@ -299,7 +294,7 @@ private fun StartCardMoreButton(onClick: () -> Unit, modifier: Modifier, overPos
                 .background(if (overPoster) colors.surface else Color.Transparent, SauceShapes.button),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = null, tint = colors.textSecondary)
+            Icon(SauceIcons.More, contentDescription = null, tint = colors.textSecondary)
         }
     }
 }
@@ -327,7 +322,7 @@ private fun StartMetadata(start: StartsListItem, showStatus: Boolean, modifier: 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.PhotoLibrary,
+                    imageVector = SauceIcons.LibraryPhoto,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = colors.onActionSoft,
@@ -349,7 +344,7 @@ private fun StartMetadata(start: StartsListItem, showStatus: Boolean, modifier: 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.EmojiEvents,
+                    imageVector = SauceIcons.Trophy,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = colors.success.content,
@@ -393,7 +388,7 @@ private fun StartLocationAndDistance(start: StartsListItem) {
 
 @Composable
 fun StartLocationRow(place: String) {
-    if (place.isNotBlank()) StartDetailRow(Icons.Outlined.LocationOn) {
+    if (place.isNotBlank()) StartDetailRow(SauceIcons.Location) {
         Text(
             text = place,
             style = MaterialTheme.typography.bodySmall,
@@ -406,7 +401,7 @@ fun StartLocationRow(place: String) {
 
 @Composable
 fun StartDistanceRow(distance: String, modifier: Modifier = Modifier) {
-    if (distance.isNotBlank()) StartDetailRow(Icons.Default.NearMe, modifier) {
+    if (distance.isNotBlank()) StartDetailRow(SauceIcons.Navigation, modifier) {
         HtmlText(
             text = distance.trim(),
             style = MaterialTheme.typography.bodySmall,

@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.FontNunito
 import java.util.Locale
 
@@ -41,7 +39,7 @@ fun CalendarSimpleTitle(
     ) {
         CalendarNavigationIcon(
             modifier = Modifier.align(Alignment.CenterStart),
-            icon = Icons.Default.ArrowBackIosNew,
+            icon = SauceIcons.Previous,
             contentDescription = "Previous",
             onClick = goToPrevious,
         )
@@ -73,7 +71,7 @@ fun CalendarSimpleTitle(
         }
         CalendarNavigationIcon(
             modifier = Modifier.align(Alignment.CenterEnd),
-            icon = Icons.AutoMirrored.Filled.ArrowForwardIos,
+            icon = SauceIcons.Next,
             contentDescription = "Next",
             onClick = goToNext,
         )

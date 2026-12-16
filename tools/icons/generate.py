@@ -19,12 +19,14 @@ def commands(data):
         raise ValueError(data)
     args = TOKEN.findall(data)
     command = None
+    x = y = origin_x = origin_y = 0.0
     while args:
         if args[0].isalpha():
             command = args.pop(0)
         code = command.upper()
         count = ARITY[code]
         fn = COMMANDS[code] + ('Relative' if command.islower() and code != 'Z' else '')
+        values = args[:count]
         params = []
         for i in range(count):
             value = args.pop(0)
@@ -32,6 +34,22 @@ def commands(data):
                 params.append({'0': 'false', '1': 'true'}[value])
             else:
                 params.append(f'{float(value):g}f')
+        # A relative move after close can start at the previous endpoint on
+        # Android. Emit absolute moves using the SVG subpath origin instead.
+        dx, dy = (x, y) if command.islower() else (0, 0)
+        if code == 'Z':
+            x, y = origin_x, origin_y
+        elif code == 'V':
+            y = dy + float(values[0])
+        elif code == 'H':
+            x = dx + float(values[0])
+        else:
+            x = dx + float(values[-2])
+            y = dy + float(values[-1])
+        if code == 'M':
+            origin_x, origin_y = x, y
+            fn = 'moveTo'
+            params = [f'{x:g}f', f'{y:g}f']
         yield f"{fn}({', '.join(params)})"
         if code == 'M':  # Subsequent pairs following moveto are implicit lineto.
             command = 'l' if command.islower() else 'L'

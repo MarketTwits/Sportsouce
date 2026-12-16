@@ -6,9 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RadioButtonChecked
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +36,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.extensions.formatRubles
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
@@ -281,7 +279,7 @@ private fun ClubPlanRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    if (checked) Icons.Outlined.RadioButtonChecked else Icons.Outlined.RadioButtonUnchecked,
+                    if (checked) SauceIcons.RadioSelected else SauceIcons.RadioEmpty,
                     null, Modifier.size(20.dp),
                     tint = if (checked) colors.action else colors.controlBorder,
                 )

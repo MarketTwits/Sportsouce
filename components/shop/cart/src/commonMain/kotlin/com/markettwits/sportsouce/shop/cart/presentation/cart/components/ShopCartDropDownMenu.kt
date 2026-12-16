@@ -1,13 +1,10 @@
 package com.markettwits.sportsouce.shop.cart.presentation.cart.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
+import com.markettwits.core_ui.items.icons.SauceIcons
 
 @Composable
 internal fun ShopCartDropDownMenu(
@@ -24,10 +21,10 @@ internal fun ShopCartDropDownMenu(
         modifier = modifier,
         items = buildList {
             onClickShare?.let {
-                add(SauceActionMenuItem("Поделиться", it, icon = Icons.Outlined.Share))
+                add(SauceActionMenuItem("Поделиться", it, icon = SauceIcons.Share))
             }
-            add(SauceActionMenuItem("Скопировать артикул", onClickCopyArticul, icon = Icons.Outlined.ContentCopy))
-            add(SauceActionMenuItem("Удалить", onClickDeleteItem, icon = Icons.Outlined.DeleteOutline, destructive = true))
+            add(SauceActionMenuItem("Скопировать артикул", onClickCopyArticul, icon = SauceIcons.Copy))
+            add(SauceActionMenuItem("Удалить", onClickDeleteItem, icon = SauceIcons.Delete, destructive = true))
         },
     )
 }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.shop.search.presentation.components.inner
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 import androidx.compose.foundation.background
@@ -9,9 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,7 +43,7 @@ internal fun SearchFilterContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Notes,
+                    imageVector = SauceIcons.Notes,
                     contentDescription = "Notes",
                     tint = SauceTheme.colors.textPrimary
                 )
@@ -74,7 +72,7 @@ internal fun SearchFilterContent(
                 onClick = onClickRemoveFilter
             ) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = SauceIcons.Close,
                     contentDescription = "Close",
                     tint = SauceTheme.colors.textMuted
                 )

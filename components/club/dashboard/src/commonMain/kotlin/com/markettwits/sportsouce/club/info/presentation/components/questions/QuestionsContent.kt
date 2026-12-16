@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.club.info.presentation.components.questions
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +17,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -64,7 +63,7 @@ private fun ClubQuestion(question: Question, open: Boolean, onClick: () -> Unit)
         ) {
             Text(question.question, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Icon(
-                Icons.Default.ExpandMore,
+                SauceIcons.Expand,
                 contentDescription = null,
                 modifier = Modifier.size(SauceSizes.icon).graphicsLayer { rotationZ = angle },
                 tint = if (open) colors.action else colors.textSecondary,

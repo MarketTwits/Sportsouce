@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.club.common.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +19,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
 import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.*
@@ -72,7 +71,7 @@ internal fun ClubPhoto(
                         success = { SubcomposeAsyncImageContent() },
                         error = {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Image, null, tint = SauceTheme.colors.textMuted)
+                                Icon(SauceIcons.Photo, null, tint = SauceTheme.colors.textMuted)
                             }
                         },
                     )

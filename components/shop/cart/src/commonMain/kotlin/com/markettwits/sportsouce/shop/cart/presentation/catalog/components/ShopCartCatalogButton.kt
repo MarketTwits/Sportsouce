@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.shop.cart.presentation.catalog.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 
 @Composable
@@ -36,7 +35,7 @@ internal fun ShopCartCatalogButton(
         ) {
             val pulse = rememberSaucePulse(count)
             Box(contentAlignment = Alignment.CenterStart) {
-                Icon(Icons.Default.ShoppingCart, "Корзина", Modifier.size(SauceSizes.icon))
+                Icon(SauceIcons.ShoppingCart, "Корзина", Modifier.size(SauceSizes.icon))
                 if (count > 0) {
                     // Measure the badge inside the button so wider counts cannot overlap the price.
                     Box(

@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.club.info.presentation.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +16,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.HtmlText
@@ -97,7 +96,7 @@ internal fun ClubInfoHeader(
                             overPhoto = true,
                         ).padding(SauceSpacing.small),
                 ) {
-                    Icon(Icons.Outlined.Fullscreen, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textPrimary)
+                    Icon(SauceIcons.Maximize, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textPrimary)
                 }
             }
         }

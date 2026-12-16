@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.checkbox.SauceAppliedFilterChip
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopCategoryItem
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopOptionInfo
 
@@ -64,6 +63,6 @@ private fun ShopCategoryItem(modifier: Modifier = Modifier, title: String, onCli
         label = title,
         onClick = onClick,
         modifier = modifier.padding(horizontal = 4.dp).semantics { contentDescription = "Снять фильтр $title" },
-        trailingContent = { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp)) },
+        trailingContent = { Icon(SauceIcons.Close, contentDescription = null, modifier = Modifier.size(14.dp)) },
     )
 }

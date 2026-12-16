@@ -6,11 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +25,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.components.status.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
@@ -161,10 +157,10 @@ private fun ScheduleCalendar(
                     )
                 }
                 SauceIconButton(onClick = { select(date.clubMovePeriod(view, -1)) }, label = "Предыдущий период") {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = SauceTheme.colors.textSecondary)
+                    Icon(SauceIcons.Previous, null, tint = SauceTheme.colors.textSecondary)
                 }
                 SauceIconButton(onClick = { select(date.clubMovePeriod(view, 1)) }, label = "Следующий период") {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = SauceTheme.colors.textSecondary)
+                    Icon(SauceIcons.Next, null, tint = SauceTheme.colors.textSecondary)
                 }
             }
         }
@@ -262,8 +258,8 @@ private fun ScheduleSessionCard(schedule: Schedule, onRegister: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
-                if (schedule.address.isNotBlank()) SessionDetail(Icons.Outlined.LocationOn, schedule.address)
-                if (schedule.trainerFullName.isNotBlank()) SessionDetail(Icons.Outlined.PersonOutline, schedule.trainerFullName)
+                if (schedule.address.isNotBlank()) SessionDetail(SauceIcons.Location, schedule.address)
+                if (schedule.trainerFullName.isNotBlank()) SessionDetail(SauceIcons.User, schedule.trainerFullName)
             }
         }
         if (schedule.note.isNotBlank()) {

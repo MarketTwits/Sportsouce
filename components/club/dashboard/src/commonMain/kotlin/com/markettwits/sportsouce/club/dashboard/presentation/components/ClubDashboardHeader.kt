@@ -4,10 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.club.common.presentation.clubActionSurface
@@ -72,7 +69,7 @@ internal fun ClubDashboardHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
             ) {
-                Icon(Icons.Outlined.Place, null, Modifier.size(16.dp), tint = SauceTheme.colors.textSecondary)
+                Icon(SauceIcons.Location, null, Modifier.size(16.dp), tint = SauceTheme.colors.textSecondary)
                 Text("Новосибирск", style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
             }
             Spacer(Modifier.height(SauceSpacing.large))
@@ -134,8 +131,8 @@ private fun ClubShortcuts(onSchedule: () -> Unit, onSubscriptions: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = maxWidth < 284.dp * LocalDensity.current.fontScale
         val buttons: @Composable (Modifier) -> Unit = { modifier ->
-            ClubShortcut("Расписание", Icons.Outlined.CalendarMonth, onSchedule, modifier, primary = true)
-            ClubShortcut("Абонементы", Icons.Outlined.ConfirmationNumber, onSubscriptions, modifier)
+            ClubShortcut("Расписание", SauceIcons.CalendarMonth, onSchedule, modifier, primary = true)
+            ClubShortcut("Абонементы", SauceIcons.Ticket, onSubscriptions, modifier)
         }
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { buttons(Modifier.fillMaxWidth()) }

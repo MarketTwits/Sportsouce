@@ -1,10 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,6 +10,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.text.readingHtml
 import com.markettwits.core_ui.items.theme.*
@@ -36,7 +33,7 @@ internal fun StartDistanceInfo(
     var expanded by rememberSaveable(ids) { mutableStateOf(false) }
     var selected by rememberSaveable(ids) { mutableStateOf<Int?>(null) }
     var statisticsVisible by rememberSaveable { mutableStateOf(true) }
-    StartContentBasePanel(modifier, "Дистанции", Icons.AutoMirrored.Filled.DirectionsRun,
+    StartContentBasePanel(modifier, "Дистанции", SauceIcons.Running,
         onHeaderClick = if (distances.size > previewCount) ({ expanded = !expanded }) else null, expanded = expanded) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
             val row: @Composable (DistinctDistance) -> Unit = { item ->
@@ -73,7 +70,7 @@ internal fun LegacyStartProgram(
 ) {
     if (summary.isBlank() && members.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
-    StartContentBasePanel(modifier, "Программа", Icons.AutoMirrored.Filled.DirectionsRun) {
+    StartContentBasePanel(modifier, "Программа", SauceIcons.Running) {
         if (summary.isNotBlank()) {
             HtmlText(text = remember(summary) { summary.readingHtml() },
                 style = MaterialTheme.typography.bodyMedium, selectable = true)
@@ -94,7 +91,7 @@ private fun DistanceStatistics(
     toggle: () -> Unit,
 ) {
     Column {
-        StartSectionHeading("Регистрации", Icons.Outlined.BarChart, onClick = toggle, expanded = expanded)
+        StartSectionHeading("Регистрации", SauceIcons.ChartBar, onClick = toggle, expanded = expanded)
         SauceExpansion(expanded) {
             val rows = remember(members, distances) {
                 val knownIds = distances.orEmpty().groupBy({ it.name.trim() }, { it.id })
@@ -126,7 +123,7 @@ private fun DistanceStatistics(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                                 bar(Modifier.weight(1f))
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                                Icon(SauceIcons.Next, contentDescription = null,
                                     modifier = Modifier.size(SauceSizes.icon - SauceSpacing.extraSmall),
                                     tint = SauceTheme.colors.textMuted)
                             }

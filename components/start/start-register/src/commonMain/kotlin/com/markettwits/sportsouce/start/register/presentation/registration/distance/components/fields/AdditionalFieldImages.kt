@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
@@ -53,7 +52,7 @@ internal fun AdditionalFieldImages(title: String, imageUrls: List<String>) {
                             contentScale = ContentScale.Fit,
                         )
                         Icon(
-                            Icons.Outlined.ZoomIn,
+                            SauceIcons.ZoomIn,
                             contentDescription = null,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(SauceSpacing.extraSmall)
                                 .size(SauceSizes.icon).background(colors.surface, SauceShapes.badge)

@@ -1,8 +1,6 @@
 package com.markettwits.sportsouce.starts.starts.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -12,6 +10,7 @@ import com.markettwits.core_ui.items.components.checkbox.SauceAppliedFilterChip
 import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.search.presentation.components.inner.compactFilterSummary
@@ -25,7 +24,7 @@ internal fun PersonalFilterSummary(filter: StartFilterUi, onConfigure: () -> Uni
         SauceAppliedFilterChip(
             label = compactFilterSummary(values, textWidth).ifBlank { "Настройки вкладки" },
             onClick = onConfigure,
-            leadingIcon = { Icon(Icons.Outlined.Tune, "Изменить фильтры", Modifier.size(SauceSizes.icon)) },
+            leadingIcon = { Icon(SauceIcons.Adjustments, "Изменить фильтры", Modifier.size(SauceSizes.icon)) },
         )
     }
 }

@@ -4,10 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,6 +34,7 @@ import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
 import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.CoverBackdrop
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
@@ -155,7 +152,7 @@ private fun StartCardDetailsSheet(
                     PreviewAction(title = "Поделиться", onClick = {
                         onShare(startWebsiteUrl(start.id, start.slug))
                     }) {
-                        Icon(Icons.Rounded.Share, contentDescription = null, tint = colors.textSecondary)
+                        Icon(SauceIcons.Share, contentDescription = null, tint = colors.textSecondary)
                     }
                 }
                 StartMetadata(start)
@@ -373,7 +370,7 @@ private fun FavoriteRow(
         } else {
             Icon(
                 modifier = pulse,
-                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                imageVector = if (isFavorite) SauceIcons.FavoriteFilled else SauceIcons.Favorite,
                 contentDescription = null,
                 tint = if (isFavorite) colors.danger.content else colors.textSecondary,
             )

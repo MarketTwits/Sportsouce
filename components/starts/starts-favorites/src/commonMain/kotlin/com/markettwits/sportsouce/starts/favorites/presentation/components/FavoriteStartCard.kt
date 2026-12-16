@@ -1,9 +1,6 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -18,6 +15,7 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
@@ -220,7 +218,7 @@ private fun FavoriteAction(isDeleting: Boolean, isRemoved: Boolean, onClick: () 
         ),
     ) {
         if (isDeleting) CircularProgressIndicator(Modifier.size(20.dp), color = colors.textMuted, strokeWidth = 2.dp)
-        else Icon(if (isRemoved) Icons.Rounded.FavoriteBorder else Icons.Rounded.Favorite, null, Modifier.size(22.dp).then(pulse))
+        else Icon(if (isRemoved) SauceIcons.Favorite else SauceIcons.FavoriteFilled, null, Modifier.size(22.dp).then(pulse))
     }
 }
 

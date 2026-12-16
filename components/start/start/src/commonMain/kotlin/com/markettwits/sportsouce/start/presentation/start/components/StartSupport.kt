@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -41,7 +39,7 @@ internal fun StartSupport(
         title = "Поддержка проекта",
         description = "Помогите развивать спортивные старты и делать их доступнее.",
         action = "Поддержать проект",
-        icon = Icons.Outlined.FavoriteBorder,
+        icon = SauceIcons.Favorite,
         onClick = { component.obtainEvent(StartSupportStore.Intent.OnOpen) },
         content = if (sponsors.isEmpty()) null else {
             {
@@ -86,7 +84,7 @@ private fun SponsorCard(sponsor: StartItem.Sponsor, onClick: () -> Unit) {
                     .background(SauceTheme.colors.surface),
                 error = {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Business, null, Modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
+                        Icon(SauceIcons.Building, null, Modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
                     }
                 },
                 loading = {},

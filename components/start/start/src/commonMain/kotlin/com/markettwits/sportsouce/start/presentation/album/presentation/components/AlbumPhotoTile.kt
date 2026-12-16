@@ -5,11 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -76,7 +74,7 @@ internal fun AlbumPhotoTile(index: Int, url: String, label: String, sources: Alb
         }.clip(AlbumPhotoShape), onPainter = { registration.painter = it; registration.update() })
         if (selectionMode) {
             if (selected) Box(Modifier.matchParentSize().border(2.dp, SauceTheme.colors.action, AlbumPhotoShape))
-            Icon(if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            Icon(if (selected) SauceIcons.CircleCheck else SauceIcons.RadioEmpty,
                 null, Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
                     .background(SauceTheme.colors.surface.copy(alpha = .9f), androidx.compose.foundation.shape.CircleShape),
                 tint = if (selected) SauceTheme.colors.action else SauceTheme.colors.textMuted)

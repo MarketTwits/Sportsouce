@@ -1,9 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -22,7 +20,7 @@ import kotlin.math.roundToInt
 @Composable
 fun StartReviewPanel(modifier: Modifier = Modifier, reviewState: StartItem.ReviewState) {
     val scores = (reviewState as? StartItem.ReviewState.Rated)?.scores ?: return
-    StartContentBasePanel(modifier, label = "Рейтинг", icon = Icons.Outlined.StarOutline) {
+    StartContentBasePanel(modifier, label = "Рейтинг", icon = SauceIcons.Star) {
         RatedReviewContent(scores)
     }
 }
@@ -76,14 +74,14 @@ private fun ReviewMetricRow(criterion: ReviewCriterionScore, scale: Int) {
 }
 
 @Composable
-private fun RatingStars(progress: Float) {
+internal fun RatingStars(progress: Float) {
     val starSize = SauceSizes.icon - SauceSpacing.extraSmall
     Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
         repeat(5) { index ->
             val portion = (progress * 5 - index).coerceIn(0f, 1f)
             Box(Modifier.size(starSize)) {
-                Icon(Icons.Filled.Star, null, Modifier.matchParentSize(), tint = SauceTheme.colors.border)
-                if (portion > 0f) Icon(Icons.Filled.Star, null,
+                Icon(SauceIcons.StarFilled, null, Modifier.matchParentSize(), tint = SauceTheme.colors.border)
+                if (portion > 0f) Icon(SauceIcons.StarFilled, null,
                     Modifier.matchParentSize().drawWithContent { clipRect(right = size.width * portion) { this@drawWithContent.drawContent() } },
                     tint = SauceTheme.colors.action)
             }

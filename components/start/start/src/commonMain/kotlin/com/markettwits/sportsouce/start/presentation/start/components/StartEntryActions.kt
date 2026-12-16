@@ -1,10 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +12,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -34,10 +31,10 @@ internal fun StartEntryActions(
         val spacing = Arrangement.spacedBy(SauceSpacing.small)
         val actions: @Composable (Modifier) -> Unit = { itemModifier ->
             if (membersCount > 0) {
-                StartEntryAction(itemModifier, "Участники", membersCount, Icons.Outlined.Group, onClickMembers)
+                StartEntryAction(itemModifier, "Участники", membersCount, SauceIcons.Participants, onClickMembers)
             }
             if (resultsCount > 0) {
-                StartEntryAction(itemModifier, "Результаты", resultsCount, Icons.Outlined.EmojiEvents, onClickResults)
+                StartEntryAction(itemModifier, "Результаты", resultsCount, SauceIcons.Trophy, onClickResults)
             }
         }
         if (membersCount > 0 && resultsCount > 0 && maxWidth >= 300.dp * LocalDensity.current.fontScale) {
@@ -70,7 +67,7 @@ private fun StartEntryAction(modifier: Modifier, title: String, count: Int, icon
             ) {
                 Icon(icon, null, Modifier.size(SauceSizes.icon), tint = colors.action)
                 SauceAnimatedCount(count, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(SauceSizes.icon), tint = colors.action)
+                Icon(SauceIcons.Next, null, Modifier.size(SauceSizes.icon), tint = colors.action)
             }
             Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         }

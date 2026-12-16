@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +15,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 
 @Composable
@@ -41,7 +40,7 @@ internal fun StartSectionHeading(title: String, icon: ImageVector? = null, modif
             Text(title, Modifier.weight(1f).semantics { heading() }, style = titleStyle, color = SauceTheme.colors.textPrimary)
             if (onClick != null) {
                 val angle by animateFloatAsState(if (expanded) 180f else 0f, SauceMotion.feedback())
-                Icon(Icons.Default.KeyboardArrowDown, null,
+                Icon(SauceIcons.Expand, null,
                     Modifier.size(SauceSizes.icon).graphicsLayer { rotationZ = angle },
                     tint = SauceTheme.colors.textSecondary)
             }

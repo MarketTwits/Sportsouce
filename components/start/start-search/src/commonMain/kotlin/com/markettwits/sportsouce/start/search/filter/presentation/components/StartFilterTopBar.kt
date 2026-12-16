@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.start.search.filter.presentation.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -31,7 +30,7 @@ fun StartFilterTopBar(modifier: Modifier = Modifier, title: String, goBack: () -
                 .sauceClickable {
                     goBack()
                 },
-            imageVector = Icons.Default.ArrowBackIosNew,
+            imageVector = SauceIcons.Previous,
             contentDescription = "back",
             tint = SauceTheme.colors.action,
         )

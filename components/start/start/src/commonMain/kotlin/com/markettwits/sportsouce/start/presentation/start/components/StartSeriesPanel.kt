@@ -5,8 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
@@ -114,7 +113,7 @@ internal fun StartSeriesPanel(
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.action,
                         )
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.action)
+                        Icon(SauceIcons.Next, null, Modifier.size(20.dp), tint = colors.action)
                     }
                 }
             }
@@ -181,7 +180,7 @@ private fun StartTimelineEntry(
                 }
             }
             if (!isCurrent) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.textMuted)
+                Icon(SauceIcons.Next, null, Modifier.size(20.dp), tint = colors.textMuted)
             }
         }
     }

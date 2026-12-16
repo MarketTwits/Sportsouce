@@ -1,10 +1,9 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.buildkonfig.SportsauceRuntime
+import com.markettwits.core_ui.items.icons.SauceIcons
 
 @Composable
 internal fun StartInsurancePanel(
@@ -16,7 +15,7 @@ internal fun StartInsurancePanel(
         title = "Спортивная страховка",
         description = "Полис для соревнований и сборов. От 1 дня до 1 года.",
         action = "Оформить страховку",
-        icon = Icons.Outlined.VerifiedUser,
+        icon = SauceIcons.ShieldCheck,
         onClick = { onClickUrl(SportsauceRuntime.environment.websiteUrl("insurance")) },
     )
 }

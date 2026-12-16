@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.start.search.search.presentation.components.i
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -84,7 +82,7 @@ private fun SearchHistoryItem(
                     Modifier.size(SauceSpacing.section).background(colors.actionSoft, SauceShapes.button),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.History, null, Modifier.size(iconSize), tint = colors.onActionSoft)
+                    Icon(SauceIcons.History, null, Modifier.size(iconSize), tint = colors.onActionSoft)
                 }
                 Text(
                     text = value,
@@ -99,7 +97,7 @@ private fun SearchHistoryItem(
             onClick = { onDelete(value) },
             label = "Удалить запрос «$value»",
         ) {
-            Icon(Icons.Outlined.Close, null, Modifier.size(iconSize), tint = colors.textMuted)
+            Icon(SauceIcons.Close, null, Modifier.size(iconSize), tint = colors.textMuted)
         }
     }
 }

@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.start.register.domain.StartStatement
 import com.markettwits.sportsouce.start.register.domain.ageLabel
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -191,7 +190,7 @@ internal fun UserCardUnAvailable(
                     ) {
                         Icon(
                             modifier = Modifier.padding(10.dp),
-                            imageVector = Icons.Default.Edit,
+                            imageVector = SauceIcons.Edit,
                             contentDescription = "Изменить данные участника",
                         )
                     }
@@ -332,7 +331,7 @@ internal fun UserCardAvailable(
                 ) {
                     Icon(
                         modifier = Modifier.padding(10.dp),
-                        imageVector = Icons.Default.Edit,
+                        imageVector = SauceIcons.Edit,
                         contentDescription = "Изменить данные участника",
                     )
                 }

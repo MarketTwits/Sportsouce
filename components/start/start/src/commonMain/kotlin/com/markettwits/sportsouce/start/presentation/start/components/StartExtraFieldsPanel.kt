@@ -2,12 +2,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Organizer
 
@@ -27,15 +22,15 @@ internal fun StartExtraFieldsPanel(modifier: Modifier = Modifier, place: String,
         modifier = modifier.fillMaxWidth().clip(SauceShapes.card),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
-        if (startDate.isNotBlank()) StartExtraFieldRow(Icons.Outlined.DateRange, "Дата старта", startDate)
-        if (place.isNotBlank()) StartExtraFieldRow(Icons.Outlined.Place, "Место проведения", place)
+        if (startDate.isNotBlank()) StartExtraFieldRow(SauceIcons.Calendar, "Дата старта", startDate)
+        if (place.isNotBlank()) StartExtraFieldRow(SauceIcons.Location, "Место проведения", place)
         if (organizers.isNotEmpty()) StartExtraFieldRow(
-            Icons.Outlined.PersonOutline,
+            SauceIcons.User,
             if (organizers.size == 1) "Организатор" else "Организаторы",
             organizers.joinToString { it.name },
         )
-        medicalNote?.let { StartExtraFieldRow(Icons.Outlined.MedicalServices, "Меддопуск", it) }
-        updatedDate?.let { StartExtraFieldRow(Icons.Outlined.History, "Обновлено", it) }
+        medicalNote?.let { StartExtraFieldRow(SauceIcons.FirstAidKit, "Меддопуск", it) }
+        updatedDate?.let { StartExtraFieldRow(SauceIcons.History, "Обновлено", it) }
     }
 }
 

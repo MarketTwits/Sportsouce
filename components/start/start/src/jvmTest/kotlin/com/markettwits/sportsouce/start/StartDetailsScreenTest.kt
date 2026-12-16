@@ -1,10 +1,7 @@
 package com.markettwits.sportsouce.start
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Timeline
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.bottom_bar.component.component.BottomBarComponent
 import com.markettwits.sportsouce.bottom_bar.component.listener.BottomBarVisibilityListener
 import com.markettwits.sportsouce.bottom_bar.components.BottomBarScaffold
@@ -310,9 +307,9 @@ class StartDetailsScreenTest {
     @Test
     fun actualDetailsScreenDrawsBehindTheDockAndKeepsRegistrationSafe() {
         val tabs = listOf(
-            Triple("Старты", Icons.Default.Flag, BottomBarConfiguration.Home),
-            Triple("Обзор", Icons.Default.Timeline, BottomBarConfiguration.Review),
-            Triple("Профиль", Icons.Default.AccountCircle, BottomBarConfiguration.Profile),
+            Triple("Старты", SauceIcons.FlagFilled, BottomBarConfiguration.Home),
+            Triple("Обзор", SauceIcons.TimelineFilled, BottomBarConfiguration.Review),
+            Triple("Профиль", SauceIcons.ProfileFilled, BottomBarConfiguration.Profile),
         ).map { (title, icon, destination) -> BottomNavigationItem(title, icon, icon, false, bottomBarConfiguration = destination) }
         val bottom = object : BottomBarComponent {
             override val state = MutableStateFlow(BottomBarState(true, BottomBarConfiguration.Home, true, tabs))

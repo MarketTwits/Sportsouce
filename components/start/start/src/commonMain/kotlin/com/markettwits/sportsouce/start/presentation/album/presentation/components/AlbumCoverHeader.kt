@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.CoverBackdrop
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
@@ -7,10 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -129,7 +126,7 @@ internal fun AlbumCoverCaption(album: StartAlbumDetails, height: Dp, offset: () 
                 }
                 Row(Modifier.graphicsLayer { alpha = ((entrance.value - .25f) / .75f).coerceIn(0f, 1f) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp), tint = Color.White.copy(alpha = .85f))
+                    Icon(SauceIcons.LibraryPhoto, null, Modifier.size(16.dp), tint = Color.White.copy(alpha = .85f))
                     Text("${album.photosCount} фото", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .85f))
                 }
             }
@@ -146,7 +143,7 @@ internal fun AlbumCoverToolbar(title: String, progress: () -> Float, hasCover: B
         Row(Modifier.fillMaxWidth().windowInsetsPadding(photoViewerHostInsets().only(WindowInsetsSides.Top))
             .heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = goBack, modifier = Modifier.size(48.dp), shape = CircleShape) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = foreground)
+                Icon(SauceIcons.Back, "Назад", tint = foreground)
             }
             val titleAlpha = if (hasCover) albumCoverTitleAlpha(progress()) else 1f
             Text(title, Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer {
@@ -154,7 +151,7 @@ internal fun AlbumCoverToolbar(title: String, progress: () -> Float, hasCover: B
             }.semantics { if (titleAlpha < .5f) hideFromAccessibility() },
                 style = MaterialTheme.typography.titleMedium, color = foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (onShare != null) IconButton(onClick = onShare, modifier = Modifier.size(48.dp), shape = CircleShape) {
-                Icon(Icons.Outlined.Share, "Поделиться альбомом", tint = foreground)
+                Icon(SauceIcons.Share, "Поделиться альбомом", tint = foreground)
             }
         }
     }

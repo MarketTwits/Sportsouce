@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.comments.components
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
@@ -8,8 +9,6 @@ import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material3.Icon
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -353,7 +352,7 @@ internal fun StartReplyGroup(group: List<ReplyData>, last: Boolean, gap: Dp) {
 @Composable
 private fun EmptyAvatar() {
     Box(Modifier.size(36.dp).background(SauceTheme.colors.surfaceSubtle, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(Icons.Default.PersonOutline, contentDescription = null,
+        Icon(SauceIcons.User, contentDescription = null,
             modifier = Modifier.size(20.dp), tint = SauceTheme.colors.textMuted)
     }
 }

@@ -2,9 +2,6 @@ package com.markettwits.sportsouce.start.presentation.series.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +14,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
@@ -103,13 +101,13 @@ private fun SeriesStartInfo(item: StartsListItem, modifier: Modifier = Modifier)
             if (item.place.isNotBlank()) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Outlined.LocationOn, null, Modifier.size(16.dp), tint = colors.textMuted)
+                    Icon(SauceIcons.Location, null, Modifier.size(16.dp), tint = colors.textMuted)
                     Text(item.place, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             } else Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.Visibility, "Просмотры", Modifier.size(16.dp), tint = colors.textMuted)
+                Icon(SauceIcons.Eye, "Просмотры", Modifier.size(16.dp), tint = colors.textMuted)
                 Text(views, Modifier.width(viewsWidth), style = viewsStyle, color = colors.textSecondary)
             }
         }

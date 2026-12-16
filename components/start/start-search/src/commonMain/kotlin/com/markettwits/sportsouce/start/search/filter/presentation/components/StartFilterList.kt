@@ -1,12 +1,6 @@
 package com.markettwits.sportsouce.start.search.filter.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +21,7 @@ import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
@@ -53,10 +48,10 @@ internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         FilterSection("Место и организатор") {
             filter.item(Key.City)?.let { item ->
-                SingleFilterField(item, "Город", "Все города", Icons.Outlined.LocationOn) { pick(Key.City, it) }
+                SingleFilterField(item, "Город", "Все города", SauceIcons.Location) { pick(Key.City, it) }
             }
             filter.item(Key.Organizer)?.let { item ->
-                SingleFilterField(item, "Организатор", "Все организаторы", Icons.Outlined.Groups) { pick(Key.Organizer, it) }
+                SingleFilterField(item, "Организатор", "Все организаторы", SauceIcons.Users) { pick(Key.Organizer, it) }
             }
         }
 
@@ -76,12 +71,12 @@ internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
         FilterSection("Спорт и сезон") {
             filter.item(Key.Sport)?.let { item ->
                 ItemsTextFiledDialog(label = item.label, values = item.selected, items = item.list,
-                    leadingIcon = { FilterIcon(Icons.Outlined.EmojiEvents) }, placeholder = "Все виды спорта",
+                    leadingIcon = { FilterIcon(SauceIcons.Trophy) }, placeholder = "Все виды спорта",
                     onValueChanged = { pick(Key.Sport, it, single = false) })
             }
             filter.item(Key.Season)?.let { item ->
                 ItemsTextFiledDialog(label = item.label, values = item.selected, items = item.list,
-                    leadingIcon = { FilterIcon(Icons.Outlined.CalendarMonth) }, placeholder = "Все сезоны",
+                    leadingIcon = { FilterIcon(SauceIcons.CalendarMonth) }, placeholder = "Все сезоны",
                     onValueChanged = { pick(Key.Season, it, single = false) })
             }
         }
@@ -228,7 +223,7 @@ private fun StartDateField(
             OutlinedTextFieldBase(
                 modifier = fieldModifier, label = "", value = value, readOnly = true, isError = isError,
                 placeholder = { Text("Любая дата") },
-                trailingIcon = { FilterIcon(Icons.Outlined.CalendarToday) },
+                trailingIcon = { FilterIcon(SauceIcons.Calendar) },
                 onValueChange = {},
             )
         },

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.presentation.distances.components
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
@@ -7,9 +8,6 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -113,7 +111,7 @@ private fun InfoCard() {
                     isShowMessage = false
                 }) {
                     Icon(
-                        Icons.Default.Close,
+                        SauceIcons.Close,
                         contentDescription = "Скрыть подсказку",
                         tint = SauceTheme.colors.textSecondary
                     )
@@ -224,7 +222,7 @@ private fun DistanceItem(
                         color = SauceTheme.colors.action
                     )
                     Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
+                        imageVector = SauceIcons.Expand,
                         contentDescription = null,
                         tint = SauceTheme.colors.action,
                         modifier = Modifier
@@ -338,7 +336,7 @@ private fun DistanceFileCard(
                 )
             }
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = SauceIcons.Expand,
                 contentDescription = null,
                 tint = SauceTheme.colors.action,
                 modifier = Modifier

@@ -8,11 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +23,7 @@ import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomS
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.image.social_networks.SocialBrand
 import com.markettwits.core_ui.items.theme.*
@@ -51,7 +47,7 @@ internal fun StartOrganizers(modifier: Modifier = Modifier, organizer: List<Orga
                             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                             OrganizerAvatar(person)
                             OrganizerIdentity(person, Modifier.weight(1f))
-                            if (available) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                            if (available) Icon(SauceIcons.Next, null,
                                 Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
                         }
                     }
@@ -95,7 +91,7 @@ private fun OrganizerAvatar(person: Organizer) {
             val initials = remember(person.name) {
                 person.name.split(' ').mapNotNull { word -> word.firstOrNull { it.isLetter() } }.take(2).joinToString("").uppercase()
             }
-            if (initials.isEmpty() || LocalDensity.current.fontScale > 1.5f) Icon(Icons.Outlined.Business, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.onActionSoft)
+            if (initials.isEmpty() || LocalDensity.current.fontScale > 1.5f) Icon(SauceIcons.Building, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.onActionSoft)
             else Text(initials, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.onActionSoft, maxLines = 1)
         }
         if (path.isNullOrBlank()) placeholder()
@@ -119,7 +115,7 @@ internal fun OrganizerContactContent(person: Organizer, onClickUrl: (String) -> 
         }
         BaseDivider()
         person.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-            SauceActionRow(title = phone, subtitle = "Телефон", icon = Icons.Outlined.Phone, onClick = { onClickPhone(phone) })
+            SauceActionRow(title = phone, subtitle = "Телефон", icon = SauceIcons.Phone, onClick = { onClickPhone(phone) })
         }
         val networks = person.socialNetworks.filter { !it.url.isNullOrBlank() }
         if (networks.isNotEmpty()) {
@@ -156,7 +152,7 @@ private fun OrganizerSocialButton(code: String, onClick: () -> Unit) {
                 Image(brand.icon, brand.label, Modifier.size(SauceSizes.icon + SauceSpacing.extraSmall))
             } else {
                 Icon(
-                    Icons.AutoMirrored.Filled.OpenInNew,
+                    SauceIcons.ExternalLink,
                     contentDescription = code.ifBlank { "Ссылка" },
                     modifier = Modifier.size(SauceSizes.icon),
                     tint = colors.action,

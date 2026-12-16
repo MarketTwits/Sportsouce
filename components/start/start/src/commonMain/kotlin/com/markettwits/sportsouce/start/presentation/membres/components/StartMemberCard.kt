@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.start.presentation.membres.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.divider.BaseDivider
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -67,7 +64,7 @@ internal fun StartMemberCard(item: StartMembersUi, modifier: Modifier = Modifier
                             if (expanded) 180f else 0f, SauceMotion.resize(), label = "participant-details",
                         )
                         Icon(
-                            Icons.Default.KeyboardArrowDown,
+                            SauceIcons.Expand,
                             contentDescription = null,
                             tint = if (expanded) SauceTheme.colors.action else SauceTheme.colors.textMuted,
                             modifier = Modifier.size(SauceSizes.icon).graphicsLayer { rotationZ = rotation },
@@ -114,7 +111,7 @@ private fun MemberTeamLine(team: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = if (individual) Icons.Outlined.Person else Icons.Outlined.Group,
+            imageVector = if (individual) SauceIcons.User else SauceIcons.Users,
             contentDescription = if (individual) null else "Команда",
             modifier = Modifier.size(SauceSpacing.large),
             tint = SauceTheme.colors.textMuted,

@@ -150,6 +150,34 @@ class StartDetailsDesignTest {
     }
 
     @Test
+    fun starFillTracksPartialScoresWithoutChangingTheSilhouette() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val scores = listOf(0f, .5f, 1f, 4.7f, 5f)
+            ImageComposeScene(120, 100) {
+                SauceTheme(colors = palette, darkTheme = palette !== LightSauceColors) {
+                    Column(Modifier.background(palette.background)) {
+                        scores.forEach { RatingStars(it / 5f) }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.render(time + 100_000_000L).use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    val filled = scores.indices.map { index ->
+                        (0 until 116).sumOf { x ->
+                            (0 until 20).count { y -> pixels[x, index * 20 + y] == palette.action }
+                        }
+                    }
+                    assertEquals(0, filled.first())
+                    assertTrue(filled.zipWithNext().all { (a, b) -> a < b }, filled.toString())
+                    assertEquals(.5f, filled[1].toFloat() / filled[2], .08f)
+                    assertEquals(5 * filled[2], filled.last())
+                }
+            }
+        }
+    }
+
+    @Test
     fun ratingPanelShowsTenPointScaleAndAllParticipantCriteria() {
         val criteria = listOf(
             ReviewCriterionScore("Трасса и разметка", 6.0), ReviewCriterionScore("Площадка старта", 5.25),

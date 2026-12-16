@@ -6,9 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +31,7 @@ import com.markettwits.core_ui.items.components.navigation.excludeReservedBottom
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
 import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
@@ -61,7 +59,7 @@ private fun AlbumTagChip(label: String, selected: Boolean, onClick: () -> Unit) 
         label = label,
         maxLines = 1,
         leadingIcon = {
-            Icon(if (selected) Icons.Outlined.Check else Icons.Outlined.Tag, null, Modifier.size(14.dp))
+            Icon(if (selected) SauceIcons.Check else SauceIcons.Hash, null, Modifier.size(14.dp))
         },
     )
 }

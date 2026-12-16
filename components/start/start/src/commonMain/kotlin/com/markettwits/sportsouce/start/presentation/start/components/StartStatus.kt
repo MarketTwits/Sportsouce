@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,6 +13,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
@@ -64,7 +63,7 @@ internal fun StartStatus(
             SubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = "Логотип организатора ${organizer.name}",
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Business, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
+                    Icon(SauceIcons.Building, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
                 } }, success = { SubcomposeAsyncImageContent() })
         }
     }

@@ -1,11 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -16,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.SauceDialog
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.album.presentation.store.StartAlbumStore
@@ -27,16 +23,16 @@ internal fun AlbumSelectionPanel(count: Int, onClear: () -> Unit, onShare: () ->
             val compact = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onClear) { Icon(Icons.Outlined.Close, "Отменить выбор", tint = SauceTheme.colors.textPrimary) }
+                IconButton(onClick = onClear) { Icon(SauceIcons.Close, "Отменить выбор", tint = SauceTheme.colors.textPrimary) }
                 Text(if (compact) "$count фото" else "Выбрано: $count", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
                 FilledTonalIconButton(onClick = onDownload, modifier = Modifier.size(48.dp), shape = SauceShapes.button,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = SauceTheme.colors.actionSoft, contentColor = SauceTheme.colors.action)) {
-                    Icon(Icons.Outlined.Download, "Скачать выбранные фото")
+                    Icon(SauceIcons.Download, "Скачать выбранные фото")
                 }
                 if (compact) FilledIconButton(onClick = onShare, modifier = Modifier.size(48.dp), shape = SauceShapes.button,
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = SauceTheme.colors.action, contentColor = SauceTheme.colors.onAction)) {
-                    Icon(Icons.Outlined.Share, "Поделиться выбранными фото")
+                    Icon(SauceIcons.Share, "Поделиться выбранными фото")
                 } else SauceButton("Поделиться", onShare, fillWidth = false)
             }
         }
@@ -54,7 +50,7 @@ internal fun AlbumExportDialog(state: StartAlbumStore.State, onEvent: (StartAlbu
         Surface(Modifier.padding(24.dp).widthIn(max = 420.dp), shape = SauceShapes.card, color = SauceTheme.colors.surface) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (result != null) {
-                    Icon(Icons.Outlined.CheckCircle, null, Modifier.size(48.dp).align(Alignment.CenterHorizontally), tint = SauceTheme.colors.action)
+                    Icon(SauceIcons.CircleCheck, null, Modifier.size(48.dp).align(Alignment.CenterHorizontally), tint = SauceTheme.colors.action)
                     Text("Сохранено фото: ${result.count}", Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
                     Text(result.destination, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,

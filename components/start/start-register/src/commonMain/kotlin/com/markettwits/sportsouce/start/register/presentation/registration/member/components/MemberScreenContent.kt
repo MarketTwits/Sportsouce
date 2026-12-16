@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.start.register.presentation.registration.memb
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.start.register.domain.ageLabel
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -170,7 +169,7 @@ fun MemberScreenContent(
                         value = statement.name,
                         errorMessage = nameValidation.message,
                         leadingIcon = {
-                            FieldLeadingIcon(Icons.Default.Person)
+                            FieldLeadingIcon(SauceIcons.User)
                         },
                         onValueChange = {
                             onValueChanged(statement.copy(name = it))
@@ -182,7 +181,7 @@ fun MemberScreenContent(
                         value = statement.surname,
                         errorMessage = surnameValidation.message,
                         leadingIcon = {
-                            FieldLeadingIcon(Icons.Default.Person)
+                            FieldLeadingIcon(SauceIcons.User)
                         },
                         onValueChange = {
                             onValueChanged(statement.copy(surname = it))
@@ -193,7 +192,7 @@ fun MemberScreenContent(
                         label = if (statement.patronymicRequired) "Отчество *" else "Отчество",
                         value = statement.patronymic.orEmpty(),
                         errorMessage = patronymicError,
-                        leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
+                        leadingIcon = { FieldLeadingIcon(SauceIcons.User) },
                         onValueChange = { onValueChanged(statement.copy(patronymic = it)) },
                     )
 
@@ -210,7 +209,7 @@ fun MemberScreenContent(
                                     Text(ageLabel(statement.getSaveAge()), style = MaterialTheme.typography.bodySmall,
                                         color = SauceTheme.colors.textSecondary)
                                 }),
-                                leadingIcon = { FieldLeadingIcon(Icons.Default.CalendarMonth) },
+                                leadingIcon = { FieldLeadingIcon(SauceIcons.CalendarMonth) },
                                 onValueChange = {},
                             )
                         },
@@ -230,7 +229,7 @@ fun MemberScreenContent(
                             isEnabled = false,
                             errorMessage = sexValidation.message,
                             leadingIcon = {
-                                FieldLeadingIcon(Icons.Default.Person)
+                                FieldLeadingIcon(SauceIcons.User)
                             }
                         ) {}
                     }
@@ -271,7 +270,7 @@ fun MemberScreenContent(
                         value = statement.email,
                         errorMessage = emailValidation.message,
                         leadingIcon = {
-                            FieldLeadingIcon(Icons.Default.Email)
+                            FieldLeadingIcon(SauceIcons.Mail)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         onValueChange = {
@@ -284,7 +283,7 @@ fun MemberScreenContent(
                         value = statement.phone,
                         errorMessage = phoneValidation.message,
                         leadingIcon = {
-                            FieldLeadingIcon(Icons.Default.Phone)
+                            FieldLeadingIcon(SauceIcons.Phone)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         onValueChange = {
@@ -353,7 +352,7 @@ private fun CityFiled(
                 value = statement.city,
                 errorMessage = validation.message,
                 leadingIcon = {
-                    FieldLeadingIcon(Icons.Default.LocationOn)
+                    FieldLeadingIcon(SauceIcons.Location)
                 },
                 onValueChange = {
                     onValueChanged(statement.copy(city = it))
@@ -365,7 +364,7 @@ private fun CityFiled(
                 value = statement.city,
                 items = statement.cities.map { it.name },
                 leadingIcon = {
-                    FieldLeadingIcon(Icons.Default.LocationOn)
+                    FieldLeadingIcon(SauceIcons.Location)
                 },
                 onValueChanged = {
                     onValueChanged(statement.copy(city = it))
@@ -404,7 +403,7 @@ private fun TeamFiled(
                 isEnabled = false,
                 errorMessage = validation.message,
                 leadingIcon = {
-                    FieldLeadingIcon(Icons.Default.Groups)
+                    FieldLeadingIcon(SauceIcons.Users)
                 },
                 onValueChange = {
                     onValueChanged(statement.copy(team = it))
@@ -416,7 +415,7 @@ private fun TeamFiled(
                 value = statement.team,
                 items = statement.teams.map { it.name },
                 leadingIcon = {
-                    FieldLeadingIcon(Icons.Default.Groups)
+                    FieldLeadingIcon(SauceIcons.Users)
                 },
                 onValueChanged = {
                     onValueChanged(statement.copy(team = it))

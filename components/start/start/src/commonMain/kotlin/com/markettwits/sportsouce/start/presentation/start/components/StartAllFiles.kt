@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,6 +12,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -67,10 +64,10 @@ private fun FileRows(files: List<FileItem>, onClickFile: (String) -> Unit) {
             if (index > 0) BaseDivider()
             SauceActionRow(
                 title = file.name,
-                icon = if (file.link) Icons.Outlined.Link else Icons.Outlined.Description,
+                icon = if (file.link) SauceIcons.Link else SauceIcons.FileDescription,
                 iconTint = SauceTheme.colors.action,
                 count = if (file.link) null else file.format,
-                trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                trailingIcon = SauceIcons.ExternalLink,
                 onClick = { onClickFile(file.url) },
             )
         }

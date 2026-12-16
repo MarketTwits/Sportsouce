@@ -1,10 +1,9 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
 import androidx.compose.foundation.border
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,7 +76,7 @@ private fun ResultIdentity(result: MemberResult, modifier: Modifier = Modifier, 
 
 @Composable
 private fun ResultDisclosure() {
-    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+    Icon(SauceIcons.Next, contentDescription = null,
         tint = SauceTheme.colors.textMuted, modifier = Modifier.size(24.dp))
 }
 

@@ -7,9 +7,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
@@ -21,6 +18,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionButton
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionGlass
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.presentation.rememberFavoriteFeedback
@@ -76,7 +74,7 @@ internal fun StartFavoriteActionButton(
                 Icon(
                     modifier = Modifier.size(20.dp),
                     tint = if (favorite) SauceTheme.colors.danger.content else SauceTheme.colors.textPrimary,
-                    imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    imageVector = if (favorite) SauceIcons.FavoriteFilled else SauceIcons.Favorite,
                     contentDescription = null
                 )
             }

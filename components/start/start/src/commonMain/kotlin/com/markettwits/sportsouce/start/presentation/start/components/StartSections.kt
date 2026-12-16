@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,21 +22,22 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.roundToInt
 
 internal enum class StartSection(val title: String, val icon: ImageVector) {
-    Distances("Дистанции", Icons.AutoMirrored.Filled.DirectionsRun),
-    Program("Программа", Icons.Outlined.Event),
-    About("О старте", Icons.Outlined.Info),
-    Protocols("Результаты", Icons.Outlined.EmojiEvents),
-    Documents("Документы", Icons.Outlined.Description),
-    Links("Полезные ссылки", Icons.Outlined.Link),
-    DocumentsAndLinks("Документы и ссылки", Icons.Outlined.Description),
-    Contacts("Организаторы", Icons.Outlined.People),
-    Rating("Рейтинг", Icons.Outlined.StarOutline),
-    Albums("Фотоальбомы", Icons.Outlined.PhotoLibrary),
-    Comments("Отзывы и комментарии", Icons.Outlined.ChatBubbleOutline),
+    Distances("Дистанции", SauceIcons.Running),
+    Program("Программа", SauceIcons.CalendarEvent),
+    About("О старте", SauceIcons.InfoCircle),
+    Protocols("Результаты", SauceIcons.Trophy),
+    Documents("Документы", SauceIcons.FileDescription),
+    Links("Полезные ссылки", SauceIcons.Link),
+    DocumentsAndLinks("Документы и ссылки", SauceIcons.FileDescription),
+    Contacts("Организаторы", SauceIcons.Users),
+    Rating("Рейтинг", SauceIcons.Star),
+    Albums("Фотоальбомы", SauceIcons.LibraryPhoto),
+    Comments("Отзывы и комментарии", SauceIcons.MessageCircle),
 }
 
 /** Keep coordinates, not scroll offsets. Expanding a section or loading an image can move every heading. */
@@ -98,14 +95,14 @@ internal fun StartSectionPicker(sections: StartSections, navigate: (StartSection
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.AutoMirrored.Outlined.List, null, Modifier.size(iconSize), tint = colors.action)
+                Icon(SauceIcons.List, null, Modifier.size(iconSize), tint = colors.action)
                 Text(
                     title, Modifier.weight(1f, fill = false).width(labelWidth),
                     style = style,
                     textAlign = TextAlign.Center,
                     color = colors.action,
                 )
-                Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(iconSize), tint = colors.action)
+                Icon(SauceIcons.Expand, null, Modifier.size(iconSize), tint = colors.action)
             }
         }
         HorizontalDivider(Modifier.weight(1f), color = colors.border)

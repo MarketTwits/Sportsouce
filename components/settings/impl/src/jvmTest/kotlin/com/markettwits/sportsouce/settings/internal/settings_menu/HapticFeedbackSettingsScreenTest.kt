@@ -15,6 +15,10 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.sportsouce.settings.api.api.params.VisualEffectsMode
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsComponent
 import com.markettwits.sportsouce.settings.internal.settings_menu.screen.SettingsScreen
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore
@@ -27,14 +31,38 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class HapticFeedbackSettingsScreenTest {
     @Test
-    fun desktopSettingsHideTheAdvancedEntryEvenWhenAStoredValueExists() {
-        ImageComposeScene(390, 720) {
-            SauceTheme { SettingsScreen(FakeSettingsComponent()) }
-        }.use { scene ->
-            scene.settle()
-            assertTrue(scene.nodes().any { it.hasText("Темная тема") })
-            assertFalse(scene.nodes().any { it.hasText("Дополнительно") })
-            assertFalse(scene.nodes().any { it.hasText("Виброотклик") })
+    fun desktopOffersEffectsWithoutTheMobileHapticSwitch() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val component = FakeSettingsComponent()
+            ImageComposeScene(390, 740, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) { SettingsScreen(component) }
+            }.use { scene ->
+                scene.settle()
+                scene.click("Дополнительно")
+                scene.settle()
+                assertFalse(scene.nodes().any { it.hasText("Виброотклик") })
+                scene.click("Визуальные эффекты")
+                scene.settle()
+                val savedMode = component.state.value.visualEffects
+                fun preview() = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                assertEquals(3, preview().size)
+                assertTrue(preview()[1].config[SemanticsProperties.Selected])
+                assertTrue(preview()[2].config[SemanticsActions.OnClick].action!!.invoke())
+                scene.settle()
+                assertTrue(preview()[2].config[SemanticsProperties.Selected])
+                assertEquals(savedMode, component.state.value.visualEffects)
+                val choice = scene.nodes().single { it.hasText("Минимальные") }
+                assertTrue(choice.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.nodes().single { it.hasText("Минимальные") }.config[SemanticsProperties.Focused])
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(VisualEffectsMode.Minimum, component.state.value.visualEffects)
+                scene.click("Готово")
+                scene.settle()
+                assertTrue(scene.nodes().any { it.hasText("Минимальные") })
+            }
         }
     }
 
@@ -44,7 +72,7 @@ class HapticFeedbackSettingsScreenTest {
             val component = FakeSettingsComponent()
             ImageComposeScene(320, 720, density = Density(1f, 2f)) {
                 SauceTheme(darkTheme = dark) {
-                    SettingsScreen(component, showAdvancedSettings = true)
+                    SettingsScreen(component, showHaptics = true)
                 }
             }.use { scene ->
                 fun toggle() = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Switch }
@@ -76,6 +104,9 @@ class HapticFeedbackSettingsScreenTest {
         override val state = MutableStateFlow(SettingsStore.State(version = null, hapticFeedbackEnabled = true))
 
         override fun obtainEvent(intent: SettingsStore.Intent) {
+            if (intent is SettingsStore.Intent.SetVisualEffects) {
+                state.value = state.value.copy(visualEffects = intent.mode)
+            }
             if (intent is SettingsStore.Intent.SetHapticFeedbackEnabled) {
                 state.value = state.value.copy(hapticFeedbackEnabled = intent.enabled)
             }

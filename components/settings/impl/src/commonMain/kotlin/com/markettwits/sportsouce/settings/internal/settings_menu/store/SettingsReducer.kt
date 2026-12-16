@@ -7,6 +7,8 @@ import com.markettwits.sportsouce.settings.internal.settings_menu.store.Settings
 object SettingsReducer : Reducer<State, Message> {
     override fun State.reduce(msg: Message): State {
         return when (msg) {
+            is Message.VisualEffectsChanged -> copy(visualEffects = msg.mode)
+            is Message.EffectsSaveFailed -> copy(effectsSaveFailed = msg.failed)
             is Message.CurrentVersion -> copy(version = msg.version)
             is Message.ThemeChanged -> copy(theme = msg.theme)
             is Message.HapticFeedbackChanged -> copy(hapticFeedbackEnabled = msg.enabled)

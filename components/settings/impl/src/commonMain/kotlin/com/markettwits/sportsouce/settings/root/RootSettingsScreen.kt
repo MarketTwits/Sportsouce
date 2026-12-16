@@ -32,7 +32,7 @@ fun RootSettingsScreen(component: RootSettingsComponent) {
         when (child) {
             is RootSettingsComponent.SlotChild.ChangeTheme -> ChangeThemeScreen(
                 component = child.component,
-                originInWindow = themeOrigin,
+                originOnScreen = themeOrigin,
             )
         }
     }
@@ -46,7 +46,7 @@ fun RootSettingsScreen(component: RootSettingsComponent) {
                 component = child.component,
                 themeRowModifier = Modifier.onGloballyPositioned { row ->
                     val iconX = if (isRtl) row.size.width - iconInset else iconInset
-                    themeOrigin = row.localToWindow(Offset(iconX, row.size.height / 2f))
+                    themeOrigin = row.localToScreen(Offset(iconX, row.size.height / 2f))
                 },
             )
             is RootSettingsComponent.StackChild.DataAndCache -> DataAndCacheScreen(child.settings, component::popBackStack)

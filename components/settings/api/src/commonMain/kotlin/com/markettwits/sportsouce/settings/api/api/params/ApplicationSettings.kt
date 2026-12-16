@@ -8,4 +8,5 @@ data class ApplicationSettings(
     val bottomPanel: BottomPanel = BottomPanel(false),
     val hapticFeedbackEnabled: Boolean = true,
     val imageCacheSize: ImageCacheSize = ImageCacheSize.Mb256,
+    val visualEffects: VisualEffectsMode = VisualEffectsMode.Automatic,
 )

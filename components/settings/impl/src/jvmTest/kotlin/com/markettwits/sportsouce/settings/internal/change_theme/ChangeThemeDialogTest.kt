@@ -37,6 +37,7 @@ class ChangeThemeDialogTest {
     @Test
     fun deepBlackIsAvailableWithKeyboardFocusAndLargeTextInAllPalettes() {
         for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var origin: androidx.compose.ui.geometry.Offset? = null
             var selected by mutableStateOf<ColorTheme>(ColorTheme.System)
             ImageComposeScene(320, 720, density = Density(1f, 1.8f)) {
                 SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
@@ -46,6 +47,7 @@ class ChangeThemeDialogTest {
                         ChangeThemeDialog(
                             onDismissRequest = {},
                             items = themeOptions(selected),
+                            onOrigin = { origin = it },
                             onClick = { selected = it.theme },
                         )
                     }
@@ -64,6 +66,8 @@ class ChangeThemeDialogTest {
                 scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
                 scene.settle()
                 assertEquals(ColorTheme.DeepBlack, selected)
+                val point = checkNotNull(origin)
+                assertTrue(point.x in 0f..160f && point.y in 0f..720f, "Marker outside the dialog: $point")
                 assertTrue(deepBlack().config[SemanticsProperties.Selected])
                 assertEquals(1, options().count { it.config[SemanticsProperties.Selected] })
             }

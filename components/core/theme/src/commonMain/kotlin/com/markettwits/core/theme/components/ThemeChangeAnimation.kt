@@ -23,26 +23,31 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
+import kotlin.math.hypot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.hypot
 
 fun interface ThemeChangeAnimation {
-    fun changeTheme(theme: ColorTheme, originInWindow: Offset?, apply: () -> Boolean)
+    fun changeTheme(theme: ColorTheme, originOnScreen: Offset?, apply: () -> Boolean)
 }
 
 val LocalThemeChangeAnimation = staticCompositionLocalOf<ThemeChangeAnimation?> { null }
@@ -51,7 +56,7 @@ private data class Appearance(val theme: ColorTheme, val systemIsDark: Boolean) 
     val colors = resolveSauceColors(theme, systemIsDark)
 }
 
-private data class ThemeFrame(val image: ImageBitmap, val windowOrigin: Offset)
+private data class ThemeFrame(val image: ImageBitmap, val screenOrigin: Offset)
 
 private data class ThemeReveal(val frame: ThemeFrame, val center: Offset, val expanding: Boolean)
 
@@ -66,7 +71,9 @@ internal fun ThemeChangeAnimationHost(
     val layer = rememberGraphicsLayer()
     val progress = remember { Animatable(0f) }
     val mask = remember { Path() }
-    var windowOrigin by remember { mutableStateOf(Offset.Zero) }
+    val edge = remember { Path() }
+    val effects = LocalSauceEffects.current
+    var screenOrigin by remember { mutableStateOf(Offset.Zero) }
     var pendingCapture by remember { mutableStateOf<CompletableDeferred<ThemeFrame?>?>(null) }
     var reveal by remember { mutableStateOf<ThemeReveal?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -98,7 +105,7 @@ internal fun ThemeChangeAnimationHost(
                     val image = frame.image
                     reveal = ThemeReveal(
                         frame,
-                        revealCenter(origin?.minus(frame.windowOrigin), Size(image.width.toFloat(), image.height.toFloat())),
+                        revealCenter(origin?.minus(frame.screenOrigin), Size(image.width.toFloat(), image.height.toFloat())),
                         expanding = targetColors.background.luminance() <= before.colors.background.luminance(),
                     )
                     if (!apply()) return@launch
@@ -123,11 +130,11 @@ internal fun ThemeChangeAnimationHost(
 
     Box(
         Modifier.fillMaxSize()
-            .onGloballyPositioned { windowOrigin = it.positionInWindow() }
+            .onGloballyPositioned { screenOrigin = it.localToScreen(Offset.Zero).takeIf { point -> point.isSpecified } ?: Offset.Zero }
             .drawWithContent {
                 val request = pendingCapture
                 if (request != null) {
-                    val frameOrigin = windowOrigin
+                    val frameOrigin = screenOrigin
                     layer.record { this@drawWithContent.drawContent() }
                     drawLayer(layer)
                     pendingCapture = null
@@ -147,7 +154,7 @@ internal fun ThemeChangeAnimationHost(
                 val current = reveal ?: return@drawWithContent
                 val old = current.frame.image
                 if (old.width != size.width.toInt() || old.height != size.height.toInt() ||
-                    current.frame.windowOrigin != windowOrigin
+                    current.frame.screenOrigin != screenOrigin
                 ) return@drawWithContent
                 val fraction = progress.value
                 if (fraction <= 0f) {
@@ -157,7 +164,30 @@ internal fun ThemeChangeAnimationHost(
                     mask.reset()
                     mask.addOval(Rect(center = current.center, radius = radius))
                     val operation = if (current.expanding) ClipOp.Difference else ClipOp.Intersect
-                    clipPath(mask, clipOp = operation) { drawImage(old) }
+                    val strength = 4f * fraction * (1f - fraction)
+                    clipPath(mask, clipOp = operation) {
+                        drawImage(old)
+                        if (effects == SauceEffects.Full) {
+                            // Refract only a narrow band of the existing snapshot on the old side.
+                            val band = 8.dp.toPx() * strength
+                            val limit = if (current.expanding) radius + band else radius - band
+                            if (limit > 0f) {
+                                edge.reset()
+                                edge.addOval(Rect(current.center, limit))
+                                val clip = if (current.expanding) ClipOp.Intersect else ClipOp.Difference
+                                clipPath(edge, clipOp = clip) {
+                                    val zoom = 1f + minOf(.03f, band * .42f / radius.coerceAtLeast(1f))
+                                    scale(zoom, pivot = current.center) { drawImage(old) }
+                                }
+                            }
+                        }
+                    }
+                    if (effects != SauceEffects.Minimal) {
+                        val palette = appearance.colors
+                        val highlight = if (palette.background.luminance() < .5f) palette.textPrimary else palette.surfaceRaised
+                        drawCircle(palette.action, radius, current.center, .18f * strength, style = Stroke(5.dp.toPx()))
+                        drawCircle(highlight, radius, current.center, .82f * strength, style = Stroke(1.5.dp.toPx()))
+                    }
                 }
             },
     ) {

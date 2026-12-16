@@ -30,12 +30,12 @@ fun SettingsScreen(component: SettingsComponent, themeRowModifier: Modifier = Mo
 @Composable
 internal fun SettingsScreen(
     component: SettingsComponent,
-    showAdvancedSettings: Boolean,
+    showHaptics: Boolean,
     themeRowModifier: Modifier = Modifier,
 ) {
     val isDarkTheme = LocalDarkOrLightTheme.current
     val state by component.state.collectAsState()
-    val applicationItems = defaultApplicationElements(isDarkTheme, showAdvancedSettings, state.theme)
+    val applicationItems = defaultApplicationElements(isDarkTheme, state.theme)
     var advancedSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -60,8 +60,12 @@ internal fun SettingsScreen(
         )
     }
 
-    if (showAdvancedSettings && advancedSettingsOpen) {
+    if (advancedSettingsOpen) {
         AdvancedSettingsDialog(
+            showHaptics = showHaptics,
+            effects = state.visualEffects,
+            effectsSaveFailed = state.effectsSaveFailed,
+            onEffectsChanged = { component.obtainEvent(SettingsStore.Intent.SetVisualEffects(it)) },
             hapticFeedbackEnabled = state.hapticFeedbackEnabled,
             hapticFeedbackSaveFailed = state.hapticFeedbackSaveFailed,
             onHapticFeedbackChanged = { component.obtainEvent(SettingsStore.Intent.SetHapticFeedbackEnabled(it)) },

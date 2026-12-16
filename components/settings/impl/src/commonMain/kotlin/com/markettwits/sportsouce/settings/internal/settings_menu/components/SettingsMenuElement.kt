@@ -36,7 +36,6 @@ sealed interface SettingsMenuElement {
 
 internal fun defaultApplicationElements(
     isDarkTheme: Boolean,
-    showAdvancedSettings: Boolean = isHapticFeedbackSettingAvailable,
     theme: ColorTheme = ColorTheme.System,
 ): List<SettingsMenuElement> = buildList {
     add(SettingsMenuElement.WithDescription(
@@ -54,13 +53,11 @@ internal fun defaultApplicationElements(
         title = "Данные и кэш",
         icon = Icons.Outlined.Storage,
     ))
-    if (showAdvancedSettings) {
-        add(SettingsMenuElement.Base(
-            id = ADVANCED_SETTINGS_ITEM_ID,
-            title = "Дополнительно",
-            icon = Icons.Outlined.Tune,
-        ))
-    }
+    add(SettingsMenuElement.Base(
+        id = ADVANCED_SETTINGS_ITEM_ID,
+        title = "Дополнительно",
+        icon = Icons.Outlined.Tune,
+    ))
 }
 
 internal const val THEME_SETTINGS_ITEM_ID = 0

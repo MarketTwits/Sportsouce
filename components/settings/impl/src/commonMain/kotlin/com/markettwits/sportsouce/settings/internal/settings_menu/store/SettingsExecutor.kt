@@ -19,6 +19,18 @@ class SettingsExecutor(
 ) : CoroutineExecutor<Intent, Unit, State, Message, Label>() {
     override fun executeIntent(intent: Intent) {
         when (intent) {
+            is Intent.SetVisualEffects -> {
+                scope.launch {
+                    dispatch(Message.EffectsSaveFailed(false))
+                    try {
+                        settingsRepository.updateSettings { it.copy(visualEffects = intent.mode) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        dispatch(Message.EffectsSaveFailed(true))
+                    }
+                }
+            }
             is Intent.GoBack -> publish(Label.GoBack)
             is Intent.OnClickItemMenu -> obtainMenu(intent.itemId)
             is Intent.SetHapticFeedbackEnabled -> setHapticFeedback(intent.enabled)
@@ -30,6 +42,7 @@ class SettingsExecutor(
         scope.launch {
             settingsRepository.observeSettings().collect { settings ->
                 dispatch(Message.ThemeChanged(settings.theme))
+                dispatch(Message.VisualEffectsChanged(settings.visualEffects))
                 if (isHapticFeedbackSettingAvailable) {
                     dispatch(Message.HapticFeedbackChanged(settings.hapticFeedbackEnabled))
                 }

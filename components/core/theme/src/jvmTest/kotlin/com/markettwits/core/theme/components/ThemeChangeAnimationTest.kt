@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -84,6 +87,41 @@ class ThemeChangeAnimationTest {
             assertTrue(toDark >= toBlack + 3, "Light to dark should take a few more frames at 50 fps")
             reveal(ColorTheme.LightTheme, black, light, light)
             assertEquals(4, changes)
+        }
+    }
+
+    @Test
+    fun manualThemeRevealKeepsTheHighlightOnTheMovingEdgeOnly() {
+        for (effects in SauceEffects.entries) {
+            var mode by mutableStateOf<ColorTheme>(ColorTheme.LightTheme)
+            lateinit var animation: ThemeChangeAnimation
+            ImageComposeScene(200, 80) {
+                CompositionLocalProvider(LocalSauceEffects provides effects) {
+                    ThemeChangeAnimationHost(mode, systemIsDark = false) {
+                        animation = checkNotNull(LocalThemeChangeAnimation.current)
+                        Box(Modifier.fillMaxSize().background(if (mode == ColorTheme.LightTheme) Color.White else Color.Black))
+                    }
+                }
+            }.use { scene ->
+                var t = System.nanoTime()
+                scene.render(t).close()
+                animation.changeTheme(ColorTheme.DeepBlack, Offset(0f, 40f)) { mode = ColorTheme.DeepBlack; true }
+                var maximum = 0
+                repeat(36) {
+                    t += 20_000_000L
+                    scene.render(t).use { frame ->
+                        val pixels = frame.toComposeImageBitmap().toPixelMap()
+                        val band = (0 until 200).count {
+                            val color = pixels[it, 40]
+                            color != Color.Black && color != Color.White
+                        }
+                        maximum = maxOf(maximum, band)
+                        assertTrue(band <= 8)
+                        if (it == 35) assertEquals(Color.Black, pixels[199, 40])
+                    }
+                }
+                assertEquals(effects != SauceEffects.Minimal, maximum >= 4)
+            }
         }
     }
 

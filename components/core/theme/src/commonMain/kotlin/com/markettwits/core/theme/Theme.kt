@@ -13,6 +13,10 @@ import com.markettwits.core.theme.components.resolveSauceColors
 import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.image.asyncImageLoader
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
+import com.markettwits.core_ui.items.theme.automaticSauceEffects
+import com.markettwits.sportsouce.settings.api.api.params.VisualEffectsMode
 
 @Composable
 fun SportSauceTheme(
@@ -28,8 +32,16 @@ fun SportSauceTheme(
         context.asyncImageLoader()
     }
     SauceTheme(colors = palette, darkTheme = isDark, materialColors = legacyColors) {
-        ThemeChangeAnimationHost(theme = settings.theme, systemIsDark = systemIsDark) {
-            SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+        val effects = when (settings.visualEffects) {
+            VisualEffectsMode.Automatic -> automaticSauceEffects()
+            VisualEffectsMode.Maximum -> SauceEffects.Full
+            VisualEffectsMode.Moderate -> SauceEffects.Moderate
+            VisualEffectsMode.Minimum -> SauceEffects.Minimal
+        }
+        SauceEffectsProvider(effects) {
+            ThemeChangeAnimationHost(theme = settings.theme, systemIsDark = systemIsDark) {
+                SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+            }
         }
     }
 }

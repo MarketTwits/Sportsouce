@@ -81,7 +81,8 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
 
     Scaffold(
         topBar = {
-            TopBarWithClip(title = order.id.takeIf { it > 0 }?.let { "Регистрация № $it" } ?: "Детали регистрации") {
+            val title = if (pagerState.settledPage == 0 || order.id <= 0) "Детали регистрации" else "Регистрация № ${order.id}"
+            TopBarWithClip(title = title) {
                 component.obtainEvent(StartOrderStore.Intent.Dismiss)
             }
         },

@@ -50,6 +50,8 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.rankedPlace
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.resultValue
 import com.markettwits.sportsouce.profile.registrations.presentation.management.InlineRegistrationError
 
 private enum class ShareCardStyle(val title: String) {
@@ -318,7 +320,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .background(
-                                                    when (result.place) {
+                                                    when (result.rankedPlace()) {
                                                         1 -> Brush.linearGradient(
                                                             colors = listOf(
                                                                 Color(0xFFFFD700),
@@ -353,7 +355,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "${result.place}",
+                                                text = result.rankedPlace()?.toString() ?: "—",
                                                 style = MaterialTheme.typography.titleMedium.copy(
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color.White
@@ -382,7 +384,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                                     }
 
                                     Text(
-                                        text = result.result,
+                                        text = result.result.resultValue() ?: "—",
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color.White
@@ -551,6 +553,8 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
 
             if (hasResults) {
                 val membersWithResults = orderInfo.members.filter { it.results.isNotEmpty() }
+                val topMember = membersWithResults.filter { it.results.first().rankedPlace() != null }
+                    .minByOrNull { it.results.first().place }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -564,9 +568,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                         isCleanCard = true
                     )
 
-                    val topPlace = membersWithResults.mapNotNull {
-                        it.results.firstOrNull()?.place
-                    }.minOrNull() ?: 0
+                    val topPlace = topMember?.results?.first()?.place ?: 0
 
                     if (topPlace > 0) {
                         InfoCard(
@@ -582,7 +584,6 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val topMember = membersWithResults.minByOrNull { it.results.first().place }
                 if (topMember != null) {
                     val topResult = topMember.results.first()
 
@@ -697,7 +698,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                             }
 
                             Text(
-                                text = topResult.result,
+                                text = topResult.result.resultValue() ?: "—",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.secondary
@@ -895,7 +896,7 @@ private fun TicketShareCard(orderInfo: StartOrderInfo) {
                         Text("${member.name} ${member.surname}".trim(), style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary)
                         val result = member.results.firstOrNull()
-                        val details = listOf(member.distanceName, result?.result.orEmpty())
+                        val details = listOf(member.distanceName, result?.result?.resultValue().orEmpty())
                             .filter(String::isNotBlank)
                             .joinToString(" · ")
                         if (details.isNotEmpty()) {

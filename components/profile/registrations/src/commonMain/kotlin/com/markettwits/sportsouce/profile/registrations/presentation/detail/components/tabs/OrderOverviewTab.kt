@@ -1,36 +1,25 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs
 
-import com.markettwits.core_ui.items.image.albumImageUrl
-
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
-import com.markettwits.core_ui.items.screens.FullImageScreen
-import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
-import androidx.compose.ui.graphics.RectangleShape
-
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Timer
@@ -39,20 +28,37 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.components.status.SauceStatusBadge
+import com.markettwits.core_ui.items.image.AlbumImage
+import com.markettwits.core_ui.items.image.AlbumImageSize
+import com.markettwits.core_ui.items.image.albumImageUrl
+import com.markettwits.core_ui.items.screens.FullImageScreen
+import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.cloud.model.registrations.RegistrationOptions
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
-import com.markettwits.core_ui.items.image.AlbumImage
-import com.markettwits.core_ui.items.image.AlbumImageSize
-import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.store.StartOrderStore.StartPriceResult
 import com.markettwits.sportsouce.profile.registrations.presentation.management.InlineRegistrationError
 import com.markettwits.sportsouce.profile.registrations.presentation.management.canManageSlot
@@ -78,14 +84,11 @@ internal fun OrderOverviewTab(
     val past = order.isRegistrationPast()
     val showOptionsPayment = onManageOptions != null && order.hasOptionsToPay(options)
     OrderDetailPage {
-        RegistrationStartSummary(order, onOpenStart, onCalendarError)
-        RegistrationStatusBanner(
-            order,
-            archived = past,
-            actions = if (order.inlinePaymentAvailable()) ({
+        RegistrationTicket(order, past, onOpenStart, onCalendarError) {
+            if (order.inlinePaymentAvailable()) {
                 RegistrationPaymentActions(price, onManageOptions != null, onPay, onUpdatePrice)
-            }) else null,
-        )
+            }
+        }
         if (showOptionsPayment) RegistrationOptionsDueBanner(order, options, onManageOptions)
         RegistrationOverviewActions(
             options = options,
@@ -99,104 +102,168 @@ internal fun OrderOverviewTab(
 }
 
 @Composable
-private fun RegistrationStartSummary(order: StartOrderInfo, onOpenStart: (() -> Unit)?, onCalendarError: () -> Unit) {
+private fun RegistrationTicket(
+    order: StartOrderInfo,
+    archived: Boolean,
+    onOpenStart: (() -> Unit)?,
+    onCalendarError: () -> Unit,
+    payment: @Composable () -> Unit,
+) {
     val colors = SauceTheme.colors
-    val distances = order.members.map { it.distanceName.trim() }.filter(String::isNotEmpty).groupingBy { it }.eachCount()
-    OrderSectionCard {
-        Column(Modifier.fillMaxWidth()) {
-            if (order.image.isNotBlank()) {
-                val anchor = remember(order.image) { PhotoTransitionAnchor() }
-                val open = remember(order.image) { mutableStateOf(false) }
-                if (open.value) {
-                    // Use the same orientation-corrected source as the poster at viewer resolution.
-                    val fullImage = remember(order.image) { albumImageUrl(order.image, AlbumImageSize.Full) }
-                    FullImageScreen(fullImage, transitionAnchor = anchor) { open.value = false }
-                }
-                SauceClickTarget(
-                    onClick = { open.value = true }, onClickLabel = "Открыть фото старта",
-                    shape = RectangleShape, modifier = Modifier.fillMaxWidth().height(SauceSizes.fieldMinHeight * 2),
-                ) {
-                    AlbumImage(order.image, AlbumImageSize.Cover, Modifier.matchParentSize().then(anchor.modifier()),
-                        onPainter = anchor::updatePainter)
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-                        colors.surface.copy(alpha = 0f), colors.surface.copy(alpha = .08f), colors.surface,
-                    ))))
-                }
+    Column(
+        Modifier.fillMaxWidth().clip(SauceShapes.card).background(colors.surface).drawWithCache {
+            // Draw the border below the content so the two punched edges interrupt it.
+            val outline = SauceShapes.card.createOutline(size, layoutDirection, this)
+            val stroke = Stroke(width = 2.dp.toPx())
+            onDrawBehind { drawOutline(outline, colors.border, style = stroke) }
+        },
+    ) {
+        if (order.image.isNotBlank()) {
+            val anchor = remember(order.image) { PhotoTransitionAnchor() }
+            val open = remember(order.image) { mutableStateOf(false) }
+            if (open.value) {
+                // Use the same orientation-corrected source as the poster at viewer resolution.
+                val fullImage = remember(order.image) { albumImageUrl(order.image, AlbumImageSize.Full) }
+                FullImageScreen(fullImage, transitionAnchor = anchor) { open.value = false }
             }
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large)
-                    .padding(top = if (order.image.isBlank()) SauceSpacing.large else SauceSpacing.extraSmall,
-                        bottom = SauceSpacing.large),
-                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+            SauceClickTarget(
+                onClick = { open.value = true }, onClickLabel = "Открыть фото старта",
+                shape = RectangleShape, modifier = Modifier.fillMaxWidth().height(SauceSizes.fieldMinHeight * 2),
             ) {
-                Text(
-                    text = order.name.ifBlank { order.startTitle }.ifBlank { "Старт" },
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary,
+                AlbumImage(order.image, AlbumImageSize.Cover, Modifier.matchParentSize().then(anchor.modifier()),
+                    onPainter = anchor::updatePainter)
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+                    colors.surface.copy(alpha = 0f), colors.surface.copy(alpha = .08f), colors.surface,
+                ))))
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large)
+                .padding(top = if (order.image.isBlank()) SauceSpacing.large else SauceSpacing.extraSmall,
+                    bottom = SauceSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
+            Text(
+                text = order.name.ifBlank { order.startTitle }.ifBlank { "Старт" },
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+            if (order.dateStartPreview.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    Icon(Icons.Outlined.CalendarToday, null, Modifier.size(SauceSpacing.large), tint = colors.action)
+                    Text(order.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                }
+            }
+            if (archived && !order.isRefunded) {
+                SauceStatusBadge("Старт завершён", showIndicator = false)
+            }
+        }
+        TicketPerforation()
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large)
+                .padding(top = SauceSpacing.small, bottom = SauceSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+        ) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (order.id > 0) {
+                    Row(
+                        Modifier.padding(end = SauceSpacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                    ) {
+                        Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(SauceSizes.icon), tint = colors.action)
+                        Text("№ ${order.id}", color = colors.action, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                SauceStatusBadge(
+                    label = if (order.isRefunded) "Возврат оформлен" else order.payment.title,
+                    tone = order.paymentTone(),
+                    labelStyle = MaterialTheme.typography.labelLarge,
                 )
-                if (order.dateStartPreview.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        Icon(Icons.Outlined.CalendarToday, null, Modifier.size(SauceSpacing.large), tint = colors.action)
-                        Text(order.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-                    }
-                }
             }
-            if (distances.isNotEmpty() || order.members.isNotEmpty()) {
-                Canvas(Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large).height(1.dp)) {
-                    val dash = SauceSpacing.extraSmall.toPx()
-                    drawLine(colors.border, Offset.Zero, Offset(size.width, 0f), strokeWidth = size.height,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash * 2, dash)))
-                }
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(SauceSpacing.large)) {
-                    val inlineCount = maxWidth >= 250.dp * LocalDensity.current.fontScale
-                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        val participant = order.members.singleOrNull()?.let { member ->
-                            listOf(member.surname, member.name).filter { it.isNotBlank() && it !in listOf("Без имени", "Без фамилии") }
-                                .joinToString(" ").takeIf { it.isNotBlank() }
-                        }
-                        val label = when {
-                            distances.isEmpty() -> null
-                            distances.size == 1 -> "Дистанция"
-                            else -> "Дистанции"
-                        }
-                        val summary = participant ?: order.members.size.takeIf { it > 0 }?.let(::participantCount)
-                        if (summary != null) Text(summary, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textMuted)
-                        distances.forEach { (distance, count) ->
-                            val countLabel = participantCount(count).takeIf { distances.size > 1 }
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
-                            ) {
-                                Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(18.dp), tint = colors.action)
-                                Column(Modifier.weight(1f)) {
-                                    Text(distance, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                                    if (!inlineCount && countLabel != null) {
-                                        Text(countLabel, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                                    }
-                                }
-                                if (inlineCount && countLabel != null) {
-                                    Text(countLabel, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            order.calendarEvent()?.let { event ->
-                val calendar = rememberCalendarAction(event, onCalendarError)
-                OrderSectionDivider()
-                SauceActionRow("Добавить в календарь", calendar, icon = Icons.Outlined.EventAvailable,
+            if (order.members.isNotEmpty()) RegistrationTicketMembers(order)
+            payment()
+        }
+        order.calendarEvent()?.let { event ->
+            val calendar = rememberCalendarAction(event, onCalendarError)
+            OrderSectionDivider()
+            SauceActionRow("Добавить в календарь", calendar, icon = Icons.Outlined.EventAvailable,
+                modifier = Modifier.padding(horizontal = 1.dp),
+                contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium))
+        }
+        if (onOpenStart != null) {
+            HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val showIcon = maxWidth >= 300.dp * LocalDensity.current.fontScale
+                SauceActionRow("Открыть страницу старта", onOpenStart, icon = Icons.Outlined.Flag.takeIf { showIcon },
+                    modifier = Modifier.padding(horizontal = 1.dp),
                     contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium))
             }
-            if (onOpenStart != null) {
-                HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val showIcon = maxWidth >= 300.dp * LocalDensity.current.fontScale
-                    SauceActionRow("Открыть страницу старта", onOpenStart, icon = Icons.Outlined.Flag.takeIf { showIcon },
-                        contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium))
+        }
+    }
+}
+
+@Composable
+private fun TicketPerforation() {
+    val colors = SauceTheme.colors
+    Canvas(Modifier.fillMaxWidth().height(SauceSpacing.large)) {
+        val radius = size.height / 2f
+        val inset = SauceSpacing.large.toPx()
+        val dash = SauceSpacing.extraSmall.toPx()
+        val width = 1.dp.toPx()
+        drawLine(
+            colors.border, Offset(inset, radius), Offset(size.width - inset, radius),
+            strokeWidth = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+        )
+        for (x in listOf(0f, size.width)) {
+            drawCircle(colors.background, radius, center = Offset(x, radius))
+            drawArc(
+                colors.border, if (x == 0f) -90f else 90f, 180f, false,
+                topLeft = Offset(x - radius, 0f), size = Size(size.height, size.height), style = Stroke(width),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RegistrationTicketMembers(order: StartOrderInfo) {
+    val colors = SauceTheme.colors
+    val distances = remember(order.members) {
+        order.members.map { it.distanceName.trim() }.filter(String::isNotEmpty).groupingBy { it }.eachCount()
+    }
+    val participant = order.members.singleOrNull()?.let { member ->
+        listOf(member.surname, member.name).filter { it.isNotBlank() && it !in listOf("Без имени", "Без фамилии") }
+            .joinToString(" ").takeIf { it.isNotBlank() }
+    }
+    Text(participant ?: participantCount(order.members.size), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+    if (distances.isEmpty()) return
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val inline = maxWidth >= 250.dp * LocalDensity.current.fontScale
+        Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+            Text(if (distances.size == 1) "Дистанция" else "Дистанции",
+                style = MaterialTheme.typography.labelMedium, color = colors.textMuted)
+            distances.forEach { (distance, count) ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                ) {
+                    Icon(Icons.Default.NearMe, null, Modifier.size(SauceSpacing.large), tint = colors.action)
+                    Column(Modifier.weight(1f)) {
+                        Text(distance, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                        if (!inline && distances.size > 1) {
+                            Text(participantCount(count), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                        }
+                    }
+                    if (inline && distances.size > 1) {
+                        Text(participantCount(count), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                    }
                 }
             }
         }

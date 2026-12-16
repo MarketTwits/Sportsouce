@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
@@ -98,27 +99,34 @@ internal fun OrderInfoLine(label: String, value: String) {
     }
 }
 
+internal fun StartOrderInfo.paymentTone(): SauceStatusTone = when {
+    isRefunded -> SauceStatusTone.Neutral
+    paymentCode == 3 || payment is StartOrderPaymentStatus.PaymentCancelled -> SauceStatusTone.Danger
+    inlinePaymentAvailable() || payment is StartOrderPaymentStatus.NotPaid ||
+        hasUnpaidOptions || paymentCode == 7 -> SauceStatusTone.Warning
+    payment is StartOrderPaymentStatus.Success || payment is StartOrderPaymentStatus.Free -> SauceStatusTone.Success
+    else -> SauceStatusTone.Neutral
+}
+
 @Composable
 internal fun RegistrationStatusBanner(
     order: StartOrderInfo,
     archived: Boolean = false,
     description: String? = null,
-    actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = SauceTheme.colors
-    val (title, palette, icon) = when {
-        order.isRefunded -> Triple("Возврат оформлен", colors.neutral, Icons.Outlined.Info)
-        archived -> Triple("Старт завершён", colors.neutral, Icons.Outlined.Info)
-        order.paymentCode == 3 || order.payment is StartOrderPaymentStatus.PaymentCancelled ->
-            Triple(order.payment.title, colors.danger, Icons.Outlined.Info)
-        order.inlinePaymentAvailable() || order.payment is StartOrderPaymentStatus.NotPaid ||
-            order.hasUnpaidOptions || order.paymentCode == 7 ->
-            Triple(order.payment.title, colors.warning, Icons.Outlined.Wallet)
-        order.payment is StartOrderPaymentStatus.Success || order.payment is StartOrderPaymentStatus.Free ->
-            Triple(order.payment.title, colors.success, Icons.Outlined.CheckCircle)
-        else -> Triple(order.payment.title, colors.neutral, Icons.Outlined.Info)
+    val title = when {
+        order.isRefunded -> "Возврат оформлен"
+        archived -> "Старт завершён"
+        else -> order.payment.title
     }
-    OrderDetailNotice(title, palette, icon, description, actions)
+    val (palette, icon) = when (if (archived) SauceStatusTone.Neutral else order.paymentTone()) {
+        SauceStatusTone.Neutral -> colors.neutral to Icons.Outlined.Info
+        SauceStatusTone.Danger -> colors.danger to Icons.Outlined.Info
+        SauceStatusTone.Warning -> colors.warning to Icons.Outlined.Wallet
+        SauceStatusTone.Success -> colors.success to Icons.Outlined.CheckCircle
+    }
+    OrderDetailNotice(title, palette, icon, description, actions = null)
 }
 
 @Composable

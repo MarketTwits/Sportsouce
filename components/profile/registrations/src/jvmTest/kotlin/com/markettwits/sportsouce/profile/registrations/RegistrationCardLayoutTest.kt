@@ -21,12 +21,19 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.arkivanov.decompose.value.MutableValue
+import com.markettwits.core.time.BaseTimeMapper
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.cloud.model.registrations.ExternalRegistration
 import com.markettwits.sportsouce.profile.cloud.model.registrations.RegistrationOption
 import com.markettwits.sportsouce.profile.cloud.model.registrations.RegistrationOptions
+import com.markettwits.sportsouce.profile.cloud.model.registrations.UserRegistration
+import com.markettwits.sportsouce.profile.registrations.data.mapper.UserRegistrationsMapperBase
 import com.markettwits.sportsouce.profile.registrations.domain.*
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.MemberResultsCard
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.OrderStartCard
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderOverviewTab
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderMembersTab
@@ -170,6 +177,77 @@ class RegistrationCardLayoutTest {
                 scene.sendPointerEvent(PointerEventType.Press, link.boundsInRoot.center)
                 scene.sendPointerEvent(PointerEventType.Release, link.boundsInRoot.center)
                 assertTrue(opened)
+            }
+        }
+    }
+
+    @Test
+    fun ticketKeepsTheRegistrationNumberStatusAndDistanceTogetherAndPaymentFocusable() {
+        val registration = order(StartOrderPaymentStatus.NotPaid()).copy(
+            dateStartCloud = "2099-12-20T05:00:00Z", paymentCode = 0,
+        )
+        for ((theme, palette) in listOf("light" to LightSauceColors, "dark" to DarkSauceColors, "black" to DeepBlackSauceColors)) {
+            for ((width, font) in listOf(390 to 1f, 320 to 2f)) {
+                var payments = 0
+                ImageComposeScene(width, 1550, density = Density(1f, font)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                            Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                                OrderOverviewTab(
+                                    registration, StartPriceResult.Success("1 020"), options = null, onOpenStart = {},
+                                    onPay = { payments++ }, onUpdatePrice = {}, onHelp = {}, onChangeDistance = {},
+                                    onManageOptions = null, onRefund = null,
+                                )
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val number = assertNotNull(scene.text("№ 52803")).boundsInRoot
+                    val status = assertNotNull(scene.text(registration.payment.title)).boundsInRoot
+                    val distance = assertNotNull(scene.text("Ретро кросс 2020")).boundsInRoot
+                    assertFalse(number.overlaps(status))
+                    assertTrue(maxOf(status.bottom, number.bottom) <= distance.top)
+                    assertTrue(distance.bottom < assertNotNull(scene.text("Оплатить 1 020 ₽")).boundsInRoot.top)
+                    scene.assertTextFits()
+                    scene.save("registration-ticket-$theme-$width")
+                    var pay = assertNotNull(scene.text("Оплатить 1 020 ₽"))
+                    while (!pay.config.contains(SemanticsActions.OnClick)) pay = assertNotNull(pay.parent)
+                    assertTrue(pay.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    scene.click("Оплатить 1 020 ₽")
+                    assertEquals(1, payments)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun archivedAndRefundedTicketsCannotOfferSlotPaymentOrInventAMissingNumber() {
+        val past = order(StartOrderPaymentStatus.Success()).copy(
+            id = 0, dateStartCloud = "2020-08-14T00:00:00Z", paymentCode = 1, members = emptyList(),
+        )
+        for (refunded in listOf(false, true)) {
+            ImageComposeScene(320, 900) {
+                SauceTheme {
+                    OrderOverviewTab(
+                        past.copy(isRefunded = refunded), StartPriceResult.Success("1 020"), options = null,
+                        onOpenStart = null, onPay = {}, onUpdatePrice = {}, onHelp = {}, onChangeDistance = {},
+                        onManageOptions = null, onRefund = null,
+                    )
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNull(scene.text("№ 0"))
+                assertNull(scene.text("Дистанция"))
+                assertNull(scene.text("Оплатить 1 020 ₽"))
+                if (refunded) {
+                    assertNotNull(scene.text("Возврат оформлен"))
+                    assertNull(scene.text("Оплачено"))
+                } else {
+                    assertNotNull(scene.text("Старт завершён"))
+                    assertNotNull(scene.text("Оплачено"))
+                }
             }
         }
     }
@@ -337,6 +415,81 @@ class RegistrationCardLayoutTest {
         val node = assertNotNull(text(label), "Missing $label")
         sendPointerEvent(PointerEventType.Press, node.boundsInRoot.center)
         sendPointerEvent(PointerEventType.Release, node.boundsInRoot.center)
+    }
+
+    private val finish = StartOrderMemberResult(
+        bodyNumber = "007", circles = mapOf(2 to "00:20:01", 1 to "00:19:00"), distance = "10 км",
+        id = 1, memberStartId = 2, userName = "Даниил", place = 12, result = "00:39:01.25",
+        sex = "М", shift = "+00:01:47", team = "",
+    )
+
+    @Test
+    fun finishTimeAndOrderedLapsAreReadableAfterKeyboardExpansion() {
+        val registration = order(StartOrderPaymentStatus.Success()).let {
+            it.copy(members = listOf(it.members.single().copy(results = listOf(finish.copy(distance = "10 км_М")))))
+        }
+        for ((dark, width, scale) in listOf(Triple(false, 390, 1f), Triple(true, 320, 2f))) {
+            ImageComposeScene(width, 2300, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                            OrderMembersTab(registration, null, null, null, null, null, null)
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNull(scene.text(finish.result))
+                var action = assertNotNull(scene.text("Результаты"))
+                while (!action.config.contains(SemanticsActions.OnClick)) action = assertNotNull(action.parent)
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                scene.settle()
+                for (value in listOf("10 км · М", finish.result, "12", "007", finish.shift, "00:19:00", "00:20:01")) {
+                    assertNotNull(scene.text(value), value)
+                }
+                val first = assertNotNull(scene.text("Круг 1")).boundsInRoot
+                val second = assertNotNull(scene.text("Круг 2")).boundsInRoot
+                assertTrue(first.bottom <= second.top)
+                assertNull(scene.text("Круг 3"))
+                scene.assertTextFits()
+                scene.save("registration-finish-$width")
+            }
+        }
+    }
+
+    @Test
+    fun registrationResponseKeepsOneBasedArrayLapsAndNeverInventsRank999() {
+        val response = Json.decodeFromString<UserRegistration>(
+            """{"id":42,"combo_id":null,"members":[{"distance_id":null,"distance_relation":null,
+               "results":[{"id":1,"member_start_id":2,"start_id":3,"circles":["00:19:00","00:20:01"]}]}]}""",
+        )
+        val result = UserRegistrationsMapperBase(BaseTimeMapper()).map(response).members.single().results.single()
+        assertEquals(0, result.place)
+        assertEquals(finish.circles, result.circles)
+    }
+
+    @Test
+    fun absentRankAndPlaceholderTimesAreHiddenWithoutRenumberingLegacyLaps() {
+        var result by mutableStateOf(finish.copy(
+            bodyNumber = "0", result = "DNF", place = 0, shift = "+00:00:00.00",
+            circles = mapOf(0 to "00:14:00", 1 to "00:00:00", 2 to "00:15:03"),
+        ))
+        ImageComposeScene(320, 1100, density = Density(1f, 1.5f)) {
+            SauceTheme { MemberResultsCard(result) }
+        }.use { scene ->
+            scene.settle()
+            for (absent in listOf("Стартовый номер", "Время", "Место", "999", "Отставание от лидера", "Круг 2", "00:00:00")) {
+                assertNull(scene.text(absent))
+            }
+            for (present in listOf("DNF", "Круг 1", "Круг 3")) assertNotNull(scene.text(present))
+            result = finish.copy(place = 999, result = "00:00:00", circles = emptyMap())
+            scene.settle()
+            assertNotNull(scene.text("999"))
+            assertNull(scene.text("Время"))
+            assertNull(scene.text("Круги"))
+        }
     }
 
     @Test

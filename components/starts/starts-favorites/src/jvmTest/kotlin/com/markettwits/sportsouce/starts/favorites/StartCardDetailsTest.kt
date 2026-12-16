@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
@@ -35,6 +37,41 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartCardDetailsTest {
+    @Test
+    fun previewKeepsOneFocusableMenuAndStableTouchTargetsAcrossEffects() {
+        for ((dark, black, effects) in listOf(
+            Triple(false, false, SauceEffects.Full),
+            Triple(true, false, SauceEffects.Moderate),
+            Triple(true, true, SauceEffects.Minimal),
+        )) {
+            val shared = mutableListOf<String>()
+            scene(Favorites(), dark = dark, black = black, effects = effects, onShare = shared::add).use { scene ->
+                scene.settle()
+                scene.tap(scene.moreButton())
+                scene.settle()
+                fun action(title: String) = scene.text(title).clickableAncestor()
+                val save = action("В избранное").boundsInRoot
+                val share = action("Поделиться").boundsInRoot
+                assertTrue(save.height >= 48 && share.height >= 48)
+                assertEquals(save.left, share.left, 1f)
+                assertEquals(save.right, share.right, 1f)
+                assertTrue(save.bottom <= share.top)
+                assertTrue(share.bottom <= scene.text("Место проведения").boundsInRoot.top)
+                assertTrue(action("Поделиться").config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(action("Поделиться").config[SemanticsProperties.Focused])
+                scene.clickText("Поделиться")
+                assertEquals(1, shared.size)
+                scene.clickText("В избранное")
+                assertEquals(save, action("Убрать из избранного").boundsInRoot)
+                assertEquals(share, action("Поделиться").boundsInRoot)
+                scene.save("start-preview-$effects")
+                scene.clickText("Закрыть")
+                assertFalse(scene.hasText("Поделиться"))
+            }
+        }
+    }
+
     @Test
     fun moreButtonKeepsStandardSizeAndOpensDetailsAtBothScales() {
         for ((width, fontScale, dark) in listOf(Triple(390, 1f, false), Triple(390, 1f, true), Triple(320, 2f, false))) {
@@ -334,6 +371,7 @@ class StartCardDetailsTest {
         hapticFeedback: HapticFeedback? = null,
         haptics: Boolean = true,
         black: Boolean = false,
+        effects: SauceEffects = SauceEffects.Full,
         visible: () -> Boolean = { true },
         onShare: (String) -> Unit = {},
     ) = ImageComposeScene(width, 850, density = Density(1f, fontScale)) {
@@ -343,9 +381,11 @@ class StartCardDetailsTest {
                     LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current),
                     LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(fontScale == 1f) },
                 ) {
-                    SauceHapticFeedbackProvider(haptics) {
-                        StartCardDetailsHost(favorites, onShare) {
-                            if (visible()) StartCardV2(start = item, posterList = "starts-0", onItemClick = onOpen)
+                    SauceEffectsProvider(effects) {
+                        SauceHapticFeedbackProvider(haptics) {
+                            StartCardDetailsHost(favorites, onShare) {
+                                if (visible()) StartCardV2(start = item, posterList = "starts-0", onItemClick = onOpen)
+                            }
                         }
                     }
                 }

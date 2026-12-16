@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.starts.common.presentation
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
@@ -42,6 +43,7 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.theme.saucePressFeedback
 import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -63,13 +65,16 @@ fun StartCardV3(
     val organizerLogo = organizer?.photo?.fullPath?.takeIf { it.isNotBlank() }
     val slotsText = start.slots.toSlotsText()
 
+    val tint = rememberPosterTint(start.image)
+    val interactions = remember { MutableInteractionSource() }
     OnBackgroundCard(
+        interactionSource = interactions,
         modifier = modifier
             .fillMaxWidth()
-            .padding(10.dp),
+            .padding(10.dp).saucePressFeedback(interactions),
         onClick = { origin?.open { onItemClick(start) } ?: onItemClick(start) }
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().posterGlow(tint, landscape = true)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -87,6 +92,7 @@ fun StartCardV3(
                     contentDescription = start.name,
                     transitionAnchor = origin?.anchor,
                     preview = origin?.preview,
+                    onCoverColor = tint?.let { state -> { state.value = it } },
                 )
 
                 Column(
@@ -95,7 +101,7 @@ fun StartCardV3(
                         .align(Alignment.BottomStart),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    StartStatusBadge(statusCode = start.statusCode.id, modifier = Modifier.heightIn(min = 32.dp), compact = isCompactScreen)
+                    CardStatus(statusCode = start.statusCode.id, compact = isCompactScreen)
 
                     StartCardV3ImageOverlayBadge(
                         text = start.displayDate,

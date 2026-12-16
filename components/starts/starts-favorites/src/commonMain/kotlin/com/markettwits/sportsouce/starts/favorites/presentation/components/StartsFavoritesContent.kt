@@ -5,12 +5,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
@@ -49,6 +49,7 @@ internal fun StartsFavoritesContent(
             if (loading || items.isNotEmpty()) key(loading) {
                 SauceSkeletonGroup(active = loading, contentDescription = "Загрузка избранного") {
                     SauceLazyVerticalGrid(
+                        scrollToTop = true,
                         modifier = Modifier.fillMaxSize(),
                         columns = GridCells.Adaptive(minSize = 320.dp * LocalDensity.current.fontScale),
                         contentPadding = PaddingValues(SauceSpacing.large),
@@ -62,9 +63,10 @@ internal fun StartsFavoritesContent(
                                 Box(header) {
                                     SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.35f))
                                 }
-                            } else Text(
+                            } else SauceAnimatedCount(
                                 modifier = header,
-                                text = "В избранном: ${items.size}",
+                                count = items.size,
+                                prefix = "В избранном: ",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = SauceTheme.colors.textSecondary,
                             )

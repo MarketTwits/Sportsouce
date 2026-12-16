@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.starts.favorites.presentation.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.*
@@ -22,10 +21,12 @@ import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
-import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
-import com.markettwits.core_ui.items.theme.rememberSaucePulse
+import com.markettwits.sportsouce.starts.common.presentation.rememberFavoriteFeedback
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.StartDateBadge
+import com.markettwits.sportsouce.starts.common.presentation.StartDistanceRow
+import com.markettwits.sportsouce.starts.common.presentation.StartLocationRow
 import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsColor
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsIcon
@@ -40,7 +41,6 @@ fun FavoriteStartCard(
     onFavoriteClick: (StartsListItem) -> Unit,
     onAddToFavorites: (StartsListItem) -> Unit,
 ) {
-    val colors = SauceTheme.colors
     val origin = if (isRemoved) null else rememberPosterOrigin("favorites", start.id, start.image)
     val favorite: @Composable () -> Unit = {
         FavoriteAction(isDeleting, isRemoved) {
@@ -50,14 +50,10 @@ fun FavoriteStartCard(
     FavoriteLayout(
         modifier = modifier, onClick = { origin?.open { onItemClick(start) } ?: onItemClick(start) },
         title = { FavoriteTitle(start.name) }, poster = { FavoritePoster(start.image, it, origin) },
-        date = { FavoriteDate(start.displayDate, maxLines = it) }, favorite = favorite,
+        date = { StartDateBadge(start.displayDate, maxLines = it) }, favorite = favorite,
         status = { StartStatusBadge(statusCode = start.statusCode.id, compact = true) },
     ) {
-        if (start.place.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.LocationOn, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
-            Text(start.place, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        StartLocationRow(start.place)
         FavoriteSportAndDistance(start)
     }
 }
@@ -75,12 +71,11 @@ internal fun FavoriteStartSkeleton(modifier: Modifier = Modifier) {
         },
         poster = { SauceSkeleton(it, SauceShapes.badge) },
         date = { maxLines ->
-            Column {
-                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.66f))
-                if (maxLines == 3 && LocalDensity.current.fontScale >= 1.5f) {
-                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f))
-                }
-            }
+            val lines = if (maxLines == 3 && LocalDensity.current.fontScale >= 1.5f) 2 else 1
+            SauceSkeleton(
+                Modifier.fillMaxWidth(.77f).height(sauceSkeletonLineHeight(type.labelMedium) * lines + SauceSpacing.small),
+                SauceShapes.badge,
+            )
         },
         favorite = { SauceSkeleton(Modifier.size(SauceSizes.touchTarget), SauceShapes.button) },
         status = {
@@ -89,10 +84,7 @@ internal fun FavoriteStartSkeleton(modifier: Modifier = Modifier) {
             SauceSkeleton(Modifier.width(width).height(labelHeight + 10.dp))
         },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            SauceSkeleton(Modifier.padding(top = 2.dp).size(SauceSpacing.large), SauceShapes.button)
-            SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.72f))
-        }
+        FavoriteDetailSkeleton(Modifier, .72f)
         FavoriteMetadata(
             sport = {
                 Row(it, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +92,7 @@ internal fun FavoriteStartSkeleton(modifier: Modifier = Modifier) {
                     SauceSkeletonLine(type.bodySmall, Modifier.width(SauceSizes.touchTarget))
                 }
             },
-            distance = { Box(it) { SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f)) } },
+            distance = { FavoriteDetailSkeleton(it, .68f) },
         )
     }
 }
@@ -120,7 +112,7 @@ private fun FavoriteLayout(
         Column(Modifier.padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
-                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                         title(true)
                         Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                             poster(Modifier.size(56.dp, 64.dp))
@@ -130,7 +122,7 @@ private fun FavoriteLayout(
                         status()
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    poster(Modifier.size(72.dp, 96.dp))
+                    poster(Modifier.size(80.dp, 108.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                         title(false)
                         date(2)
@@ -151,9 +143,13 @@ private fun FavoriteTitle(title: String) {
 }
 
 @Composable
-private fun FavoriteDate(date: String, maxLines: Int = 2) {
-    if (date.isNotBlank()) Text(date, style = MaterialTheme.typography.bodySmall,
-        color = SauceTheme.colors.textSecondary, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+private fun FavoriteDetailSkeleton(modifier: Modifier, fraction: Float) {
+    val height = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
+    Row(modifier.heightIn(min = height), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically) {
+        SauceSkeleton(Modifier.size(14.dp), SauceShapes.button)
+        SauceSkeletonLine(MaterialTheme.typography.bodySmall, Modifier.fillMaxWidth(fraction))
+    }
 }
 
 @Composable
@@ -163,7 +159,7 @@ private fun FavoriteSportAndDistance(start: StartsListItem) {
     if (sport == null && description.isBlank()) return
     FavoriteMetadata(
         sport = { if (sport != null) FavoriteSport(sport, it) },
-        distance = { FavoriteDistance(description, it) },
+        distance = { StartDistanceRow(description, it) },
     )
 }
 
@@ -172,7 +168,7 @@ private fun FavoriteMetadata(sport: @Composable (Modifier) -> Unit, distance: @C
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val sportMaxWidth = maxWidth * 0.45f
         if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 sport(Modifier)
                 distance(Modifier)
             }
@@ -202,14 +198,8 @@ internal fun favoriteDistanceLabel(html: String): String {
 }
 
 @Composable
-private fun FavoriteDistance(distance: String, modifier: Modifier = Modifier) {
-    if (distance.isNotBlank()) HtmlText(text = distance, modifier = modifier, style = MaterialTheme.typography.bodySmall,
-        color = SauceTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, showImages = false)
-}
-
-@Composable
 private fun FavoriteAction(isDeleting: Boolean, isRemoved: Boolean, onClick: () -> Unit) {
-    val pulse = rememberSaucePulse(if (isRemoved) 0 else 1)
+    val pulse = rememberFavoriteFeedback(if (isRemoved) 0 else 1)
     val colors = SauceTheme.colors
     IconButton(
         onClick = onClick,

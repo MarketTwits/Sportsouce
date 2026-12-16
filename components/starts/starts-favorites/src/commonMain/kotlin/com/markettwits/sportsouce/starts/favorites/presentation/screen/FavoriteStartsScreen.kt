@@ -38,7 +38,7 @@ fun FavoriteStartsScreen(component: StartsFavoritesComponent) {
         previousRemovals = state.removedStartIds
         val start = state.starts.lastOrNull { it.id in removed } ?: return@LaunchedEffect
         scope.launch {
-            snackbarHostState.showUndoSnackbar("«${start.name}» удалён из избранного") {
+            snackbarHostState.showUndoSnackbar("Убрано из избранного") {
                 component.obtainEvent(StartsPopularStore.Intent.OnClickAddStart(start))
             }
         }

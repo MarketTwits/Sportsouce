@@ -1,13 +1,16 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -31,6 +34,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -46,6 +51,8 @@ import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -58,6 +65,7 @@ class StartCardPreview internal constructor(
     val start: StartsListItem,
     val isAttached: () -> Boolean,
     val open: () -> Unit,
+    val poster: Painter?,
     val restoreFocus: () -> Unit,
 )
 
@@ -85,15 +93,18 @@ fun StartCardV2(
     }
     fun showPreview(focus: FocusRequester) {
         if (!attached || openDetails == null) return
-        openDetails(StartCardPreview(start, { attached }, openStart) {
+        val poster = origin?.anchor?.snapshot()?.painter ?: origin?.preview
+        openDetails(StartCardPreview(start, { attached }, openStart, poster) {
             if (attached && inputMode.inputMode == InputMode.Keyboard) focus.requestFocus()
         })
     }
     val onMoreClick = openDetails?.let { { showPreview(menuFocus) } }
     val scope = rememberCoroutineScope()
+    val liftEnabled = LocalSauceEffects.current != SauceEffects.Minimal
     val lift = remember(start.id) { Animatable(0f) }
     fun onHold() {
         showPreview(cardFocus)
+        if (!liftEnabled) return
         scope.launch {
             lift.animateTo(1f, SauceMotion.press())
             lift.animateTo(0f, SauceMotion.feedback())
@@ -101,10 +112,20 @@ fun StartCardV2(
     }
     val supportsPreview = openDetails != null && posterList != null
     val interactions = remember { MutableInteractionSource() }
+    val tint = rememberPosterTint(start.image)
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .98f else 1f,
+        if (pressed) SauceMotion.press() else SauceMotion.feedback(), label = "Start card press")
+    var shortTitle by remember(start.name) { mutableStateOf(false) }
     StartCardLayout(
         modifier = modifier.fillMaxWidth().padding(10.dp)
-            .graphicsLayer { translationY = -SauceSpacing.extraSmall.toPx() * lift.value }
+            .graphicsLayer {
+                translationY = -SauceSpacing.extraSmall.toPx() * lift.value
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(SauceShapes.field)
+            .posterGlow(tint)
             .focusRequester(cardFocus)
             .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
             .combinedClickable(
@@ -116,19 +137,33 @@ fun StartCardV2(
                 onClick = openStart,
             ),
         poster = { large, menuOnPoster ->
-            StartPoster(origin, start.image, start.statusCode.id, large, menuFocus, onMoreClick.takeIf { menuOnPoster })
+            StartPoster(
+                origin, start.image, start.statusCode.id, large, menuFocus,
+                onMoreClick = onMoreClick.takeIf { menuOnPoster },
+                onColor = tint?.let { state -> { state.value = it } },
+            )
         },
         title = { large, menuOnPoster ->
-            if (large) StartTitle(start.name, Modifier, maxLines = 3)
-            else Box(Modifier.fillMaxWidth()) {
-                val showMenu = !menuOnPoster && onMoreClick != null
-                StartTitle(start.name, Modifier.padding(end = if (showMenu) SauceSizes.touchTarget else SauceSpacing.small))
-                if (onMoreClick != null && !menuOnPoster) {
-                    StartCardMoreButton(onMoreClick, Modifier.align(Alignment.TopEnd).focusRequester(menuFocus))
-                }
-            }
+            val end = if (!menuOnPoster && onMoreClick != null) SauceSizes.touchTarget else SauceSpacing.small
+            Text(
+                text = start.name.trim(),
+                modifier = Modifier.padding(end = end),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = if (large) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+                color = SauceTheme.colors.textPrimary,
+                onTextLayout = { shortTitle = it.lineCount == 1 },
+            )
         },
-        metadata = { StartMetadata(start, showStatus = it) },
+        menu = {
+            if (onMoreClick != null) StartCardMoreButton(onMoreClick, Modifier.focusRequester(menuFocus))
+        },
+        metadata = { large, menuOnPoster ->
+            // Only a short title puts the date beside the menu's 48 dp touch target.
+            val besideMenu = shortTitle && !menuOnPoster && onMoreClick != null
+            StartMetadata(start, showStatus = large,
+                modifier = if (besideMenu) Modifier.padding(end = SauceSizes.touchTarget) else Modifier)
+        },
         location = { StartLocationAndDistance(start) },
     )
 }
@@ -151,7 +186,7 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
                 }
             }
         },
-        metadata = { large ->
+        metadata = { large, _ ->
             val line = sauceSkeletonLineHeight(type.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
@@ -161,8 +196,12 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
         },
         location = {
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.82f))
-                SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.5f))
+                for (width in listOf(.82f, .5f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                        SauceSkeleton(Modifier.size(14.dp), SauceShapes.button)
+                        SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(width))
+                    }
+                }
             }
         },
     )
@@ -175,7 +214,8 @@ private fun StartCardLayout(
     modifier: Modifier,
     poster: @Composable (Boolean, Boolean) -> Unit,
     title: @Composable (Boolean, Boolean) -> Unit,
-    metadata: @Composable (Boolean) -> Unit,
+    menu: @Composable () -> Unit = {},
+    metadata: @Composable (Boolean, Boolean) -> Unit,
     location: @Composable () -> Unit,
 ) {
     val large = LocalDensity.current.fontScale >= 1.3f
@@ -187,7 +227,7 @@ private fun StartCardLayout(
                     poster(true, true)
                     Box(Modifier.weight(1f).padding(start = SauceSpacing.medium)) { title(true, true) }
                 }
-                metadata(true)
+                metadata(true, true)
                 location()
             }
         } else {
@@ -195,27 +235,23 @@ private fun StartCardLayout(
                 poster(false, menuOnPoster)
                 Column(
                     Modifier.weight(1f).padding(start = SauceSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                 ) {
-                    title(false, menuOnPoster)
-                    metadata(false)
+                    Box(Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = SauceSpacing.extraSmall),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                        ) {
+                            title(false, menuOnPoster)
+                            metadata(false, menuOnPoster)
+                        }
+                        if (!menuOnPoster) Box(Modifier.align(Alignment.TopEnd)) { menu() }
+                    }
                     location()
                 }
             }
         }
     }
-}
-
-@Composable
-private fun StartTitle(name: String, modifier: Modifier, maxLines: Int = 2) {
-    Text(
-        text = name,
-        modifier = modifier,
-        style = MaterialTheme.typography.titleSmall,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-        color = SauceTheme.colors.textPrimary,
-    )
 }
 
 @Composable
@@ -226,6 +262,7 @@ private fun StartPoster(
     largeText: Boolean,
     menuFocus: FocusRequester,
     onMoreClick: (() -> Unit)?,
+    onColor: ((Color) -> Unit)?,
 ) {
     val colors = SauceTheme.colors
     Box(
@@ -238,11 +275,12 @@ private fun StartPoster(
             Modifier.fillMaxSize().then(origin?.anchor?.modifier(SauceShapes.card) ?: Modifier),
             transitionAnchor = origin?.anchor,
             preview = origin?.preview,
+            onCoverColor = onColor,
         )
         if (!largeText) {
-            StartStatusBadge(
+            CardStatus(
                 statusCode = statusCode,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall).heightIn(min = 32.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall),
                 compact = true,
             )
         }
@@ -267,27 +305,19 @@ private fun StartCardMoreButton(onClick: () -> Unit, modifier: Modifier, overPos
 }
 
 @Composable
-private fun StartMetadata(start: StartsListItem, showStatus: Boolean) {
+private fun StartMetadata(start: StartsListItem, showStatus: Boolean, modifier: Modifier) {
     if (!showStatus && start.displayDate.isBlank() && !start.hasAlbums && !start.hasResults) return
     val colors = SauceTheme.colors
     val typography = MaterialTheme.typography
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
         if (showStatus) {
-            StartStatusBadge(start.statusCode.id, Modifier.heightIn(min = SauceSpacing.section), compact = true)
+            CardStatus(start.statusCode.id, compact = true, minHeight = SauceSpacing.section)
         }
-        if (start.displayDate.isNotBlank()) {
-            Text(
-                text = start.displayDate,
-                modifier = Modifier.width(IntrinsicSize.Max)
-                    .background(colors.surfaceSubtle, SauceShapes.badge)
-                    .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
-                style = typography.labelMedium,
-                color = colors.textSecondary,
-            )
-        }
+        StartDateBadge(start.displayDate)
         if (start.hasAlbums) {
             Row(
                 modifier = Modifier
@@ -336,43 +366,66 @@ private fun StartMetadata(start: StartsListItem, showStatus: Boolean) {
 }
 
 @Composable
+fun StartDateBadge(date: String, maxLines: Int = Int.MAX_VALUE) {
+    if (date.isBlank()) return
+    Text(
+        text = date,
+        modifier = Modifier.width(IntrinsicSize.Max)
+            .background(SauceTheme.colors.surfaceSubtle, SauceShapes.badge)
+            .padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.extraSmall),
+        style = MaterialTheme.typography.labelMedium,
+        color = SauceTheme.colors.textSecondary,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
 private fun StartLocationAndDistance(start: StartsListItem) {
-    val colors = SauceTheme.colors
-    val typography = MaterialTheme.typography
     Column(
         modifier = Modifier.padding(end = SauceSpacing.small),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
-        if (start.place.isNotBlank()) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.LocationOn,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = colors.textMuted,
-                )
-                Text(
-                    text = start.place,
-                    style = typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        StartLocationRow(start.place)
+        StartDistanceRow(start.distance)
+    }
+}
+
+@Composable
+fun StartLocationRow(place: String) {
+    if (place.isNotBlank()) StartDetailRow(Icons.Outlined.LocationOn) {
+        Text(
+            text = place,
+            style = MaterialTheme.typography.bodySmall,
+            color = SauceTheme.colors.textSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun StartDistanceRow(distance: String, modifier: Modifier = Modifier) {
+    if (distance.isNotBlank()) StartDetailRow(Icons.Default.NearMe, modifier) {
+        HtmlText(
+            text = distance.trim(),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = SauceTheme.colors.textSecondary,
+            showImages = false,
+            showLinks = false,
+        )
+    }
+}
+
+@Composable
+private fun StartDetailRow(icon: ImageVector, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+        Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(14.dp), tint = SauceTheme.colors.textMuted)
         }
-        if (start.distance.isNotBlank()) {
-            HtmlText(
-                text = start.distance,
-                style = typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                color = colors.textSecondary,
-                showImages = false,
-                showLinks = false,
-            )
-        }
+        Box(Modifier.weight(1f)) { content() }
     }
 }

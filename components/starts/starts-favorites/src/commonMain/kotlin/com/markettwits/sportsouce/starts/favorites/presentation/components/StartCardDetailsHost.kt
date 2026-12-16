@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.starts.favorites.presentation.components
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -12,7 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -27,22 +33,30 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
+import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.image.CoverBackdrop
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.core_ui.items.theme.rememberSaucePulse
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.domain.startWebsiteUrl
 import com.markettwits.sportsouce.starts.common.presentation.LocalOpenStartCardDetails
 import com.markettwits.sportsouce.starts.common.presentation.StartCardPreview
+import com.markettwits.sportsouce.starts.common.presentation.StartDateBadge
 import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
+import com.markettwits.sportsouce.starts.common.presentation.rememberFavoriteFeedback
 import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +82,7 @@ fun StartCardDetailsHost(
         SideEffect { selected = null }
         return
     }
-    StartCardDetailsSheet(preview.start, favorites, scope, writes, onShare) { navigate ->
+    StartCardDetailsSheet(preview, favorites, scope, writes, onShare) { navigate ->
         if (selected === preview) {
             selected = null
             scope.launch {
@@ -85,7 +99,7 @@ fun StartCardDetailsHost(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StartCardDetailsSheet(
-    start: StartsListItem,
+    preview: StartCardPreview,
     favorites: StartFavoritesRepository,
     scope: CoroutineScope,
     writes: MutableMap<Int, Job>,
@@ -93,6 +107,7 @@ private fun StartCardDetailsSheet(
     onDismiss: (navigate: Boolean) -> Unit,
 ) {
     val colors = SauceTheme.colors
+    val start = preview.start
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -131,9 +146,12 @@ private fun StartCardDetailsSheet(
                 modifier = Modifier.weight(1f, fill = false).fillMaxWidth().sauceVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
             ) {
-                StartPreviewHeader(start)
-                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                StartPreviewPanel(start, preview.poster) {
                     FavoriteAction(start, favorites, scope, writes)
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = SauceSpacing.medium * 2 + SauceSizes.icon, end = SauceSpacing.medium),
+                        color = colors.border,
+                    )
                     PreviewAction(title = "Поделиться", onClick = {
                         onShare(startWebsiteUrl(start.id, start.slug))
                     }) {
@@ -158,36 +176,85 @@ private fun StartCardDetailsSheet(
     }
 }
 
+/** The sheet owns dragging, dismissal and focus. Reveal the preview without moving its anchors. */
 @Composable
-private fun StartPreviewHeader(start: StartsListItem) {
-    if (start.image.isBlank()) {
-        StartPreviewTitle(start)
-        return
-    }
+private fun StartPreviewPanel(start: StartsListItem, poster: Painter?, actions: @Composable () -> Unit) {
     val colors = SauceTheme.colors
+    val minimal = LocalSauceEffects.current == SauceEffects.Minimal
+    val reveal = remember { Animatable(if (minimal) 1f else 0f) }
+    LaunchedEffect(minimal) {
+        if (minimal) reveal.snapTo(1f)
+        else reveal.animateTo(1f, tween(SauceMotion.progressMillis, easing = SauceMotion.feedbackEasing))
+    }
     CoverBackdrop(start.image) { tint, onColor ->
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().background(
-                Brush.horizontalGradient(listOf(tint.value, colors.surface)),
-                SauceShapes.card,
-            ).padding(SauceSpacing.medium),
-        ) {
-            val wide = maxWidth >= SauceSizes.touchTarget * 6 && LocalDensity.current.fontScale < 1.3f
-            val poster = Modifier.width(SauceSizes.touchTarget * 2.5f).aspectRatio(.8f).clip(SauceShapes.field)
-            if (wide) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SauceCoverImage(start.image, poster, onCoverColor = onColor)
-                    StartPreviewTitle(start)
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(.2f, 0f)
+                    scaleX = .94f + .06f * reveal.value
+                    scaleY = scaleX
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                    SauceCoverImage(start.image, poster.align(Alignment.CenterHorizontally), onCoverColor = onColor)
-                    StartPreviewTitle(start)
+                .clip(SauceShapes.card)
+                .drawWithCache {
+                    val wash = Brush.horizontalGradient(listOf(tint.value, colors.surfaceSubtle))
+                    onDrawBehind { drawRect(wash) }
+                }
+                .padding(SauceSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= SauceSizes.touchTarget * 6 && LocalDensity.current.fontScale < 1.3f
+                val frame = Modifier.width(SauceSizes.touchTarget * 2).aspectRatio(.8f).clip(SauceShapes.field)
+                val image: @Composable (Modifier) -> Unit = { modifier ->
+                    SauceCoverImage(
+                        start.image, modifier, preview = poster,
+                        onCoverColor = if (!minimal && colors.imageBackdropTintEnabled) onColor else null,
+                    )
+                }
+                if (wide) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        image(frame)
+                        StartPreviewTitle(start)
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                        if (start.image.isNotBlank()) image(frame.align(Alignment.CenterHorizontally))
+                        StartPreviewTitle(start)
+                    }
                 }
             }
+            PreviewMenu(tint, Modifier.graphicsLayer {
+                val progress = ((reveal.value - .3f) / .7f).coerceIn(0f, 1f)
+                translationY = -SauceSpacing.medium.toPx() * (1f - progress)
+                alpha = progress
+            }, actions)
+        }
+    }
+}
+
+/** Only the two action rows share a glass layer. Never capture the scrolling sheet or the list below. */
+@Composable
+private fun PreviewMenu(tint: State<Color>, modifier: Modifier, actions: @Composable () -> Unit) {
+    val colors = SauceTheme.colors
+    val glass = rememberSauceTopBarState(floating = true, containerColor = colors.surface)
+    CompositionLocalProvider(LocalSauceTopBar provides glass) {
+        Box(modifier.fillMaxWidth()) {
+            if (LocalSauceEffects.current != SauceEffects.Minimal) {
+                SauceTopBarBackdrop(Modifier.matchParentSize().clip(SauceShapes.field)) {
+                    Spacer(Modifier.matchParentSize().drawWithCache {
+                        val backdrop = Brush.horizontalGradient(listOf(tint.value, colors.actionSoft, colors.surface))
+                        onDrawBehind { drawRect(backdrop) }
+                    })
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().sauceLiquidGlassSurface(
+                    shape = SauceShapes.field, shadowElevation = SauceSpacing.extraSmall, showSpecularHighlight = false,
+                ),
+            ) { actions() }
         }
     }
 }
@@ -196,9 +263,7 @@ private fun StartPreviewHeader(start: StartsListItem) {
 private fun StartPreviewTitle(start: StartsListItem) {
     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
         Text(start.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        if (start.displayDate.isNotBlank()) {
-            Text(start.displayDate, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-        }
+        StartDateBadge(start.displayDate)
         StartStatusBadge(statusCode = start.statusCode.id)
     }
 }
@@ -211,7 +276,7 @@ private fun FavoriteAction(
     writes: MutableMap<Int, Job>,
 ) {
     var additions by remember(start.id) { mutableIntStateOf(0) }
-    val pulse = rememberSaucePulse(additions)
+    val pulse = rememberFavoriteFeedback(additions)
     var state by remember(favorites) { mutableStateOf<FavoriteState>(FavoriteState.Checking) }
     val haptics = rememberSauceHaptics()
     val colors = SauceTheme.colors
@@ -258,7 +323,7 @@ private fun FavoriteAction(
             FavoriteState.SignInRequired -> {
                 Text(
                     text = "Войдите в аккаунт, чтобы сохранять старты в избранное.",
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.padding(SauceSpacing.medium).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
@@ -325,7 +390,7 @@ private fun PreviewAction(
 ) {
     val colors = SauceTheme.colors
     SauceClickTarget(
-        modifier = modifier.fillMaxWidth().background(colors.surfaceSubtle, SauceShapes.field),
+        modifier = modifier.fillMaxWidth(),
         enabled = onClick != null,
         onClick = { onClick?.invoke() },
     ) {
@@ -344,7 +409,7 @@ private fun PreviewAction(
 private fun FavoriteError(message: String) {
     Text(
         text = message,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(SauceSpacing.medium).semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodySmall,
         color = SauceTheme.colors.danger.content,
     )

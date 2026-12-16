@@ -1,9 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.start.components
 
-import com.markettwits.core_ui.items.theme.rememberSaucePulse
-
 import androidx.compose.animation.AnimatedContent
-import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -15,16 +12,18 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import com.markettwits.core_ui.items.theme.SauceTheme
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionButton
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionGlass
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.starts.common.presentation.rememberFavoriteFeedback
 
 @Composable
 internal fun StartFavoriteActionButton(
@@ -33,7 +32,15 @@ internal fun StartFavoriteActionButton(
     isFavorite: Boolean,
     onClick: () -> Unit,
 ) {
-    val pulse = rememberSaucePulse(if (isFavorite) 1 else 0)
+    var requested by remember { mutableStateOf(false) }
+    var additions by remember { mutableIntStateOf(0) }
+    val feedback = rememberFavoriteFeedback(additions)
+    LaunchedEffect(isLoading, isFavorite) {
+        if (!isLoading) {
+            if (requested && isFavorite) additions++
+            requested = false
+        }
+    }
     SauceFloatingActionButton(
         modifier = Modifier.semantics {
             contentDescription = if (isFavorite) "Убрать старт из избранного" else "Добавить старт в избранное"
@@ -41,10 +48,16 @@ internal fun StartFavoriteActionButton(
             if (isLoading) disabled()
         },
         glass = glass,
-        onClick = { if (!isLoading) onClick() },
+        onClick = {
+            if (!isLoading) {
+                requested = !isFavorite
+                onClick()
+            }
+        },
     ) {
 
         AnimatedContent(
+            modifier = feedback,
             targetState = isLoading to isFavorite,
             transitionSpec = {
                 (fadeIn(SauceMotion.feedback()) + scaleIn(SauceMotion.feedback(), initialScale = .9f)) togetherWith
@@ -61,7 +74,7 @@ internal fun StartFavoriteActionButton(
                 )
             } else {
                 Icon(
-                    modifier = Modifier.size(20.dp).then(pulse),
+                    modifier = Modifier.size(20.dp),
                     tint = if (favorite) SauceTheme.colors.danger.content else SauceTheme.colors.textPrimary,
                     imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = null

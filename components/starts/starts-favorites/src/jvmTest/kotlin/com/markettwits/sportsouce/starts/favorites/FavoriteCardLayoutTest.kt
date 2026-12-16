@@ -86,6 +86,10 @@ class FavoriteCardLayoutTest {
                 assertEquals(before.top, first.boundsInRoot.top, 2f)
                 assertEquals(before.width, first.boundsInRoot.width, 1f)
                 assertEquals(before.height, first.boundsInRoot.height, 4f)
+                val date = scene.text(start().date).boundsInRoot
+                assertTrue(date.top >= scene.text("Кросс 0").boundsInRoot.bottom)
+                assertTrue(scene.text("Парк").boundsInRoot.top >= date.bottom)
+                assertTrue(scene.text("5 км").boundsInRoot.top >= scene.text("Парк").boundsInRoot.bottom)
                 scene.save("favorites-loaded-$width-$dark")
                 assertTrue(first.config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()

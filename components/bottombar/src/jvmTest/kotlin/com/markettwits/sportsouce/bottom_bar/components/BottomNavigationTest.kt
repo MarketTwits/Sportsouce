@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import androidx.compose.ui.geometry.Offset
@@ -46,6 +47,19 @@ import javax.imageio.ImageIO
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomNavigationTest {
+    @Test
+    fun eachDestinationKeepsItsOwnMatchingActiveAndInactiveIcon() {
+        val pairs = mapOf(
+            BottomBarConfiguration.Home to (SauceIcons.Flag to SauceIcons.FlagFilled),
+            BottomBarConfiguration.Review to (SauceIcons.Timeline to SauceIcons.TimelineFilled),
+            BottomBarConfiguration.MyStarts to (SauceIcons.Ticket to SauceIcons.TicketFilled),
+            BottomBarConfiguration.Profile to (SauceIcons.Profile to SauceIcons.ProfileFilled),
+        )
+        assertEquals(pairs, defaultMenuItems().associate {
+            it.bottomBarConfiguration to (it.unselectedIcon to it.selectedIcon)
+        })
+    }
+
     @Test
     fun crossingABoundaryOnceDoesNotRepeatHapticsOnSmallCorrections() {
         for (effects in SauceEffects.entries) {

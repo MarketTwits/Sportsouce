@@ -1,6 +1,15 @@
 package com.markettwits.core_ui.items.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import com.markettwits.core_ui.items.components.selection.SaucePagerTabs
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,6 +43,38 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class, InternalComposeUiApi::class)
 class SauceHapticsTest {
+    @Test
+    fun draggingAcrossSeveralPagerLabelsOnlyConfirmsTheFinalTab() {
+        val feedback = RecordingHaptics()
+        val labels = listOf("Моя вкладка", "Главная", "Анонсы")
+        ImageComposeScene(390, 180) {
+            SauceTheme {
+                CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                    val pager = rememberPagerState(pageCount = { labels.size })
+                    Column {
+                        SaucePagerTabs(labels, pager)
+                        HorizontalPager(pager) { Text(labels[it]) }
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            fun tabs() = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
+            val centers = tabs().map { it.boundsInRoot.center }
+            assertEquals(3, centers.size)
+            scene.sendPointerEvent(PointerEventType.Press, centers.first(), type = PointerType.Touch)
+            for (center in centers.drop(1)) {
+                scene.sendPointerEvent(PointerEventType.Move, center, type = PointerType.Touch)
+                scene.settle()
+                assertTrue(feedback.events.isEmpty())
+            }
+            scene.sendPointerEvent(PointerEventType.Release, centers.last(), type = PointerType.Touch)
+            scene.settle()
+            assertTrue(tabs().last().config.getOrNull(SemanticsProperties.Selected) == true)
+            assertEquals(listOf(HapticFeedbackType.TextHandleMove), feedback.events)
+        }
+    }
+
     @Test
     fun keyboardTabSelectionEmitsOneLightFeedback() {
         for (dark in listOf(false, true)) {

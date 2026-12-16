@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.bottom_bar.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -19,6 +20,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
+import androidx.compose.ui.geometry.Offset
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -36,6 +46,102 @@ import javax.imageio.ImageIO
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomNavigationTest {
+    @Test
+    fun crossingABoundaryOnceDoesNotRepeatHapticsOnSmallCorrections() {
+        for (effects in SauceEffects.entries) {
+            var ticks = 0
+            val haptics = object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { ticks++ }
+            }
+            val lens = NavigationLens(0)
+            val destinations = mutableListOf<Int>()
+            ImageComposeScene(320, 80) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    SauceTheme {
+                        SauceEffectsProvider(effects) {
+                            Box(Modifier.size(320.dp, 52.dp).navigationLens(lens, 4, 0, { 1f }, destinations::add))
+                        }
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                scene.sendPointerEvent(PointerEventType.Press, Offset(40f, 26f))
+                for (x in listOf(91f, 79f, 81f, 78f, 83f)) {
+                    scene.sendPointerEvent(PointerEventType.Move, Offset(x, 26f))
+                }
+                assertEquals(1, ticks)
+                assertTrue(destinations.isEmpty())
+                scene.sendPointerEvent(PointerEventType.Release, Offset(83f, 26f))
+                assertEquals(listOf(1), destinations)
+                assertEquals(0f, lens.lean)
+            }
+        }
+    }
+
+    @Test
+    fun draggedLensRelaxesGraduallyAfterReleaseWithoutChangingSelection() {
+        val lens = NavigationLens(0)
+        val activations = mutableListOf<Int>()
+        ImageComposeScene(320, 80) {
+            SauceTheme(darkTheme = true) {
+                Box(Modifier.size(320.dp, 52.dp).navigationLens(lens, 4, 0, { 1f }, activations::add))
+            }
+        }.use { scene ->
+            settle(scene)
+            var time = 1_200_000_000L
+            fun frames(count: Int) = repeat(count) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            val start = Offset(40f, 26f)
+            scene.sendPointerEvent(PointerEventType.Press, start)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(200f, 26f))
+            frames(3)
+            assertTrue(lens.lean > 0f)
+            frames(9)
+            assertTrue(lens.magnification(2) > 1f)
+            assertEquals(1f, lens.magnification(0))
+            scene.sendPointerEvent(PointerEventType.Move, start)
+            assertTrue(lens.lean < 0f)
+            val lifted = lens.magnification(0)
+            scene.sendPointerEvent(PointerEventType.Release, start)
+            frames(5)
+            val settling = lens.magnification(0)
+            assertTrue(settling > 1f && settling < lifted)
+            frames(18)
+            assertEquals(1f, lens.magnification(0))
+            assertTrue(activations.isEmpty())
+        }
+    }
+
+    @Test
+    fun slidingAcrossTheDockPreviewsUntilReleaseAndDraggingOffCancels() {
+        for (rtl in listOf(false, true)) {
+            val destinations = mutableListOf<BottomBarConfiguration>()
+            ImageComposeScene(390, 180, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                        BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, destinations::add)
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                val tabs = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
+                val centers = tabs.map { it.boundsInRoot.center }
+                scene.sendPointerEvent(PointerEventType.Press, centers.first())
+                for (target in centers.drop(1)) scene.sendPointerEvent(PointerEventType.Move, target)
+                assertTrue(destinations.isEmpty())
+                scene.sendPointerEvent(PointerEventType.Release, centers.last())
+                assertEquals(listOf<BottomBarConfiguration>(BottomBarConfiguration.Profile), destinations)
+                scene.sendPointerEvent(PointerEventType.Press, centers.first())
+                scene.sendPointerEvent(PointerEventType.Move, centers[1])
+                scene.sendPointerEvent(PointerEventType.Move, centers[1] + Offset(0f, 100f))
+                scene.sendPointerEvent(PointerEventType.Release, centers[1])
+                assertEquals(1, destinations.size)
+            }
+        }
+    }
+
     @Test
     fun selectedLabelUsesActionColorInBothThemesEvenWithTheLegacyMaterialMapping() {
         for (dark in listOf(false, true)) {
@@ -163,7 +269,8 @@ class BottomNavigationTest {
                 assertTrue(full.first != surface && full.second != surface)
                 repeat(2) {
                     assertTrue(tab.config[SemanticsActions.OnClick].action!!.invoke())
-                    val frames = List(20) { pixels(time.also { time += 16_000_000L }) }
+                    // Allow both stages (90 ms + 240 ms) and their start frames to finish.
+                    val frames = List(25) { pixels(time.also { time += 16_000_000L }) }
                     assertTrue(frames.any { (center, edge) -> center != surface && edge == surface },
                         "The center must fill before the edge, wide=$wide")
                     assertEquals(full, pixels(time))

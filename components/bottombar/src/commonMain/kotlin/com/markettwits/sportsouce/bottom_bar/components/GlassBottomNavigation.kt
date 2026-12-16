@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.bottom_bar.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import com.markettwits.sportsouce.bottom_bar.model.BottomNavigationItem
@@ -40,6 +43,7 @@ internal fun GlassBottomNavigation(
     showLabels: Boolean,
     onSelect: (BottomBarConfiguration) -> Unit,
     profilePhotoUrl: String? = null,
+    onDragSelect: (BottomBarConfiguration) -> Unit = onSelect,
 ) {
     if (items.isEmpty()) return
 
@@ -48,7 +52,8 @@ internal fun GlassBottomNavigation(
     val shape = SauceShapes.button
     val scale = if (showLabels) LocalDensity.current.fontScale.coerceIn(1f, 2f) else 1f
     val navigationInsets = WindowInsets.navigationBars
-    val style = remember(colors, dark) {
+    val effects = LocalSauceEffects.current
+    val style = remember(colors, dark, effects) {
         val tint = Brush.verticalGradient(listOf(
             colors.surfaceRaised.copy(alpha = if (dark) 0.64f else 0.68f),
             colors.surface.copy(alpha = if (dark) 0.80f else 0.83f),
@@ -56,7 +61,7 @@ internal fun GlassBottomNavigation(
         HazeBlurStyle {
             backgroundColor(colors.background)
             colorEffects(listOf(HazeColorEffect.tint(tint)))
-            blurRadius(22.dp)
+            blurRadius(if (effects == SauceEffects.Full) 22.dp else 9.dp)
             noiseFactor(.018f)
             fallbackColorEffect(HazeColorEffect.tint(colors.surface.copy(alpha = .96f)))
         }
@@ -74,11 +79,13 @@ internal fun GlassBottomNavigation(
             selectedTab = selectedTab,
             showLabels = showLabels,
             onSelect = onSelect,
+            onDragSelect = onDragSelect,
             profilePhotoUrl = profilePhotoUrl,
             modifier = Modifier.widthIn(max = 328.dp * scale).fillMaxWidth()
                 .shadow(10.dp, shape, clip = false)
                 .clip(shape)
-                .hazeBlur(HazeInput.Sources(hazeState), style)
+                .then(if (effects == SauceEffects.Minimal) Modifier.background(colors.surfaceRaised)
+                    else Modifier.hazeBlur(HazeInput.Sources(hazeState), style))
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(listOf(

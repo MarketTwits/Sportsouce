@@ -1,18 +1,11 @@
 package com.markettwits.sportsouce.bottom_bar.components
 
-import androidx.compose.animation.core.Animatable
-
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.unit.LayoutDirection
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -21,12 +14,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,16 +35,19 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
-import com.markettwits.core_ui.items.theme.SauceMotion
-import com.markettwits.core_ui.items.theme.SauceShapes
-import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalSauceTabReselect
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.components.navigation.SauceTabReselectController
+import com.markettwits.core_ui.items.components.topbar.LocalOverlayBackdrop
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
@@ -102,7 +98,7 @@ internal fun BottomBarContent(
             bottomBar = {
                 Box(Modifier.onSizeChanged { navigationHeight = it.height }) {
                     if (!isLarge) AnimatedVisibility(isShowTopBar, enter = fadeIn(), exit = fadeOut()) {
-                        GlassBottomNavigation(hazeState, items, selectedTab, isShowLabel, select, profilePhotoUrl)
+                        GlassBottomNavigation(hazeState, items, selectedTab, isShowLabel, select, profilePhotoUrl, onClickTab)
                     }
                 }
             },
@@ -111,9 +107,10 @@ internal fun BottomBarContent(
             Box(Modifier.fillMaxSize()
                 .onGloballyPositioned { navigationViewport.update(it, overlap) }
                 // Capture the composed screens and their transitions exactly once.
-                .then(if (overlap > 0) Modifier.hazeSource(hazeState) else Modifier)
+                .then(if (overlap > 0 && LocalSauceEffects.current != SauceEffects.Minimal) Modifier.hazeSource(hazeState) else Modifier)
                 .background(colors.background)) {
                 CompositionLocalProvider(
+                    LocalOverlayBackdrop provides hazeState.takeIf { overlap > 0 },
                     LocalNavigationViewport provides navigationViewport,
                     LocalScrollContentBottomPadding provides inheritedScrollPadding + with(density) { noticeHeight.toDp() },
                     LocalSauceTabReselect provides tabReselect,
@@ -214,6 +211,7 @@ internal fun BottomNavigation(
     onSelect: (BottomBarConfiguration) -> Unit,
     modifier: Modifier = Modifier,
     profilePhotoUrl: String? = null,
+    onDragSelect: (BottomBarConfiguration) -> Unit = onSelect,
 ) {
     if (items.isEmpty()) return
 
@@ -232,19 +230,13 @@ internal fun BottomNavigation(
         } else style
         val index = items.indexOfFirst { it.bottomBarConfiguration == selectedTab }
         val replay = remember(selectedTab) { Animatable(1f) }
-        val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(),
-            tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing), label = "Active destination")
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup().drawBehind {
-            if (index >= 0) {
-                val slot = size.width / items.size
-                val inset = SauceSpacing.extraSmall.toPx() / 2
-                val offset = if (layoutDirection == LayoutDirection.Rtl) items.lastIndex - position.value else position.value
-                val width = (slot - inset * 2).coerceAtLeast(0f) * replay.value
-                drawRoundRect(colors.actionSoft, Offset((offset + .5f) * slot - width / 2, 0f),
-                    Size(width, size.height), CornerRadius(size.height / 2))
+        val lens = remember(items.size) { NavigationLens(index) }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()
+            .navigationLens(lens, items.size, index, { replay.value }) {
+                onDragSelect(items[it].bottomBarConfiguration)
             }
-        }) {
-            items.forEach { item ->
+        ) {
+            items.forEachIndexed { tab, item ->
                 val selected = item.bottomBarConfiguration == selectedTab
                 NavigationTab(
                     item = item,
@@ -261,7 +253,11 @@ internal fun BottomNavigation(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides foreground) {
-                            NavigationIcon(item, selected, showLabels, profilePhotoUrl)
+                            Box(Modifier.graphicsLayer {
+                                val zoom = lens.magnification(tab)
+                                scaleX = zoom
+                                scaleY = zoom
+                            }) { NavigationIcon(item, selected, showLabels, profilePhotoUrl) }
                             if (showLabels) {
                                 NavigationTabLabel(item.title, labelStyle, foreground, progress)
                             }

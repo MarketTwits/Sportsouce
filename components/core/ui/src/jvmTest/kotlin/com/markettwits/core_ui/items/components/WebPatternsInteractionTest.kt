@@ -20,7 +20,7 @@ import com.markettwits.core_ui.items.components.selection.SauceSwitch
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.textField.SauceTextField
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.*
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
@@ -126,6 +126,42 @@ class WebPatternsInteractionTest {
                 scene.click(it.boundsInRoot.center)
             }
             assertEquals(0, changes)
+        }
+    }
+
+    @Test
+    fun draggingTheActiveSegmentCommitsOnlyOnceOnReleaseAndCancelsOutside() {
+        for (rtl in listOf(false, true)) for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var selected by mutableIntStateOf(0)
+            val changes = mutableListOf<Int>()
+            ImageComposeScene(360, 160, density = androidx.compose.ui.unit.Density(1f, 1.5f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                        LocalSauceEffects provides if (rtl) SauceEffects.Minimal else SauceEffects.Full,
+                    ) {
+                        SauceSegmentedTabs(listOf("А", "Б", "В"), selected, { selected = it; changes.add(it) })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun point(x: Float, y: Float = 28f) = Offset(if (rtl) 360 - x else x, y)
+                fun drag() {
+                    scene.sendPointerEvent(PointerEventType.Press, point(60f))
+                    scene.sendPointerEvent(PointerEventType.Move, point(180f))
+                    scene.sendPointerEvent(PointerEventType.Move, point(292f))
+                    scene.settle()
+                    assertTrue(changes.isEmpty())
+                }
+                drag()
+                scene.sendPointerEvent(PointerEventType.Release, point(292f, 130f))
+                scene.settle()
+                assertTrue(changes.isEmpty())
+                drag()
+                scene.sendPointerEvent(PointerEventType.Release, point(292f))
+                scene.settle()
+                assertEquals(listOf(2), changes, "rtl=$rtl, palette=$palette")
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -7,6 +8,9 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
@@ -20,6 +24,9 @@ import com.markettwits.core_ui.items.components.selection.SauceSwitch
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.textField.SauceTextField
+import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
+import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
 import com.markettwits.core_ui.items.theme.*
 import kotlin.test.*
 
@@ -193,6 +200,67 @@ class WebPatternsInteractionTest {
             scene.settle()
             assertEquals(0, selected)
             assertEquals(2, changes)
+        }
+    }
+
+    @Test
+    fun glassSegmentsKeepKeyboardFocusAndSelectionAtEveryEffectsLevel() {
+        for (effects in SauceEffects.entries) for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var selected by mutableIntStateOf(0)
+            ImageComposeScene(360, 120, density = androidx.compose.ui.unit.Density(1f, 1.5f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    SauceEffectsProvider(effects) {
+                        val host = rememberSauceTopBarState(floating = true)
+                        CompositionLocalProvider(LocalSauceTopBar provides host) {
+                            Box {
+                                SauceTopBarBackdrop(Modifier.matchParentSize()) {
+                                    Spacer(Modifier.fillMaxSize().background(palette.actionSoft))
+                                }
+                                SauceSegmentedTabs(listOf("Клуб", "Тренеры"), selected, { selected = it }, glass = true)
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                fun tabs() = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+                assertTrue(tabs().first().config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.press(Key.DirectionRight)
+                scene.settle()
+                assertEquals(1, selected)
+                assertTrue(tabs()[1].config[SemanticsProperties.Selected])
+                assertTrue(tabs()[1].config[SemanticsProperties.Focused])
+            }
+        }
+    }
+
+    @Test
+    fun movingGlassKeepsLightAndDarkGlyphsOnTheirOwnSidesOfTheLens() {
+        for (effects in listOf(SauceEffects.Full, SauceEffects.Minimal)) {
+            ImageComposeScene(360, 100, density = androidx.compose.ui.unit.Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = false) {
+                    SauceEffectsProvider(effects) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                            SauceSegmentedTabs(listOf("Расписание", "Цены"), 0, {}, glass = true)
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.sendPointerEvent(PointerEventType.Press, Offset(90f, 28f))
+                scene.sendPointerEvent(PointerEventType.Move, Offset(180f, 28f))
+                scene.settle()
+                // At half travel the edge crosses the first word. Both halves must stay readable.
+                scene.render(System.nanoTime() + 2_000_000_000L).use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    fun containsInk(range: IntRange, isInk: (Float) -> Boolean) =
+                        range.any { x -> (16..40).any { y -> isInk(pixels[x, y].luminance()) } }
+                    assertTrue(containsInk(32..65) { it < .08f })
+                    assertTrue(containsInk(114..150) { it > .85f })
+                }
+                scene.sendPointerEvent(PointerEventType.Release, Offset(180f, 28f))
+            }
         }
     }
 

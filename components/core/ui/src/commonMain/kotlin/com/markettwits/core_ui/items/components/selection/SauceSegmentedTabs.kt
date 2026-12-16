@@ -27,6 +27,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.abs
@@ -39,6 +40,7 @@ fun SauceSegmentedTabs(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    glass: Boolean = false,
 ) {
     require(labels.size in 2..3) { "Segmented tabs require two or three labels" }
     require(selectedIndex in labels.indices) { "Selected tab must exist" }
@@ -72,13 +74,20 @@ fun SauceSegmentedTabs(
         }
         val position = animateFloatAsState(selectedIndex.toFloat(), SauceMotion.resize(), label = "Segment")
         val lens = rememberGlassTabIndicator(labels.size, position)
-        Row(
-            Modifier.fillMaxWidth().clip(SauceShapes.button).background(colors.surfaceSubtle)
+        // A stationary focus ring or ripple on the old segment would cover the moving label.
+        val moving by remember(lens, selectedIndex) { derivedStateOf { lens.value != selectedIndex.toFloat() } }
+        val surface = if (glass) {
+            Modifier.sauceLiquidGlassSurface(SauceShapes.button, shadowElevation = 0.dp, showSpecularHighlight = false, overPhoto = true)
+        } else {
+            Modifier.clip(SauceShapes.button).background(colors.surfaceSubtle)
                 .border(1.dp, colors.border, SauceShapes.button)
+        }
+        Row(
+            Modifier.fillMaxWidth().then(surface)
                 .padding(SauceSpacing.extraSmall)
                 .then(if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
                 .height(IntrinsicSize.Min).selectableGroup()
-                .glassIndicator(lens, selectedIndex, select, enabled, outlined = true),
+                .glassIndicator(lens, selectedIndex, select, enabled, outlined = true, filled = glass),
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
         ) {
             labels.forEachIndexed { index, label ->
@@ -88,20 +97,34 @@ fun SauceSegmentedTabs(
                     (if (scroll) Modifier.width(IntrinsicSize.Max).widthIn(min = SauceSizes.touchTarget) else Modifier.weight(1f))
                         .tabBounds(lens.bounds, index).fillMaxHeight().heightIn(min = SauceSizes.touchTarget)
                         .clip(SauceShapes.button)
-                        .sauceFocusOutline(interactions, SauceShapes.button, colors.action, enabled)
+                        .sauceFocusOutline(
+                            interactions, SauceShapes.button, if (glass && selected) colors.onAction else colors.action,
+                            enabled && (!glass || !moving),
+                        )
                         .bringIntoViewRequester(visibility[index])
                         .focusRequester(focus[index])
                         .tabArrowNavigation(index, focus, enabled, rtl, onSelected = select)
                         .selectable(selected, enabled = enabled, role = Role.Tab,
-                            interactionSource = interactions, indication = androidx.compose.material3.ripple(),
+                            interactionSource = interactions,
+                            indication = if (glass && selected) null else androidx.compose.material3.ripple(),
                             onClick = { select(index) })
                         .padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, modifier = Modifier.width(labelWidths[index]), style = labelStyle, softWrap = false,
+                    Text(
+                        label,
+                        modifier = Modifier.width(labelWidths[index]).then(
+                            if (glass && enabled) Modifier.glassLabelContrast(lens, index, selectedIndex) else Modifier,
+                        ),
+                        style = labelStyle,
+                        softWrap = false,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = if (!enabled) colors.disabledContent else lerp(colors.textSecondary,
-                            colors.onActionSoft, (1f - abs(lens.value - index)).coerceIn(0f, 1f)))
+                        color = when {
+                            !enabled -> colors.disabledContent
+                            glass -> if (selected) colors.onAction else colors.textPrimary
+                            else -> lerp(colors.textSecondary, colors.onActionSoft, (1f - abs(lens.value - index)).coerceIn(0f, 1f))
+                        },
+                    )
                 }
             }
         }

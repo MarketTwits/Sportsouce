@@ -357,6 +357,7 @@ fun Modifier.sauceLiquidGlassSurface(
     interactionSource: InteractionSource? = null,
     surfaceColor: Color = Color.Unspecified,
     showSpecularHighlight: Boolean = true,
+    overPhoto: Boolean = false,
 ): Modifier {
     val host = LocalSauceTopBar.current
     val colors = SauceTheme.colors
@@ -364,7 +365,11 @@ fun Modifier.sauceLiquidGlassSurface(
     val reduceTransparency = LocalGlassAccessibilitySettings.current.reduceTransparency
     // Read the animated backdrop in the draw/style callbacks, without recomposing every control.
     fun base() = containerTint.takeOrElse { host?.background ?: colors.background }
-    fun fill(base: Color) = surfaceColor.takeOrElse { if (dark) lerp(base, colors.surface, .35f) else colors.surfaceRaised }
+    fun fill(base: Color) = when {
+        surfaceColor == Color.Unspecified -> if (dark) lerp(base, colors.surface, .35f) else colors.surfaceRaised
+        overPhoto -> surfaceColor.copy(alpha = 1f)
+        else -> surfaceColor
+    }
 
     val shadowColor = colors.material.scrim.copy(alpha = if (dark) 0.42f else 0.16f)
     val baseShadow = if (shadowElevation > 0.dp) {
@@ -380,7 +385,7 @@ fun Modifier.sauceLiquidGlassSurface(
         return this
             .then(baseShadow)
             .clip(shape)
-            .background(if (host == null) surfaceColor.takeOrElse { colors.surface } else fill(base()), shape)
+            .background(if (host == null && surfaceColor == Color.Unspecified) colors.surface else fill(base()), shape)
             .border(1.dp, colors.border, shape)
     }
     if (host == null) {
@@ -403,18 +408,21 @@ fun Modifier.sauceLiquidGlassSurface(
             .background(tintBrush, shape)
             .border(1.dp, rimBrush, shape)
     }
+    // A photo caption can supply its own tint strength. Keep fallbacks opaque when the
+    // backdrop is unavailable and when accessibility requires reduced transparency.
+    val photoTint = if (surfaceColor != Color.Unspecified) surfaceColor.alpha else if (dark) .62f else .60f
     val surface = then(baseShadow).clip(shape).drawBehind {
         val liveAlpha = host.liveGlassAlpha(1f)
         if (liveAlpha < 1f) drawRect(fill(base()), alpha = 1f - liveAlpha)
     }
     if (LocalSauceEffects.current == SauceEffects.Moderate) {
-        val style = remember(host, colors, dark, containerTint, surfaceColor) {
+        val style = remember(host, colors, dark, containerTint, surfaceColor, overPhoto) {
             HazeBlurStyle {
                 val tint = fill(base())
                 backgroundColor(tint)
-                blurRadius(5.dp)
+                blurRadius(if (overPhoto) 7.dp else 5.dp)
                 noiseFactor(0f)
-                colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = .86f))))
+                colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = if (overPhoto) photoTint else .86f))))
                 fallbackColorEffect(HazeColorEffect.tint(tint))
                 alpha(host.liveGlassAlpha(1f))
             }
@@ -423,16 +431,21 @@ fun Modifier.sauceLiquidGlassSurface(
             .border(1.dp, colors.border, shape)
     }
     val interactive = interactionSource != null
-    val style = remember(host, colors, dark, shape, containerTint, surfaceColor, interactive, showSpecularHighlight) {
+    val style = remember(host, colors, dark, shape, containerTint, surfaceColor, interactive, showSpecularHighlight, overPhoto) {
         GlassStyle.regular.then {
             val background = base()
             val control = fill(background)
             backgroundColor(background)
-            tint(control.copy(alpha = if (surfaceColor != Color.Unspecified) .88f else if (dark) .74f else .82f))
+            tint(control.copy(alpha = when {
+                overPhoto -> photoTint
+                surfaceColor != Color.Unspecified -> .88f
+                dark -> .74f
+                else -> .82f
+            }))
             fallbackColor(control.copy(alpha = if (dark) .92f else .89f))
             if (shape is RoundedCornerShape) shape(shape)
-            edgeOutline(colors.border.copy(alpha = .62f), .5.dp)
-            rimHighlight(if (dark) .22f else .42f, .8.dp, .45f)
+            edgeOutline(colors.border.copy(alpha = if (overPhoto) .38f else .62f), .5.dp)
+            rimHighlight(if (overPhoto) .54f else if (dark) .22f else .42f, .8.dp, .45f)
             // The fallback renderer draws this as a stationary white spot over the field text.
             specularIntensity(if (!showSpecularHighlight) 0f else if (dark) .25f else .38f)
             ambientResponse(if (dark) .06f else .10f)
@@ -443,7 +456,7 @@ fun Modifier.sauceLiquidGlassSurface(
             chromaMultiplier(1f)
             optics {
                 copy(
-                    blurRadius = OpticalSizeValue.Fixed(8.dp),
+                    blurRadius = OpticalSizeValue.Fixed(if (overPhoto) 10.dp else 8.dp),
                     depth = OpticalSizeValue.Fixed(.94f),
                     refractionProfile = RefractionProfile.Edge(8.dp),
                     refractionStrength = .62f,

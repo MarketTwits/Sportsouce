@@ -11,15 +11,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp as mix
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.*
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -70,6 +76,48 @@ internal fun Modifier.tabBounds(bounds: MutableList<Rect?>, index: Int) = onPlac
     bounds[index] = Rect(it.positionInParent(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
 }
 
+/** Drawing and label contrast must follow the same stretched edge, even in a scrolled RTL strip. */
+private fun GlassTabIndicator.frame(stretch: Boolean): Rect? {
+    val x = value.coerceIn(0f, bounds.lastIndex.toFloat())
+    val index = x.toInt()
+    val a = bounds[index] ?: return null
+    val b = bounds.getOrNull(index + 1) ?: a
+    val t = x - index
+    if (t == 0f) return a
+    val rect = lerp(a, b, t)
+    if (!stretch) return rect
+    val dx = minOf(rect.width * .10f, rect.height * .32f) * 4f * t * (1f - t)
+    val dy = dx * .08f
+    return Rect(rect.left - dx, rect.top + dy, rect.right + dx, rect.bottom - dy)
+}
+
+/** Recolour just the part of the glyphs inside the moving lens. No offscreen layer at rest. */
+@Composable
+internal fun Modifier.glassLabelContrast(lens: GlassTabIndicator, index: Int, selected: Int): Modifier {
+    val colors = SauceTheme.colors
+    val stretch = LocalSauceEffects.current != SauceEffects.Minimal && !LocalGlassAccessibilitySettings.current.reduceTransparency
+    return drawWithCache {
+        val paint = Paint()
+        val label = size.toRect()
+        onDrawWithContent {
+            val tab = lens.bounds.getOrNull(index)
+            val frame = if (lens.value == selected.toFloat()) null else lens.frame(stretch)
+            if (tab == null || frame == null || (index != selected && !frame.overlaps(tab))) {
+                drawContent()
+            } else {
+                drawContext.canvas.withSaveLayer(label, paint) {
+                    drawContent()
+                    if (index == selected) drawRect(colors.textPrimary, blendMode = BlendMode.SrcAtop)
+                    drawRoundRect(
+                        colors.onAction, frame.topLeft - tab.center + center, frame.size,
+                        CornerRadius(frame.height / 2), blendMode = BlendMode.SrcAtop,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun Modifier.glassIndicator(
     lens: GlassTabIndicator,
@@ -77,10 +125,13 @@ internal fun Modifier.glassIndicator(
     select: (Int) -> Unit,
     enabled: Boolean = true,
     outlined: Boolean = false,
+    filled: Boolean = false,
 ): Modifier {
     val colors = SauceTheme.colors
     val dark = LocalDarkOrLightTheme.current
     val effects = LocalSauceEffects.current
+    val optical = enabled && effects != SauceEffects.Minimal &&
+        (!filled || !LocalGlassAccessibilitySettings.current.reduceTransparency)
     val commit by rememberUpdatedState(select)
     val gestures = if (!enabled) Modifier else Modifier.pointerInput(lens, selected) {
         awaitEachGesture {
@@ -129,28 +180,40 @@ internal fun Modifier.glassIndicator(
         val stroke = 1.dp.toPx()
         val edge = Stroke(stroke)
         val light = if (dark) colors.textPrimary else colors.surfaceRaised
-        val sheen = if (!enabled || effects == SauceEffects.Minimal) null else Brush.verticalGradient(
+        val sheen = if (!optical || filled) null else Brush.verticalGradient(
             0f to light.copy(alpha = if (dark) .20f else .62f),
             .47f to light.copy(alpha = .015f),
             1f to colors.action.copy(alpha = .11f),
         )
+        val accent = if (filled && optical) Brush.verticalGradient(
+            0f to mix(colors.action, light, .10f).copy(alpha = .70f),
+            .30f to mix(colors.action, if (dark) light else colors.material.scrim, .14f).copy(alpha = .87f),
+            .72f to mix(colors.action, if (dark) light else colors.material.scrim, .19f).copy(alpha = .84f),
+            1f to colors.action.copy(alpha = .67f),
+        ) else null
+        val rim = if (accent != null) Brush.verticalGradient(
+            0f to light.copy(alpha = .70f),
+            .35f to light.copy(alpha = .10f),
+            .72f to colors.action.copy(alpha = .30f),
+            1f to light.copy(alpha = .42f),
+        ) else null
         onDrawBehind {
-            val value = lens.value.coerceIn(0f, lens.bounds.lastIndex.toFloat())
-            val index = value.toInt()
-            val a = lens.bounds[index] ?: return@onDrawBehind
-            val b = lens.bounds.getOrNull(index + 1) ?: a
-            val t = value - index
-            val rect = lerp(a, b, t)
+            val rect = lens.frame(optical) ?: return@onDrawBehind
             if (rect.width <= stroke || rect.height <= stroke) return@onDrawBehind
-            val stretch = if (sheen == null) 0f else minOf(rect.width * .10f, rect.height * .32f) * 4f * t * (1f - t)
-            val left = (rect.left - stretch).coerceAtLeast(0f)
-            val width = (rect.right + stretch).coerceAtMost(size.width) - left
+            val left = rect.left.coerceAtLeast(0f)
+            val width = rect.right.coerceAtMost(size.width) - left
             if (width <= stroke) return@onDrawBehind
-            val height = rect.height - stretch * .16f
+            val height = rect.height
             val radius = CornerRadius(height / 2)
             val extent = Size(width, height)
-            translate(left, rect.center.y - height / 2) {
-                if (enabled) drawRoundRect(colors.actionSoft, size = extent, cornerRadius = radius)
+            translate(left, rect.top) {
+                if (accent != null && rim != null) {
+                    drawRoundRect(accent, size = extent, cornerRadius = radius)
+                    drawRoundRect(rim, Offset(stroke / 2, stroke / 2), Size(width - stroke, height - stroke),
+                        radius, style = edge)
+                    return@translate
+                }
+                if (enabled) drawRoundRect(if (filled) colors.action else colors.actionSoft, size = extent, cornerRadius = radius)
                 if (sheen != null) drawRoundRect(sheen, size = extent, cornerRadius = radius)
                 val border = when {
                     !enabled -> colors.border

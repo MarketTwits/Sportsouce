@@ -6,11 +6,12 @@ import com.markettwits.sportsouce.shop.cart.domain.ShopItemCart
 import com.markettwits.sportsouce.shop.cart.presentation.page.component.ShopCartPageComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ShopCartPageStoreFactory(
@@ -37,63 +38,44 @@ interface ShopCartPageStore : InstanceKeeper.Instance {
     }
 }
 
-private class ShopCartPageStoreBase(
+internal class ShopCartPageStoreBase(
     private val repository: ShopCartRepository,
-    initialShopItemCart: ShopItemCart?
+    initialShopItemCart: ShopItemCart?,
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main.immediate),
 ) : ShopCartPageStore {
-
-    private val scope = CoroutineScope(Dispatchers.Main.immediate)
-
-    override val state =
-        MutableStateFlow<ShopCartPageComponent.State>(ShopCartPageComponent.State.Empty)
 
     private val currentShopItemCart = MutableStateFlow(initialShopItemCart)
 
-    init {
-        observe()
-    }
+    // The cart owns the count. The selected variant carries the latest stock from the product page.
+    override val state: StateFlow<ShopCartPageComponent.State> =
+        combine(repository.observe(), currentShopItemCart) { items, selected ->
+            val product = selected?.item ?: return@combine ShopCartPageComponent.State.Empty
+            val line = items.firstOrNull { it.item.id == product.id }
+                ?: return@combine ShopCartPageComponent.State.Empty
+            ShopCartPageComponent.State.InCart(
+                count = line.count.toString(),
+                quantity = product.quantity,
+                isIncreaseAvailable = product.quantity > line.count,
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, ShopCartPageComponent.State.Empty)
 
     override fun add() {
-        scope.launch {
-            currentShopItemCart.value?.also { value ->
-                if (value.item.quantity > value.count) {
-                    repository.add(value)
-                }
-            }
-        }
+        val selected = currentShopItemCart.value ?: return
+        val line = state.value as? ShopCartPageComponent.State.InCart
+        if (selected.item.quantity <= 0 || line?.isIncreaseAvailable == false) return
+        scope.launch { repository.add(selected) }
     }
 
     override fun remove() {
-        scope.launch {
-            currentShopItemCart.value?.also { value ->
-                repository.remove(value)
-            }
-        }
+        val selected = currentShopItemCart.value ?: return
+        scope.launch { repository.remove(selected) }
     }
 
     override fun updateItem(shopItemCart: ShopItemCart) {
         currentShopItemCart.value = shopItemCart
-        observe()
     }
 
-    private fun observe() {
-        repository.observe()
-            .map { items ->
-                runCatching {
-                    items.first { it.item.id == currentShopItemCart.value?.item?.id }
-                }
-            }
-            .onEach { item ->
-                item.fold(onSuccess = {
-                    state.value = ShopCartPageComponent.State.InCart(
-                        count = it.count.toString(),
-                        quantity = it.item.quantity,
-                        isIncreaseAvailable = it.isIncreaseAvailable()
-                    )
-                }, onFailure = {
-                    state.value = ShopCartPageComponent.State.Empty
-                })
-            }.launchIn(scope)
+    override fun onDestroy() {
+        scope.cancel()
     }
-
 }

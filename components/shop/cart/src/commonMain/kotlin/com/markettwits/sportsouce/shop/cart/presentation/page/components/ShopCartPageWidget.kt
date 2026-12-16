@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.shop.cart.presentation.page.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.markettwits.sportsouce.shop.cart.presentation.page.component.ShopCartPageComponent
 
@@ -13,10 +12,8 @@ fun ShopCartItemWidget(
     enabled: Boolean = true,
     available: Boolean = true,
 ) {
-    val state by component.state.collectAsState()
-
-    when (state) {
-        is ShopCartPageComponent.State.Empty ->
+    when (val state = component.state.collectAsState().value) {
+        ShopCartPageComponent.State.Empty ->
             ShopCartItemEmpty(
                 modifier = modifier,
                 onClickAddToCart = component::onClickAddToCart,
@@ -24,19 +21,15 @@ fun ShopCartItemWidget(
                 available = available
             )
         is ShopCartPageComponent.State.InCart ->
-            state.apply {
-                ShopCartItemExpanded(
-                    modifier = modifier,
-                    countInCart = (state as ShopCartPageComponent.State.InCart).count.toInt(),
-                    quantity = (state as ShopCartPageComponent.State.InCart).quantity,
-                    isIncreaseAvailable = enabled && (state as ShopCartPageComponent.State.InCart).isIncreaseAvailable,
-                    enabled = enabled,
-                    onClickCart = component::onClickCart,
-                    onClickRemoveFromCart = component::onClickRemove,
-                    onClickAddToCart = component::onClickAddToCart
-                )
-            }
-
+            ShopCartItemExpanded(
+                modifier = modifier,
+                countInCart = state.count.toInt(),
+                quantity = if (available) state.quantity else 0,
+                isIncreaseAvailable = state.isIncreaseAvailable,
+                enabled = enabled,
+                onClickCart = component::onClickCart,
+                onClickRemoveFromCart = component::onClickRemove,
+                onClickAddToCart = component::onClickAddToCart
+            )
     }
-
 }

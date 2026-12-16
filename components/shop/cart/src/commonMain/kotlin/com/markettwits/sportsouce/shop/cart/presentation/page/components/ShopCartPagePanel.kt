@@ -25,15 +25,21 @@ internal fun ShopCartItemExpanded(modifier: Modifier = Modifier, countInCart: In
     isIncreaseAvailable: Boolean, enabled: Boolean = true, onClickCart: () -> Unit, onClickAddToCart: () -> Unit, onClickRemoveFromCart: () -> Unit) {
     SauceActionFooter {
         Column(modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (quantity <= countInCart) Text("Достигнуто доступное количество", style = MaterialTheme.typography.bodySmall,
-                color = SauceTheme.colors.textSecondary)
+            if (quantity <= countInCart) {
+                Text(
+                    if (quantity <= 0) "Нет в наличии" else "Достигнуто доступное количество",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SauceTheme.colors.textSecondary,
+                )
+            }
+            val canIncrease = enabled && isIncreaseAvailable && quantity > countInCart
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth < 320.dp * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SauceButton("В корзине", onClickCart, variant = SauceButtonVariant.Soft)
-                    SauceQuantityStepper(countInCart, onClickRemoveFromCart, onClickAddToCart, canIncrease = isIncreaseAvailable, canDecrease = enabled && countInCart > 0)
+                    SauceQuantityStepper(countInCart, onClickRemoveFromCart, onClickAddToCart, canIncrease = canIncrease, canDecrease = enabled && countInCart > 0)
                 } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SauceButton("В корзине", onClickCart, Modifier.weight(1f), variant = SauceButtonVariant.Soft)
-                    SauceQuantityStepper(countInCart, onClickRemoveFromCart, onClickAddToCart, canIncrease = isIncreaseAvailable, canDecrease = enabled && countInCart > 0)
+                    SauceQuantityStepper(countInCart, onClickRemoveFromCart, onClickAddToCart, canIncrease = canIncrease, canDecrease = enabled && countInCart > 0)
                 }
             }
         }

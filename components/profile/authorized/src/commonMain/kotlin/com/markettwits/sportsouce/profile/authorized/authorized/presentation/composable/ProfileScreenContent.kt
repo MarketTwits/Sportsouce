@@ -28,6 +28,7 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarOverlayHost
+import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
@@ -113,17 +114,26 @@ internal fun ProfileScreenContent(
                     // Inline buttons are part of the captured content, never sample their own layer.
                     CompositionLocalProvider(LocalSauceTopBar provides null) {
                         Column(Modifier.fillMaxSize().sauceVerticalScroll(scroll)) {
-                            Box(Modifier.fillMaxWidth()
-                                .profileBackdrop(profileTint, colors.background, colors.textSecondary)) {
-                                if (cover != null) {
-                                    ProfilePhotoBackdrop(pull, cover, { isFullImage = true }, Modifier.matchParentSize())
+                            Box(Modifier.fillMaxWidth()) {
+                                // Only the header background belongs to the action buttons' glass source.
+                                val actionsBackdrop = rememberSauceTopBarState(floating = true)
+                                CompositionLocalProvider(LocalSauceTopBar provides actionsBackdrop) {
+                                    SauceTopBarBackdrop(Modifier.matchParentSize()) {
+                                        Box(Modifier.matchParentSize()
+                                            .profileBackdrop(profileTint, colors.background, colors.textSecondary))
+                                        if (cover != null) {
+                                            ProfilePhotoBackdrop(pull, cover, { isFullImage = true }, Modifier.matchParentSize())
+                                        }
+                                    }
                                 }
                                 AdaptivePane(fillHeight = false) {
                                     Column(gutter.statusBarsPadding()) {
                                         ProfileIdentity(name, userPhoneNumber, socialNetwork, collapse, onClickEditProfile,
                                             onSocialNetworkClick, onAddSocialNetwork, pull)
                                         Spacer(Modifier.height(SauceSpacing.small))
-                                        ProfileActionCards(onClickResults, onClickFavorites, onClickMembers, pendingRequests)
+                                        CompositionLocalProvider(LocalSauceTopBar provides actionsBackdrop) {
+                                            ProfileActionCards(onClickResults, onClickFavorites, onClickMembers, pendingRequests)
+                                        }
                                         if (cover != null) Spacer(Modifier.height(SauceSpacing.large * pull.reveal))
                                     }
                                 }

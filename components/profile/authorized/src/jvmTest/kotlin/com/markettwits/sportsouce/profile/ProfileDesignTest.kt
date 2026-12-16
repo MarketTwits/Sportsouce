@@ -69,6 +69,35 @@ class ProfileDesignTest {
         "", "albatros", "Новосибирск", false, "6 км", views = 0)
 
     @Test
+    fun profileActionsRespondIndividuallyAndReturnToTheirInitialBounds() {
+        val actions = listOf("Результаты", "Избранное", "Участники")
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            val fake = FakeProfile().apply { state.value = AuthorizedProfileStore.State(user = user) }
+            ImageComposeScene(390, 780) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    AuthorizedProfileScreen(fake)
+                }
+            }.use { scene ->
+                scene.settle()
+                fun rects() = actions.map { clickable(checkNotNull(scene.text(it))).boundsInRoot }
+                val initial = rects()
+                for (i in actions.indices) {
+                    val point = initial[i].center
+                    scene.sendPointerEvent(PointerEventType.Press, point, type = PointerType.Touch)
+                    scene.settle()
+                    val held = rects()
+                    assertTrue(held[i].width < initial[i].width)
+                    val other = (i + 1) % initial.size
+                    assertEquals(initial[other], held[other])
+                    scene.sendPointerEvent(PointerEventType.Release, point, type = PointerType.Touch)
+                    scene.settle()
+                    assertEquals(initial, rects())
+                }
+            }
+        }
+    }
+
+    @Test
     fun refreshOverlayLeavesTheCompactHeaderClear() {
         lateinit var pull: ProfilePhotoPull
         ImageComposeScene(360, 800) { pull = rememberProfilePhotoPull("photo") }.use { scene ->

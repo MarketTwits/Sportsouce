@@ -11,6 +11,8 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,11 +64,11 @@ internal fun ProfileRecentStartsBlock(
                         onLongClick = { selected = start.id },
                         onLongClickLabel = "Управление историей",
                     ) {
-                        if (selected == start.id) SauceActionMenu(
-                            expanded = true, onDismissRequest = { selected = null },
+                        SauceActionMenu(
+                            expanded = selected == start.id, onDismissRequest = { selected = null },
                             items = listOf(
-                                SauceActionMenuItem("Убрать из истории", { onRemove(start.id) }),
-                                SauceActionMenuItem("Очистить историю", { confirmClear = true }, destructive = true),
+                                SauceActionMenuItem("Убрать из истории", { onRemove(start.id) }, icon = Icons.Outlined.History),
+                                SauceActionMenuItem("Очистить историю", { confirmClear = true }, icon = Icons.Outlined.DeleteOutline, destructive = true),
                             ),
                         )
                         Row(

@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.authorized.receipts.*
 import com.markettwits.sportsouce.profile.cloud.model.receipts.PaidReceipt
@@ -29,13 +31,21 @@ class ReceiptLayoutTest {
             ImageComposeScene(width = width, height = 1200, density = Density(1f, scale)) {
                 SauceTheme(darkTheme = dark) {
                     Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                        ReceiptsContent(state.value, { retries++ }, { opened += it })
+                        SauceEffectsProvider(SauceEffects.Minimal) {
+                            ReceiptsContent(state.value, { retries++ }, { opened += it })
+                        }
                     }
                 }
             }.use { scene ->
                 scene.settle()
                 assertTrue(scene.nodes().any { "Загрузка квитанций" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
-                state.value = ReceiptLoadState(data = listOf(receipt, receipt.copy(id = 43, amount = "0.00")))
+                assertNull(scene.text("Открыть"))
+                if (width == 320) scene.save("receipt-loading-$dark-$scale")
+                state.value = ReceiptLoadState(data = listOf(receipt, receipt.copy(id = 43, amount = "0.00")), loading = true)
+                scene.settle()
+                assertFalse(scene.nodes().any { "Загрузка квитанций" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                assertNotNull(scene.text(receipt.startName!!))
+                state.value = state.value.copy(loading = false)
                 scene.settle()
                 assertNotNull(scene.text("3 901,50 ₽")); assertNotNull(scene.text("0 ₽"))
                 scene.click("Открыть"); assertEquals(listOf(receipt), opened)
@@ -57,6 +67,22 @@ class ReceiptLayoutTest {
         }
     }
 
+    @Test fun documentSkeletonIsNonInteractiveAtLargeTextSizes() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(320, 1000, density = Density(1f, 2f)) {
+                SauceTheme(darkTheme = dark) {
+                    SauceEffectsProvider(SauceEffects.Minimal) { ReceiptSkeletons(document = true) }
+                }
+            }.use { scene ->
+                scene.settle()
+                val skeleton = scene.nodes().single { "Загрузка квитанции" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(skeleton.size.height > 0)
+                assertFalse(scene.nodes().any { it.config.contains(SemanticsActions.OnClick) })
+                scene.save("receipt-document-loading-$dark")
+            }
+        }
+    }
+
     private var time = System.nanoTime()
     private fun ImageComposeScene.settle() { repeat(8) { time += 100_000_000L; render(time).close() } }
     private fun ImageComposeScene.nodes(): List<SemanticsNode> {
@@ -70,6 +96,8 @@ class ReceiptLayoutTest {
         var node = checkNotNull(text(text))
         while (!node.config.contains(SemanticsActions.OnClick)) node = checkNotNull(node.parent)
         assertTrue(node.size.height >= 48)
+        assertTrue(node.config[SemanticsActions.RequestFocus].action!!.invoke())
+        settle()
         node.config[SemanticsActions.OnClick].action!!.invoke(); settle()
     }
     private fun ImageComposeScene.save(name: String) {

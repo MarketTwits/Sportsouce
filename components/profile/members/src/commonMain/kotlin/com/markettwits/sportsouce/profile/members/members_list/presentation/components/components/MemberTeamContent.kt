@@ -15,14 +15,14 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
 import com.markettwits.core_ui.items.components.list.SauceEmptyState
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.profile.members.member_common.presentation.ConnectionLayout
+import com.markettwits.sportsouce.profile.members.member_common.presentation.MemberConnectionSkeletons
 import com.markettwits.sportsouce.profile.members.member_common.domain.*
 import com.markettwits.sportsouce.profile.members.members_list.presentation.store.store.MembersListStore
 
@@ -51,12 +51,7 @@ internal fun MemberTeamContent(
             verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
             if (state.teamLoading && state.team == null && state.teamError == null) item {
-                SauceSkeletonGroup(contentDescription = "Загрузка связей") {
-                    Column(Modifier,
-                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                        repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(120.dp)) }
-                    }
-                }
+                MemberConnectionSkeletons(if (requests) ConnectionLayout.Request else ConnectionLayout.Access)
             }
             state.teamError?.let { error -> item {
                 TeamError(error, onRefresh)

@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.profile.members.member_search
 
-import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,11 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
@@ -22,6 +19,8 @@ import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.profile.members.member_common.presentation.ConnectionLayout
+import com.markettwits.sportsouce.profile.members.member_common.presentation.MemberConnectionSkeletons
 import com.markettwits.sportsouce.profile.members.member_common.domain.MemberCandidate
 import com.markettwits.sportsouce.profile.members.member_common.domain.MemberConnectionRequest
 
@@ -52,6 +51,7 @@ internal fun MemberSearchContent(
     onProfileId: (String) -> Unit,
 ) {
     SauceLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SauceSpacing.large),
+        scrollToTop = true,
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
         item(key = "form") {
             OnBackgroundCard {
@@ -84,12 +84,7 @@ internal fun MemberSearchContent(
         } }
         when {
             state.loading && state.result == null && state.error == null -> item(key = "loading") {
-                SauceSkeletonGroup(contentDescription = "Поиск участников") {
-                    Column(Modifier,
-                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        repeat(2) { SauceSkeleton(Modifier.fillMaxWidth().height(128.dp)) }
-                    }
-                }
+                MemberConnectionSkeletons(ConnectionLayout.Candidate)
             }
             state.result != null -> {
                 item(key = "result-label") {

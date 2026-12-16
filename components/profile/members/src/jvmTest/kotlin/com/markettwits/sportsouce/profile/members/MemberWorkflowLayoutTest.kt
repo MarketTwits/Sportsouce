@@ -10,6 +10,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.members.member_add_edit.presentation.components.ImprovedEditMemberContent
 import com.markettwits.sportsouce.profile.members.member_common.domain.*
@@ -49,6 +51,47 @@ class MemberWorkflowLayoutTest {
                 scene.settle(); scene.assertTextFits()
                 scene.scroll(500f); scene.settle(); scene.assertTextFits()
                 scene.save("member-requests-${if (dark) "dark" else "light"}-$width-$scale")
+            }
+        }
+    }
+
+    @Test fun memberPlaceholdersStayOutOfFocusAndDisappearAsSoonAsDataIsAvailable() {
+        for (dark in listOf(false, true)) {
+            val availability = mutableStateOf(false)
+            val tab = mutableStateOf(0)
+            ImageComposeScene(320, 2100, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                            if (tab.value == 0) {
+                                MemberSearchContent(MemberSearchState(loading = true), {}, {}, {}, {}, {}, {}, {}, {})
+                            } else {
+                                val team = if (availability.value) MemberIdentityTeam() else null
+                                MemberTeamContent(MembersListStore.State(team = team, teamLoading = true),
+                                    requests = tab.value == 1, onRefresh = {}, onIntent = {})
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                for (index in 0..2) {
+                    tab.value = index
+                    scene.settle()
+                    val loading = if (index == 0) "Поиск участников" else "Загрузка связей"
+                    val group = scene.nodes().single { loading in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                    assertTrue(group.size.height > 0)
+                    assertFalse(group.config.contains(SemanticsActions.RequestFocus))
+                    scene.save("member-loading-$dark-$index")
+                    if (index == 0) {
+                        var manual = assertNotNull(scene.text("Добавить без аккаунта"))
+                        while (!manual.config.contains(SemanticsActions.OnClick)) manual = assertNotNull(manual.parent)
+                        assertTrue(manual.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    }
+                }
+                availability.value = true
+                scene.settle()
+                assertFalse(scene.nodes().any { "Загрузка связей" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                assertNotNull(scene.text("Кто может регистрировать меня"))
             }
         }
     }

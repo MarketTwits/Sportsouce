@@ -3,7 +3,9 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.remember
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -45,8 +47,15 @@ internal fun ProfileActionCards(
                     }) { Icon(icon, null, tint = SauceTheme.colors.action) }
                 } else Icon(icon, null, tint = SauceTheme.colors.action)
             }
+            val interactions = remember { MutableInteractionSource() }
             SauceClickTarget(
-                onClick, modifier.sauceLiquidGlassSurface(SauceShapes.field, shadowElevation = SauceSpacing.extraSmall),
+                onClick = onClick,
+                interactionSource = interactions,
+                modifier = modifier.saucePressFeedback(interactions).sauceLiquidGlassSurface(
+                    shape = SauceShapes.field,
+                    shadowElevation = SauceSpacing.extraSmall,
+                    interactionSource = interactions,
+                ),
             ) {
                 if (stacked) {
                     Row(Modifier.fillMaxWidth().padding(SauceSpacing.medium),

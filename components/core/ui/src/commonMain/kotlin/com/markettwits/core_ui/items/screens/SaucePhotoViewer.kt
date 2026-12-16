@@ -4,6 +4,7 @@ import com.markettwits.core_ui.items.image.imageRequestCrossfade
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,7 +52,13 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
+import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
+import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.components.topbar.sauceGlassCluster
 import com.markettwits.core_ui.items.theme.*
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -100,7 +108,8 @@ internal fun PhotoViewer(
     val scope = rememberCoroutineScope()
     var resetGesture by remember { mutableStateOf<Job?>(null) }
     val backdrop = photoViewerBackdropState()
-    SauceTheme(darkTheme = true) {
+    val palette = if (SauceTheme.colors == DeepBlackSauceColors) DeepBlackSauceColors else DarkSauceColors
+    SauceTheme(colors = palette, darkTheme = true) {
         PhotoViewerOverlay(
             onDismissRequest = {
                 resetGesture?.cancel()
@@ -235,38 +244,46 @@ internal fun PhotoViewerContent(
     PhotoViewerSystemBars(controlsVisible || closing)
     Box(Modifier.fillMaxSize().onGloballyPositioned { windowOrigin = it.positionInWindow() }) {
         PhotoViewerBackdropLayer(backdrop, entry.value * (1f - dragProgress) * (1f - gestureProgress * .55f), Modifier.matchParentSize())
-        HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && gestureProgress == 0f && entry.value == 1f,
-            beyondViewportPageCount = 1,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                alpha = if (previewIndex != null || sharedSource != null) 0f else entry.value
-                translationX = gestureOffsetX
-                translationY = dragOffset
-                scaleX = (0.96f + entry.value * .04f) * photoScale
-                scaleY = scaleX
-            }.draggable(rememberDraggableState { delta -> dragOffset += delta }, Orientation.Vertical,
-                enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && gestureProgress == 0f && entry.value == 1f,
-                onDragStopped = { velocity ->
-                    if (abs(dragOffset) > threshold || (abs(velocity) > 1600f && abs(dragOffset) > threshold / 5)) close()
-                    else {
-                        springBack.snapTo(dragOffset)
-                        springBack.animateTo(0f, spring()) { dragOffset = value }
-                    }
-                })) { index ->
-            val zoom = rememberZoomState(maxScale = if (title == null) 25f else 8f)
-            SideEffect { if (index == pager.currentPage) activeZoom = zoom }
-            LaunchedEffect(pager.currentPage) { if (index != pager.currentPage) zoom.reset() }
-            ViewerImage(images[index], zoom, index == pager.settledPage,
-                previewPainter?.takeIf { it.first == index }?.second ?: openingSource?.painter?.takeIf { index == initialIndex },
-                { controlsVisible = !controlsVisible }, album = title != null, painter = painter) { loaded ->
-                if (index == pager.currentPage) currentPainter = index to loaded
+        // The album behind the viewer and the image inside it are different glass sources.
+        val controls = remember { MutableTransitionState(false) }
+        SideEffect { controls.targetState = controlsAtRest }
+        val glass = rememberSauceTopBarState(floating = true)
+        val capture = (controls.currentState || controls.targetState) &&
+            !LocalGlassAccessibilitySettings.current.reduceTransparency
+        Box(Modifier.fillMaxSize().then(if (capture) glass.sourceModifier() else Modifier)) {
+            HorizontalPager(state = pager, key = { it }, userScrollEnabled = !zoomed && previewIndex == null && !closing && gestureProgress == 0f && entry.value == 1f,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (previewIndex != null || sharedSource != null) 0f else entry.value
+                    translationX = gestureOffsetX
+                    translationY = dragOffset
+                    scaleX = (0.96f + entry.value * .04f) * photoScale
+                    scaleY = scaleX
+                }.draggable(rememberDraggableState { delta -> dragOffset += delta }, Orientation.Vertical,
+                    enabled = !zoomed && previewIndex == null && !pager.isScrollInProgress && !closing && gestureProgress == 0f && entry.value == 1f,
+                    onDragStopped = { velocity ->
+                        if (abs(dragOffset) > threshold || (abs(velocity) > 1600f && abs(dragOffset) > threshold / 5)) close()
+                        else {
+                            springBack.snapTo(dragOffset)
+                            springBack.animateTo(0f, spring()) { dragOffset = value }
+                        }
+                    })) { index ->
+                val zoom = rememberZoomState(maxScale = if (title == null) 25f else 8f)
+                SideEffect { if (index == pager.currentPage) activeZoom = zoom }
+                LaunchedEffect(pager.currentPage) { if (index != pager.currentPage) zoom.reset() }
+                ViewerImage(images[index], zoom, index == pager.settledPage,
+                    previewPainter?.takeIf { it.first == index }?.second ?: openingSource?.painter?.takeIf { index == initialIndex },
+                    { controlsVisible = !controlsVisible }, album = title != null, painter = painter) { loaded ->
+                    if (index == pager.currentPage) currentPainter = index to loaded
+                }
             }
-        }
-        previewIndex?.takeIf { it in images.indices }?.let { index ->
-            AlbumImage(images[index], AlbumImageSize.Grid, Modifier.fillMaxSize().semantics {
-                contentDescription = "Предпросмотр фотографии"
-                stateDescription = "Фото ${index + 1}"
-            }, contentScale = ContentScale.Fit, loading = {}, error = { _, _ -> },
-                onPainter = { previewPainter = index to it })
+            previewIndex?.takeIf { it in images.indices }?.let { index ->
+                AlbumImage(images[index], AlbumImageSize.Grid, Modifier.fillMaxSize().semantics {
+                    contentDescription = "Предпросмотр фотографии"
+                    stateDescription = "Фото ${index + 1}"
+                }, contentScale = ContentScale.Fit, loading = {}, error = { _, _ -> },
+                    onPainter = { previewPainter = index to it })
+            }
         }
         sharedSource?.let { source ->
             DisposableEffect(source.setDrawingInViewer) {
@@ -276,56 +293,86 @@ internal fun PhotoViewerContent(
             PhotoSharedTransition(source, entry.value, windowOrigin,
                 Modifier.fillMaxSize().graphicsLayer { alpha = returnOpacity.value }, sharedEndOffset, sharedEndScale)
         }
-        AnimatedVisibility(visible = controlsAtRest,
-            enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.TopCenter)) {
-            Row(Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = .72f), colors.background.copy(alpha = 0f))))
-                .statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(onClick = close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Закрыть фото", tint = colors.textPrimary) }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (title != null || totalCount > 1)
-                        Text("${displayedIndex + 1} / $totalCount", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                }
-                if (zoomed) IconButton(onClick = { scope.launch { activeZoom?.reset() } }) {
-                    Icon(Icons.Outlined.ZoomOutMap, "Сбросить масштаб", tint = colors.textPrimary)
-                }
-                if (onDownload != null) IconButton(onClick = { onDownload(pager.settledPage) }, enabled = actionsEnabled) {
-                    Icon(Icons.Outlined.Download, "Скачать оригинал", tint = colors.textPrimary)
-                }
-                if (onShare != null) IconButton(onClick = { onShare(pager.settledPage) }, enabled = actionsEnabled) {
-                    Icon(Icons.Outlined.Share, "Поделиться оригиналом", tint = colors.textPrimary)
+        CompositionLocalProvider(LocalSauceTopBar provides glass) {
+            AnimatedVisibility(visibleState = controls, enter = fadeIn(SauceMotion.feedback()),
+                exit = fadeOut(SauceMotion.exit()), modifier = Modifier.align(Alignment.TopCenter)) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = .55f), colors.background.copy(alpha = 0f))))
+                        .statusBarsPadding().padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SauceGlassIconButton(close, contentDescription = "Закрыть фото", shadowElevation = 0.dp) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        if (!zoomed && (title != null || totalCount > 1)) {
+                            val actions = (if (onDownload != null) 1 else 0) + (if (onShare != null) 1 else 0)
+                            Text("${displayedIndex + 1} / $totalCount",
+                                modifier = Modifier
+                                    // Center on the photo, clamping between the buttons at large font scales.
+                                    .layout { measurable, constraints ->
+                                        val counter = measurable.measure(constraints)
+                                        val space = constraints.maxWidth - counter.width
+                                        val bias = (actions - 1) * SauceSizes.touchTarget.roundToPx()
+                                        layout(constraints.maxWidth, counter.height) {
+                                            counter.placeRelative(((space + bias) / 2).coerceIn(0, space), 0)
+                                        }
+                                    }
+                                    .sauceLiquidGlassSurface(shadowElevation = 0.dp)
+                                    .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
+                                style = MaterialTheme.typography.labelLarge, color = colors.textPrimary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Row(Modifier.sauceGlassCluster(SauceSpacing.small)) {
+                        if (zoomed) SauceGlassIconButton(
+                            onClick = { scope.launch { activeZoom?.reset() } },
+                            contentDescription = "Сбросить масштаб", shadowElevation = 0.dp,
+                        ) { Icon(Icons.Outlined.ZoomOutMap, null) }
+                        if (onDownload != null) SauceGlassIconButton(
+                            onClick = { onDownload(pager.settledPage) }, enabled = actionsEnabled,
+                            contentDescription = "Скачать оригинал", shadowElevation = 0.dp,
+                        ) { Icon(Icons.Outlined.Download, null) }
+                        if (onShare != null) SauceGlassIconButton(
+                            onClick = { onShare(pager.settledPage) }, enabled = actionsEnabled,
+                            contentDescription = "Поделиться оригиналом", shadowElevation = 0.dp,
+                        ) { Icon(Icons.Outlined.Share, null) }
+                    }
                 }
             }
-        }
-        AnimatedVisibility(visible = title != null && controlsAtRest,
-            enter = fadeIn(tween(150)), exit = fadeOut(tween(150)), modifier = Modifier.align(Alignment.BottomCenter)) {
-            Column(Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background.copy(alpha = .72f))))
-                .navigationBarsPadding().padding(top = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (appendError && pager.currentPage >= images.lastIndex - 5)
-                    SauceButton("Повторить загрузку", onRetry, variant = SauceButtonVariant.Text, fillWidth = false)
-                PhotoFilmstrip(images, displayedIndex,
-                    position = { previewIndex?.toFloat() ?: (pager.currentPage + pager.currentPageOffsetFraction) },
-                    onPreview = { index ->
-                        if (!closing) {
-                            navigationJob?.cancel()
-                            previewIndex = index
-                        }
-                    }, onSelect = { index ->
-                        if (!closing) {
-                            navigationJob?.cancel()
-                            previewIndex = index
-                            navigationJob = scope.launch {
-                                activeZoom?.reset()
-                                pager.scrollToPage(index)
-                                // Keep the cached preview until the destination page has painted.
-                                withFrameNanos { }; withFrameNanos { }
-                                previewIndex = null
+            AnimatedVisibility(visible = title != null && controlsAtRest && !zoomed,
+                enter = fadeIn(SauceMotion.feedback()), exit = fadeOut(SauceMotion.exit()),
+                modifier = Modifier.align(Alignment.BottomCenter)) {
+                Column(
+                    Modifier.navigationBarsPadding().padding(SauceSpacing.medium)
+                        .widthIn(max = 600.dp).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                ) {
+                    if (appendError && pager.currentPage >= images.lastIndex - 5)
+                        SauceButton("Повторить загрузку", onRetry, variant = SauceButtonVariant.Soft, fillWidth = false)
+                    PhotoFilmstrip(images, displayedIndex,
+                        position = { previewIndex?.toFloat() ?: (pager.currentPage + pager.currentPageOffsetFraction) },
+                        onPreview = { index ->
+                            if (!closing) {
+                                navigationJob?.cancel()
+                                previewIndex = index
                             }
-                        }
-                    })
+                        }, onSelect = { index ->
+                            if (!closing) {
+                                navigationJob?.cancel()
+                                previewIndex = index
+                                navigationJob = scope.launch {
+                                    activeZoom?.reset()
+                                    pager.scrollToPage(index)
+                                    // Keep the cached preview until the destination page has painted.
+                                    withFrameNanos { }; withFrameNanos { }
+                                    previewIndex = null
+                                }
+                            }
+                        })
+                }
             }
         }
     }

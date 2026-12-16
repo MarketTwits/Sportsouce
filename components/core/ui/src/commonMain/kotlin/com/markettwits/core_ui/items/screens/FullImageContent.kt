@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.screens
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Card
@@ -14,17 +15,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.image.CoverBackdrop
 import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -49,6 +56,8 @@ fun FullImageContent(
             .height(posterWidth * 1.5f + statusBarPadding + 60.dp)
         else Modifier.fillMaxSize().height(330.dp)
         CoverBackdrop(imageUrl) { tint, onColor ->
+            val ambient = SauceTheme.colors.imageBackdropTintEnabled && LocalSauceEffects.current != SauceEffects.Minimal
+            val accent = remember { mutableStateOf(Color.Unspecified) }
             val preview = posterPreview(posterId, imageUrl, transitionAnchor)
             // Share the exact Coil result with the decorative layer, including the list preview.
             val poster = remember { mutableStateOf(preview.takeIf { imageUrl.isNotBlank() }) }
@@ -58,6 +67,7 @@ fun FullImageContent(
                     painter = if (isPortrait) poster.value else null,
                     background = backgroundColor,
                     tint = tint,
+                    accent = if (ambient) accent.value else Color.Unspecified,
                     scrollOffset = backdropScrollOffset,
                 )
                 Card(
@@ -70,7 +80,8 @@ fun FullImageContent(
                         url = imageUrl,
                         modifier = imageModifier.then(transitionAnchor?.modifier(Shapes.large) ?: Modifier),
                         transitionAnchor = transitionAnchor,
-                        onCoverColor = onColor,
+                        onCoverColor = onColor.takeIf { SauceTheme.colors.imageBackdropTintEnabled },
+                        onCoverAccent = if (ambient) { color -> accent.value = color } else null,
                         preview = preview,
                         onCoverPainter = { poster.value = it },
                     )
@@ -86,8 +97,10 @@ private fun StartPosterBackdrop(
     painter: Painter?,
     background: Color,
     tint: State<Color>,
+    accent: Color,
     scrollOffset: () -> Int,
 ) {
+    val strength = animateFloatAsState(if (accent.isSpecified) .13f else 0f, SauceMotion.resize(), label = "Poster accent")
     Box(modifier.graphicsLayer {
         alpha = 1f - (scrollOffset() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
     }) {
@@ -113,7 +126,15 @@ private fun StartPosterBackdrop(
                     .98f to background,
                 )
             }
-            onDrawBehind { drawRect(gradient) }
+            val glow = if (accent.isSpecified && size.minDimension > 0f) Brush.radialGradient(
+                colors = listOf(accent, accent.copy(alpha = 0f)),
+                center = Offset(size.width * .93f, size.height * .18f),
+                radius = size.minDimension * .74f,
+            ) else null
+            onDrawBehind {
+                drawRect(gradient)
+                if (glow != null) drawRect(glow, alpha = strength.value)
+            }
         })
     }
 }

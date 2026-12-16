@@ -13,16 +13,21 @@ import coil3.request.ImageRequest
 
 expect fun ImageRequest.Builder.enableImageColorSampling(): ImageRequest.Builder
 
-fun Painter.dominantImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int = 18): Color {
+fun Painter.dominantImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int = 18): Color =
+    imagePalette(density, direction, sampleHeight).primary
+
+internal data class ImagePalette(val primary: Color, val accent: Color = Color.Unspecified)
+
+internal fun Painter.imagePalette(density: Density, direction: LayoutDirection, sampleHeight: Int = 18): ImagePalette {
     // Pixel access can be unavailable for cross-origin images or hardware bitmaps.
     return try {
         sampleImageColor(density, direction, sampleHeight)
     } catch (_: Exception) {
-        Color.Unspecified
+        ImagePalette(Color.Unspecified)
     }
 }
 
-private fun Painter.sampleImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int): Color {
+private fun Painter.sampleImageColor(density: Density, direction: LayoutDirection, sampleHeight: Int): ImagePalette {
     val sample = ImageBitmap(32, sampleHeight)
     val size = Size(sample.width.toFloat(), sample.height.toFloat())
     CanvasDrawScope().draw(density, direction, Canvas(sample), size) {
@@ -56,11 +61,18 @@ private fun Painter.sampleImageColor(density: Density, direction: LayoutDirectio
         }
     }
     val dominant = weights.indices.maxBy { weights[it] }
-    val weight = weights[dominant]
-    if (weight == 0f) return Color.Unspecified
-    return Color(
-        red = (reds[dominant] / weight).coerceIn(0f, 1f),
-        green = (greens[dominant] / weight).coerceIn(0f, 1f),
-        blue = (blues[dominant] / weight).coerceIn(0f, 1f),
+    if (weights[dominant] == 0f) return ImagePalette(Color.Unspecified)
+    // Reject adjacent hue bins and isolated bright pixels (including across the red boundary).
+    var accent = -1
+    for (index in weights.indices) {
+        val distance = kotlin.math.abs(index - dominant)
+        if (distance in 2..weights.size - 2 && weights[index] >= weights[dominant] * .18f &&
+            (accent < 0 || weights[index] > weights[accent])) accent = index
+    }
+    fun average(index: Int) = Color(
+        red = (reds[index] / weights[index]).coerceIn(0f, 1f),
+        green = (greens[index] / weights[index]).coerceIn(0f, 1f),
+        blue = (blues[index] / weights[index]).coerceIn(0f, 1f),
     )
+    return ImagePalette(average(dominant), if (accent < 0) Color.Unspecified else average(accent))
 }

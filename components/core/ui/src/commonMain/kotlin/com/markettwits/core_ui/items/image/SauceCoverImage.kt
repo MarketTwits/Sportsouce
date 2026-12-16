@@ -31,6 +31,7 @@ fun SauceCoverImage(
     transitionAnchor: PhotoTransitionAnchor? = null,
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),
     preview: Painter? = null,
+    onCoverAccent: ((Color) -> Unit)? = null,
     onCoverPainter: ((Painter?) -> Unit)? = null,
 ) {
     val frame = modifier.background(SauceTheme.colors.surfaceSubtle)
@@ -53,6 +54,13 @@ fun SauceCoverImage(
 
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
+    val sampleColors = onCoverColor != null || onCoverAccent != null
+    fun publishColors(painter: Painter?) {
+        if (!sampleColors) return
+        val palette = painter?.imagePalette(density, direction)
+        onCoverColor?.invoke(palette?.primary ?: Color.Unspecified)
+        onCoverAccent?.invoke(palette?.accent ?: Color.Unspecified)
+    }
     // Keep only the matching preview until Coil settles, even if the stack animation finishes first.
     val hasPreview = remember(url, transitionAnchor) { preview != null || showRunner }
     val placeholder = if (hasPreview) remember(url, transitionAnchor) {
@@ -62,7 +70,7 @@ fun SauceCoverImage(
     // Reusing its painter can otherwise clear the new transition preview during disposal.
     key(url, transitionAnchor) {
         AsyncImage(
-            model = imageRequestCrossfade(url, sampleColors = onCoverColor != null, fade = !hasPreview),
+            model = imageRequestCrossfade(url, sampleColors = sampleColors, fade = !hasPreview),
             imageLoader = imageLoader,
             contentDescription = contentDescription,
             modifier = frame,
@@ -76,7 +84,7 @@ fun SauceCoverImage(
                 if (retained == null) failures.failed(url)
                 transitionAnchor?.posterFallback = retained ?: fallback
                 onCoverPainter?.invoke(retained)
-                onCoverColor?.invoke(retained?.dominantImageColor(density, direction) ?: Color.Unspecified)
+                publishColors(retained)
             },
             onSuccess = { state ->
                 failures.loaded(url)
@@ -84,7 +92,7 @@ fun SauceCoverImage(
                 transitionAnchor?.posterFallback = null
                 transitionAnchor?.updatePainter(state.painter)
                 onCoverPainter?.invoke(state.painter)
-                onCoverColor?.invoke(state.painter.dominantImageColor(density, direction))
+                publishColors(state.painter)
             },
         )
     }

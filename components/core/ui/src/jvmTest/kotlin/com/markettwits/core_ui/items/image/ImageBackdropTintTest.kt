@@ -1,6 +1,9 @@
 package com.markettwits.core_ui.items.image
 
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.markettwits.core_ui.items.theme.LightSauceColors
@@ -21,6 +24,20 @@ import kotlin.test.assertNotEquals
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ImageBackdropTintTest {
+    @Test
+    fun oneSampleFindsDistinctPosterColorsButRejectsNoiseAndNearDuplicates() {
+        fun sample(width: Float, color: Color) = object : Painter() {
+            override val intrinsicSize = Size(32f, 18f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.Red)
+                drawRect(color, size = Size(width, size.height))
+            }
+        }.imagePalette(Density(1f), LayoutDirection.Ltr)
+        assertEquals(ImagePalette(Color.Red, Color.Blue), sample(10f, Color.Blue))
+        assertEquals(Color.Unspecified, sample(1f, Color.Blue).accent)
+        assertEquals(Color.Unspecified, sample(9f, Color(0xFFFF0077)).accent)
+    }
+
     @Test
     fun neutralAndTransparentPostersHaveNoTint() {
         for (color in listOf(Color.Gray, Color.White, Color.Black, Color.Transparent)) {

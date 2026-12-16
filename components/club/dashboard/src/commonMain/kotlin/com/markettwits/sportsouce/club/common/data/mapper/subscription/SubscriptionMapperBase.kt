@@ -18,8 +18,9 @@ class SubscriptionMapperBase : SubscriptionMapper {
     override fun map(subscriptionsRemote: List<SubscriptionItemsRemote>): List<SubscriptionItems> =
         subscriptionsRemote.filterNot { it.isHidden }.sortedBy { it.order }.map {
             SubscriptionItems(
-                it.type ?: it.name,
-                mapSubscriptions(it.subscriptions ?: it.subscription)
+                groupName = it.type?.takeIf(String::isNotBlank) ?: it.name,
+                subscription = mapSubscriptions(it.subscriptions ?: it.subscription),
+                imageUrl = it.icon?.url.orEmpty(),
             )
         }.filter { it.subscription.isNotEmpty() }
 

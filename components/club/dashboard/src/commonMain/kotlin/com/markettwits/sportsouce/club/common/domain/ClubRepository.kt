@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalDate
 interface ClubRepository {
 
     val hasDatedSchedule: Boolean get() = false
+    val hasSubscriptionCovers: Boolean get() = false
 
     suspend fun schedule(workoutId: Int? = null): Result<List<Schedule>>
 

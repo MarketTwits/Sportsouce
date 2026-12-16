@@ -21,6 +21,7 @@ internal class PublicClubContent(private val api: ClubPublicApi) {
         Training(
             id = index + 1,
             type = group.name,
+            sport = group.sport,
             htmlDescription = listOf(group.sport, group.audience, group.age).filter { it.isNotBlank() }.joinToString(" · "),
             imageUrl = "",
             canRegister = false,

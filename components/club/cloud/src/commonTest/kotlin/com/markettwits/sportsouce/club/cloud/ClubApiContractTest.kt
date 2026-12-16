@@ -54,7 +54,7 @@ class ClubApiContractTest {
             "17" to "null", "18" to "14"
         )
         fun subscription(id: String, sport: String) = """{"id":$id,"name":"Абонемент $id","type":"Группа","description":"<p>Тренировки</p>","price":4000,"discount":null,"color":"green","maxAmount":null,"kindOfSportId":$sport,"workoutId":13,"isPriseDependsOnCount":false,"createdAt":"2024-11-04T02:20:37.000Z","updatedAt":"2026-10-24T01:53:49.000Z"}"""
-        val response = """[{"id":13,"type":"Беговые тренировки","subscriptions":[${subscriptions.joinToString { (id, sport) -> subscription(id, sport) }}]},{"id":9,"type":"Функциональный тренинг","subscriptions":[]}]"""
+        val response = """[{"id":13,"type":"Беговые тренировки","icon":{"id":17,"path":"images/","name":"run.jpg"},"subscriptions":[${subscriptions.joinToString { (id, sport) -> subscription(id, sport) }}]},{"id":9,"type":"Функциональный тренинг","subscriptions":[]}]"""
         val client = HttpClient(MockEngine { request ->
             assertEquals(HttpMethod.Get, request.method)
             assertEquals("/subscription/grouped", request.url.encodedPath)
@@ -66,6 +66,8 @@ class ClubApiContractTest {
                 override fun json() = json
             })
             val groups = api.subscription()
+            assertEquals("images/run.jpg", groups.first().icon?.url)
+            assertNull(groups.last().icon)
             val items = groups.first().subscriptions!!
             assertEquals(subscriptions.map { it.first.toInt() }, items.map { it.id })
             assertEquals(setOf(11, 14, 23, 17), items.filter { it.kindOfSportId == null }.map { it.id }.toSet())

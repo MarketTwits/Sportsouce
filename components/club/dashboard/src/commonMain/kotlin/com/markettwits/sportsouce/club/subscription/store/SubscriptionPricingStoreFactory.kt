@@ -21,7 +21,7 @@ class SubscriptionPricingStoreFactory(
         return object : SubscriptionPricingStore,
             Store<SubscriptionPricingStore.Intent, SubscriptionPricingStore.State, SubscriptionPricingStore.Label> by storeFactory.create(
                 name = "SubscriptionPricingStore",
-                initialState = SubscriptionPricingStore.State(),
+                initialState = SubscriptionPricingStore.State(hasSubscriptionCovers = clubRepository.hasSubscriptionCovers),
                 bootstrapper = BootstrapperImpl(),
                 executorFactory = { ExecutorImpl(clubRepository) },
                 reducer = ReducerImpl
@@ -113,7 +113,8 @@ class SubscriptionPricingStoreFactory(
                             RegistrationType.Subscription(
                                 state().priceCalculations[intent.subscriptionId.toString()]?.monthCount ?: 1,
                                 intent.subscriptionId,
-                                subscription.name
+                                subscription.name,
+                                subscription.color,
                             )
                         )
                     )

@@ -20,7 +20,7 @@ class ScheduleExecutor(private val repository: ClubRepository) : CoroutineExecut
             is Intent.OnClickScheduleItem -> {
                 val id = intent.scheduleId.toIntOrNull() ?: return
                 val schedule = state().allSchedules.firstOrNull { it.id == id && !it.isTempDisabled && it.canRegister } ?: return
-                publish(Label.Registration(RegistrationType.Schedule(schedule.id, schedule.workoutTitle)))
+                publish(Label.Registration(RegistrationType.Schedule(schedule.id, schedule.workoutTitle, schedule.accent)))
             }
             is Intent.OnClickWorkoutType -> dispatch(Message.UpdateSelectedWorkoutType(
                 intent.workoutId?.takeUnless { it == state().selectedWorkoutId }))

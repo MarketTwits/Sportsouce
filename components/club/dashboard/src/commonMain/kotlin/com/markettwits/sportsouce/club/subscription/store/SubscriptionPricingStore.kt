@@ -14,6 +14,7 @@ interface SubscriptionPricingStore :
         val isLoading: Boolean = false,
         val error: SauceError? = null,
         val priceCalculations: Map<String, PriceCalculationState> = emptyMap(),
+        val hasSubscriptionCovers: Boolean = false,
     )
 
     data class PriceCalculationState(

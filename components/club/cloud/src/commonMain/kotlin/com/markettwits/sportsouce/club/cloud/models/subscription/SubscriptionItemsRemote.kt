@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.club.cloud.models.subscription
 
+import com.markettwits.sportsouce.club.cloud.models.common.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,4 +17,5 @@ data class SubscriptionItemsRemote(
     val subscriptions: List<SubscriptionRemote>? = null,
     val isHidden: Boolean = false,
     val order: Int = 0,
+    val icon: File? = null,
 )

@@ -12,6 +12,10 @@ import com.markettwits.sportsouce.club.cloud.models.subscription.*
 import com.markettwits.sportsouce.club.cloud.models.schedule.ScheduleRemoteRow
 import com.markettwits.sportsouce.club.dashboard.domain.*
 import com.markettwits.sportsouce.club.dashboard.presentation.store.*
+import com.markettwits.sportsouce.club.cloud.models.trainer.TrainersRemoteRow
+import com.markettwits.sportsouce.club.info.presentation.components.bottomsheet.MenuBottomSheetType
+import com.markettwits.sportsouce.club.info.presentation.store.ClubInfoStore
+import com.markettwits.sportsouce.club.info.presentation.store.ClubInfoStoreFactory
 import com.markettwits.sportsouce.club.info.domain.models.*
 import com.markettwits.sportsouce.club.registration.domain.*
 import com.markettwits.sportsouce.club.registration.presentation.store.*
@@ -157,6 +161,38 @@ class ClubBehaviorTest {
         } finally { Dispatchers.resetMain() }
     }
 
+    @Test fun publicCatalogPreservesTrainerStatusWithoutEnablingRegistration() = runTest {
+        val trainer = TrainersRemoteRow(
+            id = 42, name = "Анна", surname = "Иванова", description = "", kindOfSports = emptyList(),
+            createdAt = "", updatedAt = "", facebook = null, inst = null, telegram = null, twitter = null, vk = null,
+        )
+        val mapper = ClubInfoMapperBase()
+        val public = mapper.mapTrainers(listOf(trainer), canRegister = false).single()
+        val closed = mapper.mapTrainers(listOf(trainer.copy(isAcceptingRequests = false))).single()
+        val available = mapper.mapTrainers(listOf(trainer)).single()
+        assertTrue(public.isAcceptingRequests)
+        assertFalse(public.registrationEnabled)
+        assertFalse(closed.isAcceptingRequests)
+        assertFalse(closed.registrationEnabled)
+        assertTrue(available.registrationEnabled)
+
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val store = ClubInfoStoreFactory(DefaultStoreFactory()).create(
+                MenuBottomSheetType.OurTeam, ClubDashboardStore.BottomSheetData(),
+            )
+            val outputs = mutableListOf<ClubInfoStore.Label>()
+            val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.labels.collect { outputs += it } }
+            store.accept(ClubInfoStore.Intent.OnTrainerRegister(public))
+            store.accept(ClubInfoStore.Intent.OnTrainerRegister(closed))
+            assertTrue(outputs.isEmpty())
+            store.accept(ClubInfoStore.Intent.OnTrainerRegister(available))
+            assertEquals(ClubInfoStore.Label.OpenRegistration(RegistrationType.Trainer(42, "Анна Иванова")), outputs.single())
+            job.cancel()
+            store.dispose()
+        } finally { Dispatchers.resetMain() }
+    }
+
     @Test fun subscriptionCalculationGuardsBoundsAndCannotSubmitAnUnconfirmedCount() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val repo = FakeClubRepository()
@@ -173,7 +209,7 @@ class ClubBehaviorTest {
             assertEquals(1, repo.priceRequests); assertTrue(outputs.isEmpty())
             repo.price.complete(Result.success(WorkoutPrice(6000, 4980))); runCurrent()
             store.accept(SubscriptionPricingStore.Intent.OnClickSubscribe(11, "Неверное название"))
-            assertEquals(SubscriptionPricingStore.Label.Registration(RegistrationType.Subscription(2, 11, "Беговой на месяц")), outputs.single())
+            assertEquals(SubscriptionPricingStore.Label.Registration(RegistrationType.Subscription(2, 11, "Беговой на месяц", SubscriptionColor.GREEN)), outputs.single())
             job.cancel(); store.dispose()
         } finally { Dispatchers.resetMain() }
     }
@@ -189,6 +225,10 @@ class ClubBehaviorTest {
             val mapped = mapper.map(listOf(group)).single()
             assertEquals("Бег", mapped.groupName); assertEquals(3000, mapped.subscription.single().price)
         }
+        val image = com.markettwits.sportsouce.club.cloud.models.common.File(id = 5, name = "run.jpg", path = "covers/")
+        val cover = SubscriptionItemsRemote(type = "Бег", icon = image, subscriptions = listOf(remote))
+        assertEquals("covers/run.jpg", mapper.map(listOf(cover)).single().imageUrl)
+        assertEquals("", mapper.map(listOf(cover.copy(icon = null))).single().imageUrl)
         assertTrue(mapper.map(listOf(SubscriptionItemsRemote(type = "Скрыто", subscriptions = listOf(remote), isHidden = true))).isEmpty())
     }
 }

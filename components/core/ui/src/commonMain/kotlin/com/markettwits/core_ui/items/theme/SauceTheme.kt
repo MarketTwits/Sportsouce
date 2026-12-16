@@ -1,6 +1,8 @@
 package com.markettwits.core_ui.items.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,7 +44,10 @@ fun SauceTheme(
             colorScheme = materialColors,
             typography = AppTypography(),
             shapes = Shapes,
-            content = content,
-        )
+        ) {
+            // Material derives handles from primary, which is a surface in the legacy palette.
+            val selection = remember(colors) { TextSelectionColors(colors.action, colors.actionSoft) }
+            CompositionLocalProvider(LocalTextSelectionColors provides selection, content = content)
+        }
     }
 }

@@ -13,13 +13,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +38,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -103,9 +97,9 @@ internal fun CalendarDateDialog(
                         Text("Введите дату",
                             Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                         if (allowCalendar) IconButton(onClick = { page = "days" }) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Показать календарь", tint = colors.textSecondary)
+                            Icon(SauceIcons.CalendarMonth, contentDescription = "Показать календарь", tint = colors.textSecondary)
                         }
-                        IconButton(onClick = ::dismiss) { Icon(Icons.Default.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
+                        IconButton(onClick = ::dismiss) { Icon(SauceIcons.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
                     } else {
                         val title = when (mode) {
                             "years" -> "$yearPage – ${yearPage + 11}"
@@ -124,7 +118,7 @@ internal fun CalendarDateDialog(
                                     stateDescription = if (mode == "days") "Выбор месяца" else "Выбор года"
                                 }) {
                                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
+                                Icon(SauceIcons.Expand, contentDescription = null,
                                     modifier = Modifier.size(20.dp), tint = colors.textSecondary)
                             }
                             val previous = when (mode) {
@@ -145,13 +139,13 @@ internal fun CalendarDateDialog(
                                 }
                             }
                             IconButton(enabled = previous, onClick = { move(-1) }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Предыдущий период")
+                                Icon(SauceIcons.Previous, "Предыдущий период")
                             }
                             IconButton(enabled = next, onClick = { move(1) }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Следующий период")
+                                Icon(SauceIcons.Next, "Следующий период")
                             }
                             IconButton(onClick = ::dismiss) {
-                                Icon(Icons.Default.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                                Icon(SauceIcons.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -240,7 +234,7 @@ internal fun CalendarDateDialog(
                             if (clearable) SauceButton("Очистить", onClick = { input.setTextAndPlaceCursorAtEnd("") },
                                 enabled = selected != null || raw.isNotEmpty(), variant = SauceButtonVariant.Text, fillWidth = false)
                             if (mode != "input") IconButton(onClick = { page = "input" }) {
-                                Icon(Icons.Default.Edit, "Ввести дату", tint = colors.textSecondary)
+                                Icon(SauceIcons.Edit, "Ввести дату", tint = colors.textSecondary)
                             }
                         }
                     }

@@ -2,8 +2,6 @@ package com.markettwits.core_ui.items.components.bottom_sheet
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -86,7 +85,7 @@ internal fun SheetHeader(
 private fun SheetCloseButton(dismiss: () -> Unit, label: String = "Закрыть", enabled: Boolean = true) {
     SauceIconButton(onClick = dismiss, label = label, enabled = enabled) {
         Icon(
-            Icons.Default.Close,
+            SauceIcons.Close,
             contentDescription = null,
             tint = if (enabled) SauceTheme.colors.textSecondary else SauceTheme.colors.disabledContent,
             modifier = Modifier.size(SauceSizes.icon),

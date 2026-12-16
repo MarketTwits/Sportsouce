@@ -1,9 +1,6 @@
 package com.markettwits.core_ui.items.components.topbar
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -77,7 +75,7 @@ fun TopBarBase(
 @Composable
 internal fun SauceTopBarBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     SauceGlassIconButton(onClick, modifier, contentDescription = "Назад", visualSize = 40.dp, shadowElevation = 2.dp) {
-        Icon(Icons.Default.ArrowBackIosNew, contentDescription = null)
+        Icon(SauceIcons.Previous, contentDescription = null)
     }
 }
 
@@ -93,6 +91,6 @@ fun SauceTopBarFilterButton(onClick: () -> Unit, active: Boolean = false, count:
             { Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.action, contentColor = colors.onAction) { SauceAnimatedCount(count) } }
         } else null,
     ) {
-        Icon(Icons.Default.FilterList, contentDescription = null, tint = if (active || count > 0) colors.action else colors.textPrimary)
+        Icon(SauceIcons.Filter, contentDescription = null, tint = if (active || count > 0) colors.action else colors.textPrimary)
     }
 }

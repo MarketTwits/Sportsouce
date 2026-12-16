@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.*
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +18,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.selection.SauceRadioRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -85,7 +84,7 @@ private fun SelectionDialog(
                             Text(label, Modifier.weight(1f).semantics { heading() },
                                 style = MaterialTheme.typography.titleMedium)
                             IconButton(onClick = onDismissRequest) {
-                                Icon(Icons.Default.Close, contentDescription = "Закрыть", modifier = Modifier.size(20.dp))
+                                Icon(SauceIcons.Close, contentDescription = "Закрыть", modifier = Modifier.size(20.dp))
                             }
                         }
                     }

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -35,6 +33,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionSize
 import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionSurface
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -137,7 +136,7 @@ internal fun SauceRefreshIndicator(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = SauceIcons.Refresh,
                         contentDescription = null,
                         tint = glyphColor,
                         modifier = Modifier.size(20.dp).graphicsLayer {

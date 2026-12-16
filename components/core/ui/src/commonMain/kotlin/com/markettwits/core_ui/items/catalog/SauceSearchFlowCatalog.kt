@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +37,7 @@ import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarFilterButton
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -228,7 +225,7 @@ fun SauceSearchFlowScenario(
                                 }
                                 if (compact) {
                                     SauceIconButton(onClick = toggleSort, label = label) {
-                                        Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = null, tint = SauceTheme.colors.action)
+                                        Icon(SauceIcons.SortDescending, contentDescription = null, tint = SauceTheme.colors.action)
                                     }
                                 } else {
                                     SauceAppliedFilterChip(label = label, onClick = toggleSort)
@@ -335,7 +332,7 @@ fun SauceSearchFlowScenario(
                             SauceListStateCard(
                                 title = "Ничего не найдено",
                                 description = "Попробуйте сбросить фильтры или изменить поисковый запрос.",
-                                icon = Icons.Outlined.SearchOff,
+                                icon = SauceIcons.SearchOff,
                                 iconTint = SauceTheme.colors.textMuted,
                                 iconContainerColor = SauceTheme.colors.surfaceSubtle,
                                 primaryAction = SauceStateAction(
@@ -371,7 +368,7 @@ fun SauceSearchFlowScenario(
                             SauceListStateCard(
                                 title = "Не удалось загрузить список",
                                 description = "Проверьте подключение и повторите попытку.",
-                                icon = Icons.Outlined.WifiOff,
+                                icon = SauceIcons.WifiOff,
                                 iconTint = SauceTheme.colors.textMuted,
                                 iconContainerColor = SauceTheme.colors.surfaceSubtle,
                                 primaryAction = SauceStateAction(

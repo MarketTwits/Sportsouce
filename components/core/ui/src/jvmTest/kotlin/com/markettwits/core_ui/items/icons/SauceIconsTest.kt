@@ -1,6 +1,12 @@
 package com.markettwits.core_ui.items.icons
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -24,6 +30,46 @@ class SauceIconsTest {
         assertTrue(SauceIcons.Next.autoMirror)
         assertFalse(SauceIcons.User.autoMirror)
         assertPair(SauceIcons.Favorite, SauceIcons.FavoriteFilled)
+        assertPair(SauceIcons.Star, SauceIcons.StarFilled)
+        assertPair(SauceIcons.Flag, SauceIcons.FlagFilled)
+    }
+
+    @Test
+    fun allVectorsAreCachedMonochromeIconsOnTheSameGrid() {
+        val getters = SauceIcons::class.java.methods.filter { it.returnType == ImageVector::class.java }
+        assertTrue(getters.isNotEmpty())
+        val icons = getters.sortedBy { it.name }.map { getter ->
+            val vector = getter.invoke(SauceIcons) as ImageVector
+            assertSame(vector, getter.invoke(SauceIcons))
+            assertEquals(24f, vector.viewportWidth)
+            assertEquals(24f, vector.viewportHeight)
+            assertTrue(vector.root.size > 0)
+            vector.root.forEach {
+                val path = it as VectorPath
+                assertTrue(path.pathData.isNotEmpty())
+                if (path.stroke != null) assertEquals(1.8f, path.strokeLineWidth)
+            }
+            vector
+        }
+        assertEquals(icons.size, icons.distinctBy { it.name }.size)
+        val rows = icons.chunked(10)
+        ImageComposeScene(480, 48 * rows.size) {
+            SauceTheme(darkTheme = false) {
+                Surface(color = SauceTheme.colors.background) {
+                    Column {
+                        for (row in rows) Row {
+                            for (icon in row) Icon(icon, null, Modifier.padding(12.dp).size(24.dp), tint = SauceTheme.colors.textPrimary)
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.render(System.nanoTime()).use { img ->
+                checkNotNull(img.encodeToData()).use { data ->
+                    File("build/design-system/all-icons.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }
+                }
+            }
+        }
     }
 
     private fun assertPair(outline: ImageVector, filled: ImageVector) {

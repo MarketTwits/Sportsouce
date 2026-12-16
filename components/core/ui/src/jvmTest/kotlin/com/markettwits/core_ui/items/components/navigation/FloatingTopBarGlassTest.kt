@@ -8,9 +8,6 @@ import com.markettwits.core_ui.items.components.topbar.SauceTopBarState
 import com.markettwits.core_ui.items.components.buttons.SauceFloatingActionButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -31,6 +28,7 @@ import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
 import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarFilterButton
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.LightSauceColors
 import androidx.compose.ui.unit.Density
 import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
@@ -385,7 +383,7 @@ class FloatingTopBarGlassTest {
                                     onClick = { settingsClicks++ },
                                     contentDescription = "Настройки",
                                 ) {
-                                    Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp))
+                                    Icon(SauceIcons.Settings, null, Modifier.size(20.dp))
                                 }
                                 SauceGlassIconButton(
                                     onClick = { notificationClicks++ },
@@ -396,7 +394,7 @@ class FloatingTopBarGlassTest {
                                         )
                                     },
                                 ) {
-                                    Icon(Icons.Outlined.Notifications, null, Modifier.size(20.dp))
+                                    Icon(SauceIcons.Notifications, null, Modifier.size(20.dp))
                                 }
                             }
                         },
@@ -462,7 +460,7 @@ class FloatingTopBarGlassTest {
                         onClick = { clicks++ },
                         contentDescription = "Настройки",
                     ) {
-                        Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp))
+                        Icon(SauceIcons.Settings, null, Modifier.size(20.dp))
                     }
                 }
             }

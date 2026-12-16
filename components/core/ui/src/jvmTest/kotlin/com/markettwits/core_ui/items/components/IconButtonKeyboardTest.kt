@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +29,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
 import com.markettwits.core_ui.items.components.filter.SauceFilterSheet
 import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
 import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
@@ -49,7 +48,7 @@ class IconButtonKeyboardTest {
                 SauceTheme(darkTheme = dark) {
                     Column(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
                         SauceIconButton(onClick = { closes++ }, label = "Закрыть") {
-                            Icon(Icons.Default.Close, contentDescription = null, tint = SauceTheme.colors.textSecondary)
+                            Icon(SauceIcons.Close, contentDescription = null, tint = SauceTheme.colors.textSecondary)
                         }
                     }
                 }

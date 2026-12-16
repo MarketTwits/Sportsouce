@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.screens
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 
 import androidx.compose.animation.AnimatedVisibility
@@ -17,11 +18,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.ZoomOutMap
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -303,7 +299,7 @@ internal fun PhotoViewerContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SauceGlassIconButton(close, contentDescription = "Закрыть фото", shadowElevation = 0.dp) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                        Icon(SauceIcons.Back, null)
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         if (!zoomed && (title != null || totalCount > 1)) {
@@ -329,15 +325,15 @@ internal fun PhotoViewerContent(
                         if (zoomed) SauceGlassIconButton(
                             onClick = { scope.launch { activeZoom?.reset() } },
                             contentDescription = "Сбросить масштаб", shadowElevation = 0.dp,
-                        ) { Icon(Icons.Outlined.ZoomOutMap, null) }
+                        ) { Icon(SauceIcons.ZoomOut, null) }
                         if (onDownload != null) SauceGlassIconButton(
                             onClick = { onDownload(pager.settledPage) }, enabled = actionsEnabled,
                             contentDescription = "Скачать оригинал", shadowElevation = 0.dp,
-                        ) { Icon(Icons.Outlined.Download, null) }
+                        ) { Icon(SauceIcons.Download, null) }
                         if (onShare != null) SauceGlassIconButton(
                             onClick = { onShare(pager.settledPage) }, enabled = actionsEnabled,
                             contentDescription = "Поделиться оригиналом", shadowElevation = 0.dp,
-                        ) { Icon(Icons.Outlined.Share, null) }
+                        ) { Icon(SauceIcons.Share, null) }
                     }
                 }
             }

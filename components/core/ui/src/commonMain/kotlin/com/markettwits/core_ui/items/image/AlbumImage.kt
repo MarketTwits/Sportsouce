@@ -9,8 +9,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +27,7 @@ import coil3.request.ImageRequest
 import coil3.decode.DataSource
 import coil3.memory.MemoryCache
 import com.markettwits.core_ui.items.components.progress.shimmer
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -45,7 +44,7 @@ fun AlbumImage(
         Box(Modifier.matchParentSize().shimmer().background(SauceTheme.colors.surfaceSubtle))
     },
     error: @Composable BoxScope.(hasPreview: Boolean, retry: () -> Unit) -> Unit = { hasPreview, _ ->
-        if (!hasPreview) Icon(Icons.Outlined.ImageNotSupported, "Фото недоступно",
+        if (!hasPreview) Icon(SauceIcons.PhotoOff, "Фото недоступно",
             Modifier.align(Alignment.Center).size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
     },
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),

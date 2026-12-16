@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
 
@@ -46,7 +45,7 @@ fun AlertDialogScreen(
                 // Title and body share the available viewport; neither can push actions off screen.
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = colors.warning.content,
+                    Icon(SauceIcons.AlertTriangle, contentDescription = null, tint = colors.warning.content,
                         modifier = Modifier.align(Alignment.CenterHorizontally))
                     Text(title, Modifier.fillMaxWidth().semantics { heading() },
                         style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

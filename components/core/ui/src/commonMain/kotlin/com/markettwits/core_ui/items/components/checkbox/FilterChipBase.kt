@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -65,7 +64,7 @@ fun FilterChipBase(
         maxLines = maxLines,
         compact = compact,
         leadingIcon = leadingIcon ?: if (selected) {
-            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
+            { Icon(SauceIcons.Check, contentDescription = null, modifier = Modifier.size(14.dp)) }
         } else null,
     )
 }

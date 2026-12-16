@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Reply
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -71,6 +67,7 @@ import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
 import com.markettwits.core_ui.items.components.textField.rememberSyncedTextFieldState
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -325,7 +322,7 @@ fun SauceComposerInput(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    imageVector = SauceIcons.Send,
                                     contentDescription = null,
                                     modifier = Modifier.size(SauceSizes.icon).graphicsLayer {
                                         scaleX = sendScale.value
@@ -363,7 +360,7 @@ private fun SauceComposerReplyLabel(
         modifier = Modifier.fillMaxWidth().padding(start = SauceSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.AutoMirrored.Filled.Reply, null, Modifier.size(18.dp), tint = colors.action)
+        Icon(SauceIcons.Reply, null, Modifier.size(18.dp), tint = colors.action)
         Text(
             text = "Ответить: ${reply.author}",
             modifier = Modifier.weight(1f).padding(horizontal = SauceSpacing.small),
@@ -382,7 +379,7 @@ private fun SauceComposerReplyLabel(
             interactionSource = cancelInteractions,
             onClick = reply.onCancel,
         ) {
-            Icon(Icons.Default.Close, null, Modifier.size(18.dp), tint = colors.textSecondary)
+            Icon(SauceIcons.Close, null, Modifier.size(18.dp), tint = colors.textSecondary)
         }
     }
 }

@@ -3,9 +3,6 @@ package com.markettwits.core_ui.items.components.textField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -23,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 
 @Composable
@@ -54,7 +52,7 @@ fun SaucePasswordField(
                 trailingIcon = {
                     IconButton(enabled = enabled, onClick = { visible = !visible }) {
                         Icon(
-                            imageVector = if (visible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                            imageVector = if (visible) SauceIcons.Eye else SauceIcons.EyeOff,
                             contentDescription = if (visible) "Hide password" else "Show password",
                             tint = if (visibilityIconTint == Color.Unspecified) LocalContentColor.current else visibilityIconTint,
                         )

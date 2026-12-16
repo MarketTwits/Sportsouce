@@ -1,14 +1,13 @@
 package com.markettwits.core_ui.items.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -25,7 +24,7 @@ class ActionRowAlignmentTest {
                 SauceTheme(darkTheme = dark) {
                     leading = SauceTheme.colors.textSecondary.toArgb()
                     trailing = SauceTheme.colors.textMuted.toArgb()
-                    SauceActionRow(title = "Участники", count = "12345", subtitle = subtitle, icon = Icons.Outlined.Group, onClick = {})
+                    SauceActionRow(title = "Участники", count = "12345", subtitle = subtitle, icon = SauceIcons.Users, onClick = {})
                 }
             }.use { scene ->
                 var time = System.nanoTime()

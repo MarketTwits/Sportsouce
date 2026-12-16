@@ -8,14 +8,9 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.abs
 import kotlin.math.sign
@@ -65,9 +61,9 @@ private fun SauceMessage(data: SnackbarData) {
         SauceSnackbarTone.Error -> colors.danger
     }
     val icon = when (tone) {
-        SauceSnackbarTone.Neutral -> Icons.Outlined.Info
-        SauceSnackbarTone.Success -> Icons.Outlined.CheckCircle
-        SauceSnackbarTone.Error -> Icons.Outlined.ErrorOutline
+        SauceSnackbarTone.Neutral -> SauceIcons.InfoCircle
+        SauceSnackbarTone.Success -> SauceIcons.CircleCheck
+        SauceSnackbarTone.Error -> SauceIcons.AlertCircle
     }
     val minimal = LocalSauceEffects.current == SauceEffects.Minimal
     val entrance = remember { Animatable(if (minimal) 0f else 1f) }
@@ -150,7 +146,7 @@ private fun SauceMessage(data: SnackbarData) {
                 }
             }
             SauceIconButton(onClick = data::dismiss, label = "Закрыть уведомление") {
-                Icon(Icons.Outlined.Close, null, Modifier.size(20.dp), tint = status.content)
+                Icon(SauceIcons.Close, null, Modifier.size(20.dp), tint = status.content)
             }
         }
     }

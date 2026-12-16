@@ -1,9 +1,6 @@
 package com.markettwits.core_ui.items.components.filter
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +16,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.checkbox.SauceAppliedFilterChip
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -50,7 +48,7 @@ fun SauceFilterSummaryBar(
                     contentDescription = if (summary.isBlank()) "Открыть фильтры" else "Открыть фильтры: $summary"
                 },
                 maxLines = if (stacked) 2 else 1,
-                leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                leadingIcon = { Icon(SauceIcons.Adjustments, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 trailingContent = if (activeCount > 1) {
                     {
                         Surface(
@@ -71,7 +69,7 @@ fun SauceFilterSummaryBar(
         val reset: @Composable () -> Unit = {
             if (compactReset) {
                 SauceIconButton(onClick = onReset, label = resetLabel) {
-                    Icon(Icons.Default.Close, contentDescription = null, tint = colors.action)
+                    Icon(SauceIcons.Close, contentDescription = null, tint = colors.action)
                 }
             } else {
                 SauceButton(

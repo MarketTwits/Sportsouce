@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -34,6 +30,7 @@ import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.extensions.showUndoSnackbar
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -71,7 +68,7 @@ internal fun CatalogStartActionsAndReviews() {
                         label = if (favorite) "Убрать из избранного" else "Добавить в избранное",
                     ) {
                         Icon(
-                            if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            if (favorite) SauceIcons.FavoriteFilled else SauceIcons.Favorite,
                             contentDescription = null,
                             modifier = Modifier.size(SauceSizes.icon),
                             tint = if (favorite) SauceTheme.colors.danger.content else SauceTheme.colors.textSecondary,
@@ -79,7 +76,7 @@ internal fun CatalogStartActionsAndReviews() {
                     }
                     Box {
                         SauceIconButton(onClick = { menuOpen = true }, label = "Действия со стартом") {
-                            Icon(Icons.Default.MoreVert, contentDescription = null, tint = SauceTheme.colors.textSecondary)
+                            Icon(SauceIcons.More, contentDescription = null, tint = SauceTheme.colors.textSecondary)
                         }
                         SauceActionMenu(
                             expanded = menuOpen,

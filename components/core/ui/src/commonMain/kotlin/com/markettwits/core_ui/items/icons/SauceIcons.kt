@@ -5,6 +5,129 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 object SauceIcons {
 
+    val Add: ImageVector by lazy {
+        icon("Add") {
+            outline {
+                moveTo(12f, 5f)
+                verticalLineToRelative(14f)
+                moveToRelative(-7f, -7f)
+                horizontalLineToRelative(14f)
+            }
+        }
+    }
+
+    val Adjustments: ImageVector by lazy {
+        icon("Adjustments") {
+            outline {
+                moveTo(12f, 6f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveTo(4f, 6f)
+                horizontalLineToRelative(8f)
+                moveToRelative(4f, 0f)
+                horizontalLineToRelative(4f)
+                moveTo(6f, 12f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveToRelative(-2f, 0f)
+                horizontalLineToRelative(2f)
+                moveToRelative(4f, 0f)
+                horizontalLineToRelative(10f)
+                moveToRelative(-5f, 6f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveTo(4f, 18f)
+                horizontalLineToRelative(11f)
+                moveToRelative(4f, 0f)
+                horizontalLineToRelative(1f)
+            }
+        }
+    }
+
+    val AlertCircle: ImageVector by lazy {
+        icon("AlertCircle") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, false, false, -18f, 0f)
+                moveToRelative(9f, -4f)
+                verticalLineToRelative(4f)
+                moveToRelative(0f, 4f)
+                horizontalLineToRelative(0.01f)
+            }
+        }
+    }
+
+    val AlertTriangle: ImageVector by lazy {
+        icon("AlertTriangle") {
+            outline {
+                moveTo(12f, 9f)
+                verticalLineToRelative(4f)
+                moveToRelative(-1.637f, -9.409f)
+                lineTo(2.257f, 17.125f)
+                arcToRelative(1.914f, 1.914f, 0f, false, false, 1.636f, 2.871f)
+                horizontalLineToRelative(16.214f)
+                arcToRelative(1.914f, 1.914f, 0f, false, false, 1.636f, -2.87f)
+                lineTo(13.637f, 3.59f)
+                arcToRelative(1.914f, 1.914f, 0f, false, false, -3.274f, 0f)
+                moveTo(12f, 16f)
+                horizontalLineToRelative(0.01f)
+            }
+        }
+    }
+
+    val Article: ImageVector by lazy {
+        icon("Article", mirror = true) {
+            outline {
+                moveTo(3f, 6f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(4f, 2f)
+                horizontalLineToRelative(10f)
+                moveTo(7f, 12f)
+                horizontalLineToRelative(10f)
+                moveTo(7f, 16f)
+                horizontalLineToRelative(10f)
+            }
+        }
+    }
+
+    val Assignment: ImageVector by lazy {
+        icon("Assignment", mirror = true) {
+            outline {
+                moveTo(9f, 5f)
+                horizontalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+                horizontalLineToRelative(-2f)
+            }
+            outline {
+                moveTo(9f, 5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineToRelative(-2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                moveToRelative(0f, 7f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-6f, 4f)
+                horizontalLineToRelative(6f)
+            }
+        }
+    }
+
     val Back: ImageVector by lazy {
         icon("Back", mirror = true) {
             outline {
@@ -18,6 +141,497 @@ object SauceIcons {
         }
     }
 
+    val Backspace: ImageVector by lazy {
+        icon("Backspace", mirror = true) {
+            outline {
+                moveTo(20f, 6f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(10f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineTo(9f)
+                lineToRelative(-5f, -5f)
+                arcToRelative(1.5f, 1.5f, 0f, false, true, 0f, -2f)
+                lineToRelative(5f, -5f)
+                close()
+                moveToRelative(-8f, 4f)
+                lineToRelative(4f, 4f)
+                moveToRelative(0f, -4f)
+                lineToRelative(-4f, 4f)
+            }
+        }
+    }
+
+    val Ban: ImageVector by lazy {
+        icon("Ban") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+                moveToRelative(2.7f, -6.3f)
+                lineToRelative(12.6f, 12.6f)
+            }
+        }
+    }
+
+    val Box: ImageVector by lazy {
+        icon("Box") {
+            outline {
+                moveToRelative(12f, 3f)
+                lineToRelative(8f, 4.5f)
+                verticalLineToRelative(9f)
+                lineTo(12f, 21f)
+                lineToRelative(-8f, -4.5f)
+                verticalLineToRelative(-9f)
+                close()
+                moveToRelative(0f, 9f)
+                lineToRelative(8f, -4.5f)
+                moveTo(12f, 12f)
+                verticalLineToRelative(9f)
+                moveToRelative(0f, -9f)
+                lineTo(4f, 7.5f)
+            }
+        }
+    }
+
+    val Building: ImageVector by lazy {
+        icon("Building") {
+            outline {
+                moveTo(3f, 21f)
+                horizontalLineToRelative(18f)
+                moveTo(9f, 8f)
+                horizontalLineToRelative(1f)
+                moveToRelative(-1f, 4f)
+                horizontalLineToRelative(1f)
+                moveToRelative(-1f, 4f)
+                horizontalLineToRelative(1f)
+                moveToRelative(4f, -8f)
+                horizontalLineToRelative(1f)
+                moveToRelative(-1f, 4f)
+                horizontalLineToRelative(1f)
+                moveToRelative(-1f, 4f)
+                horizontalLineToRelative(1f)
+                moveTo(5f, 21f)
+                verticalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(16f)
+            }
+        }
+    }
+
+    val Cake: ImageVector by lazy {
+        icon("Cake") {
+            outline {
+                moveTo(3f, 20f)
+                horizontalLineToRelative(18f)
+                verticalLineToRelative(-8f)
+                arcToRelative(3f, 3f, 0f, false, false, -3f, -3f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, false, -3f, 3f)
+                close()
+            }
+            outline {
+                moveTo(3f, 14.803f)
+                arcTo(2.4f, 2.4f, 0f, false, false, 4f, 15f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, 1f)
+                curveToRelative(0.35f, 0.007f, 0.692f, -0.062f, 1f, -0.197f)
+                moveTo(12f, 4f)
+                lineToRelative(1.465f, 1.638f)
+                arcToRelative(2f, 2f, 0f, true, true, -3.015f, 0.099f)
+                close()
+            }
+        }
+    }
+
+    val Calendar: ImageVector by lazy {
+        icon("Calendar") {
+            outline {
+                moveTo(4f, 7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(12f, -4f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+            }
+        }
+    }
+
+    val CalendarCheck: ImageVector by lazy {
+        icon("CalendarCheck") {
+            outline {
+                moveTo(11.5f, 21f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(6f)
+                moveTo(16f, 3f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+                moveToRelative(-5f, 8f)
+                lineToRelative(2f, 2f)
+                lineToRelative(4f, -4f)
+            }
+        }
+    }
+
+    val CalendarEvent: ImageVector by lazy {
+        icon("CalendarEvent") {
+            outline {
+                moveTo(4f, 7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(12f, -4f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+            }
+            outline {
+                moveTo(8f, 15f)
+                horizontalLineToRelative(2f)
+                verticalLineToRelative(2f)
+                horizontalLineTo(8f)
+                close()
+            }
+        }
+    }
+
+    val CalendarMonth: ImageVector by lazy {
+        icon("CalendarMonth") {
+            outline {
+                moveTo(4f, 7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(12f, -4f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+                moveTo(8f, 14f)
+                verticalLineToRelative(4f)
+                moveToRelative(4f, -4f)
+                verticalLineToRelative(4f)
+                moveToRelative(4f, -4f)
+                verticalLineToRelative(4f)
+            }
+        }
+    }
+
+    val CalendarWeek: ImageVector by lazy {
+        icon("CalendarWeek") {
+            outline {
+                moveTo(4f, 7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(12f, -4f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+                moveTo(7f, 14f)
+                horizontalLineToRelative(0.013f)
+                moveToRelative(2.997f, 0f)
+                horizontalLineToRelative(0.005f)
+                moveToRelative(2.995f, 0f)
+                horizontalLineToRelative(0.005f)
+                moveToRelative(3f, 0f)
+                horizontalLineToRelative(0.005f)
+                moveToRelative(-3.005f, 3f)
+                horizontalLineToRelative(0.005f)
+                moveToRelative(-6.01f, 0f)
+                horizontalLineToRelative(0.005f)
+                moveToRelative(2.995f, 0f)
+                horizontalLineToRelative(0.005f)
+            }
+        }
+    }
+
+    val CalendarX: ImageVector by lazy {
+        icon("CalendarX") {
+            outline {
+                moveTo(13f, 21f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(6.5f)
+                moveTo(16f, 3f)
+                verticalLineToRelative(4f)
+                moveTo(8f, 3f)
+                verticalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                horizontalLineToRelative(16f)
+                moveToRelative(2f, 11f)
+                lineToRelative(-5f, -5f)
+                moveToRelative(0f, 5f)
+                lineToRelative(5f, -5f)
+            }
+        }
+    }
+
+    val Camera: ImageVector by lazy {
+        icon("Camera") {
+            outline {
+                moveTo(5f, 7f)
+                horizontalLineToRelative(1f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                horizontalLineToRelative(6f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(1f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(9f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineTo(9f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+            }
+            outline {
+                moveTo(9f, 13f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, false, false, -6f, 0f)
+            }
+        }
+    }
+
+    val CaretDown: ImageVector by lazy {
+        icon("CaretDown") {
+            solid {
+                moveTo(18f, 9f)
+                curveToRelative(0.852f, 0f, 1.297f, 0.986f, 0.783f, 1.623f)
+                lineToRelative(-0.076f, 0.084f)
+                lineToRelative(-6f, 6f)
+                arcToRelative(1f, 1f, 0f, false, true, -1.32f, 0.083f)
+                lineToRelative(-0.094f, -0.083f)
+                lineToRelative(-6f, -6f)
+                lineToRelative(-0.083f, -0.094f)
+                lineToRelative(-0.054f, -0.077f)
+                lineToRelative(-0.054f, -0.096f)
+                lineToRelative(-0.017f, -0.036f)
+                lineToRelative(-0.027f, -0.067f)
+                lineToRelative(-0.032f, -0.108f)
+                lineToRelative(-0.01f, -0.053f)
+                lineToRelative(-0.01f, -0.06f)
+                lineToRelative(-0.004f, -0.057f)
+                verticalLineToRelative(-0.118f)
+                lineToRelative(0.005f, -0.058f)
+                lineToRelative(0.009f, -0.06f)
+                lineToRelative(0.01f, -0.052f)
+                lineToRelative(0.032f, -0.108f)
+                lineToRelative(0.027f, -0.067f)
+                lineToRelative(0.07f, -0.132f)
+                lineToRelative(0.065f, -0.09f)
+                lineToRelative(0.073f, -0.081f)
+                lineToRelative(0.094f, -0.083f)
+                lineToRelative(0.077f, -0.054f)
+                lineToRelative(0.096f, -0.054f)
+                lineToRelative(0.036f, -0.017f)
+                lineToRelative(0.067f, -0.027f)
+                lineToRelative(0.108f, -0.032f)
+                lineToRelative(0.053f, -0.01f)
+                lineToRelative(0.06f, -0.01f)
+                lineToRelative(0.057f, -0.004f)
+                close()
+            }
+        }
+    }
+
+    val CaretUp: ImageVector by lazy {
+        icon("CaretUp") {
+            solid {
+                moveTo(11.293f, 7.293f)
+                arcToRelative(1f, 1f, 0f, false, true, 1.32f, -0.083f)
+                lineToRelative(0.094f, 0.083f)
+                lineToRelative(6f, 6f)
+                lineToRelative(0.083f, 0.094f)
+                lineToRelative(0.054f, 0.077f)
+                lineToRelative(0.054f, 0.096f)
+                lineToRelative(0.017f, 0.036f)
+                lineToRelative(0.027f, 0.067f)
+                lineToRelative(0.032f, 0.108f)
+                lineToRelative(0.01f, 0.053f)
+                lineToRelative(0.01f, 0.06f)
+                lineToRelative(0.004f, 0.057f)
+                lineTo(19f, 14f)
+                lineToRelative(-0.002f, 0.059f)
+                lineToRelative(-0.005f, 0.058f)
+                lineToRelative(-0.009f, 0.06f)
+                lineToRelative(-0.01f, 0.052f)
+                lineToRelative(-0.032f, 0.108f)
+                lineToRelative(-0.027f, 0.067f)
+                lineToRelative(-0.07f, 0.132f)
+                lineToRelative(-0.065f, 0.09f)
+                lineToRelative(-0.073f, 0.081f)
+                lineToRelative(-0.094f, 0.083f)
+                lineToRelative(-0.077f, 0.054f)
+                lineToRelative(-0.096f, 0.054f)
+                lineToRelative(-0.036f, 0.017f)
+                lineToRelative(-0.067f, 0.027f)
+                lineToRelative(-0.108f, 0.032f)
+                lineToRelative(-0.053f, 0.01f)
+                lineToRelative(-0.06f, 0.01f)
+                lineToRelative(-0.057f, 0.004f)
+                lineTo(18f, 15f)
+                horizontalLineTo(6f)
+                curveToRelative(-0.852f, 0f, -1.297f, -0.986f, -0.783f, -1.623f)
+                lineToRelative(0.076f, -0.084f)
+                close()
+            }
+        }
+    }
+
+    val ChartBar: ImageVector by lazy {
+        icon("ChartBar") {
+            outline {
+                moveTo(3f, 13f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                horizontalLineToRelative(4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(6f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineTo(4f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                close()
+                moveToRelative(12f, -4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                horizontalLineToRelative(4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(10f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineToRelative(-4f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                close()
+                moveTo(9f, 5f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                horizontalLineToRelative(4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(14f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineToRelative(-4f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                close()
+                moveTo(4f, 20f)
+                horizontalLineToRelative(14f)
+            }
+        }
+    }
+
+    val ChartLine: ImageVector by lazy {
+        icon("ChartLine", mirror = true) {
+            outline {
+                moveTo(4f, 19f)
+                horizontalLineToRelative(16f)
+                moveTo(4f, 15f)
+                lineToRelative(4f, -6f)
+                lineToRelative(4f, 2f)
+                lineToRelative(4f, -5f)
+                lineToRelative(4f, 4f)
+            }
+        }
+    }
+
+    val Check: ImageVector by lazy {
+        icon("Check") {
+            outline {
+                moveToRelative(5f, 12f)
+                lineToRelative(5f, 5f)
+                lineTo(20f, 7f)
+            }
+        }
+    }
+
+    val Checks: ImageVector by lazy {
+        icon("Checks") {
+            outline {
+                moveToRelative(7f, 12f)
+                lineToRelative(5f, 5f)
+                lineTo(22f, 7f)
+                moveTo(2f, 12f)
+                lineToRelative(5f, 5f)
+                moveToRelative(5f, -5f)
+                lineToRelative(5f, -5f)
+            }
+        }
+    }
+
+    val CircleCheck: ImageVector by lazy {
+        icon("CircleCheck") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+            }
+            outline {
+                moveToRelative(9f, 12f)
+                lineToRelative(2f, 2f)
+                lineToRelative(4f, -4f)
+            }
+        }
+    }
+
+    val Clock: ImageVector by lazy {
+        icon("Clock") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, false, false, -18f, 0f)
+            }
+            outline {
+                moveTo(12f, 7f)
+                verticalLineToRelative(5f)
+                lineToRelative(3f, 3f)
+            }
+        }
+    }
+
     val Close: ImageVector by lazy {
         icon("Close") {
             outline {
@@ -25,6 +639,281 @@ object SauceIcons {
                 lineTo(6f, 18f)
                 moveTo(6f, 6f)
                 lineToRelative(12f, 12f)
+            }
+        }
+    }
+
+    val Coin: ImageVector by lazy {
+        icon("Coin") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+            }
+            outline {
+                moveTo(14.8f, 9f)
+                arcTo(2f, 2f, 0f, false, false, 13f, 8f)
+                horizontalLineToRelative(-2f)
+                arcToRelative(2f, 2f, 0f, true, false, 0f, 4f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, true, true, 0f, 4f)
+                horizontalLineToRelative(-2f)
+                arcToRelative(2f, 2f, 0f, false, true, -1.8f, -1f)
+                moveTo(12f, 7f)
+                verticalLineToRelative(10f)
+            }
+        }
+    }
+
+    val Collapse: ImageVector by lazy {
+        icon("Collapse") {
+            outline {
+                moveToRelative(6f, 15f)
+                lineToRelative(6f, -6f)
+                lineToRelative(6f, 6f)
+            }
+        }
+    }
+
+    val Copy: ImageVector by lazy {
+        icon("Copy") {
+            outline {
+                moveTo(7f, 9.667f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 9.667f, 7f)
+                horizontalLineToRelative(8.666f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 21f, 9.667f)
+                verticalLineToRelative(8.666f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 18.333f, 21f)
+                horizontalLineTo(9.667f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 7f, 18.333f)
+                close()
+            }
+            outline {
+                moveTo(4.012f, 16.737f)
+                arcTo(2f, 2f, 0f, false, true, 3f, 15f)
+                verticalLineTo(5f)
+                curveToRelative(0f, -1.1f, 0.9f, -2f, 2f, -2f)
+                horizontalLineToRelative(10f)
+                curveToRelative(0.75f, 0f, 1.158f, 0.385f, 1.5f, 1f)
+            }
+        }
+    }
+
+    val CreditCard: ImageVector by lazy {
+        icon("CreditCard") {
+            outline {
+                moveTo(3f, 8f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, -3f)
+                horizontalLineToRelative(12f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(8f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                close()
+                moveToRelative(0f, 2f)
+                horizontalLineToRelative(18f)
+                moveTo(7f, 15f)
+                horizontalLineToRelative(0.01f)
+                moveTo(11f, 15f)
+                horizontalLineToRelative(2f)
+            }
+        }
+    }
+
+    val CrossCountrySkiing: ImageVector by lazy {
+        icon("CrossCountrySkiing", mirror = true) {
+            outline {
+                moveTo(14f, 4f)
+                arcToRelative(1.8f, 1.8f, 0f, true, false, 3.6f, 0f)
+                arcToRelative(1.8f, 1.8f, 0f, true, false, -3.6f, 0f)
+                moveTo(11f, 7f)
+                lineToRelative(-4f, 5f)
+                lineToRelative(6f, 3f)
+                lineToRelative(1f, 4f)
+                moveTo(7f, 12f)
+                lineToRelative(-2f, 4f)
+                horizontalLineTo(2f)
+                moveToRelative(9f, -9f)
+                lineToRelative(4f, 4f)
+                lineToRelative(4f, -2f)
+                moveToRelative(-1f, 1f)
+                lineToRelative(-1f, 8f)
+                moveTo(9f, 10f)
+                lineToRelative(-7f, 1f)
+                moveTo(5f, 21f)
+                horizontalLineToRelative(14f)
+                quadToRelative(2f, 0f, 3f, -2f)
+            }
+        }
+    }
+
+    val Cycling: ImageVector by lazy {
+        icon("Cycling", mirror = true) {
+            outline {
+                moveTo(2f, 18f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, false, false, -6f, 0f)
+                moveToRelative(14f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, false, false, -6f, 0f)
+                moveToRelative(-4f, 1f)
+                verticalLineToRelative(-4f)
+                lineToRelative(-3f, -3f)
+                lineToRelative(5f, -4f)
+                lineToRelative(2f, 3f)
+                horizontalLineToRelative(3f)
+                moveToRelative(-5.993f, -6f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+            }
+        }
+    }
+
+    val Database: ImageVector by lazy {
+        icon("Database") {
+            outline {
+                moveTo(4f, 6f)
+                arcToRelative(8f, 3f, 0f, true, false, 16f, 0f)
+                arcTo(8f, 3f, 0f, true, false, 4f, 6f)
+            }
+            outline {
+                moveTo(4f, 6f)
+                verticalLineToRelative(6f)
+                arcToRelative(8f, 3f, 0f, false, false, 16f, 0f)
+                verticalLineTo(6f)
+            }
+            outline {
+                moveTo(4f, 12f)
+                verticalLineToRelative(6f)
+                arcToRelative(8f, 3f, 0f, false, false, 16f, 0f)
+                verticalLineToRelative(-6f)
+            }
+        }
+    }
+
+    val Delete: ImageVector by lazy {
+        icon("Delete") {
+            outline {
+                moveTo(4f, 7f)
+                horizontalLineToRelative(16f)
+                moveToRelative(-10f, 4f)
+                verticalLineToRelative(6f)
+                moveToRelative(4f, -6f)
+                verticalLineToRelative(6f)
+                moveTo(5f, 7f)
+                lineToRelative(1f, 12f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(8f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                lineToRelative(1f, -12f)
+                moveTo(9f, 7f)
+                verticalLineTo(4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                horizontalLineToRelative(4f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(3f)
+            }
+        }
+    }
+
+    val Download: ImageVector by lazy {
+        icon("Download") {
+            outline {
+                moveTo(4f, 17f)
+                verticalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineToRelative(-2f)
+                moveTo(7f, 11f)
+                lineToRelative(5f, 5f)
+                lineToRelative(5f, -5f)
+                moveToRelative(-5f, -7f)
+                verticalLineToRelative(12f)
+            }
+        }
+    }
+
+    val Edit: ImageVector by lazy {
+        icon("Edit") {
+            outline {
+                moveTo(4f, 20f)
+                horizontalLineToRelative(4f)
+                lineTo(18.5f, 9.5f)
+                arcToRelative(2.828f, 2.828f, 0f, true, false, -4f, -4f)
+                lineTo(4f, 16f)
+                close()
+                moveToRelative(9.5f, -13.5f)
+                lineToRelative(4f, 4f)
+            }
+        }
+    }
+
+    val Expand: ImageVector by lazy {
+        icon("Expand") {
+            outline {
+                moveToRelative(6f, 9f)
+                lineToRelative(6f, 6f)
+                lineToRelative(6f, -6f)
+            }
+        }
+    }
+
+    val ExternalLink: ImageVector by lazy {
+        icon("ExternalLink", mirror = true) {
+            outline {
+                moveTo(12f, 6f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+                verticalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineToRelative(-6f)
+                moveToRelative(-7f, 1f)
+                lineToRelative(9f, -9f)
+                moveToRelative(-5f, 0f)
+                horizontalLineToRelative(5f)
+                verticalLineToRelative(5f)
+            }
+        }
+    }
+
+    val Eye: ImageVector by lazy {
+        icon("Eye") {
+            outline {
+                moveTo(10f, 12f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, false, false, -4f, 0f)
+            }
+            outline {
+                moveTo(21f, 12f)
+                quadToRelative(-3.6f, 6f, -9f, 6f)
+                reflectiveQuadToRelative(-9f, -6f)
+                quadToRelative(3.6f, -6f, 9f, -6f)
+                reflectiveQuadToRelative(9f, 6f)
+            }
+        }
+    }
+
+    val EyeOff: ImageVector by lazy {
+        icon("EyeOff") {
+            outline {
+                moveTo(10.585f, 10.587f)
+                arcToRelative(2f, 2f, 0f, false, false, 2.829f, 2.828f)
+            }
+            outline {
+                moveTo(16.681f, 16.673f)
+                arcTo(8.7f, 8.7f, 0f, false, true, 12f, 18f)
+                quadToRelative(-5.4f, 0f, -9f, -6f)
+                quadToRelative(1.908f, -3.18f, 4.32f, -4.674f)
+                moveToRelative(2.86f, -1.146f)
+                arcTo(9f, 9f, 0f, false, true, 12f, 6f)
+                quadToRelative(5.4f, 0f, 9f, 6f)
+                quadToRelative(-1f, 1.665f, -2.138f, 2.87f)
+                moveTo(3f, 3f)
+                lineToRelative(18f, 18f)
             }
         }
     }
@@ -41,12 +930,634 @@ object SauceIcons {
         }
     }
 
+    val FileDescription: ImageVector by lazy {
+        icon("FileDescription") {
+            outline {
+                moveTo(14f, 3f)
+                verticalLineToRelative(4f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, 1f)
+                horizontalLineToRelative(4f)
+            }
+            outline {
+                moveTo(17f, 21f)
+                horizontalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(7f)
+                lineToRelative(5f, 5f)
+                verticalLineToRelative(11f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                moveToRelative(-8f, -4f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-6f, -4f)
+                horizontalLineToRelative(6f)
+            }
+        }
+    }
+
+    val Filter: ImageVector by lazy {
+        icon("Filter") {
+            outline {
+                moveTo(4f, 4f)
+                horizontalLineToRelative(16f)
+                verticalLineToRelative(2.172f)
+                arcToRelative(2f, 2f, 0f, false, true, -0.586f, 1.414f)
+                lineTo(15f, 12f)
+                verticalLineToRelative(7f)
+                lineToRelative(-6f, 2f)
+                verticalLineToRelative(-8.5f)
+                lineTo(4.52f, 7.572f)
+                arcTo(2f, 2f, 0f, false, true, 4f, 6.227f)
+                close()
+            }
+        }
+    }
+
+    val FirstAidKit: ImageVector by lazy {
+        icon("FirstAidKit") {
+            outline {
+                moveTo(8f, 8f)
+                verticalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(4f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(2f)
+                moveTo(4f, 10f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(8f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(6f, 4f)
+                horizontalLineToRelative(4f)
+                moveToRelative(-2f, -2f)
+                verticalLineToRelative(4f)
+            }
+        }
+    }
+
+    val Flag: ImageVector by lazy { buildFlag("Flag", false) }
+    val FlagFilled: ImageVector by lazy { buildFlag("FlagFilled", true) }
+    private fun buildFlag(name: String, filled: Boolean) = icon(name) {
+        outline(filled) {
+            moveTo(5f, 5f)
+            arcToRelative(5f, 5f, 0f, false, true, 7f, 0f)
+            arcToRelative(5f, 5f, 0f, false, false, 7f, 0f)
+            verticalLineToRelative(9f)
+            arcToRelative(5f, 5f, 0f, false, true, -7f, 0f)
+            arcToRelative(5f, 5f, 0f, false, false, -7f, 0f)
+            close()
+            moveToRelative(0f, 16f)
+            verticalLineToRelative(-7f)
+        }
+    }
+
+    val Flame: ImageVector by lazy {
+        icon("Flame") {
+            outline {
+                moveTo(12f, 10.941f)
+                curveToRelative(2.333f, -3.308f, 0.167f, -7.823f, -1f, -8.941f)
+                curveToRelative(0f, 3.395f, -2.235f, 5.299f, -3.667f, 6.706f)
+                curveTo(5.903f, 10.114f, 5f, 12f, 5f, 14.294f)
+                curveTo(5f, 17.998f, 8.134f, 21f, 12f, 21f)
+                reflectiveCurveToRelative(7f, -3.002f, 7f, -6.706f)
+                curveToRelative(0f, -1.712f, -1.232f, -4.403f, -2.333f, -5.588f)
+                curveToRelative(-2.084f, 3.353f, -3.257f, 3.353f, -4.667f, 2.235f)
+            }
+        }
+    }
+
+    val Forward: ImageVector by lazy {
+        icon("Forward", mirror = true) {
+            outline {
+                moveTo(5f, 12f)
+                horizontalLineToRelative(14f)
+                moveToRelative(-6f, 6f)
+                lineToRelative(6f, -6f)
+                moveToRelative(-6f, -6f)
+                lineToRelative(6f, 6f)
+            }
+        }
+    }
+
+    val Hanger: ImageVector by lazy {
+        icon("Hanger") {
+            outline {
+                moveTo(14f, 6f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                curveToRelative(0f, 1.667f, 0.67f, 3f, 2f, 4f)
+                horizontalLineToRelative(-0.008f)
+                lineToRelative(7.971f, 4.428f)
+                arcToRelative(2f, 2f, 0f, false, true, 1.029f, 1.749f)
+                verticalLineTo(17f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineToRelative(-14f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineToRelative(-0.823f)
+                arcToRelative(2f, 2f, 0f, false, true, 1.029f, -1.749f)
+                lineTo(11.992f, 10f)
+            }
+        }
+    }
+
+    val Hash: ImageVector by lazy {
+        icon("Hash") {
+            outline {
+                moveTo(5f, 9f)
+                horizontalLineToRelative(14f)
+                moveTo(5f, 15f)
+                horizontalLineToRelative(14f)
+                moveTo(11f, 4f)
+                lineTo(7f, 20f)
+                moveTo(17f, 4f)
+                lineToRelative(-4f, 16f)
+            }
+        }
+    }
+
+    val Help: ImageVector by lazy {
+        icon("Help", mirror = true) {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+                moveToRelative(9f, 5f)
+                verticalLineToRelative(0.01f)
+            }
+            outline {
+                moveTo(12f, 13.5f)
+                arcToRelative(1.5f, 1.5f, 0f, false, true, 1f, -1.5f)
+                arcToRelative(2.6f, 2.6f, 0f, true, false, -3f, -4f)
+            }
+        }
+    }
+
+    val History: ImageVector by lazy {
+        icon("History") {
+            outline {
+                moveTo(12f, 8f)
+                verticalLineToRelative(4f)
+                lineToRelative(2f, 2f)
+            }
+            outline {
+                moveTo(3.05f, 11f)
+                arcToRelative(9f, 9f, 0f, true, true, 0.5f, 4f)
+                moveToRelative(-0.5f, 5f)
+                verticalLineToRelative(-5f)
+                horizontalLineToRelative(5f)
+            }
+        }
+    }
+
+    val Home: ImageVector by lazy {
+        icon("Home") {
+            outline {
+                moveTo(5f, 12f)
+                horizontalLineTo(3f)
+                lineToRelative(9f, -9f)
+                lineToRelative(9f, 9f)
+                horizontalLineToRelative(-2f)
+                moveTo(5f, 12f)
+                verticalLineToRelative(7f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineToRelative(-7f)
+            }
+            outline {
+                moveTo(9f, 21f)
+                verticalLineToRelative(-6f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(6f)
+            }
+        }
+    }
+
+    val InfoCircle: ImageVector by lazy {
+        icon("InfoCircle") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, false, false, -18f, 0f)
+                moveToRelative(9f, -3f)
+                horizontalLineToRelative(0.01f)
+            }
+            outline {
+                moveTo(11f, 12f)
+                horizontalLineToRelative(1f)
+                verticalLineToRelative(4f)
+                horizontalLineToRelative(1f)
+            }
+        }
+    }
+
+    val KidsGroup: ImageVector by lazy {
+        icon("KidsGroup") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+                moveToRelative(6f, -2f)
+                horizontalLineToRelative(0.01f)
+                moveTo(15f, 10f)
+                horizontalLineToRelative(0.01f)
+            }
+            outline {
+                moveTo(9.5f, 15f)
+                arcToRelative(3.5f, 3.5f, 0f, false, false, 5f, 0f)
+                moveTo(12f, 3f)
+                arcToRelative(2f, 2f, 0f, false, false, 0f, 4f)
+            }
+        }
+    }
+
+    val LibraryPhoto: ImageVector by lazy {
+        icon("LibraryPhoto") {
+            outline {
+                moveTo(7f, 5.667f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 9.667f, 3f)
+                horizontalLineToRelative(8.666f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 21f, 5.667f)
+                verticalLineToRelative(8.666f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 18.333f, 17f)
+                horizontalLineTo(9.667f)
+                arcTo(2.667f, 2.667f, 0f, false, true, 7f, 14.333f)
+                close()
+            }
+            outline {
+                moveTo(4.012f, 7.26f)
+                arcTo(2f, 2f, 0f, false, false, 3f, 8.997f)
+                verticalLineToRelative(10f)
+                curveToRelative(0f, 1.1f, 0.9f, 2f, 2f, 2f)
+                horizontalLineToRelative(10f)
+                curveToRelative(0.75f, 0f, 1.158f, -0.385f, 1.5f, -1f)
+                moveTo(17f, 7f)
+                horizontalLineToRelative(0.01f)
+            }
+            outline {
+                moveToRelative(7f, 13f)
+                lineToRelative(3.644f, -3.644f)
+                arcToRelative(1.21f, 1.21f, 0f, false, true, 1.712f, 0f)
+                lineTo(16f, 13f)
+            }
+            outline {
+                moveToRelative(15f, 12f)
+                lineToRelative(1.644f, -1.644f)
+                arcToRelative(1.21f, 1.21f, 0f, false, true, 1.712f, 0f)
+                lineTo(21f, 13f)
+            }
+        }
+    }
+
+    val Link: ImageVector by lazy {
+        icon("Link") {
+            outline {
+                moveToRelative(9f, 15f)
+                lineToRelative(6f, -6f)
+                moveToRelative(-4f, -3f)
+                lineToRelative(0.463f, -0.536f)
+                arcToRelative(5f, 5f, 0f, false, true, 7.071f, 7.072f)
+                lineTo(18f, 13f)
+                moveToRelative(-5f, 5f)
+                lineToRelative(-0.397f, 0.534f)
+                arcToRelative(5.07f, 5.07f, 0f, false, true, -7.127f, 0f)
+                arcToRelative(4.97f, 4.97f, 0f, false, true, 0f, -7.071f)
+                lineTo(6f, 11f)
+            }
+        }
+    }
+
+    val List: ImageVector by lazy {
+        icon("List", mirror = true) {
+            outline {
+                moveTo(9f, 6f)
+                horizontalLineToRelative(11f)
+                moveTo(9f, 12f)
+                horizontalLineToRelative(11f)
+                moveTo(9f, 18f)
+                horizontalLineToRelative(11f)
+                moveTo(5f, 6f)
+                verticalLineToRelative(0.01f)
+                moveTo(5f, 12f)
+                verticalLineToRelative(0.01f)
+                moveTo(5f, 18f)
+                verticalLineToRelative(0.01f)
+            }
+        }
+    }
+
+    val Location: ImageVector by lazy {
+        icon("Location") {
+            outline {
+                moveTo(9f, 11f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, false, false, -6f, 0f)
+            }
+            outline {
+                moveTo(17.657f, 16.657f)
+                lineTo(13.414f, 20.9f)
+                arcToRelative(2f, 2f, 0f, false, true, -2.827f, 0f)
+                lineToRelative(-4.244f, -4.243f)
+                arcToRelative(8f, 8f, 0f, true, true, 11.314f, 0f)
+            }
+        }
+    }
+
+    val Lock: ImageVector by lazy {
+        icon("Lock") {
+            outline {
+                moveTo(5f, 13f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+            }
+            outline {
+                moveTo(11f, 16f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, false, false, -2f, 0f)
+                moveToRelative(-3f, -5f)
+                verticalLineTo(7f)
+                arcToRelative(4f, 4f, 0f, true, true, 8f, 0f)
+                verticalLineToRelative(4f)
+            }
+        }
+    }
+
+    val LogOut: ImageVector by lazy {
+        icon("LogOut", mirror = true) {
+            outline {
+                moveTo(14f, 8f)
+                verticalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+                verticalLineToRelative(12f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(7f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineToRelative(-2f)
+            }
+            outline {
+                moveTo(9f, 12f)
+                horizontalLineToRelative(12f)
+                lineToRelative(-3f, -3f)
+                moveToRelative(0f, 6f)
+                lineToRelative(3f, -3f)
+            }
+        }
+    }
+
+    val Mail: ImageVector by lazy {
+        icon("Mail") {
+            outline {
+                moveTo(3f, 7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+            }
+            outline {
+                moveToRelative(3f, 7f)
+                lineToRelative(9f, 6f)
+                lineToRelative(9f, -6f)
+            }
+        }
+    }
+
+    val Maximize: ImageVector by lazy {
+        icon("Maximize") {
+            outline {
+                moveTo(4f, 8f)
+                verticalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(2f)
+                moveTo(4f, 16f)
+                verticalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                horizontalLineToRelative(2f)
+                moveToRelative(8f, -16f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(2f)
+                moveToRelative(-4f, 12f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                verticalLineToRelative(-2f)
+            }
+        }
+    }
+
+    val Message: ImageVector by lazy {
+        icon("Message", mirror = true) {
+            outline {
+                moveTo(8f, 9f)
+                horizontalLineToRelative(8f)
+                moveToRelative(-8f, 4f)
+                horizontalLineToRelative(6f)
+                moveToRelative(4f, -9f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(8f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                horizontalLineToRelative(-5f)
+                lineToRelative(-5f, 3f)
+                verticalLineToRelative(-3f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                verticalLineTo(7f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, -3f)
+                close()
+            }
+        }
+    }
+
+    val MessageCircle: ImageVector by lazy {
+        icon("MessageCircle") {
+            outline {
+                moveToRelative(3f, 20f)
+                lineToRelative(1.3f, -3.9f)
+                curveTo(1.976f, 12.663f, 2.874f, 8.228f, 6.4f, 5.726f)
+                curveToRelative(3.526f, -2.501f, 8.59f, -2.296f, 11.845f, 0.48f)
+                curveToRelative(3.255f, 2.777f, 3.695f, 7.266f, 1.029f, 10.501f)
+                reflectiveCurveTo(11.659f, 20.922f, 7.7f, 19f)
+                close()
+            }
+        }
+    }
+
+    val Microphone: ImageVector by lazy {
+        icon("Microphone") {
+            outline {
+                moveTo(9f, 5f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, -3f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(5f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                close()
+            }
+            outline {
+                moveTo(5f, 10f)
+                arcToRelative(7f, 7f, 0f, false, false, 14f, 0f)
+                moveTo(8f, 21f)
+                horizontalLineToRelative(8f)
+                moveToRelative(-4f, -4f)
+                verticalLineToRelative(4f)
+            }
+        }
+    }
+
+    val More: ImageVector by lazy {
+        icon("More") {
+            outline {
+                moveTo(11f, 12f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+                moveToRelative(0f, 7f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+                moveToRelative(0f, -14f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+            }
+        }
+    }
+
+    val Navigation: ImageVector by lazy {
+        icon("Navigation") {
+            outline {
+                moveToRelative(12f, 18.5f)
+                lineToRelative(7.265f, 2.463f)
+                curveToRelative(0.196f, 0.077f, 0.42f, 0.032f, 0.57f, -0.116f)
+                arcToRelative(0.55f, 0.55f, 0f, false, false, 0.134f, -0.572f)
+                lineTo(12f, 3f)
+                lineTo(4.03f, 20.275f)
+                curveToRelative(-0.07f, 0.2f, -0.017f, 0.424f, 0.135f, 0.572f)
+                curveToRelative(0.15f, 0.148f, 0.374f, 0.193f, 0.57f, 0.116f)
+                close()
+            }
+        }
+    }
+
     val Next: ImageVector by lazy {
         icon("Next", mirror = true) {
             outline {
                 moveToRelative(9f, 6f)
                 lineToRelative(6f, 6f)
                 lineToRelative(-6f, 6f)
+            }
+        }
+    }
+
+    val Night: ImageVector by lazy {
+        icon("Night") {
+            outline {
+                moveTo(12f, 3f)
+                horizontalLineToRelative(0.393f)
+                arcToRelative(7.5f, 7.5f, 0f, false, false, 7.92f, 12.446f)
+                arcTo(9f, 9f, 0f, true, true, 12f, 2.992f)
+                close()
+                moveToRelative(5f, 1f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, 2f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, 2f)
+                arcToRelative(2f, 2f, 0f, false, false, -2f, -2f)
+                arcToRelative(2f, 2f, 0f, false, false, 2f, -2f)
+                moveToRelative(2f, 7f)
+                horizontalLineToRelative(2f)
+                moveToRelative(-1f, -1f)
+                verticalLineToRelative(2f)
+            }
+        }
+    }
+
+    val Notes: ImageVector by lazy {
+        icon("Notes", mirror = true) {
+            outline {
+                moveTo(5f, 5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(4f, 2f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-6f, 4f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-6f, 4f)
+                horizontalLineToRelative(4f)
+            }
+        }
+    }
+
+    val Notifications: ImageVector by lazy {
+        icon("Notifications") {
+            outline {
+                moveTo(10f, 5f)
+                arcToRelative(2f, 2f, 0f, true, true, 4f, 0f)
+                arcToRelative(7f, 7f, 0f, false, true, 4f, 6f)
+                verticalLineToRelative(3f)
+                arcToRelative(4f, 4f, 0f, false, false, 2f, 3f)
+                horizontalLineTo(4f)
+                arcToRelative(4f, 4f, 0f, false, false, 2f, -3f)
+                verticalLineToRelative(-3f)
+                arcToRelative(7f, 7f, 0f, false, true, 4f, -6f)
+                moveTo(9f, 17f)
+                verticalLineToRelative(1f)
+                arcToRelative(3f, 3f, 0f, false, false, 6f, 0f)
+                verticalLineToRelative(-1f)
+            }
+        }
+    }
+
+    val ObstacleRace: ImageVector by lazy {
+        icon("ObstacleRace") {
+            outline {
+                moveTo(2f, 19f)
+                horizontalLineToRelative(4f)
+                verticalLineTo(9f)
+                horizontalLineToRelative(5f)
+                verticalLineToRelative(10f)
+                horizontalLineToRelative(4f)
+                verticalLineTo(5f)
+                horizontalLineToRelative(5f)
+                verticalLineToRelative(14f)
+                horizontalLineToRelative(2f)
+                moveTo(4f, 5f)
+                horizontalLineToRelative(4f)
+                moveToRelative(9f, 4f)
+                horizontalLineToRelative(3f)
+                moveToRelative(-3f, 4f)
+                horizontalLineToRelative(3f)
+            }
+        }
+    }
+
+    val OtherSport: ImageVector by lazy {
+        icon("OtherSport") {
+            outline {
+                moveTo(5f, 14f)
+                horizontalLineToRelative(14f)
+                lineToRelative(-4.5f, -4.5f)
+                lineTo(19f, 5f)
+                horizontalLineTo(5f)
+                verticalLineToRelative(16f)
             }
         }
     }
@@ -81,6 +1592,264 @@ object SauceIcons {
         }
     }
 
+    val Phone: ImageVector by lazy {
+        icon("Phone") {
+            outline {
+                moveTo(5f, 4f)
+                horizontalLineToRelative(4f)
+                lineToRelative(2f, 5f)
+                lineToRelative(-2.5f, 1.5f)
+                arcToRelative(11f, 11f, 0f, false, false, 5f, 5f)
+                lineTo(15f, 13f)
+                lineToRelative(5f, 2f)
+                verticalLineToRelative(4f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                arcTo(16f, 16f, 0f, false, true, 3f, 6f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+            }
+        }
+    }
+
+    val Photo: ImageVector by lazy {
+        icon("Photo") {
+            outline {
+                moveTo(15f, 8f)
+                horizontalLineToRelative(0.01f)
+                moveTo(3f, 6f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, -3f)
+                horizontalLineToRelative(12f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(12f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                close()
+            }
+            outline {
+                moveToRelative(3f, 16f)
+                lineToRelative(5f, -5f)
+                curveToRelative(0.928f, -0.893f, 2.072f, -0.893f, 3f, 0f)
+                lineToRelative(5f, 5f)
+            }
+            outline {
+                moveToRelative(14f, 14f)
+                lineToRelative(1f, -1f)
+                curveToRelative(0.928f, -0.893f, 2.072f, -0.893f, 3f, 0f)
+                lineToRelative(3f, 3f)
+            }
+        }
+    }
+
+    val PhotoOff: ImageVector by lazy {
+        icon("PhotoOff") {
+            outline {
+                moveTo(15f, 8f)
+                horizontalLineToRelative(0.01f)
+                moveTo(7f, 3f)
+                horizontalLineToRelative(11f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(11f)
+                moveToRelative(-0.856f, 3.099f)
+                arcTo(3f, 3f, 0f, false, true, 18f, 21f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                verticalLineTo(6f)
+                curveToRelative(0f, -0.845f, 0.349f, -1.608f, 0.91f, -2.153f)
+            }
+            outline {
+                moveToRelative(3f, 16f)
+                lineToRelative(5f, -5f)
+                curveToRelative(0.928f, -0.893f, 2.072f, -0.893f, 3f, 0f)
+                lineToRelative(5f, 5f)
+                moveToRelative(0.33f, -3.662f)
+                curveToRelative(0.574f, -0.054f, 1.155f, 0.166f, 1.67f, 0.662f)
+                lineToRelative(3f, 3f)
+                moveTo(3f, 3f)
+                lineToRelative(18f, 18f)
+            }
+        }
+    }
+
+    val Previous: ImageVector by lazy {
+        icon("Previous", mirror = true) {
+            outline {
+                moveToRelative(15f, 6f)
+                lineToRelative(-6f, 6f)
+                lineToRelative(6f, 6f)
+            }
+        }
+    }
+
+    val Profile: ImageVector by lazy {
+        icon("Profile") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+            }
+            outline {
+                moveTo(9f, 10f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveToRelative(-2.832f, 8.849f)
+                arcTo(4f, 4f, 0f, false, true, 10f, 16f)
+                horizontalLineToRelative(4f)
+                arcToRelative(4f, 4f, 0f, false, true, 3.834f, 2.855f)
+            }
+        }
+    }
+
+    val ProfileFilled: ImageVector by lazy {
+        icon("ProfileFilled") {
+            solid {
+                moveTo(2f, 12f)
+                arcToRelative(10f, 10f, 0f, true, true, 20f, 0f)
+                arcToRelative(10f, 10f, 0f, true, true, -20f, 0f)
+                moveTo(9f, 10f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveTo(6f, 17.5f)
+                arcTo(8f, 8f, 0f, false, false, 18f, 17.5f)
+                quadTo(16f, 15f, 12f, 15f)
+                quadTo(8f, 15f, 6f, 17.5f)
+                close()
+            }
+        }
+    }
+
+    val RadioEmpty: ImageVector by lazy {
+        icon("RadioEmpty") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+            }
+        }
+    }
+
+    val RadioSelected: ImageVector by lazy {
+        icon("RadioSelected") {
+            outline {
+                moveTo(11f, 12f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+            }
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, true, false, -18f, 0f)
+            }
+        }
+    }
+
+    val Receipt: ImageVector by lazy {
+        icon("Receipt", mirror = true) {
+            outline {
+                moveTo(5f, 21f)
+                verticalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(10f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(16f)
+                lineToRelative(-3f, -2f)
+                lineToRelative(-2f, 2f)
+                lineToRelative(-2f, -2f)
+                lineToRelative(-2f, 2f)
+                lineToRelative(-2f, -2f)
+                close()
+                moveTo(9f, 7f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-6f, 4f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-2f, 4f)
+                horizontalLineToRelative(2f)
+            }
+        }
+    }
+
+    val Refresh: ImageVector by lazy {
+        icon("Refresh") {
+            outline {
+                moveTo(20f, 11f)
+                arcTo(8.1f, 8.1f, 0f, false, false, 4.5f, 9f)
+                moveTo(4f, 5f)
+                verticalLineToRelative(4f)
+                horizontalLineToRelative(4f)
+                moveToRelative(-4f, 4f)
+                arcToRelative(8.1f, 8.1f, 0f, false, false, 15.5f, 2f)
+                moveToRelative(0.5f, 4f)
+                verticalLineToRelative(-4f)
+                horizontalLineToRelative(-4f)
+            }
+        }
+    }
+
+    val Remove: ImageVector by lazy {
+        icon("Remove") {
+            outline {
+                moveTo(5f, 12f)
+                horizontalLineToRelative(14f)
+            }
+        }
+    }
+
+    val Reply: ImageVector by lazy {
+        icon("Reply", mirror = true) {
+            outline {
+                moveToRelative(9f, 14f)
+                lineToRelative(-4f, -4f)
+                lineToRelative(4f, -4f)
+            }
+            outline {
+                moveTo(5f, 10f)
+                horizontalLineToRelative(11f)
+                arcToRelative(4f, 4f, 0f, true, true, 0f, 8f)
+                horizontalLineToRelative(-1f)
+            }
+        }
+    }
+
+    val Restore: ImageVector by lazy {
+        icon("Restore") {
+            outline {
+                moveTo(3.06f, 13f)
+                arcToRelative(9f, 9f, 0f, true, false, 0.49f, -4.087f)
+            }
+            outline {
+                moveTo(3f, 4.001f)
+                verticalLineToRelative(5f)
+                horizontalLineToRelative(5f)
+                moveTo(11f, 12f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+            }
+        }
+    }
+
+    val Running: ImageVector by lazy {
+        icon("Running", mirror = true) {
+            outline {
+                moveTo(11.007f, 5f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveTo(4f, 17f)
+                lineToRelative(5f, 1f)
+                lineToRelative(0.75f, -1.5f)
+                moveTo(15f, 21f)
+                verticalLineToRelative(-4f)
+                lineToRelative(-4f, -3f)
+                lineToRelative(1f, -6f)
+            }
+            outline {
+                moveTo(7f, 12f)
+                verticalLineTo(9f)
+                lineToRelative(5f, -1f)
+                lineToRelative(3f, 3f)
+                lineToRelative(3f, 1f)
+            }
+        }
+    }
+
     val Search: ImageVector by lazy {
         icon("Search") {
             outline {
@@ -89,6 +1858,517 @@ object SauceIcons {
                 arcToRelative(7f, 7f, 0f, true, false, -14f, 0f)
                 moveToRelative(18f, 11f)
                 lineToRelative(-6f, -6f)
+            }
+        }
+    }
+
+    val SearchOff: ImageVector by lazy {
+        icon("SearchOff") {
+            outline {
+                moveTo(5.039f, 5.062f)
+                arcToRelative(7f, 7f, 0f, false, false, 9.91f, 9.89f)
+                moveToRelative(1.584f, -2.434f)
+                arcToRelative(7f, 7f, 0f, false, false, -9.038f, -9.057f)
+                moveTo(3f, 3f)
+                lineToRelative(18f, 18f)
+            }
+        }
+    }
+
+    val Send: ImageVector by lazy {
+        icon("Send", mirror = true) {
+            outline {
+                moveTo(10f, 14f)
+                lineTo(21f, 3f)
+                moveToRelative(0f, 0f)
+                lineToRelative(-6.5f, 18f)
+                arcToRelative(0.55f, 0.55f, 0f, false, true, -1f, 0f)
+                lineTo(10f, 14f)
+                lineToRelative(-7f, -3.5f)
+                arcToRelative(0.55f, 0.55f, 0f, false, true, 0f, -1f)
+                close()
+            }
+        }
+    }
+
+    val Settings: ImageVector by lazy {
+        icon("Settings") {
+            outline {
+                moveTo(10.325f, 4.317f)
+                curveToRelative(0.426f, -1.756f, 2.924f, -1.756f, 3.35f, 0f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, 2.573f, 1.066f)
+                curveToRelative(1.543f, -0.94f, 3.31f, 0.826f, 2.37f, 2.37f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, 1.065f, 2.572f)
+                curveToRelative(1.756f, 0.426f, 1.756f, 2.924f, 0f, 3.35f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, -1.066f, 2.573f)
+                curveToRelative(0.94f, 1.543f, -0.826f, 3.31f, -2.37f, 2.37f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, -2.572f, 1.065f)
+                curveToRelative(-0.426f, 1.756f, -2.924f, 1.756f, -3.35f, 0f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, -2.573f, -1.066f)
+                curveToRelative(-1.543f, 0.94f, -3.31f, -0.826f, -2.37f, -2.37f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, -1.065f, -2.572f)
+                curveToRelative(-1.756f, -0.426f, -1.756f, -2.924f, 0f, -3.35f)
+                arcToRelative(1.724f, 1.724f, 0f, false, false, 1.066f, -2.573f)
+                curveToRelative(-0.94f, -1.543f, 0.826f, -3.31f, 2.37f, -2.37f)
+                curveToRelative(1f, 0.608f, 2.296f, 0.07f, 2.572f, -1.065f)
+            }
+            outline {
+                moveTo(9f, 12f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, false, false, -6f, 0f)
+            }
+        }
+    }
+
+    val Share: ImageVector by lazy {
+        icon("Share") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveToRelative(12f, -6f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveToRelative(0f, 12f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveToRelative(-6.3f, -7.3f)
+                lineToRelative(6.6f, -3.4f)
+                moveToRelative(-6.6f, 6f)
+                lineToRelative(6.6f, 3.4f)
+            }
+        }
+    }
+
+    val ShieldCheck: ImageVector by lazy {
+        icon("ShieldCheck") {
+            outline {
+                moveTo(11.46f, 20.846f)
+                arcTo(12f, 12f, 0f, false, true, 3.5f, 6f)
+                arcTo(12f, 12f, 0f, false, false, 12f, 3f)
+                arcToRelative(12f, 12f, 0f, false, false, 8.5f, 3f)
+                arcToRelative(12f, 12f, 0f, false, true, -0.09f, 7.06f)
+                moveTo(15f, 19f)
+                lineToRelative(2f, 2f)
+                lineToRelative(4f, -4f)
+            }
+        }
+    }
+
+    val ShoppingBag: ImageVector by lazy {
+        icon("ShoppingBag") {
+            outline {
+                moveTo(6.331f, 8f)
+                horizontalLineTo(17.67f)
+                arcToRelative(2f, 2f, 0f, false, true, 1.977f, 2.304f)
+                lineToRelative(-1.255f, 8.152f)
+                arcTo(3f, 3f, 0f, false, true, 15.426f, 21f)
+                horizontalLineTo(8.574f)
+                arcToRelative(3f, 3f, 0f, false, true, -2.965f, -2.544f)
+                lineToRelative(-1.255f, -8.152f)
+                arcTo(2f, 2f, 0f, false, true, 6.331f, 8f)
+            }
+            outline {
+                moveTo(9f, 11f)
+                verticalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, true, 6f, 0f)
+                verticalLineToRelative(5f)
+            }
+        }
+    }
+
+    val ShoppingCart: ImageVector by lazy {
+        icon("ShoppingCart") {
+            outline {
+                moveTo(4f, 19f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveToRelative(11f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+            }
+            outline {
+                moveTo(17f, 17f)
+                horizontalLineTo(6f)
+                verticalLineTo(3f)
+                horizontalLineTo(4f)
+            }
+            outline {
+                moveToRelative(6f, 5f)
+                lineToRelative(14f, 1f)
+                lineToRelative(-1f, 7f)
+                horizontalLineTo(6f)
+            }
+        }
+    }
+
+    val SortDescending: ImageVector by lazy {
+        icon("SortDescending", mirror = true) {
+            outline {
+                moveTo(4f, 6f)
+                horizontalLineToRelative(9f)
+                moveToRelative(-9f, 6f)
+                horizontalLineToRelative(7f)
+                moveToRelative(-7f, 6f)
+                horizontalLineToRelative(7f)
+                moveToRelative(4f, -3f)
+                lineToRelative(3f, 3f)
+                lineToRelative(3f, -3f)
+                moveToRelative(-3f, -9f)
+                verticalLineToRelative(12f)
+            }
+        }
+    }
+
+    val Sparkles: ImageVector by lazy {
+        icon("Sparkles") {
+            outline {
+                moveTo(16f, 18f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                moveToRelative(0f, -12f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                moveTo(9f, 18f)
+                arcToRelative(6f, 6f, 0f, false, true, 6f, -6f)
+                arcToRelative(6f, 6f, 0f, false, true, -6f, -6f)
+                arcToRelative(6f, 6f, 0f, false, true, -6f, 6f)
+                arcToRelative(6f, 6f, 0f, false, true, 6f, 6f)
+            }
+        }
+    }
+
+    val Speakerphone: ImageVector by lazy {
+        icon("Speakerphone") {
+            outline {
+                moveTo(18f, 8f)
+                arcToRelative(3f, 3f, 0f, false, true, 0f, 6f)
+                moveToRelative(-8f, -6f)
+                verticalLineToRelative(11f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineTo(8f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                verticalLineToRelative(-5f)
+            }
+            outline {
+                moveToRelative(12f, 8f)
+                lineToRelative(4.524f, -3.77f)
+                arcTo(0.9f, 0.9f, 0f, false, true, 18f, 4.922f)
+                verticalLineToRelative(12.156f)
+                arcToRelative(0.9f, 0.9f, 0f, false, true, -1.476f, 0.692f)
+                lineTo(12f, 14f)
+                horizontalLineTo(4f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                verticalLineTo(9f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, -1f)
+                close()
+            }
+        }
+    }
+
+    val Star: ImageVector by lazy { buildStar("Star", false) }
+    val StarFilled: ImageVector by lazy { buildStar("StarFilled", true) }
+    private fun buildStar(name: String, filled: Boolean) = icon(name) {
+        outline(filled) {
+            moveToRelative(12f, 17.75f)
+            lineToRelative(-6.172f, 3.245f)
+            lineToRelative(1.179f, -6.873f)
+            lineToRelative(-5f, -4.867f)
+            lineToRelative(6.9f, -1f)
+            lineToRelative(3.086f, -6.253f)
+            lineToRelative(3.086f, 6.253f)
+            lineToRelative(6.9f, 1f)
+            lineToRelative(-5f, 4.867f)
+            lineToRelative(1.179f, 6.873f)
+            close()
+        }
+    }
+
+    val Stopwatch: ImageVector by lazy {
+        icon("Stopwatch") {
+            outline {
+                moveTo(5f, 13f)
+                arcToRelative(7f, 7f, 0f, true, false, 14f, 0f)
+                arcToRelative(7f, 7f, 0f, false, false, -14f, 0f)
+                moveToRelative(9.5f, -2.5f)
+                lineTo(12f, 13f)
+                moveToRelative(5f, -5f)
+                lineToRelative(1f, -1f)
+                moveToRelative(-4f, -4f)
+                horizontalLineToRelative(-4f)
+            }
+        }
+    }
+
+    val Strength: ImageVector by lazy {
+        icon("Strength") {
+            outline {
+                moveTo(2f, 12f)
+                horizontalLineToRelative(1f)
+                moveToRelative(3f, -4f)
+                horizontalLineTo(4f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
+                verticalLineToRelative(6f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, 1f)
+                horizontalLineToRelative(2f)
+                moveToRelative(0f, -9f)
+                verticalLineToRelative(10f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, 1f)
+                horizontalLineToRelative(1f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, -1f)
+                verticalLineTo(7f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, -1f)
+                horizontalLineTo(7f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
+                moveToRelative(3f, 5f)
+                horizontalLineToRelative(6f)
+                moveToRelative(0f, -5f)
+                verticalLineToRelative(10f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, 1f)
+                horizontalLineToRelative(1f)
+                arcToRelative(1f, 1f, 0f, false, false, 1f, -1f)
+                verticalLineTo(7f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, -1f)
+                horizontalLineToRelative(-1f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
+                moveToRelative(3f, 1f)
+                horizontalLineToRelative(2f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(6f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineToRelative(-2f)
+                moveToRelative(4f, -4f)
+                horizontalLineToRelative(-1f)
+            }
+        }
+    }
+
+    val Swap: ImageVector by lazy {
+        icon("Swap") {
+            outline {
+                moveTo(7f, 10f)
+                horizontalLineToRelative(14f)
+                lineToRelative(-4f, -4f)
+                moveToRelative(0f, 8f)
+                horizontalLineTo(3f)
+                lineToRelative(4f, 4f)
+            }
+        }
+    }
+
+    val Swimming: ImageVector by lazy {
+        icon("Swimming") {
+            outline {
+                moveTo(14f, 8f)
+                arcToRelative(2f, 2f, 0f, true, false, 4f, 0f)
+                arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+                moveToRelative(-8f, 3f)
+                lineToRelative(4f, -2f)
+                lineToRelative(3.5f, 3f)
+                lineToRelative(-1.5f, 2f)
+                moveToRelative(-9f, 2.75f)
+                arcTo(2.4f, 2.4f, 0f, false, false, 4f, 17f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, -1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, true, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 2f, 1f)
+                arcToRelative(2.4f, 2.4f, 0f, false, false, 1f, -0.25f)
+            }
+        }
+    }
+
+    val Table: ImageVector by lazy {
+        icon("Table") {
+            outline {
+                moveTo(3f, 5f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                close()
+                moveToRelative(0f, 5f)
+                horizontalLineToRelative(18f)
+                moveTo(10f, 3f)
+                verticalLineToRelative(18f)
+            }
+        }
+    }
+
+    val Tag: ImageVector by lazy {
+        icon("Tag") {
+            outline {
+                moveTo(6.5f, 7.5f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+            }
+            outline {
+                moveTo(3f, 6f)
+                verticalLineToRelative(5.172f)
+                arcToRelative(2f, 2f, 0f, false, false, 0.586f, 1.414f)
+                lineToRelative(7.71f, 7.71f)
+                arcToRelative(2.41f, 2.41f, 0f, false, false, 3.408f, 0f)
+                lineToRelative(5.592f, -5.592f)
+                arcToRelative(2.41f, 2.41f, 0f, false, false, 0f, -3.408f)
+                lineToRelative(-7.71f, -7.71f)
+                arcTo(2f, 2f, 0f, false, false, 11.172f, 3f)
+                horizontalLineTo(6f)
+                arcToRelative(3f, 3f, 0f, false, false, -3f, 3f)
+            }
+        }
+    }
+
+    val Ticket: ImageVector by lazy {
+        icon("Ticket") {
+            outline {
+                moveTo(15f, 5f)
+                verticalLineToRelative(2f)
+                moveToRelative(0f, 4f)
+                verticalLineToRelative(2f)
+                moveToRelative(0f, 4f)
+                verticalLineToRelative(2f)
+                moveTo(5f, 5f)
+                horizontalLineToRelative(14f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(3f)
+                arcToRelative(2f, 2f, 0f, false, false, 0f, 4f)
+                verticalLineToRelative(3f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+                horizontalLineTo(5f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineToRelative(-3f)
+                arcToRelative(2f, 2f, 0f, false, false, 0f, -4f)
+                verticalLineTo(7f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+            }
+        }
+    }
+
+    val TicketFilled: ImageVector by lazy {
+        icon("TicketFilled") {
+            solid {
+                moveTo(14f, 4f)
+                verticalLineToRelative(2f)
+                arcToRelative(1f, 1f, 0f, false, false, 2f, 0f)
+                verticalLineTo(4f)
+                horizontalLineToRelative(3f)
+                arcToRelative(3f, 3f, 0f, false, true, 3f, 3f)
+                verticalLineToRelative(3f)
+                arcToRelative(1f, 1f, 0f, false, true, -0.883f, 0.993f)
+                lineTo(21f, 11f)
+                arcToRelative(1f, 1f, 0f, false, false, -0.117f, 1.993f)
+                lineTo(21f, 13f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(3f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, 3f)
+                horizontalLineToRelative(-3f)
+                verticalLineToRelative(-2f)
+                arcToRelative(1f, 1f, 0f, false, false, -0.883f, -0.993f)
+                lineTo(15f, 17f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
+                verticalLineToRelative(2f)
+                horizontalLineTo(5f)
+                arcToRelative(3f, 3f, 0f, false, true, -3f, -3f)
+                verticalLineToRelative(-3f)
+                arcToRelative(1f, 1f, 0f, false, true, 0.883f, -0.993f)
+                lineTo(3f, 13f)
+                arcToRelative(1f, 1f, 0f, false, false, 0.117f, -1.993f)
+                lineTo(3f, 11f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                verticalLineTo(7f)
+                arcToRelative(2.995f, 2.995f, 0f, false, true, 2.727f, -2.985f)
+                lineToRelative(0.222f, -0.014f)
+                close()
+                moveToRelative(1f, 6f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, 1f)
+                verticalLineToRelative(2f)
+                arcToRelative(1f, 1f, 0f, false, false, 2f, 0f)
+                verticalLineToRelative(-2f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, -1f)
+            }
+        }
+    }
+
+    val Timeline: ImageVector by lazy {
+        icon("Timeline") {
+            outline {
+                moveToRelative(4f, 16f)
+                lineToRelative(6f, -7f)
+                lineToRelative(5f, 5f)
+                lineToRelative(5f, -6f)
+            }
+            outline {
+                moveTo(14f, 14f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+                moveTo(9f, 9f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+                moveToRelative(-6f, 7f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+                moveToRelative(16f, -8f)
+                arcToRelative(1f, 1f, 0f, true, false, 2f, 0f)
+                arcToRelative(1f, 1f, 0f, true, false, -2f, 0f)
+            }
+        }
+    }
+
+    val TimelineFilled: ImageVector by lazy {
+        icon("TimelineFilled") {
+            outline {
+                moveTo(4f, 16f)
+                lineToRelative(6f, -7f)
+                lineToRelative(5f, 5f)
+                lineToRelative(5f, -6f)
+            }
+            solid {
+                moveTo(1.6f, 16f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, 4.8f, 0f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, -4.8f, 0f)
+                moveTo(7.6f, 9f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, 4.8f, 0f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, -4.8f, 0f)
+                moveTo(12.6f, 14f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, 4.8f, 0f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, -4.8f, 0f)
+                moveTo(17.6f, 8f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, 4.8f, 0f)
+                arcToRelative(2.4f, 2.4f, 0f, true, false, -4.8f, 0f)
+            }
+        }
+    }
+
+    val Triathlon: ImageVector by lazy {
+        icon("Triathlon") {
+            outline {
+                moveTo(4f, 12f)
+                lineToRelative(5.5f, -9f)
+                horizontalLineToRelative(5f)
+                lineTo(9f, 12f)
+                horizontalLineTo(4f)
+                close()
+                moveToRelative(13f, -5f)
+                lineToRelative(5f, 9f)
+                lineToRelative(-2.5f, 4f)
+                lineToRelative(-5f, -9f)
+                lineTo(17f, 7f)
+                close()
+                moveTo(11f, 16f)
+                lineToRelative(2.5f, 4f)
+                horizontalLineTo(4f)
+                lineToRelative(-2f, -4f)
+                close()
             }
         }
     }
@@ -128,6 +2408,139 @@ object SauceIcons {
                 horizontalLineToRelative(4f)
                 arcToRelative(4f, 4f, 0f, false, true, 4f, 4f)
                 verticalLineToRelative(2f)
+            }
+        }
+    }
+
+    val Users: ImageVector by lazy {
+        icon("Users") {
+            outline {
+                moveTo(5f, 7f)
+                arcToRelative(4f, 4f, 0f, true, false, 8f, 0f)
+                arcToRelative(4f, 4f, 0f, true, false, -8f, 0f)
+                moveTo(3f, 21f)
+                verticalLineToRelative(-2f)
+                arcToRelative(4f, 4f, 0f, false, true, 4f, -4f)
+                horizontalLineToRelative(4f)
+                arcToRelative(4f, 4f, 0f, false, true, 4f, 4f)
+                verticalLineToRelative(2f)
+                moveToRelative(1f, -17.87f)
+                arcToRelative(4f, 4f, 0f, false, true, 0f, 7.75f)
+                moveTo(21f, 21f)
+                verticalLineToRelative(-2f)
+                arcToRelative(4f, 4f, 0f, false, false, -3f, -3.85f)
+            }
+        }
+    }
+
+    val Wallet: ImageVector by lazy {
+        icon("Wallet") {
+            outline {
+                moveTo(17f, 8f)
+                verticalLineTo(5f)
+                arcToRelative(1f, 1f, 0f, false, false, -1f, -1f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, false, 0f, 4f)
+                horizontalLineToRelative(12f)
+                arcToRelative(1f, 1f, 0f, false, true, 1f, 1f)
+                verticalLineToRelative(3f)
+                moveToRelative(0f, 4f)
+                verticalLineToRelative(3f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f)
+                horizontalLineTo(6f)
+                arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+                verticalLineTo(6f)
+            }
+            outline {
+                moveTo(20f, 12f)
+                verticalLineToRelative(4f)
+                horizontalLineToRelative(-4f)
+                arcToRelative(2f, 2f, 0f, false, true, 0f, -4f)
+                close()
+            }
+        }
+    }
+
+    val WifiOff: ImageVector by lazy {
+        icon("WifiOff") {
+            outline {
+                moveTo(12f, 18f)
+                horizontalLineToRelative(0.01f)
+                moveToRelative(-2.838f, -2.828f)
+                arcToRelative(4f, 4f, 0f, false, true, 5.656f, 0f)
+                moveToRelative(-8.485f, -2.829f)
+                arcToRelative(7.96f, 7.96f, 0f, false, true, 3.864f, -2.14f)
+                moveToRelative(4.163f, 0.155f)
+                arcToRelative(8f, 8f, 0f, false, true, 3.287f, 2f)
+                moveTo(3.515f, 9.515f)
+                arcTo(12f, 12f, 0f, false, true, 7.059f, 7.06f)
+                moveToRelative(3.101f, -0.92f)
+                arcToRelative(12f, 12f, 0f, false, true, 10.325f, 3.374f)
+                moveTo(3f, 3f)
+                lineToRelative(18f, 18f)
+            }
+        }
+    }
+
+    val World: ImageVector by lazy {
+        icon("World") {
+            outline {
+                moveTo(3f, 12f)
+                arcToRelative(9f, 9f, 0f, true, false, 18f, 0f)
+                arcToRelative(9f, 9f, 0f, false, false, -18f, 0f)
+                moveToRelative(0.6f, -3f)
+                horizontalLineToRelative(16.8f)
+                moveTo(3.6f, 15f)
+                horizontalLineToRelative(16.8f)
+            }
+            outline {
+                moveTo(11.5f, 3f)
+                arcToRelative(17f, 17f, 0f, false, false, 0f, 18f)
+                moveToRelative(1f, -18f)
+                arcToRelative(17f, 17f, 0f, false, true, 0f, 18f)
+            }
+        }
+    }
+
+    val ZoomIn: ImageVector by lazy {
+        icon("ZoomIn") {
+            outline {
+                moveTo(3f, 10f)
+                arcToRelative(7f, 7f, 0f, true, false, 14f, 0f)
+                arcToRelative(7f, 7f, 0f, true, false, -14f, 0f)
+                moveToRelative(4f, 0f)
+                horizontalLineToRelative(6f)
+                moveToRelative(-3f, -3f)
+                verticalLineToRelative(6f)
+                moveToRelative(11f, 8f)
+                lineToRelative(-6f, -6f)
+            }
+        }
+    }
+
+    val ZoomOut: ImageVector by lazy {
+        icon("ZoomOut") {
+            outline {
+                moveTo(16f, 4f)
+                horizontalLineToRelative(4f)
+                verticalLineToRelative(4f)
+                moveToRelative(-6f, 2f)
+                lineToRelative(6f, -6f)
+                moveTo(8f, 20f)
+                horizontalLineTo(4f)
+                verticalLineToRelative(-4f)
+                moveToRelative(0f, 4f)
+                lineToRelative(6f, -6f)
+                moveToRelative(6f, 6f)
+                horizontalLineToRelative(4f)
+                verticalLineToRelative(-4f)
+                moveToRelative(-6f, -2f)
+                lineToRelative(6f, 6f)
+                moveTo(8f, 4f)
+                horizontalLineTo(4f)
+                verticalLineToRelative(4f)
+                moveToRelative(0f, -4f)
+                lineToRelative(6f, 6f)
             }
         }
     }

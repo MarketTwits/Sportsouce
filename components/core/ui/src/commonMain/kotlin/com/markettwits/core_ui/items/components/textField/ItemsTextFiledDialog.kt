@@ -1,9 +1,6 @@
 package com.markettwits.core_ui.items.components.textField
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
@@ -11,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 
 @Composable
 fun ItemsTextFiledDialog(
@@ -98,7 +96,7 @@ fun ItemsTextFiledDialog(
 private fun SelectorArrow(expanded: Boolean) {
     Icon(
         modifier = Modifier.size(24.dp),
-        imageVector = if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+        imageVector = if (expanded) SauceIcons.CaretUp else SauceIcons.CaretDown,
         contentDescription = null,
     )
 }

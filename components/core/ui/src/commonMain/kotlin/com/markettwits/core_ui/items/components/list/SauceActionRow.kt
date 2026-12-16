@@ -2,8 +2,6 @@ package com.markettwits.core_ui.items.components.list
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +15,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 
 /** A navigation/document row. Its whole surface is one accessible action; text can grow. */
@@ -32,7 +31,7 @@ fun SauceActionRow(
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
     destructive: Boolean = false,
     subtitleMaxLines: Int = Int.MAX_VALUE,
-    trailingIcon: ImageVector? = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    trailingIcon: ImageVector? = SauceIcons.Next,
     value: String? = null,
     enabled: Boolean = true,
     iconTint: Color? = null,

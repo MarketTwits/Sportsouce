@@ -2,8 +2,6 @@ package com.markettwits.core_ui.items.components.commerce
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -57,5 +56,5 @@ fun SauceProductImage(
 
 @Composable
 private fun ProductImageFallback(modifier: Modifier = Modifier) {
-    Icon(Icons.Default.Photo, null, modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
+    Icon(SauceIcons.Photo, null, modifier.size(32.dp), tint = SauceTheme.colors.textMuted)
 }

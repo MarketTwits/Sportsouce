@@ -1,12 +1,11 @@
 package com.markettwits.core_ui.items.components.buttons
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 
 @Composable
 fun ShareFloatingActionButton(
@@ -23,7 +22,7 @@ fun ShareFloatingActionButton(
     ) {
         Icon(
             modifier = Modifier.size(20.dp),
-            imageVector = Icons.Default.Share,
+            imageVector = SauceIcons.Share,
             contentDescription = "Поделиться"
         )
     }

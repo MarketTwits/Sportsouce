@@ -5,14 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,6 +29,7 @@ import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.list.SauceListGroup
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,7 +52,7 @@ class ListGroupAndActionMenuTest {
                                     SauceActionRow(
                                         title = "Тёмная тема",
                                         onClick = { clicked = "theme" },
-                                        icon = Icons.Outlined.NightsStay,
+                                        icon = SauceIcons.Night,
                                         value = if (dark) "Включена" else "Выключена",
                                     )
                                 }
@@ -67,7 +60,7 @@ class ListGroupAndActionMenuTest {
                                     SauceActionRow(
                                         title = "Очистить кеш",
                                         onClick = { clicked = "cache" },
-                                        icon = Icons.Outlined.Storage,
+                                        icon = SauceIcons.Database,
                                         value = "14.2 МБ",
                                     )
                                 }
@@ -75,7 +68,7 @@ class ListGroupAndActionMenuTest {
                                     SauceActionRow(
                                         title = "Уведомления",
                                         onClick = { clicked = "notif" },
-                                        icon = Icons.Outlined.Notifications,
+                                        icon = SauceIcons.Notifications,
                                         subtitle = "Новые старты и напоминания",
                                         count = "3",
                                     )
@@ -84,7 +77,7 @@ class ListGroupAndActionMenuTest {
                                     SauceActionRow(
                                         title = "Скрытый раздел",
                                         onClick = { clicked = "disabled" },
-                                        icon = Icons.Outlined.Settings,
+                                        icon = SauceIcons.Settings,
                                         enabled = false,
                                     )
                                 }
@@ -141,9 +134,9 @@ class ListGroupAndActionMenuTest {
                                 expanded = expanded,
                                 onDismissRequest = { expanded = false },
                                 items = listOf(
-                                    SauceActionMenuItem("Редактировать", { selected = "edit" }, icon = Icons.Outlined.Edit),
-                                    SauceActionMenuItem("Поделиться", { selected = "share" }, icon = Icons.Outlined.Share),
-                                    SauceActionMenuItem("Удалить", { selected = "delete" }, icon = Icons.Outlined.DeleteOutline, destructive = true),
+                                    SauceActionMenuItem("Редактировать", { selected = "edit" }, icon = SauceIcons.Edit),
+                                    SauceActionMenuItem("Поделиться", { selected = "share" }, icon = SauceIcons.Share),
+                                    SauceActionMenuItem("Удалить", { selected = "delete" }, icon = SauceIcons.Delete, destructive = true),
                                 ),
                             )
                         }

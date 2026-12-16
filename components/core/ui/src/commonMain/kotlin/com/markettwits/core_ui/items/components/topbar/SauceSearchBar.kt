@@ -13,10 +13,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +44,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.navigation.sauceKeyboardShortcuts
 import com.markettwits.core_ui.items.components.textField.FormTextFieldState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -131,7 +128,7 @@ fun SauceSearchBar(
                 )
             }
             if (query.isEmpty() && onVoiceSearch != null) {
-                SearchAction(Icons.Default.Mic, "Голосовой поиск", onVoiceSearch)
+                SearchAction(SauceIcons.Microphone, "Голосовой поиск", onVoiceSearch)
             }
         }
         AnimatedVisibility(
@@ -144,7 +141,7 @@ fun SauceSearchBar(
                 contentDescription = "Очистить поиск",
                 visualSize = SauceSizes.touchTarget - SauceSpacing.extraSmall,
                 shadowElevation = 0.dp,
-            ) { Icon(Icons.Default.Close, null, tint = colors.textSecondary) }
+            ) { Icon(SauceIcons.Close, null, tint = colors.textSecondary) }
         }
         actions()
     }
@@ -207,7 +204,7 @@ fun SauceSearchLink(
 
 @Composable
 private fun SearchIcon() {
-    Icon(Icons.Rounded.Search, contentDescription = null, Modifier.size(18.dp), tint = SauceTheme.colors.textSecondary)
+    Icon(SauceIcons.Search, contentDescription = null, Modifier.size(18.dp), tint = SauceTheme.colors.textSecondary)
 }
 
 @Composable

@@ -2,13 +2,6 @@ package com.markettwits.core_ui.items.catalog
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.*
 import com.markettwits.core_ui.items.icons.SauceIcons
 import androidx.compose.runtime.*
@@ -201,7 +194,7 @@ fun SauceComponentCatalog(
                         SauceActionRow(
                             title = "Тёмная тема",
                             onClick = { dark = !dark },
-                            icon = Icons.Outlined.NightsStay,
+                            icon = SauceIcons.Night,
                             value = if (dark) "Включена" else "Выключена",
                         )
                     }
@@ -209,7 +202,7 @@ fun SauceComponentCatalog(
                         SauceActionRow(
                             title = "Очистить кеш",
                             onClick = { message = "Кеш очищен" },
-                            icon = Icons.Outlined.Storage,
+                            icon = SauceIcons.Database,
                             value = "14.2 МБ",
                         )
                     }
@@ -217,7 +210,7 @@ fun SauceComponentCatalog(
                         SauceActionRow(
                             title = "Уведомления",
                             onClick = { message = "Открыты уведомления" },
-                            icon = Icons.Outlined.Notifications,
+                            icon = SauceIcons.Notifications,
                             count = "3",
                         )
                     }
@@ -235,17 +228,17 @@ fun SauceComponentCatalog(
                             SauceActionMenuItem(
                                 title = "Редактировать",
                                 onClick = { message = "Редактирование" },
-                                icon = Icons.Outlined.Edit,
+                                icon = SauceIcons.Edit,
                             ),
                             SauceActionMenuItem(
                                 title = "Поделиться",
                                 onClick = { message = "Ссылка скопирована" },
-                                icon = Icons.Outlined.Share,
+                                icon = SauceIcons.Share,
                             ),
                             SauceActionMenuItem(
                                 title = "Удалить",
                                 onClick = { showDialog = true },
-                                icon = Icons.Outlined.DeleteOutline,
+                                icon = SauceIcons.Delete,
                                 destructive = true,
                             ),
                         ),

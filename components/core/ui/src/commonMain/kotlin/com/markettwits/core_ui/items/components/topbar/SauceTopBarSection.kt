@@ -49,7 +49,7 @@ fun SauceTopBarSection(
         )
         floating -> Modifier.zIndex(1f)
         host != null -> Modifier.zIndex(1f)
-        else -> Modifier.background(SauceTheme.colors.surface)
+        else -> Modifier.background(SauceTheme.colors.background)
     }
     // A collapsing toolbar can move its body to the window edge. Keep controls below the
     // system icons while the material itself continues all the way behind the status bar.

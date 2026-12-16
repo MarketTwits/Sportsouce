@@ -133,7 +133,7 @@ fun CollapsingToolbarScaffold(
 		onDispose { nestedScrollConnection.cancelSettling() }
 	}
 
-	val glass = rememberSauceTopBarState(floating = toolbarFloatingGlass)
+	val glass = rememberSauceTopBarState(floating = toolbarFloatingGlass, containerColor = toolbarGlassColor)
 	val toolbarState = state.toolbarState
 	Layout(
 		content = {
@@ -142,7 +142,6 @@ fun CollapsingToolbarScaffold(
 					if (toolbarFloatingGlass) {
 						Modifier.sauceTopBarFloatingHost(
 							state = glass,
-							scrimColor = toolbarGlassColor,
 							scrimAlpha = toolbarGlassAlpha,
 						)
 					} else Modifier
@@ -164,7 +163,6 @@ fun CollapsingToolbarScaffold(
 				Box(
 					Modifier.sauceTopBarGlass(
 						state = glass,
-						containerColor = toolbarGlassColor,
 						effectAlpha = toolbarGlassAlpha,
 					),
 				)

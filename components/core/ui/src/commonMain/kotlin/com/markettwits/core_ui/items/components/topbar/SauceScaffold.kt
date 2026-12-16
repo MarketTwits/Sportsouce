@@ -27,7 +27,7 @@ fun SauceScaffold(
     topBarGlassAlpha: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val glass = rememberSauceTopBarState()
+    val glass = rememberSauceTopBarState(containerColor = containerColor)
     val dockOverlap = bottomNavigationOverlap()
     var hasFooter by remember { mutableStateOf(false) }
     var hasFab by remember { mutableStateOf(false) }

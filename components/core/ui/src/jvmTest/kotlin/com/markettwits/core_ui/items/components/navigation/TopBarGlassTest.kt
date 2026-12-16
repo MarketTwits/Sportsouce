@@ -17,9 +17,13 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.graphics.Color
 import java.io.ByteArrayInputStream
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.components.toolbar.*
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.*
 import java.io.File
@@ -29,6 +33,51 @@ import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TopBarGlassTest {
+    @Test
+    fun toolbarAndPinnedSectionMatchTheCanvasAtRestAndAfterAColorChange() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (reduced in listOf(false, true)) {
+                var canvas by mutableStateOf(palette.background)
+                var host: SauceTopBarState? = null
+                ImageComposeScene(390, 320, density = Density(1f, 1.8f)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        CompositionLocalProvider(
+                            LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = reduced)
+                        ) {
+                            SauceScaffold(containerColor = canvas, topBar = {
+                                host = LocalSauceTopBar.current
+                                TopBarBase(title = "Новости", isStatusBarHandle = false, goBack = {})
+                            }) { padding ->
+                                Column(Modifier.fillMaxSize().padding(padding)) {
+                                    SauceTopBarSection { Spacer(Modifier.fillMaxWidth().height(48.dp)) }
+                                    SauceLazyColumn(Modifier.fillMaxSize()) { items(20) { Spacer(Modifier.height(60.dp).fillMaxWidth()) } }
+                                }
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val original = assertNotNull(host)
+                    val back = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Назад") == true }
+                    assertTrue(back.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    for (color in listOf(palette.background, palette.actionSoft)) {
+                        canvas = color
+                        scene.settle()
+                        assertSame(original, host)
+                        assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                        val image = scene.renderImage()
+                        val body = image.getRGB(375, 260)
+                        assertEquals(color.toArgb(), body)
+                        for (y in 0..120) {
+                            assertTrue(rgbDifference(body, image.getRGB(375, y)) <= 3,
+                                "Unexpected toolbar stripe at y=$y on $color, reduced=$reduced")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun allScrollPrimitivesRevealRealContentThroughGlassAcrossAncestorClips() {
         for (dark in listOf(false, true)) for (kind in 0..3) {

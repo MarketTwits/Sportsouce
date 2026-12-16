@@ -20,7 +20,7 @@ class OverlayTopBarGlassTest {
     @Test fun openingKeepsTheSurfaceCoveredUntilTheBackdropIsRecorded() {
         for (dark in listOf(false, true)) {
             var sourceAttached by mutableStateOf(false)
-            val fallback = sauceColors(dark).surface.toArgb()
+            val fallback = sauceColors(dark).background.toArgb()
             val rawColor = if (dark) Color.Yellow else Color.Red
             ImageComposeScene(width = 390, height = 250) {
                 SauceTheme(darkTheme = dark) {
@@ -55,7 +55,7 @@ class OverlayTopBarGlassTest {
                 assertTrue(frames.any { it in 1 until frames.last() - 3 }, "Glass must reveal across multiple frames")
                 assertTrue(frames.max() <= frames.last() + 8, "The first frames must never expose the raw backdrop: dark=$dark frames=$frames")
                 sourceAttached = false
-                assertEquals(fallback, frame().getRGB(370, 28), "Removing a source must restore the surface in the same frame")
+                assertEquals(fallback, frame().getRGB(370, 28), "Removing a source must restore the screen background in the same frame")
             }
         }
     }

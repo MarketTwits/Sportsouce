@@ -13,6 +13,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,8 @@ import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
@@ -32,6 +35,37 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FloatingTopBarGlassTest {
+    @Test
+    fun darkPillsStayCloseToTheCanvasAndRespondToCoverTintChanges() {
+        for (palette in listOf(DarkSauceColors, DeepBlackSauceColors)) {
+            var canvas by mutableStateOf(palette.background)
+            ImageComposeScene(390, 180) {
+                SauceTheme(colors = palette, darkTheme = true) {
+                    CollapsingToolbarScaffold(
+                        modifier = Modifier.fillMaxSize().background(canvas),
+                        state = rememberCollapsingToolbarScaffoldState(),
+                        scrollStrategy = ScrollStrategy.EnterAlways,
+                        toolbarFloatingGlass = true,
+                        toolbarGlassColor = canvas,
+                        toolbarBackdrop = { drawRect(canvas) },
+                        toolbar = {
+                            Box(Modifier.padding(8.dp).fillMaxWidth().height(42.dp).sauceLiquidGlassSurface())
+                        },
+                    ) { Box(Modifier.fillMaxSize()) }
+                }
+            }.use { scene ->
+                scene.settle()
+                val plain = scene.renderImage().getRGB(190, 29)
+                assertTrue(rgbDifference(plain, palette.background.toArgb()) < 23,
+                    "Glass must keep the dark canvas tone, got ${plain.toUInt().toString(16)}")
+                canvas = palette.actionSoft
+                scene.settle()
+                val tinted = scene.renderImage().getRGB(190, 29)
+                assertTrue(rgbDifference(plain, tinted) > 30, "The pill must follow the screen tint")
+            }
+        }
+    }
+
     @Test
     fun toolbarTextKeepsContrastOverAnOppositeColorBackdrop() {
         for (dark in listOf(false, true)) {

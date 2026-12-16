@@ -6,10 +6,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.remember
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
 
@@ -74,9 +71,9 @@ internal fun ProfileActionCards(
         }
         @Composable
         fun Actions(modifier: Modifier) {
-            Action(modifier, "Результаты", Icons.Outlined.EmojiEvents, onClickResults)
-            Action(modifier, "Избранное", Icons.Outlined.FavoriteBorder, onClickFavorites)
-            Action(modifier, "Участники", Icons.Outlined.Groups, onClickMembers, pendingRequests)
+            Action(modifier, "Результаты", SauceIcons.Trophy, onClickResults)
+            Action(modifier, "Избранное", SauceIcons.Favorite, onClickFavorites)
+            Action(modifier, "Участники", SauceIcons.Participants, onClickMembers, pendingRequests)
         }
         if (stacked) Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.fillMaxWidth()) }
         else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) { Actions(Modifier.weight(1f)) }

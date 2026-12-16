@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.components.menu.SauceActionMenu
 import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
@@ -10,10 +11,6 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,8 +64,8 @@ internal fun ProfileRecentStartsBlock(
                         SauceActionMenu(
                             expanded = selected == start.id, onDismissRequest = { selected = null },
                             items = listOf(
-                                SauceActionMenuItem("Убрать из истории", { onRemove(start.id) }, icon = Icons.Outlined.History),
-                                SauceActionMenuItem("Очистить историю", { confirmClear = true }, icon = Icons.Outlined.DeleteOutline, destructive = true),
+                                SauceActionMenuItem("Убрать из истории", { onRemove(start.id) }, icon = SauceIcons.History),
+                                SauceActionMenuItem("Очистить историю", { confirmClear = true }, icon = SauceIcons.Delete, destructive = true),
                             ),
                         )
                         Row(
@@ -82,7 +79,7 @@ internal fun ProfileRecentStartsBlock(
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(start.displayDate, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
                             }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = SauceTheme.colors.textMuted)
+                            Icon(SauceIcons.Next, null, tint = SauceTheme.colors.textMuted)
                         }
                     }
                 }

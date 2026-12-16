@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionCard
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionHeading
@@ -302,7 +301,7 @@ internal fun InlineRegistrationError(message: String, title: String? = null) {
         color = colors.container, contentColor = colors.content, shape = SauceShapes.field) {
         Row(Modifier.padding(SauceSpacing.medium), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(20.dp))
+            Icon(SauceIcons.AlertCircle, null, Modifier.size(20.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(message, style = MaterialTheme.typography.bodyMedium)

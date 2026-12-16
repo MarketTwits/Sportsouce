@@ -1,7 +1,5 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,6 +7,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.list.SauceListGroup
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 
 private val profileLinks = listOf(
@@ -28,7 +27,7 @@ fun ProfileExtraInfoContent(modifier: Modifier = Modifier) {
             item {
                 SauceActionRow(
                     title, onClick = { uriHandler.openUri(environment.websiteUrl(path)) },
-                    titleStyle = MaterialTheme.typography.bodyMedium, trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    titleStyle = MaterialTheme.typography.bodyMedium, trailingIcon = SauceIcons.ExternalLink,
                 )
             }
         }

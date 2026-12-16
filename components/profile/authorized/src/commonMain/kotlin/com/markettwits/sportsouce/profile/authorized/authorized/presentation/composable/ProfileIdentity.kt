@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +23,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.extensions.formatRussianPhone
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.social_networks.SocialBrand
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
@@ -76,7 +73,7 @@ internal fun ProfileIdentity(
                     color = primary, textAlign = if (reveal > .5f) TextAlign.Start else TextAlign.Center,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Icon(Icons.Outlined.Edit, null, Modifier.size(SauceSpacing.large), tint = secondary)
+                Icon(SauceIcons.Edit, null, Modifier.size(SauceSpacing.large), tint = secondary)
             }
         }
         if (phone.isNotBlank() || hasLinks) {
@@ -92,7 +89,7 @@ internal fun ProfileIdentity(
                         title = brand.label,
                         icon = brand.icon,
                         iconTint = Color.Unspecified,
-                        trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        trailingIcon = SauceIcons.ExternalLink,
                         onClick = {
                             showSocials = false
                             onSocialNetworkClick(url)
@@ -109,7 +106,7 @@ internal fun ProfileIdentity(
                 SauceActionRow("Изменить социальные сети", {
                     showSocials = false
                     onAddSocialNetwork()
-                }, icon = Icons.Outlined.Edit)
+                }, icon = SauceIcons.Edit)
                 Spacer(Modifier.height(SauceSpacing.large))
             }
         }
@@ -145,7 +142,7 @@ private fun ProfileContactLine(phone: String, hasLinks: Boolean, ink: Color, rev
                 Row(Modifier.padding(bottom = SauceSpacing.small), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                     Text(label, style = linkStyle, color = ink)
-                    Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(SauceSpacing.large), tint = ink)
+                    Icon(SauceIcons.Expand, null, Modifier.size(SauceSpacing.large), tint = ink)
                 }
             }
         }

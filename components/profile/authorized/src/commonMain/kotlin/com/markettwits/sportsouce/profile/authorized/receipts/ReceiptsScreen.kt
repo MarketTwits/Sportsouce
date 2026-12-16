@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.profile.authorized.receipts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +19,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -106,7 +105,7 @@ private fun ReceiptLayout(receipt: PaidReceipt? = null, open: (() -> Unit)? = nu
                     Text("№ ${receipt.orderNumber?.takeIf(String::isNotBlank) ?: receipt.id}", Modifier.weight(1f),
                         style = type.labelSmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Открыть", style = type.labelMedium, color = colors.action)
-                    Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, null, Modifier.size(14.dp), tint = colors.action)
+                    Icon(SauceIcons.Next, null, Modifier.size(14.dp), tint = colors.action)
                 }
             }
         }

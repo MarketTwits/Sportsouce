@@ -1,12 +1,6 @@
 package com.markettwits.sportsouce.profile.results.presentation.screen
 
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.status.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
@@ -55,7 +50,7 @@ private fun SummaryMetric(value: Int, label: String, finish: Boolean, modifier: 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = SauceShapes.field, color = if (finish) colors.success.container else colors.surfaceSubtle) {
-                Icon(if (finish) Icons.Outlined.CheckCircle else Icons.Outlined.Flag, null,
+                Icon(if (finish) SauceIcons.CircleCheck else SauceIcons.Flag, null,
                     Modifier.padding(7.dp).size(18.dp), tint = if (finish) colors.success.content else colors.textSecondary)
             }
             Text(value.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), color = colors.textPrimary)
@@ -73,13 +68,13 @@ internal fun BestResultCard(category: ResultCategory, openStart: (Int) -> Unit) 
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(shape = SauceShapes.field, color = colors.warning.container) {
-                    Icon(Icons.Outlined.EmojiEvents, null, Modifier.padding(9.dp).size(20.dp), tint = colors.warning.content)
+                    Icon(SauceIcons.Trophy, null, Modifier.padding(9.dp).size(20.dp), tint = colors.warning.content)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(category.label, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                     Text(resultTime(best.seconds), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), color = colors.textPrimary)
                 }
-                if (best.startId != null && best.startId > 0) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                if (best.startId != null && best.startId > 0) Icon(SauceIcons.Next, null,
                     Modifier.size(20.dp), tint = colors.textMuted)
             }
             Text(best.startName, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = colors.textSecondary)
@@ -120,7 +115,7 @@ internal fun MyResultCard(result: MyResult, share: (() -> Unit)? = null, openSta
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SauceStatusBadge(label = label, tone = tone)
                     if (share != null) SauceIconButton(share, "Поделиться результатом") {
-                        Icon(Icons.Outlined.Share, null, tint = colors.action)
+                        Icon(SauceIcons.Share, null, tint = colors.action)
                     }
                 }
             }

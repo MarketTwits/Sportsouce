@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -29,6 +26,7 @@ import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarBackdrop
 import com.markettwits.core_ui.items.components.topbar.SauceTopBarOverlayHost
 import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.rememberImageBackdropTint
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
@@ -156,8 +154,8 @@ internal fun ProfileScreenContent(
                                         onRemove = onRemoveRecent, onClear = onClearRecent,
                                     )
                                     SauceListGroup(modifier = gutter, title = "Покупки и оплаты", contentPadding = ProfileListPadding) {
-                                        item { SauceActionRow("Мои заказы", onClickOrders, icon = Icons.Default.Inventory2) }
-                                        item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = Icons.AutoMirrored.Filled.ReceiptLong) }
+                                        item { SauceActionRow("Мои заказы", onClickOrders, icon = SauceIcons.Box) }
+                                        item { SauceActionRow("Оплаченные квитанции", onClickReceipts, icon = SauceIcons.Receipt) }
                                     }
                                     ProfileSupportLinks(gutter, onClickClub) { intentAction.openWebPage(SPORTSAUCE_TG_URL) }
                                     ProfileExtraInfoContent(gutter)

@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.StartThumbnail
 import com.markettwits.core_ui.items.theme.*
 
@@ -39,11 +37,11 @@ internal fun ProfileSectionHeader(
                 Text(action, style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.action)
                 val icon = Modifier.size(SauceSpacing.large)
                 if (expanded == null) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, icon, tint = SauceTheme.colors.action)
+                    Icon(SauceIcons.Next, null, icon, tint = SauceTheme.colors.action)
                 } else {
                     val angle = animateFloatAsState(if (expanded) 180f else 0f,
                         tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
-                    Icon(Icons.Default.KeyboardArrowDown, null, icon.graphicsLayer { rotationZ = angle.value },
+                    Icon(SauceIcons.Expand, null, icon.graphicsLayer { rotationZ = angle.value },
                         tint = SauceTheme.colors.action)
                 }
             }

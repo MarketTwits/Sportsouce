@@ -2,9 +2,6 @@ package com.markettwits.sportsouce.profile.results.presentation.screen
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +25,7 @@ import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomS
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
@@ -174,7 +172,7 @@ internal fun ResultPosterArt(
         Column(Modifier.fillMaxSize().padding(horizontal = SauceSpacing.extraLarge,
             vertical = if (story) 62.dp else SauceSpacing.extraLarge)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                Icon(Icons.Outlined.Flag, null, tint = accent, modifier = Modifier.size(SauceSizes.icon))
+                Icon(SauceIcons.Flag, null, tint = accent, modifier = Modifier.size(SauceSizes.icon))
                 Text("SportSauce", style = type.titleSmall, color = accent)
                 Spacer(Modifier.weight(1f))
                 Text(result.date, style = type.labelMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -186,7 +184,7 @@ internal fun ResultPosterArt(
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             if (result.isBest) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                Icon(Icons.Outlined.EmojiEvents, null, Modifier.size(SauceSpacing.large), tint = accent)
+                Icon(SauceIcons.Trophy, null, Modifier.size(SauceSpacing.large), tint = accent)
                 Text("Личный рекорд", style = type.labelLarge, color = accent)
             }
             Text(result.distance, style = type.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

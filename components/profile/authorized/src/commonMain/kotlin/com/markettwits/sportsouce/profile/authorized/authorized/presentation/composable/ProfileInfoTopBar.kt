@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.profile.authorized.authorized.presentation.co
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +28,7 @@ import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.dominantImageColor
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.AdaptivePane
@@ -100,7 +97,7 @@ internal fun ProfileInfoTopBar(
                                 .border(SauceSpacing.extraSmall / 2, colors.surface, SauceShapes.button)
                         )
                     },
-                ) { Icon(Icons.Outlined.Notifications, null) }
+                ) { Icon(SauceIcons.Notifications, null) }
                 if (showPill) {
                     SauceClickTarget(
                         onClick = onClickEditProfile,
@@ -138,7 +135,7 @@ internal fun ProfileInfoTopBar(
                 SauceGlassIconButton(
                     onClick = onClickSettings, modifier = Modifier.align(Alignment.TopEnd),
                     contentDescription = "Настройки",
-                ) { Icon(Icons.Outlined.Settings, null) }
+                ) { Icon(SauceIcons.Settings, null) }
             }
         }
     }
@@ -184,7 +181,7 @@ private fun ProfileAvatar(
                 },
                 error = {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Person, null, Modifier.fillMaxSize(.55f), tint = colors.textMuted)
+                        Icon(SauceIcons.User, null, Modifier.fillMaxSize(.55f), tint = colors.textMuted)
                     }
                 },
             )

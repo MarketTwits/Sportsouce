@@ -1,12 +1,8 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -81,7 +77,7 @@ internal fun OrderPaymentTab(
         OrderPaymentBreakdown(order)
         if (onRefund != null) {
             OrderSectionCard {
-                SauceActionRow("Вернуть слот", onRefund, icon = Icons.Outlined.SettingsBackupRestore,
+                SauceActionRow("Вернуть слот", onRefund, icon = SauceIcons.Restore,
                     contentPadding = PaddingValues(SauceSpacing.large))
             }
         }
@@ -125,8 +121,8 @@ private fun OrderPaymentBreakdown(order: StartOrderInfo) {
     OrderSectionCard {
         SauceActionRow("Состав стоимости", { expanded = !expanded },
             modifier = Modifier.semantics { stateDescription = if (expanded) "Развёрнуто" else "Свёрнуто" },
-            icon = Icons.AutoMirrored.Outlined.ReceiptLong, contentPadding = PaddingValues(SauceSpacing.large),
-            trailingIcon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
+            icon = SauceIcons.Receipt, contentPadding = PaddingValues(SauceSpacing.large),
+            trailingIcon = if (expanded) SauceIcons.Collapse else SauceIcons.Expand)
         SauceExpansion(expanded) {
             Column {
                 OrderSectionDivider()

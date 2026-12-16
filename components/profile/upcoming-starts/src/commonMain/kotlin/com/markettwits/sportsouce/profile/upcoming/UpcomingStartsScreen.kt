@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,6 +44,7 @@ import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffold
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.*
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
@@ -277,7 +272,7 @@ private fun NextStartCard(
             }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = colors.action, modifier = Modifier.size(18.dp))
+                    Icon(SauceIcons.Calendar, contentDescription = null, tint = colors.action, modifier = Modifier.size(18.dp))
                     Text(order.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                 }
                 if (registration.distances.isNotEmpty()) {
@@ -354,7 +349,7 @@ private fun RegistrationRow(
                 }
             }
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                SauceIcons.Next,
                 contentDescription = null,
                 tint = if (registration.isPaid) colors.action else colors.textMuted,
             )
@@ -391,7 +386,7 @@ private fun NoUpcomingStarts(guest: Boolean, onClick: () -> Unit) {
                 }
                 Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(68.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.ConfirmationNumber, contentDescription = null, tint = colors.action, modifier = Modifier.size(36.dp))
+                        Icon(SauceIcons.Ticket, contentDescription = null, tint = colors.action, modifier = Modifier.size(36.dp))
                     }
                 }
             }
@@ -434,7 +429,7 @@ private fun StartShortcuts(onBrowse: () -> Unit, onHistory: () -> Unit, onPhotos
                     title = "Все регистрации",
                     onClick = onHistory,
                     modifier = Modifier.heightIn(min = SauceSizes.fieldMinHeight),
-                    icon = Icons.Outlined.History,
+                    icon = SauceIcons.History,
                     contentPadding = rowPadding,
                 )
                 HorizontalDivider(
@@ -448,7 +443,7 @@ private fun StartShortcuts(onBrowse: () -> Unit, onHistory: () -> Unit, onPhotos
                     title = "Фотоархив",
                     onClick = onPhotos,
                     modifier = Modifier.heightIn(min = SauceSizes.fieldMinHeight),
-                    icon = Icons.Outlined.PhotoLibrary,
+                    icon = SauceIcons.LibraryPhoto,
                     contentPadding = rowPadding,
                 )
             }
@@ -491,14 +486,14 @@ private fun StartCalendarShortcut(onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.CalendarToday, contentDescription = null, modifier = Modifier.size(SauceSizes.icon))
+                Icon(SauceIcons.Calendar, contentDescription = null, modifier = Modifier.size(SauceSizes.icon))
                 Text(
                     "Смотреть старты",
                     modifier = Modifier.weight(1f).padding(end = coverPadding),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    SauceIcons.Next,
                     contentDescription = null,
                     modifier = Modifier.size(SauceSizes.icon).background(colors.actionSoft, CircleShape),
                 )
@@ -534,5 +529,5 @@ private fun UpcomingHeading(title: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ForwardIcon() {
-    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SauceTheme.colors.action)
+    Icon(SauceIcons.Next, contentDescription = null, tint = SauceTheme.colors.action)
 }

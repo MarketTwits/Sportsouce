@@ -3,10 +3,6 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +23,7 @@ import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceStatusColors
@@ -121,10 +118,10 @@ internal fun RegistrationStatusBanner(
         else -> order.payment.title
     }
     val (palette, icon) = when (if (archived) SauceStatusTone.Neutral else order.paymentTone()) {
-        SauceStatusTone.Neutral -> colors.neutral to Icons.Outlined.Info
-        SauceStatusTone.Danger -> colors.danger to Icons.Outlined.Info
-        SauceStatusTone.Warning -> colors.warning to Icons.Outlined.Wallet
-        SauceStatusTone.Success -> colors.success to Icons.Outlined.CheckCircle
+        SauceStatusTone.Neutral -> colors.neutral to SauceIcons.InfoCircle
+        SauceStatusTone.Danger -> colors.danger to SauceIcons.InfoCircle
+        SauceStatusTone.Warning -> colors.warning to SauceIcons.Wallet
+        SauceStatusTone.Success -> colors.success to SauceIcons.CircleCheck
     }
     OrderDetailNotice(title, palette, icon, description, actions = null)
 }
@@ -139,7 +136,7 @@ internal fun RegistrationOptionsDueBanner(
     OrderDetailNotice(
         title = "К оплате за дополнительные опции",
         palette = SauceTheme.colors.warning,
-        icon = Icons.Outlined.Wallet,
+        icon = SauceIcons.Wallet,
         description = description,
         actions = {
             val unpaid = options?.unpaidOptions.orEmpty()

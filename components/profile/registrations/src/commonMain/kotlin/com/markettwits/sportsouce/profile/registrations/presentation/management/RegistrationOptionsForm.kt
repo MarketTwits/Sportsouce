@@ -3,9 +3,9 @@ package com.markettwits.sportsouce.profile.registrations.presentation.management
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.outlined.ImageNotSupported
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -13,10 +13,6 @@ import com.markettwits.core_ui.items.theme.SauceShapes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -160,12 +156,12 @@ internal fun RegistrationOptionsCheckout(
                 SauceActionRow(
                     title = "Добавить опции",
                     subtitle = if (selectedCount == 0) "Доступно: ${available.size}" else "Выбрано: $selectedCount",
-                    icon = Icons.Outlined.ShoppingBag,
+                    icon = SauceIcons.ShoppingBag,
                     onClick = { showAvailable = !showAvailable },
                     modifier = Modifier.semantics {
                         stateDescription = if (showAvailable) "Развёрнуто" else "Свёрнуто"
                     },
-                    trailingIcon = if (showAvailable) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    trailingIcon = if (showAvailable) SauceIcons.Collapse else SauceIcons.Expand,
                     contentPadding = PaddingValues(SauceSpacing.medium),
                 )
             }
@@ -310,7 +306,7 @@ internal fun RegistrationPreviewImage(model: Any, description: String, modifier:
         success = { SubcomposeAsyncImageContent() },
         error = {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.ImageNotSupported, "Изображение недоступно",
+                Icon(SauceIcons.PhotoOff, "Изображение недоступно",
                     Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
             }
         },

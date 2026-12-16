@@ -1,14 +1,8 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs
 
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -46,7 +40,7 @@ internal fun OrderMembersTab(
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 InlineRegistrationError(transfersError, title = "Не удалось проверить передачу слота")
                 if (onRetryTransfers != null) {
-                    SauceActionRow("Повторить проверку", onRetryTransfers, icon = Icons.Outlined.Sync)
+                    SauceActionRow("Повторить проверку", onRetryTransfers, icon = SauceIcons.Refresh)
                 }
             }
         }
@@ -114,8 +108,8 @@ private fun RegistrationMemberCard(
             OrderSectionDivider()
             SauceActionRow("Результаты", { resultsExpanded = !resultsExpanded },
                 modifier = Modifier.semantics { stateDescription = if (resultsExpanded) "Развёрнуто" else "Свёрнуто" },
-                icon = Icons.Outlined.EmojiEvents, contentPadding = actionPadding,
-                trailingIcon = if (resultsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore)
+                icon = SauceIcons.Trophy, contentPadding = actionPadding,
+                trailingIcon = if (resultsExpanded) SauceIcons.Collapse else SauceIcons.Expand)
             SauceExpansion(resultsExpanded) {
                 Column(Modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
                     member.results.forEach { MemberResultsCard(it) }
@@ -124,11 +118,11 @@ private fun RegistrationMemberCard(
         }
         if (onCorrect != null) {
             OrderSectionDivider()
-            SauceActionRow("Исправить опечатку", onCorrect, icon = Icons.Outlined.Edit, contentPadding = actionPadding)
+            SauceActionRow("Исправить опечатку", onCorrect, icon = SauceIcons.Edit, contentPadding = actionPadding)
         }
         if (onDistance != null) {
             OrderSectionDivider()
-            SauceActionRow("Изменить дистанцию", onDistance, icon = Icons.Outlined.SwapHoriz, contentPadding = actionPadding)
+            SauceActionRow("Изменить дистанцию", onDistance, icon = SauceIcons.Swap, contentPadding = actionPadding)
         }
         slotActions?.invoke()
     }

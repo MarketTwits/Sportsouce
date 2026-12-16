@@ -13,16 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.image.albumImageUrl
@@ -151,7 +142,7 @@ private fun RegistrationTicket(
             )
             if (order.dateStartPreview.isNotBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    Icon(Icons.Outlined.CalendarToday, null, Modifier.size(SauceSpacing.large), tint = colors.action)
+                    Icon(SauceIcons.Calendar, null, Modifier.size(SauceSpacing.large), tint = colors.action)
                     Text(order.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
             }
@@ -177,7 +168,7 @@ private fun RegistrationTicket(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                     ) {
-                        Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(SauceSizes.icon), tint = colors.action)
+                        Icon(SauceIcons.Ticket, null, Modifier.size(SauceSizes.icon), tint = colors.action)
                         Text("№ ${order.id}", color = colors.action, style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -193,7 +184,7 @@ private fun RegistrationTicket(
         order.calendarEvent()?.let { event ->
             val calendar = rememberCalendarAction(event, onCalendarError)
             OrderSectionDivider()
-            SauceActionRow("Добавить в календарь", calendar, icon = Icons.Outlined.EventAvailable,
+            SauceActionRow("Добавить в календарь", calendar, icon = SauceIcons.CalendarCheck,
                 modifier = Modifier.padding(horizontal = 1.dp),
                 contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium))
         }
@@ -201,7 +192,7 @@ private fun RegistrationTicket(
             HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val showIcon = maxWidth >= 300.dp * LocalDensity.current.fontScale
-                SauceActionRow("Открыть страницу старта", onOpenStart, icon = Icons.Outlined.Flag.takeIf { showIcon },
+                SauceActionRow("Открыть страницу старта", onOpenStart, icon = SauceIcons.Flag.takeIf { showIcon },
                     modifier = Modifier.padding(horizontal = 1.dp),
                     contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium))
             }
@@ -254,7 +245,7 @@ private fun RegistrationTicketMembers(order: StartOrderInfo) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                 ) {
-                    Icon(Icons.Default.NearMe, null, Modifier.size(SauceSpacing.large), tint = colors.action)
+                    Icon(SauceIcons.Navigation, null, Modifier.size(SauceSpacing.large), tint = colors.action)
                     Column(Modifier.weight(1f)) {
                         Text(distance, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                         if (!inline && distances.size > 1) {
@@ -310,21 +301,21 @@ private fun RegistrationOverviewActions(
                 val titleStyle = if (showIcons) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
                 Column(Modifier.fillMaxWidth()) {
                     if (onChangeDistance != null) {
-                        SauceActionRow("Изменить дистанцию", onChangeDistance, icon = Icons.Outlined.SwapHoriz.takeIf { showIcons },
+                        SauceActionRow("Изменить дистанцию", onChangeDistance, icon = SauceIcons.Swap.takeIf { showIcons },
                             contentPadding = padding, titleStyle = titleStyle)
                         HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
                     }
                     if (onManageOptions != null) {
                         SauceActionRow(if (showIcons) "Дополнительные опции" else "Опции", onManageOptions, subtitle = optionSubtitle,
-                            icon = Icons.Outlined.ShoppingBag.takeIf { showIcons }, contentPadding = padding, titleStyle = titleStyle)
+                            icon = SauceIcons.ShoppingBag.takeIf { showIcons }, contentPadding = padding, titleStyle = titleStyle)
                         HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
                     }
                     if (onRefund != null) {
-                        SauceActionRow("Вернуть слот", onRefund, icon = Icons.Outlined.Timer.takeIf { showIcons },
+                        SauceActionRow("Вернуть слот", onRefund, icon = SauceIcons.Stopwatch.takeIf { showIcons },
                             contentPadding = padding, titleStyle = titleStyle)
                         HorizontalDivider(Modifier.padding(horizontal = SauceSpacing.large), color = colors.border)
                     }
-                    SauceActionRow("Помощь с регистрацией", onHelp, icon = Icons.AutoMirrored.Outlined.HelpOutline.takeIf { showIcons },
+                    SauceActionRow("Помощь с регистрацией", onHelp, icon = SauceIcons.Help.takeIf { showIcons },
                         contentPadding = padding, titleStyle = titleStyle)
                 }
             }

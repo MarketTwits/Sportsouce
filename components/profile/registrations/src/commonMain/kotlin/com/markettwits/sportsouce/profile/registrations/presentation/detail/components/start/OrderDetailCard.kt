@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.Shapes
@@ -83,13 +81,13 @@ fun OrderDetailCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DetailInfoCard(
-                icon = Icons.Default.CalendarToday,
+                icon = SauceIcons.Calendar,
                 title = "Дата старта",
                 value = orderInfo.dateStartPreview,
                 modifier = Modifier.weight(1f)
             )
             DetailInfoCard(
-                icon = Icons.Default.MonetizationOn,
+                icon = SauceIcons.Coin,
                 title = "Стоимость",
                 value = if (orderInfo.cost.isNotEmpty()) "${orderInfo.cost} ₽" else "Бесплатно",
                 modifier = Modifier.weight(1f)

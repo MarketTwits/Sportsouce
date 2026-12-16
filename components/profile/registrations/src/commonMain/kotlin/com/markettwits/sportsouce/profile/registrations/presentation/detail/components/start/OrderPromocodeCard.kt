@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -41,7 +39,7 @@ fun OrderPromocodeCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocalOffer,
+                imageVector = SauceIcons.Tag,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(20.dp)
@@ -96,7 +94,7 @@ private fun PromoCodeActiveCard(promocode: String) {
                 .padding(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocalOffer,
+                imageVector = SauceIcons.Tag,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(20.dp)
@@ -143,7 +141,7 @@ private fun PromoCodeEmptyCard() {
                 .padding(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Block,
+                imageVector = SauceIcons.Ban,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(20.dp)

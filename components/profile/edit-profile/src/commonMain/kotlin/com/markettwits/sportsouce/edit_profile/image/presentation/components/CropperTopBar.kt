@@ -1,15 +1,12 @@
 package com.markettwits.sportsouce.edit_profile.image.presentation.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import com.attafitamim.krop.core.crop.CropState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,7 +33,7 @@ internal fun CropperTopBar(state: CropState) {
                 visualSize = 40.dp,
                 shadowElevation = 2.dp,
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Icon(SauceIcons.Back, contentDescription = null)
             }
         },
         actions = {
@@ -46,7 +43,7 @@ internal fun CropperTopBar(state: CropState) {
                 visualSize = 40.dp,
                 shadowElevation = 2.dp,
             ) {
-                Icon(Icons.Default.Restore, contentDescription = null)
+                Icon(SauceIcons.Restore, contentDescription = null)
             }
             SauceGlassIconButton(
                 onClick = { state.done(accept = true) },
@@ -55,7 +52,7 @@ internal fun CropperTopBar(state: CropState) {
                 visualSize = 40.dp,
                 shadowElevation = 2.dp,
             ) {
-                Icon(Icons.Default.Done, contentDescription = null)
+                Icon(SauceIcons.Check, contentDescription = null)
             }
         },
     )

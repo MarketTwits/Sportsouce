@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Payment
-import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
 import com.markettwits.core_ui.items.components.filter.SauceFilterSheet
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -46,7 +44,7 @@ internal fun RegistrationsFilterDialog(
         applyLabel = "Готово",
     ) {
         if (selectedOwner != null) {
-            FilterSection(title = "Участники", icon = Icons.Outlined.People) {
+            FilterSection(title = "Участники", icon = SauceIcons.Participants) {
                 RegistrationOwner.entries.forEach { owner ->
                     FilterChipBase(
                         selected = selectedOwner == owner,
@@ -57,7 +55,7 @@ internal fun RegistrationsFilterDialog(
             }
         }
         if (paymentFilters.isNotEmpty()) {
-            FilterSection(title = "Статус оплаты", icon = Icons.Outlined.Payment) {
+            FilterSection(title = "Статус оплаты", icon = SauceIcons.CreditCard) {
                 paymentFilters.forEach { filter ->
                     FilterChipBase(
                         selected = filter.checked,

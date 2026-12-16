@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +39,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.selection.SauceRadioRow
 import com.markettwits.core_ui.items.components.selection.SauceSegmentedTabs
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -234,7 +233,7 @@ private fun ImageBackgroundCard(orderInfo: StartOrderInfo) {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.DateRange,
+                                imageVector = SauceIcons.Calendar,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
@@ -522,7 +521,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = SauceIcons.Calendar,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(14.dp)
@@ -561,7 +560,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     InfoCard(
-                        icon = Icons.Default.Person,
+                        icon = SauceIcons.User,
                         value = "${membersWithResults.size}",
                         label = "участников",
                         modifier = Modifier.weight(1f),
@@ -572,7 +571,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
 
                     if (topPlace > 0) {
                         InfoCard(
-                            icon = Icons.Default.Star,
+                            icon = SauceIcons.StarFilled,
                             value = "$topPlace",
                             label = "место",
                             modifier = Modifier.weight(1f),
@@ -606,7 +605,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Star,
+                                imageVector = SauceIcons.StarFilled,
                                 contentDescription = null,
                                 tint = Color(0xFFFFD700),
                                 modifier = Modifier.size(12.dp)
@@ -815,7 +814,7 @@ private fun CleanBackgroundCard(orderInfo: StartOrderInfo) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = SauceIcons.Calendar,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(20.dp)
@@ -849,7 +848,7 @@ private fun TicketShareCard(orderInfo: StartOrderInfo) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
-                Icon(Icons.Default.ConfirmationNumber, null, Modifier.size(SauceSizes.icon), tint = colors.action)
+                Icon(SauceIcons.TicketFilled, null, Modifier.size(SauceSizes.icon), tint = colors.action)
                 Text("Стартовый билет", style = MaterialTheme.typography.labelLarge, color = colors.onActionSoft)
             }
             Text(
@@ -862,7 +861,7 @@ private fun TicketShareCard(orderInfo: StartOrderInfo) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                 ) {
-                    Icon(Icons.Default.DateRange, null, Modifier.size(18.dp), tint = colors.action)
+                    Icon(SauceIcons.Calendar, null, Modifier.size(18.dp), tint = colors.action)
                     Text(orderInfo.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
             }

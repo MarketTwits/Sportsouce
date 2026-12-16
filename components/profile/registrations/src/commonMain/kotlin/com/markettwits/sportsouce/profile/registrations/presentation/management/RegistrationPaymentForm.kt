@@ -5,10 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SwapHoriz
 import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionDivider
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -72,7 +71,7 @@ internal fun RegistrationSlotActions(member: StartOrderMember, state: State?, co
         SauceActionRow(
             title = if (transfer != null) "Управлять передачей" else "Передать слот",
             subtitle = transfer?.statusLabel,
-            icon = Icons.Outlined.SwapHoriz,
+            icon = SauceIcons.Swap,
             contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
             onClick = {
                 component.accept(Intent.Open(if (transfer != null) Sheet.TransferStatus(transfer) else Sheet.Transfer(member)))

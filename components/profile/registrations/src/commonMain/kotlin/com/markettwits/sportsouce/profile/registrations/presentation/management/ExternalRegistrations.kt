@@ -5,10 +5,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +24,7 @@ import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -131,7 +128,7 @@ private fun ExternalRegistrationCard(entry: ExternalRegistration, accept: (Inten
                     Text(entry.startName, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                     Box {
                         IconButton(onClick = { showActions = true }) {
-                            Icon(Icons.Default.MoreVert, "Действия с регистрацией", tint = colors.textSecondary)
+                            Icon(SauceIcons.More, "Действия с регистрацией", tint = colors.textSecondary)
                         }
                         SauceActionMenu(
                             expanded = showActions,
@@ -140,12 +137,12 @@ private fun ExternalRegistrationCard(entry: ExternalRegistration, accept: (Inten
                                 SauceActionMenuItem(
                                     title = "Редактировать",
                                     onClick = { accept(Intent.Open(Sheet.External(entry))) },
-                                    icon = Icons.Default.Edit,
+                                    icon = SauceIcons.Edit,
                                 ),
                                 SauceActionMenuItem(
                                     title = "Удалить",
                                     onClick = { accept(Intent.Open(Sheet.Delete(entry))) },
-                                    icon = Icons.Default.DeleteOutline,
+                                    icon = SauceIcons.Delete,
                                     destructive = true,
                                 ),
                             ),

@@ -2,9 +2,6 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +13,7 @@ import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.StartThumbnail
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -88,7 +86,7 @@ private fun RegistrationDate(date: String, maxLines: Int = 2) {
 
 @Composable
 private fun RegistrationChevron(modifier: Modifier = Modifier) {
-    Icon(Icons.Default.ChevronRight, null, modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
+    Icon(SauceIcons.Next, null, modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
 }
 
 /** Team entries stay a summary in the list; every participant remains available in the details. */
@@ -102,7 +100,7 @@ private fun RegistrationMembersSummary(item: StartOrderInfo, user: SharedUser?) 
     val isMine = item.members.any { it.isCurrentUser(user) }
     val distances = item.members.map { it.distanceName.trim() }.filter(String::isNotBlank).distinct()
     Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.PeopleOutline, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
+        Icon(SauceIcons.Participants, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)

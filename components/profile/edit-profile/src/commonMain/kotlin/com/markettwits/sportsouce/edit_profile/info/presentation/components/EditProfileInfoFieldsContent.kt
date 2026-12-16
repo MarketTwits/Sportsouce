@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
@@ -28,6 +26,7 @@ import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -112,7 +111,7 @@ fun EditProfileInfoFieldsContent(
                                 onValueChange = { newValue -> onUserChange(user.copy(name = newValue)) },
                                 label = "Имя",
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Person)
+                                    FieldLeadingIcon(SauceIcons.User)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Text,
@@ -132,7 +131,7 @@ fun EditProfileInfoFieldsContent(
                                 onValueChange = { newValue -> onUserChange(user.copy(surname = newValue)) },
                                 label = "Фамилия",
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Person)
+                                    FieldLeadingIcon(SauceIcons.User)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Text,
@@ -148,7 +147,7 @@ fun EditProfileInfoFieldsContent(
                                 label = "Отчество (необязательно)",
                                 value = user.patronymic,
                                 onValueChange = { onUserChange(user.copy(patronymic = it)) },
-                                leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
+                                leadingIcon = { FieldLeadingIcon(SauceIcons.User) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 onKeyboardAction = {
                                     focusManager.moveFocus(FocusDirection.Down)
@@ -166,7 +165,7 @@ fun EditProfileInfoFieldsContent(
                                         value = user.birthday,
                                         isEnabled = false,
                                         leadingIcon = {
-                                            FieldLeadingIcon(Icons.Default.CalendarMonth)
+                                            FieldLeadingIcon(SauceIcons.CalendarMonth)
                                         },
                                         keyboardOptions = KeyboardOptions(
                                             imeAction = ImeAction.Next
@@ -190,7 +189,7 @@ fun EditProfileInfoFieldsContent(
                                 onValueChange = { newValue -> onUserChange(user.copy(phoneNumber = newValue)) },
                                 label = "Номер телефона",
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Phone)
+                                    FieldLeadingIcon(SauceIcons.Phone)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Phone,
@@ -217,7 +216,7 @@ fun EditProfileInfoFieldsContent(
                                         value = user.sex,
                                         isEnabled = false,
                                         leadingIcon = {
-                                            FieldLeadingIcon(Icons.Default.Person)
+                                            FieldLeadingIcon(SauceIcons.User)
                                         }
                                     ) {}
                                 }
@@ -231,7 +230,7 @@ fun EditProfileInfoFieldsContent(
                                 label = "Город",
                                 value = user.city,
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.LocationOn)
+                                    FieldLeadingIcon(SauceIcons.Location)
                                 },
                                 items = state.cities
                                     .sortedBy { it.name }
@@ -248,7 +247,7 @@ fun EditProfileInfoFieldsContent(
                                 label = "Команда",
                                 value = user.team,
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Groups)
+                                    FieldLeadingIcon(SauceIcons.Users)
                                 },
                                 items = state.teams
                                     .sortedBy { it.name }

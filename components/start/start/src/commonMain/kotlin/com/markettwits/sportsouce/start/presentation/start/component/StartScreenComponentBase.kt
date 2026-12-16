@@ -1,12 +1,13 @@
 package com.markettwits.sportsouce.start.presentation.start.component
 
-import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
 import com.markettwits.core.decompose.componentScope
 import com.markettwits.core.log.LogTagProvider
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStoreFactory
@@ -23,7 +24,7 @@ class StartScreenComponentBase(
     private val back: () -> Unit,
     private val registerNew: (StartDistancesInput) -> Unit,
     private val storeFactory: StartScreenStoreFactory,
-    private val members: (Int, Boolean) -> Unit,
+    private val members: (Int, Boolean, MembersDistance?) -> Unit,
     private val membersResult: (Int, List<MemberResult>) -> Unit,
     private val album: (List<String>, Int) -> Unit,
     private val pushStart: (StartsListItem) -> Unit,
@@ -63,7 +64,7 @@ class StartScreenComponentBase(
             store.labels.collect {
                 when (it) {
                     is StartScreenStore.Label.OnClickBack -> back()
-                    is StartScreenStore.Label.OnClickMembers -> members(it.startId, it.isLegacy)
+                    is StartScreenStore.Label.OnClickMembers -> members(it.startId, it.isLegacy, it.distance)
                     is StartScreenStore.Label.OnClickFullAlbum -> album(it.images, it.albumId)
                     is StartScreenStore.Label.OnClickMembersResult -> membersResult(it.startId, it.members)
                     is StartScreenStore.Label.OnClickDistanceNew -> {

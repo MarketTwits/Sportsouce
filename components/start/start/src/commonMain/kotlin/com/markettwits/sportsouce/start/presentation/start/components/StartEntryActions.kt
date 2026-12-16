@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.status.SauceAnimatedCount
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -68,7 +69,7 @@ private fun StartEntryAction(modifier: Modifier, title: String, count: Int, icon
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
                 Icon(icon, null, Modifier.size(SauceSizes.icon), tint = colors.action)
-                Text(count.toString(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                SauceAnimatedCount(count, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(SauceSizes.icon), tint = colors.action)
             }
             Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)

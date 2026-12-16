@@ -27,10 +27,11 @@ internal fun StartAllFiles(
     usefulLinks: List<StartItem.Result> = emptyList(),
     conditionFile: StartItem.ConditionFile? = null,
     onClickResults: (() -> Unit)? = null,
+    sections: StartSections = remember { StartSections() },
     onClickFile: (String) -> Unit,
 ) {
     val protocols = results.filter { it.url.isNotBlank() }.map { FileItem(it.name, it.url) }
-    if (protocols.isNotEmpty()) {
+    if (protocols.isNotEmpty()) sections.Anchor(StartSection.Protocols) {
         StartContentBasePanel(modifier, "Результаты") {
             if (onClickResults != null) {
                 SauceButton("Смотреть результаты старта", onClickResults, variant = SauceButtonVariant.Soft)
@@ -43,13 +44,15 @@ internal fun StartAllFiles(
     val rules = (conditionFile as? StartItem.ConditionFile.Base)?.url?.takeIf { it.isNotBlank() }
     val links = usefulLinks.filter { it.url.isNotBlank() }.map { FileItem(it.name, it.url, link = true) }
     if (rules != null || links.isNotEmpty()) {
-        val label = when {
-            rules == null -> "Полезные ссылки"
-            links.isEmpty() -> "Документы"
-            else -> "Документы и ссылки"
+        val section = when {
+            rules == null -> StartSection.Links
+            links.isEmpty() -> StartSection.Documents
+            else -> StartSection.DocumentsAndLinks
         }
-        StartContentBasePanel(modifier, label) {
-            FileRows(listOfNotNull(rules?.let { FileItem("Положение", it) }) + links, onClickFile)
+        sections.Anchor(section) {
+            StartContentBasePanel(modifier, section.title) {
+                FileRows(listOfNotNull(rules?.let { FileItem("Положение", it) }) + links, onClickFile)
+            }
         }
     }
 }

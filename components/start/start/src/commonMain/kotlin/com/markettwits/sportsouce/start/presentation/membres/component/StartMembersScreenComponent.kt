@@ -11,6 +11,7 @@ import com.markettwits.sportsouce.bottom_bar.component.listener.BottomBarCompone
 import com.markettwits.sportsouce.bottom_bar.component.listener.BottomBarVisibilityStrategy
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.presentation.common.OnClick
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterGroup
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterItem
 import com.markettwits.sportsouce.start.presentation.membres.store.StartMembersStore
@@ -31,6 +32,7 @@ class StartMembersScreenComponent(
     private val onBack: OnClick,
     private val storeFactory: StoreFactory,
     private val repository: StartRepository,
+    initialDistance: MembersDistance? = null,
 ) : ComponentContext by componentContext, StartMembersScreen, BottomBarComponentHandler() {
 
 
@@ -42,6 +44,7 @@ class StartMembersScreenComponent(
             repository = repository,
             startId = startId,
             isLegacy = isLegacy,
+            initialDistance = initialDistance,
         ).create()
     }
 

@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 sealed interface StartMembersUi {
 
     val distance: String
+    val distanceId: Int?
     val team: String
     val group: String
     val city: String
@@ -19,7 +20,8 @@ sealed interface StartMembersUi {
         override val distance: String,
         override val team: String,
         override val group: String,
-        override val city: String
+        override val city: String,
+        override val distanceId: Int? = null,
     ) : StartMembersUi
 
     @Serializable
@@ -28,7 +30,8 @@ sealed interface StartMembersUi {
         override val distance: String,
         override val team: String,
         override val group: String,
-        override val city: String
+        override val city: String,
+        override val distanceId: Int? = null,
     ) : StartMembersUi
 
     @Serializable

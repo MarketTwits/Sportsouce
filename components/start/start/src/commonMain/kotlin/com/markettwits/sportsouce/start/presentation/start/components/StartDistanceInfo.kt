@@ -3,24 +3,34 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import com.markettwits.core_ui.items.text.readingHtml
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
 import com.markettwits.core_ui.items.text.HtmlText
+import com.markettwits.core_ui.items.text.readingHtml
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
+import kotlin.math.roundToInt
 
 private const val previewCount = 3
 
 @Composable
-internal fun StartDistanceInfo(modifier: Modifier = Modifier, distances: List<DistinctDistance>, membersUi: List<StartMembersUi>? = null) {
+internal fun StartDistanceInfo(
+    modifier: Modifier = Modifier,
+    distances: List<DistinctDistance>,
+    membersUi: List<StartMembersUi>? = null,
+    onMembers: ((MembersDistance) -> Unit)? = null,
+) {
     if (distances.isEmpty()) return
     val ids = remember(distances) { distances.map { it.id } }
     var expanded by rememberSaveable(ids) { mutableStateOf(false) }
@@ -48,14 +58,19 @@ internal fun StartDistanceInfo(modifier: Modifier = Modifier, distances: List<Di
             }
             if (!membersUi.isNullOrEmpty()) {
                 HorizontalDivider(color = SauceTheme.colors.border)
-                DistanceStatistics(membersUi, statisticsVisible) { statisticsVisible = !statisticsVisible }
+                DistanceStatistics(membersUi, statisticsVisible, onMembers, distances) { statisticsVisible = !statisticsVisible }
             }
         }
     }
 }
 
 @Composable
-internal fun LegacyStartProgram(modifier: Modifier, summary: String, members: List<StartMembersUi>) {
+internal fun LegacyStartProgram(
+    modifier: Modifier,
+    summary: String,
+    members: List<StartMembersUi>,
+    onMembers: ((MembersDistance) -> Unit)? = null,
+) {
     if (summary.isBlank() && members.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     StartContentBasePanel(modifier, "Программа", Icons.AutoMirrored.Filled.DirectionsRun) {
@@ -65,27 +80,68 @@ internal fun LegacyStartProgram(modifier: Modifier, summary: String, members: Li
         }
         if (members.isNotEmpty()) {
             if (summary.isNotBlank()) HorizontalDivider(color = SauceTheme.colors.border)
-            DistanceStatistics(members, expanded) { expanded = !expanded }
+            DistanceStatistics(members, expanded, onMembers, distances = null) { expanded = !expanded }
         }
     }
 }
 
 @Composable
-private fun DistanceStatistics(members: List<StartMembersUi>, expanded: Boolean, toggle: () -> Unit) {
-    val counts = remember(members) { members.groupingBy { it.distance.ifBlank { "Без дистанции" } }.eachCount() }
-    val maximum = remember(counts) { counts.values.maxOrNull() ?: 1 }
+private fun DistanceStatistics(
+    members: List<StartMembersUi>,
+    expanded: Boolean,
+    onMembers: ((MembersDistance) -> Unit)?,
+    distances: List<DistinctDistance>?,
+    toggle: () -> Unit,
+) {
     Column {
         StartSectionHeading("Регистрации", Icons.Outlined.BarChart, onClick = toggle, expanded = expanded)
         SauceExpansion(expanded) {
+            val rows = remember(members, distances) {
+                val knownIds = distances.orEmpty().groupBy({ it.name.trim() }, { it.id })
+                members.groupBy { it.distance.trim() }.map { (name, registrations) ->
+                    val ids = registrations.mapNotNull { it.distanceId }.distinct().ifEmpty { knownIds[name].orEmpty() }
+                    MembersDistance(name, ids) to registrations.size
+                }
+            }
             Column(Modifier.fillMaxWidth().padding(top = SauceSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                counts.forEach { (distance, count) ->
-                    SauceLinearProgressIndicator(label = distance, progress = count.toFloat() / maximum,
-                        valueLabel = count.toString())
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                rows.forEach { (distance, count) ->
+                    val fraction = count.toFloat() / members.size
+                    val canOpen = onMembers != null && distance.title.isNotBlank() &&
+                        (distances == null || distance.ids.isNotEmpty())
+                    val bar: @Composable (Modifier) -> Unit = { modifier ->
+                        SauceLinearProgressIndicator(
+                            modifier = modifier,
+                            label = distance.title.ifBlank { "Без дистанции" },
+                            progress = fraction,
+                            valueLabel = "$count · ${shareLabel(fraction)}",
+                            animateOnEnter = true,
+                        )
+                    }
+                    if (canOpen) {
+                        SauceClickTarget(
+                            onClick = { onMembers(distance) },
+                            onClickLabel = "Участники · ${distance.title}",
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                                bar(Modifier.weight(1f))
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                                    modifier = Modifier.size(SauceSizes.icon - SauceSpacing.extraSmall),
+                                    tint = SauceTheme.colors.textMuted)
+                            }
+                        }
+                    } else bar(Modifier)
                 }
             }
         }
     }
+}
+
+private fun shareLabel(fraction: Float): String = when {
+    fraction < .01f -> "<1%"
+    fraction > .99f && fraction < 1f -> ">99%"
+    else -> "${(fraction * 100).roundToInt()}%"
 }
 
 private val tags = Regex("<[^>]*>")

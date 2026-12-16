@@ -31,6 +31,9 @@ import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.event.EventContent
 import com.markettwits.core_ui.items.event.StateEventWithContentTriggered
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.sportsouce.auth.cloud.model.common.AuthException
 import com.markettwits.sportsouce.start.presentation.start.components.StartDetailsBody
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
@@ -61,6 +64,9 @@ import java.io.File
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import com.markettwits.sportsouce.start.presentation.start.components.StartFavoriteActionButton
 import com.markettwits.core_ui.items.theme.sauceColors
 import kotlin.math.abs
 import kotlin.time.Instant
@@ -84,6 +90,68 @@ class StartDetailsScreenTest {
         commentsRemote = StartItem.Comments(315, emptyList()), result = emptyList(), usefulLinks = emptyList(),
         startTimes = StartItem.StartTimes("", "", "", ""),
     )
+
+    @Test
+    fun inlineSectionPickerScrollsWithContentAndOnlyListsAvailableSections() {
+        for (colors in listOf(
+            com.markettwits.core_ui.items.theme.LightSauceColors,
+            com.markettwits.core_ui.items.theme.DarkSauceColors,
+            DeepBlackSauceColors,
+        )) {
+            val minimal = colors == DeepBlackSauceColors
+            ImageComposeScene(360, 740, density = Density(1f, if (minimal) 1.65f else 1f)) {
+                SauceTheme(colors = colors, darkTheme = colors != com.markettwits.core_ui.items.theme.LightSauceColors) {
+                    SauceEffectsProvider(if (minimal) SauceEffects.Minimal else SauceEffects.Full) {
+                        Details(start)
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val controlsBottom = scene.descriptionAction("Назад").boundsInRoot.bottom
+                val initial = scene.action("Разделы старта").positionInRoot.y
+                assertTrue(initial > scene.action("Результаты").positionInRoot.y)
+                assertTrue(initial < scene.text("Дистанции").positionInRoot.y)
+                assertTrue(scene.nodes().none {
+                    it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Разделы старта") == true
+                })
+                scene.scrollBy(initial - 320f)
+                val menu = scene.action("Разделы старта")
+                assertTrue(menu.boundsInRoot.top in 200f..410f)
+                assertTrue(menu.boundsInRoot.height >= 48f)
+                assertTrue(menu.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.save("start-picker-${colors.background.toArgb()}")
+                scene.click("Разделы старта")
+                scene.save("start-sections-${colors.background.toArgb()}")
+                val actions = scene.nodes().filter { it.config.contains(SemanticsActions.OnClick) }
+                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { span -> span.text } }
+                assertTrue("Отзывы и комментарии" in actions, actions.toString())
+                assertTrue("Дистанции" in actions && "О старте" in actions)
+                assertFalse(listOf("Фотоальбомы", "Рейтинг", "Организаторы", "Документы").any { it in actions })
+                scene.click("Дистанции")
+                val heading = scene.text("Дистанции").positionInRoot.y
+                assertTrue(heading in controlsBottom..185f, "Unexpected heading y=$heading")
+                scene.scrollBy(-240f)
+                scene.click("Разделы старта")
+                scene.click("Отзывы и комментарии")
+                assertTrue(scene.text("COMMENTS_END").positionInRoot.y in 60f..740f)
+            }
+        }
+    }
+
+    @Test
+    fun sectionPickerDoesNotRequireParticipantsAndHidesForASingleDestination() {
+        var data by mutableStateOf(start.copy(startMembersUi = emptyList(), membersResults = emptyList()))
+        ImageComposeScene(390, 844) { SauceTheme { Details(data) } }.use { scene ->
+            scene.settle()
+            assertTrue(scene.action("Разделы старта").positionInRoot.y < scene.text("Дистанции").positionInRoot.y)
+            data = data.copy(distanceInfoNew = emptyList(), description = "")
+            scene.settle()
+            assertTrue(scene.nodes().none {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Разделы старта" } == true
+            })
+        }
+    }
 
     @Test
     fun registrationNoticeUsesOnlyTheCurrentStartAndShowsTheUnpaidAmount() {
@@ -155,6 +223,27 @@ class StartDetailsScreenTest {
     }
 
     @Test
+    fun floatingRegistrationRemainsFocusableAndOpensOnceAtEveryEffectsLevel() {
+        for (effects in SauceEffects.entries) {
+            val events = mutableListOf<String>()
+            ImageComposeScene(390, 844, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                    SauceEffectsProvider(effects) { Details(start, onAction = events::add) }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.scrollToEnd()
+                val button = scene.action("Зарегистрироваться")
+                assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.action("Зарегистрироваться").config[SemanticsProperties.Focused])
+                scene.click("Зарегистрироваться")
+                assertEquals(listOf("register"), events)
+            }
+        }
+    }
+
+    @Test
     fun registrationIsBelowTheStatusThenMovesAboveTheLastContentWhenScrolled() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             ImageComposeScene(width = 390, height = 844, density = Density(1f, scale)) {
@@ -185,6 +274,36 @@ class StartDetailsScreenTest {
                 scene.scrollBy(-100000f)
                 assertEquals(inline, scene.action("Зарегистрироваться").boundsInRoot)
             }
+        }
+    }
+
+    @Test
+    fun snackbarReservesSpaceOnlyWhileRegistrationFloats() {
+        val message = "Старт добавлен в избранное"
+        val component = object : StartScreenComponent {
+            override val start = MutableStateFlow(StartScreenStore.State(
+                startItem = this@StartDetailsScreenTest.start,
+                event = StateEventWithContentTriggered(EventContent(true, message)),
+            ))
+            override fun obtainEvent(intent: StartScreenStore.Intent) = Unit
+        }
+        val support = object : StartSupportComponent {
+            override val state = MutableStateFlow(StartSupportStore.State())
+            override fun obtainEvent(intent: StartSupportStore.Intent) = Unit
+        }
+        ImageComposeScene(width = 390, height = 844) {
+            SauceTheme { StartScreen(component, support) }
+        }.use { scene ->
+            scene.settle()
+            val initial = scene.text(message).boundsInRoot
+            assertTrue(initial.bottom > 790f)
+            scene.scrollToEnd()
+            val button = scene.action("Зарегистрироваться").boundsInRoot
+            val lifted = scene.text(message).boundsInRoot
+            assertTrue(lifted.bottom < button.top)
+            assertTrue(initial.top - lifted.top >= button.height)
+            scene.scrollBy(-100000f)
+            assertEquals(initial, scene.text(message).boundsInRoot)
         }
     }
 
@@ -481,6 +600,55 @@ class StartDetailsScreenTest {
     }
 
     @Test
+    fun favoriteSparklesOnlyOnConfirmedAdditionAtFullEffects() {
+        for (effects in SauceEffects.entries) {
+            var favorite by mutableStateOf(false)
+            var loading by mutableStateOf(false)
+            var calls = 0
+            ImageComposeScene(64, 64) {
+                SauceTheme(darkTheme = false) {
+                    SauceEffectsProvider(effects) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            StartFavoriteActionButton(null, loading, favorite) { calls++; loading = true }
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun hasParticle(): Boolean {
+                    var found = false
+                    repeat(22) {
+                        time += 20_000_000L
+                        scene.render(time).use { frame ->
+                            val pixels = frame.toComposeImageBitmap().toPixelMap()
+                            for (y in 14..19) for (x in 30..33) {
+                                val pixel = pixels[x, y]
+                                if (pixel.red > pixel.green + .09f) found = true
+                            }
+                        }
+                    }
+                    return found
+                }
+                scene.settle()
+                favorite = true
+                assertFalse(hasParticle(), "Initial favorite state")
+                scene.clickDescription("Убрать старт из избранного")
+                favorite = false
+                loading = false
+                assertFalse(hasParticle(), "Removal")
+                scene.clickDescription("Добавить старт в избранное")
+                loading = false
+                assertFalse(hasParticle(), "Failed addition")
+                scene.clickDescription("Добавить старт в избранное")
+                favorite = true
+                loading = false
+                assertEquals(effects == SauceEffects.Full, hasParticle(), "Effects: $effects")
+                assertFalse(hasParticle(), "No remaining particles")
+                assertEquals(3, calls)
+            }
+        }
+    }
+
+    @Test
     fun registrationAndFavoriteRespectLoadingAndErrorAndClosedStartHasNoFooter() {
         var loading by mutableStateOf(true)
         var error by mutableStateOf<Throwable?>(null)
@@ -531,7 +699,10 @@ class StartDetailsScreenTest {
                 scene.settle(); scene.assertTextFits()
                 val footer = scene.action("Зарегистрироваться")
                 assertTrue(footer.boundsInRoot.bottom <= height)
-                if (width == 1024) assertTrue(footer.boundsInRoot.left >= width * 0.4f)
+                if (width == 1024) {
+                    assertTrue(footer.boundsInRoot.left >= width * 0.4f)
+                    assertTrue(scene.text(start.title).boundsInRoot.top >= scene.descriptionAction("Поделиться стартом").boundsInRoot.bottom)
+                }
                 scene.scrollToEnd()
                 assertTrue(scene.text("COMMENTS_END").boundsInRoot.bottom <= scene.action("Зарегистрироваться").boundsInRoot.top)
                 scene.save("start-screen-${width}x$height")

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.sportsouce.start.domain.FilterItem
@@ -20,6 +21,44 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartMembersGroupFilterTest {
+    @Test
+    fun chartFiltersTheFirstRequestAndLateMetadataDoesNotUndoAReset() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val requests = mutableListOf<StartMembersPagingParams>()
+        val pending = kotlinx.coroutines.CompletableDeferred<FiltersRemote>()
+        val unused = Proxy.newProxyInstance(StartRepository::class.java.classLoader, arrayOf(StartRepository::class.java)) {
+            _, method, _ -> error("Unexpected ${method.name}")
+        } as StartRepository
+        val repository = object : StartRepository by unused {
+            override suspend fun membersFilters(startId: Int) = Result.success(pending.await())
+            override fun pagingMembers(startId: Int, params: StartMembersPagingParams): Flow<PagingData<Pair<StartMembersUi, Int>>> {
+                requests += params
+                return emptyFlow()
+            }
+        }
+        val selection = MembersDistance("12 км", listOf(418, 421))
+        val store = StartMembersStoreFactory(DefaultStoreFactory(), repository, 309, initialDistance = selection).create()
+        try {
+            fun send(intent: StartMembersStore.Intent) { store.accept(intent); runCurrent() }
+            send(StartMembersStore.Intent.Init)
+            assertEquals(selection.ids, requests.single().distances)
+            assertEquals(MembersFilterItem.Selected("12 км"), store.state.selectedFiltersUi.single().items.single())
+            send(StartMembersStore.Intent.QueryChanged("Анна"))
+            assertEquals(StartMembersPagingParams(query = "Анна", distances = selection.ids), requests.last())
+            send(StartMembersStore.Intent.RemoveSelectedFilter("Дистанция", selection.title))
+            pending.complete(FiltersRemote(emptyList(), listOf(FilterItem("12 км", 4, 418), FilterItem("6 км", 7, 632)),
+                emptyList(), emptyList(), emptyList()))
+            runCurrent()
+            assertEquals(3, requests.size)
+            assertEquals(StartMembersPagingParams(query = "Анна"), requests.last())
+            assertEquals(listOf(MembersFilterItem.Base("12 км"), MembersFilterItem.Base("6 км")),
+                store.state.selectedFiltersUi.single().items)
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun sharedLabelsSendEveryMatchingIdAndCanBeRemovedIndependently() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

@@ -1,14 +1,16 @@
 package com.markettwits.sportsouce.start.root
 
-import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
-import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowComponent
 import com.markettwits.sportsouce.start.presentation.album.presentation.component.StartAlbumComponent
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponent
 import com.markettwits.sportsouce.start.presentation.membres.component.StartMembersScreenComponent
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.result.component.StartMemberResultsComponent
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
+import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
 import com.markettwits.sportsouce.start.presentation.series.component.StartSeriesComponent
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenComponent
@@ -16,7 +18,6 @@ import com.markettwits.sportsouce.start.presentation.start.component.StartScreen
 import com.markettwits.sportsouce.start.register.presentation.distances.component.StartDistancesInput
 import com.markettwits.sportsouce.start.register.root.RootStartRegister
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
-import com.markettwits.sportsouce.auth.flow.api.root.RootAuthFlowComponent
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.serialization.Serializable
 
@@ -36,6 +37,7 @@ interface RootStartScreenComponent : BackHandlerOwner {
         data class StartMembers(
             val startId: Int,
             val isLegacy: Boolean = false,
+            val distance: MembersDistance? = null,
         ) : Config()
 
         @Serializable

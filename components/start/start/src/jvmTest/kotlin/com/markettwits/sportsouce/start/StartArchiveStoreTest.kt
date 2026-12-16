@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.markettwits.IntentAction
@@ -185,13 +186,16 @@ class StartArchiveStoreTest {
                 return if (++calls == 1) Result.failure(IllegalStateException("offline")) else Result.success(roster)
             }
         }
-        val store = StartMembersStoreFactory(DefaultStoreFactory(), repository, 183, isLegacy = true).create()
+        val store = StartMembersStoreFactory(DefaultStoreFactory(), repository, 183, isLegacy = true,
+            initialDistance = MembersDistance("2 этап")).create()
         try {
             fun send(intent: StartMembersStore.Intent) { store.accept(intent); runCurrent() }
             send(StartMembersStore.Intent.Init)
             assertNotNull(store.state.legacyError)
             send(StartMembersStore.Intent.Init)
             assertNull(store.state.legacyError)
+            assertEquals(2, store.state.totalCount)
+            send(StartMembersStore.Intent.RemoveSelectedFilter("Дистанция", "2 этап"))
             assertEquals(3, store.state.totalCount)
             val group = store.state.filtersUi.single { it.title == "Дистанция" }
             val ages = store.state.filtersUi.single { it.title == "Группа" }
@@ -240,10 +244,17 @@ class StartArchiveStoreTest {
             store.accept(StartScreenStore.Intent.OnClickRegistration)
             store.accept(StartScreenStore.Intent.OnRetryRefundRules)
             store.accept(StartScreenStore.Intent.OnRetryParticipantInfo)
-            store.accept(StartScreenStore.Intent.OnClickMembers)
+            store.accept(StartScreenStore.Intent.OnClickMembers())
             runCurrent()
             assertEquals(StartScreenStore.Label.OnClickMembers(183, isLegacy = true), labels.single())
+            val distance = MembersDistance("1 этап")
+            store.accept(StartScreenStore.Intent.OnClickMembers(distance))
+            runCurrent()
+            assertEquals(StartScreenStore.Label.OnClickMembers(183, true, distance), labels.last())
             val route = RootStartScreenComponent.Config.StartMembers(183, isLegacy = true)
+            val filtered = route.copy(distance = distance)
+            assertEquals(filtered, Json.decodeFromJsonElement<RootStartScreenComponent.Config.StartMembers>(
+                Json.encodeToJsonElement(filtered)))
             val saved = Json.encodeToJsonElement(route).jsonObject
             assertEquals(setOf("startId", "isLegacy"), saved.keys)
             assertEquals(route, Json.decodeFromJsonElement<RootStartScreenComponent.Config.StartMembers>(saved))

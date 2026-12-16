@@ -1,5 +1,10 @@
 package com.markettwits.sportsouce.start.presentation.membres.store
 
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
@@ -8,20 +13,16 @@ import com.markettwits.core.log.LogTagProvider
 import com.markettwits.core.log.errorLog
 import com.markettwits.sportsouce.start.domain.FilterItem
 import com.markettwits.sportsouce.start.domain.FiltersRemote
-import com.markettwits.sportsouce.start.domain.StartRepository
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
-import kotlinx.coroutines.launch
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
-import androidx.paging.PagingData
-import androidx.paging.cachedIn
-import androidx.paging.map
 import com.markettwits.sportsouce.start.domain.StartMembersPagingParams
+import com.markettwits.sportsouce.start.domain.StartRepository
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterGroup
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersFilterItem
+import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 interface StartMembersStore : Store<StartMembersStore.Intent, StartMembersStore.State, StartMembersStore.Label> {
 
@@ -55,13 +56,14 @@ class StartMembersStoreFactory(
     private val repository: StartRepository,
     private val startId: Int,
     private val isLegacy: Boolean = false,
+    private val initialDistance: MembersDistance? = null,
 ) {
 
     fun create(): StartMembersStore = object : StartMembersStore,
         Store<StartMembersStore.Intent, StartMembersStore.State, StartMembersStore.Label> by storeFactory.create(
             name = "StartMembersStore",
             initialState = StartMembersStore.State(membersItems = flowOf(PagingData.empty())),
-            executorFactory = { Executor(repository, startId, isLegacy) },
+            executorFactory = { Executor(repository, startId, isLegacy, initialDistance) },
             reducer = ReducerImpl
         ) {}
 
@@ -69,12 +71,17 @@ class StartMembersStoreFactory(
         private val repo: StartRepository,
         private val startId: Int,
         private val isLegacy: Boolean,
+        private val initialDistance: MembersDistance?,
     ) : CoroutineExecutor<StartMembersStore.Intent, Nothing, StartMembersStore.State, Msg, StartMembersStore.Label>(),
         LogTagProvider {
 
         override val tag: String = "StartMembersExecutor"
 
+        private val seedDistances = initialDistance?.let { distance ->
+            distance.ids.map { FilterItem(distance.title, 0, it) }
+        }.orEmpty()
         private var filtersRemote: FiltersRemote? = null
+        private var generation = 0
         private var legacyRows: List<StartMembersUi.Single>? = null
 
         override fun executeIntent(intent: StartMembersStore.Intent) {
@@ -100,28 +107,48 @@ class StartMembersStoreFactory(
                             filterSection("Группа", rows.map { it.group }.sorted()),
                         )
                         dispatch(Msg.FiltersLoaded(groups))
-                        dispatch(Msg.FiltersSelected(groups))
+                        dispatch(Msg.FiltersSelected(groups.selectDistance(initialDistance?.title)))
                         loadPagingFlow()
                     }.onFailure { dispatch(Msg.LegacyFailed(it)) }
                 }
                 return
             }
+            // The very first page must already match the chart, even when filter metadata is slow or offline.
+            filterSection("Дистанция", seedDistances.map { it.value })?.let { section ->
+                val groups = listOf(section)
+                dispatch(Msg.FiltersLoaded(groups))
+                dispatch(Msg.FiltersSelected(groups.selectDistance(initialDistance?.title)))
+            }
             loadPagingFlow()
             scope.launch {
                 repo.membersFilters(startId).onSuccess { remote ->
-                    filtersRemote = remote
-                    val uiGroups = buildUiGroups(remote)
+                    // Retain the chart label for the selected IDs if the remote metadata uses another spelling.
+                    val filters = if (seedDistances.isEmpty()) remote
+                        else remote.copy(distances = (seedDistances + remote.distances).distinctBy { it.id })
+                    filtersRemote = filters
+                    val uiGroups = buildUiGroups(filters)
+                    // The user may already have cleared the initial selection.
+                    val selected = resolveSelectedValues(state().selectedFiltersUi, "Дистанция").firstOrNull()
                     dispatch(Msg.FiltersLoaded(uiGroups))
-                    // Initialize selectedFiltersUi with the same data so filters are visible in dialog
-                    dispatch(Msg.FiltersSelected(uiGroups))
+                    dispatch(Msg.FiltersSelected(uiGroups.selectDistance(selected)))
                 }.onFailure { e ->
                     errorLog(e) { "Failed to load members filters" }
                 }
             }
         }
 
+        private fun List<MembersFilterGroup>.selectDistance(title: String?): List<MembersFilterGroup> =
+            if (title == null) this else map { group ->
+                if (group.title != "Дистанция") group
+                else group.copy(items = group.items.map { item ->
+                    if (item.title == title) MembersFilterItem.Selected(title) else item
+                })
+            }
+
         private fun loadPagingFlow() {
+            val current = ++generation
             scope.launch {
+                if (generation != current) return@launch
                 val remote = filtersRemote
                 val st = state()
                 val distances = resolveSelectedValues(st.selectedFiltersUi, "Дистанция")
@@ -139,13 +166,13 @@ class StartMembersStoreFactory(
                     startId = startId,
                     params = StartMembersPagingParams(
                         query = st.queryState,
-                        distances = remote?.distances.orEmpty().selectedIds(distances),
+                        distances = (remote?.distances ?: seedDistances).selectedIds(distances),
                         groups = remote?.groups.orEmpty().selectedIds(groups),
                         genders = genders,
                     )
                 ).map {
                     it.map { d ->
-                        dispatch(Msg.UpdateCount(count = d.second))
+                        if (generation == current && state().totalCount != d.second) dispatch(Msg.UpdateCount(d.second))
                         d.first
                     }
                 }.cachedIn(scope)

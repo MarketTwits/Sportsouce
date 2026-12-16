@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start
 
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.core_ui.items.screens.FullImageContent
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -445,6 +446,33 @@ class StartDetailsDesignTest {
     }
 
     @Test
+    fun chartOpensExactDistanceIdsAndKeepsLargeLabelsReadable() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var selected: MembersDistance? = null
+            val rows = listOf(
+                (members[0] as StartMembersUi.Single).copy(distanceId = 29),
+                (members[1] as StartMembersUi.Single).copy(distanceId = 30),
+                members[2],
+            )
+            startDetailsScene(width = 320, height = 1900, density = Density(1f, 2f)) {
+                SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        StartDistanceInfo(distances = distances, membersUi = rows, onMembers = { selected = it })
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.assertTextFits()
+                val target = scene.targets().single { it.config[SemanticsActions.OnClick].label == "Участники · Трейл 12 км" }
+                assertTrue(target.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(target.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(MembersDistance("Трейл 12 км", listOf(29, 30)), selected)
+                assertTrue(scene.nodes(true).any { it.config.getOrNull(SemanticsProperties.StateDescription) == "2 · 67%" })
+            }
+        }
+    }
+
+    @Test
     fun distanceExpansionAndChartValuesKeepTheOriginalGroupingIncludingTeams() {
         startDetailsScene(width = 320, height = 1400, density = Density(1f, 2f)) {
             SauceTheme { StartDistanceInfo(distances = distances, membersUi = members) }
@@ -453,7 +481,7 @@ class StartDetailsDesignTest {
             assertFalse(scene.texts().contains(distances.last().name))
             scene.click("Дистанции"); assertTrue(scene.texts().contains(distances.last().name))
             val progress = scene.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.current }
-            assertEquals(listOf(1f, 0.5f), progress)
+            assertEquals(listOf(2f / 3, 1f / 3), progress)
             scene.click("Регистрации")
             assertFalse(scene.nodes().any { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) })
             scene.click("Регистрации"); scene.assertTextFits()
@@ -843,10 +871,13 @@ class StartDetailsDesignTest {
                     eventWithContent = triggered(EventContent(false, paymentError)))
                 scene.settle()
                 assertEquals(1, scene.texts().count { it == paymentError })
-                val dismissMessage = scene.nodes().single {
-                    "Закрыть сообщение" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                val message = scene.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == paymentError }
                 }
-                assertTrue(dismissMessage.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(message.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertFalse(scene.nodes().any {
+                    "Закрыть сообщение" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                })
                 scene.settle()
                 scene.save("donation-payment-error-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.clickDescription("Закрыть")

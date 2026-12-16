@@ -92,8 +92,8 @@ class RootStartScreenComponentBase(
                             }
                         },
                         storeFactory = scope.get(),
-                        members = { id, isLegacy ->
-                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, isLegacy))
+                        members = { id, isLegacy, distance ->
+                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, isLegacy, distance))
                         },
                         album = { images, albumId ->
                             navigation.pushNew(RootStartScreenComponent.Config.StartAlbum(images, albumId))
@@ -145,6 +145,7 @@ class RootStartScreenComponentBase(
                     componentContext = componentContext,
                     startId = config.startId,
                     isLegacy = config.isLegacy,
+                    initialDistance = config.distance,
                     onBack = navigation::pop,
                     storeFactory = scope.get(),
                     repository = scope.get()

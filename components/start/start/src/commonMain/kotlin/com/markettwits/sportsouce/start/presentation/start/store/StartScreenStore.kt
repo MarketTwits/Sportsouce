@@ -25,6 +25,7 @@ import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
@@ -51,7 +52,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data class OnClickFullAlbum(val album: StartItem.Album) : Intent
         data object OnConsumedEvent : Intent
         data object OnClickShare : Intent
-        data object OnClickMembers : Intent
+        data class OnClickMembers(val distance: MembersDistance? = null) : Intent
         data class OnClickUrl(val url: String) : Intent
         data class OnClickPhone(val url: String) : Intent
         data class OnClickStartRecommended(val startId: StartsListItem) : Intent
@@ -97,7 +98,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data object OnClickBack : Label
         data class OnClickRelatedStarts(val startId: Int, val relatedStarts: List<StartsListItem>) : Label
         data class OnApplyStartId(val startId: Int) : Label
-        data class OnClickMembers(val startId: Int, val isLegacy: Boolean) : Label
+        data class OnClickMembers(val startId: Int, val isLegacy: Boolean, val distance: MembersDistance? = null) : Label
         data class OnClickMembersResult(val startId: Int, val members: List<MemberResult>) : Label
         data class OnClickStartRecommended(val start: StartsListItem) : Label
         data class OnClickFullAlbum(val images: List<String>, val albumId: Int) : Label
@@ -176,9 +177,9 @@ class StartScreenStoreFactory(
                 Intent.RefreshFavorite -> state().startItem?.id?.let(::getFavoriteStatus)
                 is Intent.OnClickBack -> publish(OnClickBack)
 
-                Intent.OnClickMembers -> {
+                is Intent.OnClickMembers -> {
                     state().startItem?.let { startItem ->
-                        publish(OnClickMembers(startItem.id, startItem.legacy != null))
+                        publish(OnClickMembers(startItem.id, startItem.legacy != null, intent.distance))
                     }
                 }
 

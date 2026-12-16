@@ -8,8 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
@@ -25,6 +25,8 @@ import com.markettwits.sportsouce.start.presentation.start.component.StartScreen
 import com.markettwits.sportsouce.start.presentation.start.components.StartSupport
 import com.markettwits.sportsouce.start.presentation.start.components.StartDetailsBody
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
 import com.markettwits.sportsouce.start.support.presentation.store.StartSupportStore
@@ -59,13 +61,13 @@ fun StartScreen(
         }
     }
 
-    val isShowRegButton = state.startItem?.let { it.legacy == null && it.startStatus.code == 3 } == true
-    Scaffold(
+    var floatingHeight by remember(state.startItem?.id) { mutableIntStateOf(0) }
+    SauceScaffold(
         containerColor = SauceTheme.colors.background,
         snackbarHost = {
             SauceSnackbarHost(
                 hostState = snackBarHostState,
-                modifier = Modifier.padding(bottom = navigationOverlap + if (isShowRegButton) 60.dp else 10.dp),
+                modifier = Modifier.padding(bottom = with(LocalDensity.current) { floatingHeight.toDp() }.coerceAtLeast(SauceSpacing.small)),
             )
         },
     ) {
@@ -81,6 +83,8 @@ fun StartScreen(
                     StartScreenContent(
                         data = data,
                         navigationOverlap = navigationOverlap,
+                        showingMessage = snackBarHostState.currentSnackbarData != null,
+                        onFloatingHeightChanged = { floatingHeight = it },
                         registrationCheck = supportState.registrationCheck.takeIf { supportState.startId == data.id },
                         favoriteState = state.favoriteState,
                         recommendedStarts = state.startsRecommended,
@@ -111,7 +115,10 @@ fun StartScreen(
                             )
                         },
                         onClickMembers = {
-                            startComponent.obtainEvent(StartScreenStore.Intent.OnClickMembers)
+                            startComponent.obtainEvent(StartScreenStore.Intent.OnClickMembers())
+                        },
+                        onDistanceMembers = { distance ->
+                            startComponent.obtainEvent(StartScreenStore.Intent.OnClickMembers(distance))
                         },
                         onClickUrl = {
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickUrl(it))

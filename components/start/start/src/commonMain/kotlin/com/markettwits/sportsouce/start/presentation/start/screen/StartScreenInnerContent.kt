@@ -1,7 +1,7 @@
 package com.markettwits.sportsouce.start.presentation.start.screen
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,14 +16,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.rememberSauceError
-import com.markettwits.sportsouce.start.domain.StartRefundRules
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.StartRefundRules
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.start.components.*
-import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore
+import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.launch
 
 @Composable
@@ -46,6 +47,7 @@ internal fun StartScreenInnerContent(
     onRetryArchive: () -> Unit = {},
     isPartialData: Boolean = false,
     onClickMembers: () -> Unit,
+    onDistanceMembers: ((MembersDistance) -> Unit)? = null,
     onClickMembersResults: () -> Unit,
     onClickFullAlbum: (StartItem.Album) -> Unit,
     onClickUrl: (String) -> Unit,
@@ -55,6 +57,8 @@ internal fun StartScreenInnerContent(
     onClickRecommendedStart: (StartsListItem) -> Unit,
     comments: @Composable (Modifier) -> Unit,
     donations: @Composable (Modifier) -> Unit,
+    sections: StartSections = remember { StartSections() },
+    onSection: ((StartSection) -> Unit)? = null,
     registration: @Composable () -> Unit = {},
 ) {
     val innerModifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small)
@@ -107,6 +111,7 @@ internal fun StartScreenInnerContent(
             onClickResults = onClickMembersResults,
         )
         if (!isPartialData) {
+            if (onSection != null) StartSectionPicker(sections, onSection)
             if (data.legacy != null) {
                 data.legacy.loadError?.takeIf { error == null }?.let {
                     it.rememberSauceError().SauceErrorNotice(
@@ -114,16 +119,22 @@ internal fun StartScreenInnerContent(
                         compact = true, onClickRetry = onClickRetry,
                     )
                 }
-                LegacyStartProgram(innerModifier, data.legacy.summary, data.startMembersUi)
+                sections.Anchor(StartSection.Program) {
+                    LegacyStartProgram(innerModifier, data.legacy.summary, data.startMembersUi, onDistanceMembers)
+                }
             } else {
-                StartDistanceInfo(innerModifier, data.distanceInfoNew, data.startMembersUi)
+                sections.Anchor(StartSection.Distances) {
+                    StartDistanceInfo(innerModifier, data.distanceInfoNew, data.startMembersUi, onDistanceMembers)
+                }
             }
             StartConditionGrid(innerModifier, data.conditionDetails, data.conditionFile, onClickUrl)
         }
         if (data.description.isNotBlank()) {
-            Column(innerModifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
-                StartSectionHeading("О старте")
-                key(data.id) { StartDescription(Modifier, data.description) }
+            sections.Anchor(StartSection.About) {
+                Column(innerModifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    StartSectionHeading("О старте")
+                    key(data.id) { StartDescription(Modifier, data.description) }
+                }
             }
         }
         if (!isPartialData) {
@@ -137,12 +148,17 @@ internal fun StartScreenInnerContent(
                 )
             }
             StartAllFiles(innerModifier, data.result, data.usefulLinks, data.conditionFile,
+                sections = sections,
                 onClickResults = onClickMembersResults.takeIf { data.legacy == null || data.membersResults.isNotEmpty() },
                 onClickFile = onClickUrl)
             StartRefundRulesPanel(innerModifier, refundRules, refundRulesLoading, refundRulesError, onRetryRefundRules)
-            StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)
-            StartReviewPanel(innerModifier, data.reviewState)
-            StartAlbums(Modifier.padding(vertical = SauceSpacing.small), data.startAlbum, onClickFullAlbum)
+            sections.Anchor(StartSection.Contacts) {
+                StartOrganizers(innerModifier, data.organizers, onClickUrl, onClickPhone)
+            }
+            sections.Anchor(StartSection.Rating) { StartReviewPanel(innerModifier, data.reviewState) }
+            sections.Anchor(StartSection.Albums) {
+                StartAlbums(Modifier.padding(vertical = SauceSpacing.small), data.startAlbum, onClickFullAlbum)
+            }
             StartSeriesPanel(innerModifier, seriesStarts, data.id, onClickRelatedStarts, onClickRecommendedStart)
             if (data.startArchive != null) StartArchivePanel(innerModifier, archiveStarts, data.id,
                 archiveLoading, archiveError, onClickArchive, onRetryArchive, onClickRecommendedStart)
@@ -157,7 +173,7 @@ internal fun StartScreenInnerContent(
             StartInsurancePanel(innerModifier, onClickUrl)
         }
         Spacer(modifier = Modifier.height(SauceSpacing.large))
-        comments(Modifier)
+        sections.Anchor(StartSection.Comments) { comments(Modifier) }
         Spacer(modifier = Modifier.height(SauceSpacing.large))
     }
 }

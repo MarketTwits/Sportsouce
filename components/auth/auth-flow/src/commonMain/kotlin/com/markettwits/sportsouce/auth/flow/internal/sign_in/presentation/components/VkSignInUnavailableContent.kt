@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -38,10 +39,10 @@ internal fun VkSignInUnavailableContent(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
     ) {
         Box(
-            Modifier.size(48.dp).clip(SauceShapes.button).background(colors.surfaceSubtle),
+            Modifier.size(SauceSizes.touchTarget).clip(SauceShapes.button).background(colors.surfaceSubtle),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(SauceIcons.InfoCircle, contentDescription = null, modifier = Modifier.size(24.dp),
+            Icon(SauceIcons.InfoCircle, contentDescription = null, modifier = Modifier.size(SauceSizes.icon),
                 tint = colors.textSecondary)
         }
         Text(

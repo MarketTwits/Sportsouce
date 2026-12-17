@@ -25,7 +25,7 @@ class AuthFooterInsetsTest {
                     Box(Modifier.fillMaxSize().padding(parentPadding).consumeWindowInsets(parentPadding)) {
                         AuthAlreadySomeActionBox(
                             modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { footerBounds = it.boundsInRoot() },
-                            onClick = { clicks++ }, actionText = "Зарегистрироваться", descriptionText = "Ещё нет аккаунт ?",
+                            onClick = { clicks++ }, actionText = "Зарегистрироваться", descriptionText = "Ещё нет аккаунта?",
                             windowInsets = WindowInsets(bottom = navigationBottom.dp),
                         )
                     }

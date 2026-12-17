@@ -1,48 +1,34 @@
 package com.markettwits.sportsouce.auth.flow.internal.common
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.image.DefaultImages
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
-
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
-internal fun AuthWelcomeContent(content: String = "Добро пожаловать\nв Спорт Союз !") {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp)
-        ) {
-            Image(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(width = 160.dp, height = 60.dp),
-                painter = if (LocalDarkOrLightTheme.current) DefaultImages.SportSauceDarkLogo()
-                else DefaultImages.SportSauceLightLogo(),
-                contentDescription = "welcome image",
-                contentScale = ContentScale.Crop
-            )
-        }
-        Text(
-            modifier = Modifier.padding(bottom = 15.dp),
-            text = content,
-            style = MaterialTheme.typography.headlineSmall,
-            fontSize = 24.sp,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
+internal fun AuthWelcomeContent() {
+    Image(
+        painter = if (LocalDarkOrLightTheme.current) DefaultImages.SportSauceDarkLogo()
+            else DefaultImages.SportSauceLightLogo(),
+        contentDescription = null,
+        modifier = Modifier.padding(bottom = SauceSpacing.extraSmall)
+            .size(SauceSizes.authLogoWidth, SauceSizes.authLogoHeight),
+        contentScale = ContentScale.Crop,
+    )
+    Text(
+        text = "Добро пожаловать\nв Спорт Союз!",
+        style = MaterialTheme.typography.headlineSmall,
+        textAlign = TextAlign.Center,
+        color = SauceTheme.colors.textPrimary,
+    )
 }

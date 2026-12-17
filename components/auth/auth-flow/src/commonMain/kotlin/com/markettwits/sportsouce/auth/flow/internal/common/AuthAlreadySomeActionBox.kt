@@ -1,53 +1,56 @@
 package com.markettwits.sportsouce.auth.flow.internal.common
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
-fun AuthAlreadySomeActionBox(
+internal fun AuthAlreadySomeActionBox(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     actionText: String,
     descriptionText: String,
+    enabled: Boolean = true,
     windowInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
+    val colors = SauceTheme.colors
+    FlowRow(
+        modifier = modifier.widthIn(max = SauceSizes.authFormMaxWidth).fillMaxWidth()
+            .clip(SauceShapes.sheet)
+            .background(colors.actionSoft)
             .windowInsetsPadding(windowInsets)
-            .padding(vertical = 20.dp, horizontal = 16.dp)
-            .fillMaxWidth(),
+            .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = descriptionText,
+            modifier = Modifier.padding(end = SauceSpacing.small),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.outline
+            color = colors.textSecondary,
         )
-        Text(
-            modifier = Modifier.sauceClickable(onClick = onClick),
-            text = actionText,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Box(
+            modifier = Modifier.then(if (enabled) Modifier.sauceClickable(onClick = onClick) else Modifier)
+                .defaultMinSize(minWidth = SauceSizes.touchTarget, minHeight = SauceSizes.touchTarget),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = actionText,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (enabled) colors.textPrimary else colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Roboto
 
-Bundled static TrueType faces include Cyrillic, weights 300/400/500/600/700/800/900,
+Bundled static TrueType faces include Cyrillic, weights 400/500/600/700/800,
 normal width (100), upright. They replace the unused Nunito resources.
 
 Source: [Google Fonts Roboto variable font](https://github.com/google/fonts/blob/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf), retrieved 2026-10-15.

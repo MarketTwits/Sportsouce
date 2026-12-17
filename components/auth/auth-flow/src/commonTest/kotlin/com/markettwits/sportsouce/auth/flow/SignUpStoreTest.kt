@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.auth.flow
 
+import com.markettwits.sportsouce.auth.service.api.RegistrationOutcome
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core_ui.items.event.isTriggered
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
@@ -9,6 +10,8 @@ import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.use_case.Sig
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.validation.SignUpValidationBase
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStore
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStoreFactory
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import kotlin.test.*
@@ -18,7 +21,8 @@ class SignUpStoreTest {
     @BeforeTest fun installMain() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @AfterTest fun resetMain() { Dispatchers.resetMain() }
     private fun store(useCase: SignUpUseCase = object : SignUpUseCase {
-        override suspend fun registry(signUpStatement: SignUpStatement): Result<Unit> = error("Invalid form reached API")
+        override suspend fun retryProfile(): Result<Unit> = error("Unexpected retry")
+        override suspend fun registry(signUpStatement: SignUpStatement): Result<RegistrationOutcome> = error("Invalid form reached API")
     }) = SignUpStoreFactory(DefaultStoreFactory(), object : ExceptionTracker {
         override fun reportException(exception: Throwable, key: String?) = Unit
         override fun setLog(message: String) = Unit
@@ -111,10 +115,11 @@ class SignUpStoreTest {
     }
 
     @Test fun duplicateSubmissionAndEditsAreBlockedWhileRequestIsRunning() = runTest {
-        val pending = CompletableDeferred<Result<Unit>>()
+        val pending = CompletableDeferred<Result<RegistrationOutcome>>()
         var calls = 0
         val store = store(object : SignUpUseCase {
-            override suspend fun registry(signUpStatement: SignUpStatement): Result<Unit> {
+            override suspend fun retryProfile(): Result<Unit> = error("Unexpected retry")
+            override suspend fun registry(signUpStatement: SignUpStatement): Result<RegistrationOutcome> {
                 assertEquals(validSignUp, signUpStatement)
                 calls++
                 return pending.await()
@@ -132,5 +137,45 @@ class SignUpStoreTest {
             assertTrue(store.state.event.isTriggered())
             assertNull(store.state.errors.firstInvalidStage())
         } finally { store.dispose() }
+    }
+
+    @Test fun accountCreationIsNeverRepeatedWhenLoginOrProfileFails() = runTest {
+        for (outcome in RegistrationOutcome.entries) {
+            var registrations = 0
+            var retries = 0
+            val store = store(object : SignUpUseCase {
+                override suspend fun registry(signUpStatement: SignUpStatement): Result<RegistrationOutcome> {
+                    registrations++
+                    return Result.success(outcome)
+                }
+                override suspend fun retryProfile(): Result<Unit> {
+                    retries++
+                    return Result.success(Unit)
+                }
+            })
+            val labels = mutableListOf<SignUpStore.Label>()
+            val collector = launch(start = CoroutineStart.UNDISPATCHED) { store.labels.collect { labels += it } }
+            runCurrent()
+            try {
+                store.accept(SignUpStore.Intent.ChangeValue { validSignUp })
+                repeat(2) { store.accept(SignUpStore.Intent.OnClickNext) }
+                store.accept(SignUpStore.Intent.OnClickRegister)
+                runCurrent()
+                if (outcome == RegistrationOutcome.ProfilePending) {
+                    assertTrue(store.state.profilePending)
+                    assertTrue(labels.isEmpty())
+                    store.accept(SignUpStore.Intent.OnClickRegister)
+                    store.accept(SignUpStore.Intent.RetryProfile)
+                    runCurrent()
+                    assertEquals(1, retries)
+                }
+                assertEquals(1, registrations)
+                if (outcome == RegistrationOutcome.SignInRequired) {
+                    assertEquals(SignUpStore.Label.OpenSignIn(validSignUp.email), labels.single())
+                } else {
+                    assertIs<SignUpStore.Label.OpenProfile>(labels.single())
+                }
+            } finally { collector.cancel(); store.dispose() }
+        }
     }
 }

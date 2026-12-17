@@ -17,11 +17,13 @@ interface SignUpStore : Store<Intent, State, Label> {
         data object OnClickNext : Intent
         data object OnClickBack : Intent
         data object OnClickRegister : Intent
+        data object RetryProfile : Intent
         data object OnClickSignIn : Intent
     }
 
     data class State(
         val isLoading: Boolean = false,
+        val profilePending: Boolean = false,
         val currentStage: SignUpStage = SignUpStage.FIRST,
         val statement: SignUpStatement = SignUpStatement(),
         val event: StateEventWithContent<EventContent> = consumed(),
@@ -31,9 +33,8 @@ interface SignUpStore : Store<Intent, State, Label> {
     )
 
     sealed interface Label {
-        data object OpenSignIn : Label
+        data class OpenSignIn(val registeredEmail: String? = null) : Label
         data class OpenProfile(val phone: String, val password: String) : Label
         data object OnClickBack : Label
     }
 }
-

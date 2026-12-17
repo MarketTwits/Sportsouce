@@ -5,6 +5,8 @@ import com.markettwits.sportsouce.auth.cloud.model.sign_in.response.User
 import com.markettwits.sportsouce.auth.cloud.model.sign_up.SignUpRequest
 import kotlinx.coroutines.flow.Flow
 
+enum class RegistrationOutcome { Authenticated, SignInRequired, ProfilePending }
+
 interface AuthDataSource {
 
     /**
@@ -14,7 +16,7 @@ interface AuthDataSource {
      * @return a Result object indicating the success or failure of the
      *     registration process
      */
-    suspend fun register(signUpRequest : SignUpRequest) : Result<Unit>
+    suspend fun register(signUpRequest: SignUpRequest): Result<RegistrationOutcome>
 
     /**
      * Attempts to log in a user with the provided email and password.

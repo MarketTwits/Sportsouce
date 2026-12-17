@@ -1,5 +1,10 @@
 package com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.validation
 
+import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.ValidationUtils
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpFieldErrors
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpStage
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpStatement
@@ -25,7 +30,7 @@ internal class SignUpValidationBase : SignUpValidation {
             },
             email = if (!contacts) null else when {
                 statement.email.isBlank() -> "Введите адрес почты"
-                !Regex("""^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$""").matches(statement.email) ->
+                !ValidationUtils.validateEmail(statement.email).isValid ->
                     "Введите корректный адрес, например name@mail.ru"
                 else -> null
             },
@@ -40,7 +45,7 @@ internal class SignUpValidationBase : SignUpValidation {
                 else -> null
             },
             sex = if (personal && statement.sex !in listOf("Мужской", "Женский")) "Выберите пол" else null,
-            birthday = if (personal && statement.birthday.isBlank()) "Выберите дату рождения" else null,
+            birthday = if (personal) birthdayError(statement.birthday) else null,
             password = if (!credentials) null else when {
                 statement.password.isBlank() -> "Введите пароль"
                 statement.password.length < 6 -> "Пароль должен содержать минимум 6 символов"
@@ -53,6 +58,16 @@ internal class SignUpValidationBase : SignUpValidation {
                 else -> null
             },
         )
+    }
+
+    private fun birthdayError(value: String): String? {
+        if (value.isBlank()) return "Выберите дату рождения"
+        val date = runCatching {
+            val (day, month, year) = value.split('.')
+            LocalDate(year.toInt(), month.toInt(), day.toInt())
+        }.getOrNull() ?: return "Введите существующую дату"
+        return if (date > Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date)
+            "Дата рождения не может быть в будущем" else null
     }
 
     override fun validate(statement: SignUpStatement): Result<SignUpStatement> {

@@ -17,6 +17,7 @@ internal fun SignUpScreen(component: SignUpComponent) {
         onValueChanged = {
             component.obtainEvent(SignUpStore.Intent.ChangeValue(it))
         },
+        onRetryProfile = { component.obtainEvent(SignUpStore.Intent.RetryProfile) },
         onClickSignUp = {
             component.obtainEvent(SignUpStore.Intent.OnClickRegister)
         },

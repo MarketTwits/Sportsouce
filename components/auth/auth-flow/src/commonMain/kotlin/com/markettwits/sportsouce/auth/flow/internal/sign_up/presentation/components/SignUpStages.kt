@@ -15,7 +15,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.components.textField.PersonNameInput
+import com.markettwits.core_ui.items.components.textField.PersonFieldHints
 import com.markettwits.core_ui.items.components.textField.CalendarTextFiled
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
@@ -63,6 +68,7 @@ fun SignUpStages(
                 OutlinePhoneTextFiled(
                     modifier = modifier.bringIntoViewRequester(fieldPositions[0]),
                     label = "Телефон",
+                    placeholder = PersonFieldHints.Phone,
                     value = statement.phone,
                     errorMessage = errors.phone,
                     isEnabled = enabled,
@@ -74,10 +80,11 @@ fun SignUpStages(
                 ) {
                     onValueChanged { current -> current.copy(phone = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
                     modifier = modifier.focusRequester(emailFocusRequester).bringIntoViewRequester(fieldPositions[1]),
                     label = "Почта",
+                    placeholder = { Text(PersonFieldHints.Email) },
                     value = statement.email,
                     errorMessage = errors.email,
                     isEnabled = enabled,
@@ -98,6 +105,8 @@ fun SignUpStages(
                 OutlinedTextFieldBase(
                     modifier = modifier.bringIntoViewRequester(fieldPositions[2]),
                     label = "Имя",
+                    inputTransformation = PersonNameInput,
+                    placeholder = { Text(PersonFieldHints.Name) },
                     value = statement.name,
                     errorMessage = errors.name,
                     isEnabled = enabled,
@@ -110,10 +119,12 @@ fun SignUpStages(
                 ) {
                     onValueChanged { current -> current.copy(name = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
                     modifier = modifier.focusRequester(surnameFocusRequester).bringIntoViewRequester(fieldPositions[3]),
                     label = "Фамилия",
+                    inputTransformation = PersonNameInput,
+                    placeholder = { Text(PersonFieldHints.Surname) },
                     value = statement.surname,
                     errorMessage = errors.surname,
                     isEnabled = enabled,
@@ -122,7 +133,6 @@ fun SignUpStages(
                     ),
                     onKeyboardAction = {
                         focusManager.clearFocus()
-                        onNextStage()
                     }
                 ) {
                     onValueChanged { current -> current.copy(surname = it) }
@@ -130,7 +140,7 @@ fun SignUpStages(
 
                 val sexList = listOf("Мужской", "Женский")
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
 
                 DropDownSpinner(
                     itemList = sexList,
@@ -143,6 +153,7 @@ fun SignUpStages(
                         OutlinedTextFieldBase(
                             modifier = modifier.bringIntoViewRequester(fieldPositions[4]),
                             label = "Пол",
+                            placeholder = { Text(PersonFieldHints.Sex) },
                             value = statement.sex,
                             errorMessage = errors.sex,
                             isEnabled = false
@@ -150,15 +161,17 @@ fun SignUpStages(
                     }
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
 
                 CalendarTextFiled(
                     modifier = modifier,
+                    allowFutureDates = false,
                     enabled = enabled,
                     textFiled = {
                         OutlinedTextFieldBase(
                             modifier = it.bringIntoViewRequester(fieldPositions[5]),
                             label = "Дата рождения",
+                            placeholder = { Text(PersonFieldHints.Birthday) },
                             value = statement.birthday,
                             errorMessage = errors.birthday,
                             isEnabled = false
@@ -185,7 +198,12 @@ fun SignUpStages(
                 ) {
                     onValueChanged { current -> current.copy(password = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                if (errors.password == null) {
+                    Spacer(Modifier.height(SauceSpacing.extraSmall))
+                    Text("От 6 символов, без пробелов", style = MaterialTheme.typography.bodySmall,
+                        color = SauceTheme.colors.textSecondary)
+                }
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinePasswordTextField(
                     modifier = modifier.focusRequester(repeatPasswordFocusRequester).bringIntoViewRequester(fieldPositions[7]),
                     label = "Подтвердите пароль",

@@ -40,6 +40,11 @@ android {
 }
 
 androidComponents {
+    // Universal GitHub APKs ship every ABI. Extract only the device's libraries at install time.
+    // Play delivers ABI splits and keeps its default page-aligned packaging.
+    onVariants(selector().withBuildType("release").withFlavor("distribution" to "github")) {
+        it.packaging.jniLibs.useLegacyPackaging.set(true)
+    }
     beforeVariants(selector().withFlavor("environment" to "dev").withFlavor("distribution" to "googlePlay")) {
         it.enable = it.buildType == "release" && devSigning != null
     }

@@ -95,4 +95,30 @@ class SignInMethodsTest {
             assertFalse(store.state.isLoading)
         } finally { store.dispose() }
     }
+
+    @Test fun loginWaitsForBlurAndNeverTurnsMixedTextIntoANumber() {
+        val calls = mutableListOf<String>()
+        val store = store { login, _ -> calls += login; Result.success(user) }
+        try {
+            store.accept(Intent.SetEmailOrPhoneFocus(true))
+            store.accept(Intent.UpdateEmailOrPhone("runner2"))
+            assertNull(store.state.emailOrPhoneError)
+            store.accept(Intent.UpdateEmailOrPhone("runner2123456789"))
+            store.accept(Intent.UpdatePassword("secret"))
+            assertFalse(store.state.enabled)
+            store.accept(Intent.SetEmailOrPhoneFocus(false))
+            assertNotNull(store.state.emailOrPhoneError)
+            store.accept(Intent.Login)
+            assertTrue(calls.isEmpty())
+            for (input in listOf(" runner2@example.org ", "8 (913) 123-45-67", "9131234567")) {
+                store.accept(Intent.UpdateEmailOrPhone(input))
+                store.accept(Intent.Login)
+            }
+            assertEquals(listOf("runner2@example.org", "79131234567", "79131234567"), calls)
+            store.accept(Intent.AccountCreated("runner@example.org"))
+            assertEquals("runner@example.org", store.state.emailOrPhone)
+            assertTrue(store.state.password.isEmpty())
+            assertFalse(store.state.enabled)
+        } finally { store.dispose() }
+    }
 }

@@ -11,6 +11,7 @@ object SignInReducer : Reducer<State, SignInReducer.Message> {
 
     sealed interface Message {
         data object Loading : Message
+        data class AccountCreated(val email: String) : Message
         data object Success : Message
         data class Error(val message: String) : Message
         data class UpdateEmailOrPhone(val input: String) : Message
@@ -29,6 +30,10 @@ object SignInReducer : Reducer<State, SignInReducer.Message> {
 
     override fun State.reduce(msg: Message): State =
         when (msg) {
+            is Message.AccountCreated -> State(
+                emailOrPhone = msg.email,
+                event = triggered(EventContent(true, "Аккаунт создан. Войдите, чтобы продолжить.")),
+            )
             is Message.Loading -> copy(
                 isLoading = true,
                 event = consumed()

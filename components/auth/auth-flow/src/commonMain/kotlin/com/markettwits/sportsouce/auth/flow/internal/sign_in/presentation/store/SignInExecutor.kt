@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store
 
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
@@ -26,6 +27,7 @@ class SignInExecutor(
     override fun executeIntent(intent: Intent) {
         if (state().isLoading && intent != Intent.MessageHasBeenShowed) return
         when (intent) {
+            is Intent.AccountCreated -> dispatch(SignInReducer.Message.AccountCreated(intent.email))
             is Intent.Login -> login()
             is Intent.UpdateEmailOrPhone -> updateEmailOrPhone(intent.input)
             is Intent.UpdatePassword -> updatePassword(intent.password)
@@ -54,7 +56,7 @@ class SignInExecutor(
             val inputType = detectInputType(currentState.emailOrPhone)
             val emailOrPhone = when (inputType) {
                 InputType.PHONE -> ValidationUtils.formatPhoneForApi(currentState.emailOrPhone)
-                else -> currentState.emailOrPhone
+                else -> currentState.emailOrPhone.trim()
             }
 
             useCase.signIn(emailOrPhone, currentState.password).fold(
@@ -63,8 +65,10 @@ class SignInExecutor(
                     exceptionTracker.setUserId(it.id.toString())
                     publish(Label.GoProfile)
                 }, onFailure = {
-                    val message = it.mapToSauceError().mapToString()
-                    exceptionTracker.reportException(it, key = "#SignInExecutor#loginWithPassword")
+                    val message = when (val error = it.mapToSauceError()) {
+                        is SauceError.WrongRequest, is SauceError.NotFound -> "Проверьте телефон или почту и пароль"
+                        else -> error.mapToString()
+                    }
                     dispatch(SignInReducer.Message.Error(message))
                 })
         }
@@ -72,26 +76,6 @@ class SignInExecutor(
 
     private fun updateEmailOrPhone(input: String) {
         dispatch(SignInReducer.Message.UpdateEmailOrPhone(input))
-
-        // Validate in real-time as user types
-        if (input.isNotBlank()) {
-            val inputType = detectInputType(input)
-            val validation = ValidationUtils.validateInput(input, inputType)
-            dispatch(
-                SignInReducer.Message.SetFieldError(
-                    emailOrPhoneError = validation.errorMessage,
-                    passwordError = state().passwordError
-                )
-            )
-        } else {
-            // Clear error when field is empty
-            dispatch(
-                SignInReducer.Message.SetFieldError(
-                    emailOrPhoneError = null,
-                    passwordError = state().passwordError
-                )
-            )
-        }
 
         updateButtonState()
     }
@@ -110,8 +94,8 @@ class SignInExecutor(
 
     private fun setEmailOrPhoneFocus(focused: Boolean) {
         dispatch(SignInReducer.Message.SetEmailOrPhoneFocus(focused))
-        // Don't validate on focus change, only update button state
-        if (!focused) {
+        if (!focused && state().emailOrPhone.isNotBlank()) {
+            validateEmailOrPhone()
             updateButtonState()
         }
     }
@@ -159,7 +143,8 @@ class SignInExecutor(
         val currentState = state()
         dispatch(SignInReducer.Message.UpdateButtonState(
             currentState.loginMethod == LoginMethod.PASSWORD &&
-                currentState.emailOrPhone.isNotBlank() && currentState.password.isNotBlank() &&
+                currentState.password.isNotBlank() &&
+                ValidationUtils.validateInput(currentState.emailOrPhone, detectInputType(currentState.emailOrPhone)).isValid &&
                 currentState.emailOrPhoneError == null && currentState.passwordError == null,
         ))
     }

@@ -30,7 +30,8 @@ kotlin {
         implementation(projects.components.core.koin)
         implementation(libs.compose.components.resources)
         implementation(libs.bundles.mviKotlin)
-        implementation(libs.compottie)
+        // The bundled wallet animation uses keyframes only, without Lottie expressions.
+        implementation(libs.compottie.lite)
         implementation(libs.decompose)
         implementation(libs.koin.core)
     }

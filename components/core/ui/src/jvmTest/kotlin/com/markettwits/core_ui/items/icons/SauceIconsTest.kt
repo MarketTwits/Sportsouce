@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
-import com.markettwits.core_ui.items.catalog.CatalogIcons
 import com.markettwits.core_ui.items.theme.*
 import java.io.File
 import kotlin.test.*
@@ -41,6 +40,7 @@ class SauceIconsTest {
         val icons = getters.sortedBy { it.name }.map { getter ->
             val vector = getter.invoke(SauceIcons) as ImageVector
             assertSame(vector, getter.invoke(SauceIcons))
+            assertSame(vector, sauceIconCatalog.getValue(getter.name.removePrefix("get"))())
             assertEquals(24f, vector.viewportWidth)
             assertEquals(24f, vector.viewportHeight)
             assertTrue(vector.root.size > 0)
@@ -52,6 +52,8 @@ class SauceIconsTest {
             vector
         }
         assertEquals(icons.size, icons.distinctBy { it.name }.size)
+        assertEquals(getters.map { it.name.removePrefix("get") }.toSet(), sauceIconCatalog.keys)
+
         val rows = icons.chunked(10)
         ImageComposeScene(480, 48 * rows.size) {
             SauceTheme(darkTheme = false) {
@@ -84,13 +86,24 @@ class SauceIconsTest {
     @Test
     fun rendersCatalogAtSmallSizesInBothDirectionsAndAllPalettes() {
         val palettes = listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)
+        val sample = listOf("Search", "Close", "Back", "Next", "User", "Trophy", "Participants", "Favorite")
         ImageComposeScene(384, 192 * palettes.size * 2) {
             Column {
                 for (colors in palettes) {
                     SauceTheme(colors, darkTheme = colors != LightSauceColors) {
                         for (direction in LayoutDirection.entries) {
                             CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                                Surface(color = colors.background) { CatalogIcons() }
+                                Surface(color = colors.background) {
+                                    Column {
+                                        for (size in listOf(14, 16, 20, 24)) Row {
+                                            for (name in sample) Icon(
+                                                sauceIconCatalog.getValue(name)(), null,
+                                                Modifier.size(48.dp).padding(((48 - size) / 2).dp),
+                                                tint = colors.textPrimary,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

@@ -1,16 +1,37 @@
 package com.markettwits.sportsouce.app.desktop
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.use
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.use
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
 import com.markettwits.core_ui.items.catalog.SauceComponentCatalog
+import com.markettwits.core_ui.items.catalog.SauceIconCatalog
 import com.markettwits.core_ui.items.catalog.SauceSearchFlowCatalog
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
 
 /** Offline rendering of the actual Compose components, without bootstrapping the application. */
 fun main(args: Array<String>) {
+    if (args.singleOrNull() == "--icons") {
+        application {
+            Window(onCloseRequest = ::exitApplication, title = "SportSauce · Иконки") {
+                SauceTheme {
+                    Surface(color = SauceTheme.colors.background) {
+                        SauceIconCatalog(Modifier.fillMaxSize().padding(SauceSpacing.extraLarge))
+                    }
+                }
+            }
+        }
+        return
+    }
     val output = File(args.firstOrNull() ?: "build/design-system").apply { mkdirs() }
     for (dark in listOf(false, true)) {
         val theme = if (dark) "dark" else "light"
@@ -19,7 +40,7 @@ fun main(args: Array<String>) {
             for (scale in listOf(1f, 2f)) {
                 val name = if (scale == 1f) mode else "$mode-large-text"
                 val width = if (scale == 1f) 440 else 390
-                val fullCatalogHeight = if (scale == 1f) 3900 else 9000
+                val fullCatalogHeight = if (scale == 1f) 5320 else 9200
                 renderCatalog(output, "$name.png", width, fullCatalogHeight, scale) {
                     SauceComponentCatalog(darkTheme = dark, blurEnabled = blur)
                 }

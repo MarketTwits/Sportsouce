@@ -250,8 +250,7 @@ fun SauceComponentCatalog(
                 }
                 CatalogTitle("Действия со стартом и оценки")
                 CatalogStartActionsAndReviews()
-                CatalogTitle("Иконки")
-                CatalogIcons()
+                SauceIconCatalog(Modifier.fillMaxWidth().height(if (largeText) 712.dp else 536.dp))
                 CatalogTitle("Панель комментариев и отзывов")
                 OnBackgroundCard { inner ->
                     Column(inner.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,26 +331,3 @@ private fun LightCatalogPreview() = SauceComponentCatalog(darkTheme = false)
 @Preview
 @Composable
 private fun DarkCatalogPreview() = SauceComponentCatalog(darkTheme = true)
-
-@Composable
-internal fun CatalogIcons() {
-    val icons = remember {
-        listOf(
-            SauceIcons.Search to "Поиск", SauceIcons.Close to "Закрыть",
-            SauceIcons.Back to "Назад", SauceIcons.Next to "Далее",
-            SauceIcons.User to "Профиль", SauceIcons.Trophy to "Результаты",
-            SauceIcons.Participants to "Участники", SauceIcons.Favorite to "Избранное",
-        )
-    }
-    Column {
-        for (size in listOf(14.dp, 16.dp, 20.dp, SauceSizes.icon)) {
-            FlowRow {
-                for ((icon, label) in icons) {
-                    Box(Modifier.size(SauceSizes.touchTarget), contentAlignment = Alignment.Center) {
-                        Icon(icon, label, Modifier.size(size), tint = SauceTheme.colors.textPrimary)
-                    }
-                }
-            }
-        }
-    }
-}

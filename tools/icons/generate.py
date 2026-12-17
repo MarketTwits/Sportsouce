@@ -100,6 +100,13 @@ def main():
     for symbol in sorted(symbols, key=lambda s: s.attrib['id']):
         lines.append('')
         lines.extend(render(symbol))
+    # Register factories so searching the catalog doesn't instantiate the full set.
+    names = [s.attrib['id'] for s in symbols]
+    names += [s.attrib['id'] + 'Filled' for s in symbols if s.get('data-filled') == 'true']
+    lines.extend(['}', '', 'internal val sauceIconCatalog: Map<String, () -> ImageVector> by lazy {', '    mapOf('])
+    for name in sorted(names, key=str.lower):
+        lines.append(f'        "{name}" to {{ SauceIcons.{name} }},')
+    lines.append('    )')
     DEST.write_text('\n'.join(lines + ['}', '']), encoding='utf-8')
 
 

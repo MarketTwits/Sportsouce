@@ -44,21 +44,18 @@ fun MemberScreenContent(
     membersLoading: Boolean = false,
     membersError: String? = null,
     onRetryMembers: () -> Unit = {},
+    showRequiredErrors: Boolean = false,
 ) {
     val selectedExistingMemberLabel = members.firstOrNull {
         if (statement.participantUserId != null) it.participantUserId == statement.participantUserId && it.source == statement.participantSource
         else it.name == statement.name && it.surname == statement.surname && it.birthday == statement.birthday
     }?.registrationLabel().orEmpty()
-    val nameValidation = validateName(statement.name)
-    val surnameValidation = validateSurname(statement.surname)
-    val patronymicError = statement.patronymicError()
-    val birthdayValidation = validateBirthday(statement.birthday)
-    val ageValidation = validateAge(statement.age)
-    val sexValidation = validateSex(statement.sex)
-    val cityValidation = validateCity(statement.city)
-    val teamValidation = validateTeam(statement.team)
-    val emailValidation = validateEmail(statement.email, statement.contactPerson)
-    val phoneValidation = validatePhone(statement.phone, statement.contactPerson)
+    fun showFeedback(value: String?) = showRequiredErrors || !value.isNullOrBlank()
+    val birthdayError = if (showFeedback(statement.birthday)) {
+        validateBirthday(statement.birthday).message ?: validateAge(statement.age).message
+    } else null
+    val cityValidation = if (showFeedback(statement.city)) validateCity(statement.city) else FieldValidation()
+    val teamValidation = if (showFeedback(statement.team)) validateTeam(statement.team) else FieldValidation()
     AdaptivePane {
         Column(
             modifier = modifier
@@ -166,8 +163,10 @@ fun MemberScreenContent(
 
                     OutlinedTextFieldBase(
                         label = "Имя",
+                        inputTransformation = PersonNameInput,
+                        placeholder = { Text(PersonFieldHints.Name) },
                         value = statement.name,
-                        errorMessage = nameValidation.message,
+                        errorMessage = if (showFeedback(statement.name)) validateName(statement.name).message else null,
                         leadingIcon = {
                             FieldLeadingIcon(SauceIcons.User)
                         },
@@ -178,8 +177,10 @@ fun MemberScreenContent(
 
                     OutlinedTextFieldBase(
                         label = "Фамилия",
+                        inputTransformation = PersonNameInput,
+                        placeholder = { Text(PersonFieldHints.Surname) },
                         value = statement.surname,
-                        errorMessage = surnameValidation.message,
+                        errorMessage = if (showFeedback(statement.surname)) validateSurname(statement.surname).message else null,
                         leadingIcon = {
                             FieldLeadingIcon(SauceIcons.User)
                         },
@@ -189,9 +190,11 @@ fun MemberScreenContent(
                     )
 
                     OutlinedTextFieldBase(
-                        label = if (statement.patronymicRequired) "Отчество *" else "Отчество",
+                        label = if (statement.patronymicRequired) "Отчество *" else "Отчество (необязательно)",
+                        inputTransformation = PersonNameInput,
+                        placeholder = { Text(PersonFieldHints.Patronymic) },
                         value = statement.patronymic.orEmpty(),
-                        errorMessage = patronymicError,
+                        errorMessage = if (showFeedback(statement.patronymic)) statement.patronymicError() else null,
                         leadingIcon = { FieldLeadingIcon(SauceIcons.User) },
                         onValueChange = { onValueChanged(statement.copy(patronymic = it)) },
                     )
@@ -203,9 +206,10 @@ fun MemberScreenContent(
                                 modifier = calendarModifier,
                                 isEnabled = false,
                                 label = "Дата рождения",
+                                placeholder = { Text(PersonFieldHints.Birthday) },
                                 value = statement.birthday,
-                                errorMessage = birthdayValidation.message ?: ageValidation.message,
-                                supportingText = if (birthdayValidation.isError || ageValidation.isError) null else ({
+                                errorMessage = birthdayError,
+                                supportingText = if (statement.birthday.isBlank() || birthdayError != null) null else ({
                                     Text(ageLabel(statement.getSaveAge()), style = MaterialTheme.typography.bodySmall,
                                         color = SauceTheme.colors.textSecondary)
                                 }),
@@ -225,9 +229,10 @@ fun MemberScreenContent(
                     ) {
                         OutlinedTextFieldBase(
                             label = "Пол",
+                            placeholder = { if (!showRequiredErrors) Text(PersonFieldHints.Sex) },
                             value = statement.sex,
                             isEnabled = false,
-                            errorMessage = sexValidation.message,
+                            errorMessage = if (showFeedback(statement.sex)) validateSex(statement.sex).message else null,
                             leadingIcon = {
                                 FieldLeadingIcon(SauceIcons.User)
                             }
@@ -267,8 +272,11 @@ fun MemberScreenContent(
 
                     OutlinedTextFieldBase(
                         label = "Почта",
+                        placeholder = { Text(PersonFieldHints.Email) },
                         value = statement.email,
-                        errorMessage = emailValidation.message,
+                        errorMessage = if (showFeedback(statement.email)) {
+                            validateEmail(statement.email, statement.contactPerson).message
+                        } else null,
                         leadingIcon = {
                             FieldLeadingIcon(SauceIcons.Mail)
                         },
@@ -280,8 +288,11 @@ fun MemberScreenContent(
 
                     OutlinePhoneTextFiled(
                         label = "Номер телефона",
+                        placeholder = PersonFieldHints.Phone,
                         value = statement.phone,
-                        errorMessage = phoneValidation.message,
+                        errorMessage = if (showFeedback(statement.phone)) {
+                            validatePhone(statement.phone, statement.contactPerson).message
+                        } else null,
                         leadingIcon = {
                             FieldLeadingIcon(SauceIcons.Phone)
                         },
@@ -348,7 +359,7 @@ private fun CityFiled(
         if (cityChecked) {
             OutlinedTextFieldBase(
                 label = "Город",
-                isEnabled = false,
+                placeholder = { Text("Например, Томск") },
                 value = statement.city,
                 errorMessage = validation.message,
                 leadingIcon = {
@@ -361,6 +372,7 @@ private fun CityFiled(
         } else {
             ItemsTextFiledDialog(
                 label = "Город",
+                placeholder = PersonFieldHints.City.takeUnless { validation.isError },
                 value = statement.city,
                 items = statement.cities.map { it.name },
                 leadingIcon = {
@@ -412,6 +424,7 @@ private fun TeamFiled(
         } else {
             ItemsTextFiledDialog(
                 label = "Команда",
+                placeholder = PersonFieldHints.Team.takeUnless { validation.isError },
                 value = statement.team,
                 items = statement.teams.map { it.name },
                 leadingIcon = {

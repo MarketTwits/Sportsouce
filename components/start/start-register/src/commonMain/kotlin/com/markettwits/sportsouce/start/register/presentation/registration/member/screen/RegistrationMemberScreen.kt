@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
@@ -38,6 +39,7 @@ fun RegistrationMemberScreen(
     val isInProfile = state.value.isPresentInProfileMembers(state.members)
     val isAddToProfileEnabled =
         isFormValid && !isInProfile && !state.isAddMemberLoading
+    var showRequiredErrors by rememberSaveable(state.userNumber) { mutableStateOf(false) }
     val snackBarHostState = remember { SnackbarHostState() }
     Scaffold(
         modifier = modifier,
@@ -49,7 +51,10 @@ fun RegistrationMemberScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     enabled = isFormValid && state.isSelectedTeamAvailable,
                     onClickContinue = { component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue) },
-                    onClickDisabled = { component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue) },
+                    onClickDisabled = {
+                        showRequiredErrors = true
+                        component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue)
+                    },
                 )
             }
         },
@@ -63,6 +68,7 @@ fun RegistrationMemberScreen(
         MemberScreenContent(
             modifier = Modifier.padding(it).consumeWindowInsets(it),
             userNumber = state.userNumber,
+            showRequiredErrors = showRequiredErrors,
             statement = state.value,
             members = state.members,
             membersLoading = state.membersLoading,

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.textField.PersonFieldHints
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -96,6 +97,7 @@ internal fun AddMemberToProfileDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextFieldBase(
                         label = "Почта",
+                        placeholder = { Text(PersonFieldHints.Email) },
                         value = email,
                         isError = isEmailInvalid,
                         supportingText = if (isEmailInvalid) {
@@ -112,6 +114,7 @@ internal fun AddMemberToProfileDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinePhoneTextFiled(
                         label = "Номер телефона",
+                        placeholder = PersonFieldHints.Phone,
                         value = phone,
                         isError = isPhoneInvalid,
                         supportingText = if (isPhoneInvalid) {

@@ -21,6 +21,9 @@ object SauceSizes {
     val compactButtonSurface = 36.dp
     val wideFilterBreakpoint = 1024.dp
     val filterPanelWidth = 384.dp
+    val authFormMaxWidth = 512.dp
+    val authLogoWidth = 160.dp
+    val authLogoHeight = 60.dp
 }
 
 object SauceShapes {

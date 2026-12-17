@@ -58,6 +58,7 @@ internal fun CalendarDateDialog(
     clearable: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Long?) -> Unit,
+    allowFutureDates: Boolean = true,
 ) {
     val colors = SauceTheme.colors
     val keyboard = LocalSoftwareKeyboardController.current
@@ -66,7 +67,8 @@ internal fun CalendarDateDialog(
     val input = rememberTextFieldState(initialSelectedDateMillis?.let(::calendarDateText)?.filter(Char::isDigit).orEmpty())
     val raw = input.text.toString()
     val formatted = calendarInputText(raw)
-    val selected = calendarDateMillis(formatted, yearRange)
+    val candidate = calendarDateMillis(formatted, yearRange)
+    val selected = candidate?.takeIf { allowFutureDates || calendarDate(it) <= today }
     var year by rememberSaveable { mutableIntStateOf(initial.year.coerceIn(yearRange)) }
     var month by rememberSaveable { mutableIntStateOf(initial.month.number) }
     var yearPage by rememberSaveable { mutableIntStateOf(year / 12 * 12) }
@@ -129,7 +131,8 @@ internal fun CalendarDateDialog(
                             val next = when (mode) {
                                 "years" -> yearPage + 12 <= yearRange.last
                                 "months" -> year < yearRange.last
-                                else -> year < yearRange.last || month < 12
+                                else -> (year < yearRange.last || month < 12) &&
+                                    (allowFutureDates || year < today.year || month < today.month.number)
                             }
                             fun move(direction: Int) {
                                 when (mode) {
@@ -154,6 +157,7 @@ internal fun CalendarDateDialog(
                         if (mode == "input") {
                             val errorMessage = when {
                                 raw.length < 8 || selected != null -> null
+                                candidate != null -> "Дата не может быть в будущем"
                                 calendarDateMillis(formatted, 1..9999) == null -> "Введите существующую дату"
                                 else -> "Выберите год с ${yearRange.first} по ${yearRange.last}"
                             }
@@ -195,7 +199,7 @@ internal fun CalendarDateDialog(
                                 "years" -> CalendarChoices((yearPage..yearPage + 11).toList(), { it.toString() },
                                     { it == year }, { it in yearRange }) { year = it; page = "months" }
                                 "months" -> CalendarChoices((1..12).toList(), { shortMonths[it - 1] },
-                                    { it == month }, { true }) { month = it; page = "days" }
+                                    { it == month }, { allowFutureDates || year < today.year || it <= today.month.number }) { month = it; page = "days" }
                                 else -> {
                                     Row(Modifier.fillMaxWidth()) {
                                         listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { label ->
@@ -212,7 +216,7 @@ internal fun CalendarDateDialog(
                                                     val date = start.plus(DatePeriod(days = row * 7 + column))
                                                     CalendarCell(date.day.toString(), Modifier.weight(1f),
                                                         selected = selectedDay == date,
-                                                        enabled = date.year in yearRange,
+                                                        enabled = date.year in yearRange && (allowFutureDates || date <= today),
                                                         muted = date.month != visibleMonth.month,
                                                         today = date == today,
                                                         description = calendarDateDescription(date),

@@ -21,6 +21,7 @@ fun CalendarTextFiled(
     clearable: Boolean = false,
     textFiled: @Composable (Modifier) -> Unit,
     yearRange: IntRange = 1925..Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year,
+    allowFutureDates: Boolean = true,
     onValueChanged: (String) -> Unit,
 ) {
     var openDialog by rememberSaveable { mutableStateOf(false) }
@@ -32,6 +33,7 @@ fun CalendarTextFiled(
     if (openDialog && enabled) CalendarDateDialog(
         initialSelectedDateMillis = initialDate,
         yearRange = yearRange,
+        allowFutureDates = allowFutureDates,
         clearable = clearable,
         onDismiss = { openDialog = false },
         onConfirm = { selected ->

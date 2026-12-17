@@ -18,6 +18,7 @@ import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.progress.SauceLinearProgressIndicator
 import com.markettwits.core_ui.items.components.selection.SauceSwitchRow
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.PersonNameInput
 import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
@@ -25,6 +26,40 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProductionFieldBridgeTest {
+    @Test
+    fun personNamesCapitalizeOnlyTheInitialWithoutChangingStoredValuesOrTheCursor() {
+        var value by mutableStateOf("")
+        ImageComposeScene(width = 320, height = 150) {
+            SauceTheme {
+                OutlinedTextFieldBase(label = "Фамилия", value = value,
+                    inputTransformation = PersonNameInput, onValueChange = { value = it })
+            }
+        }.use { scene ->
+            fun field() = scene.nodes().single { it.config.contains(SemanticsProperties.EditableText) }.config
+            scene.settle()
+            assertTrue(field()[SemanticsActions.RequestFocus].action!!.invoke())
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("ё")))
+            scene.settle()
+            assertEquals("Ё", value)
+            assertEquals(1, field()[SemanticsProperties.TextSelectionRange].end)
+            assertTrue(field()[SemanticsActions.InsertTextAtCursor].action!!.invoke(AnnotatedString("жов")))
+            scene.settle()
+            assertEquals("Ёжов", value)
+            assertTrue(field()[SemanticsActions.SetText].action!!.invoke(AnnotatedString("  анна-Мария")))
+            scene.settle()
+            assertEquals("  Анна-Мария", value)
+            assertTrue(field()[SemanticsActions.SetText].action!!.invoke(AnnotatedString("mcDonald")))
+            scene.settle()
+            assertEquals("McDonald", value)
+            assertTrue(field()[SemanticsActions.SetText].action!!.invoke(AnnotatedString("")))
+            scene.settle()
+            assertEquals("", value)
+            value = "из профиля"
+            scene.settle()
+            assertEquals("из профиля", field()[SemanticsProperties.EditableText].text)
+        }
+    }
+
     @Test
     fun lateStoreEchoDoesNotOverwriteNewerTyping() {
         var value by mutableStateOf("")

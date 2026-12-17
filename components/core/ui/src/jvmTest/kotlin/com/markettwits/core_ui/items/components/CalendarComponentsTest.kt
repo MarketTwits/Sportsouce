@@ -146,6 +146,31 @@ class CalendarComponentsTest {
     }
 
     @Test
+    fun birthdayInputRejectsFutureDatesEvenWithinTheAllowedYearRange() {
+        ImageComposeScene(width = 440, height = 800) {
+            TestTheme(false) {
+                CalendarTextFiled(
+                    textFiled = { OutlinedTextFieldBase(it, "Дата", "", isEnabled = false, onValueChange = {}) },
+                    yearRange = 1925..2099,
+                    allowFutureDates = false,
+                    onValueChanged = { error("Future date was accepted") },
+                )
+            }
+        }.use { scene ->
+            settle(scene)
+            scene.open()
+            scene.tap(scene.nodes().first { it.config.contains(SemanticsActions.OnClick) &&
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Ввести дату") == true })
+            settle(scene)
+            val input = scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
+            assertEquals(true, input.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("31122099")))
+            settle(scene)
+            assertTrue(scene.button("ОК").config.contains(SemanticsProperties.Disabled))
+            assertTrue(scene.nodes().any { "Дата не может быть в будущем" in it.texts() })
+        }
+    }
+
+    @Test
     fun formattingNeverMovesTheSelectedCalendarDayToAnotherTimeZone() {
         val original = java.util.TimeZone.getDefault()
         try {

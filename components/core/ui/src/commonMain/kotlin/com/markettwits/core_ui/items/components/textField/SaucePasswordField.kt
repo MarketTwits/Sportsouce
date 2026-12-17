@@ -53,7 +53,7 @@ fun SaucePasswordField(
                     IconButton(enabled = enabled, onClick = { visible = !visible }) {
                         Icon(
                             imageVector = if (visible) SauceIcons.Eye else SauceIcons.EyeOff,
-                            contentDescription = if (visible) "Hide password" else "Show password",
+                            contentDescription = if (visible) "Скрыть пароль" else "Показать пароль",
                             tint = if (visibilityIconTint == Color.Unspecified) LocalContentColor.current else visibilityIconTint,
                         )
                     }

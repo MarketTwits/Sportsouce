@@ -34,6 +34,7 @@ fun OutlinePhoneTextFiled(
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
     onKeyboardAction: KeyboardActionHandler? = null,
     errorMessage: String? = null,
+    placeholder: String? = null,
     onValueChange: (String) -> Unit,
 ) {
     val errorText = errorMessage?.takeIf { it.isNotBlank() }
@@ -50,6 +51,7 @@ fun OutlinePhoneTextFiled(
                 modifier = fieldModifier.semantics { contentType = ContentType.PhoneNumber },
                 enabled = isEnabled,
                 textStyle = MaterialTheme.typography.bodyLarge,
+                placeholder = placeholder?.let { { Text(it) } },
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
                 supportingText = errorText?.let { message -> @Composable { Text(message) } } ?: supportingText,

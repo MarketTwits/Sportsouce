@@ -103,11 +103,11 @@ class PhoneFieldInteractionTest {
             assertEquals("test-password", value)
             assertTrue(scene.field().config.contains(SemanticsProperties.Password))
             assertEquals("•".repeat(value.length), scene.renderedFieldText())
-            val show = scene.nodes().first { "Show password" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            val show = scene.nodes().first { "Показать пароль" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
             assertTrue(show.config[SemanticsActions.OnClick].action!!.invoke())
             settle(scene)
             assertEquals(value, scene.renderedFieldText())
-            val hide = scene.nodes().first { "Hide password" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            val hide = scene.nodes().first { "Скрыть пароль" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
             assertTrue(hide.config[SemanticsActions.OnClick].action!!.invoke())
             settle(scene)
             assertEquals("•".repeat(value.length), scene.renderedFieldText())

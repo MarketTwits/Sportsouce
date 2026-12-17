@@ -3,6 +3,7 @@ require 'yaml'
 require 'tmpdir'
 require 'fileutils'
 require 'open3'
+require 'base64'
 
 class AndroidReleaseWorkflowTest < Minitest::Test
   def setup
@@ -41,6 +42,120 @@ class AndroidReleaseWorkflowTest < Minitest::Test
       assert status.success?, stderr
       assert_equal env.fetch('SPORTSAUCE_PROD_CONFIG') + "\n", File.read(File.join(dir, 'secrets.properties'))
       assert_equal env.fetch('SPORTSAUCE_DEV_CONFIG') + "\n", File.read(File.join(dir, 'secrets.dev.properties'))
+    end
+  end
+
+  def test_android_signing_uses_the_same_base64_format_for_dev_and_prod
+    dev = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml')).fetch('jobs').fetch('android')
+    jobs = [dev, @jobs.fetch('build-android-github-release'), @jobs.fetch('build-android-google-play-release')]
+    jobs.each do |job|
+      is_dev = job.equal?(dev)
+      prefix = is_dev ? 'SPORTSAUCE_DEV_' : 'SPORTSAUCE_ANDROID_'
+      config = is_dev ? 'secrets.dev.properties' : 'secrets.properties'
+      step = job.fetch('steps').find { |s| s.fetch('env', {}).key?(prefix + 'KEY_ALIAS') }
+      env = step.fetch('env').keys.to_h { |name| [name, 'fixture'] }
+      env[prefix + (is_dev ? 'KEYSTORE_BASE64' : 'STORE_FILE')] = Base64.strict_encode64('fixture-keystore')
+      properties = { 'storePassword64' => 'STORE_PASSWORD', 'keyAlias64' => 'KEY_ALIAS', 'keyPassword64' => 'KEY_PASSWORD' }
+      properties.each_value { |key| env[prefix + key] = Base64.strict_encode64("test #{key}=$!") }
+      Dir.mktmpdir do |dir|
+        env['RUNNER_TEMP'] = dir
+        setup = step.fetch('run').split(/if \[\[ "\$PLATFORM"|\.\/gradlew/, 2).first
+        # Inspect the fixture before the Dev step's EXIT trap removes it.
+        check = <<~BASH
+          cat #{config}
+          test "$(cat "$(sed -n 's/^storeFile=//p' #{config})")" = fixture-keystore
+        BASH
+        output, stderr, status = Open3.capture3(env, 'bash', '-c', setup + check, chdir: dir)
+        assert status.success?, stderr
+        values = output.lines.map { |line| line.chomp.split('=', 2) }.to_h
+        properties.each { |property, key| assert_equal env.fetch(prefix + key), values.fetch(property) }
+      end
+    end
+  end
+
+  def test_dev_play_only_publishes_the_verified_dev_bundle_on_explicit_dispatch
+    workflow = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml'))
+    triggers = workflow['on'] || workflow.fetch(true) # YAML 1.1
+    assert_equal ['workflow_dispatch'], triggers.keys
+    platform = triggers.fetch('workflow_dispatch').fetch('inputs').fetch('platform')
+    assert_equal 'android', platform.fetch('default')
+    assert_includes platform.fetch('options'), 'android-play-bundle'
+    assert_includes platform.fetch('options'), 'android-play-internal'
+    assert_equal 'read', workflow.dig('permissions', 'contents')
+    jobs = workflow.fetch('jobs')
+    android = jobs.fetch('android')
+    assert_includes android.fetch('if'), "inputs.platform == 'android-play-bundle'"
+    deploy = jobs.fetch('deploy-dev-internal')
+    assert_equal "github.event_name == 'workflow_dispatch' && inputs.platform == 'android-play-internal'", deploy.fetch('if')
+    assert_equal %w[prepare android], deploy.fetch('needs')
+    refute deploy.dig('concurrency', 'cancel-in-progress')
+    refute_includes workflow.to_s, 'secrets.SPORTSAUCE_PACKAGE_NAME'
+    jobs.except('deploy-dev-internal').each_value do |job|
+      refute_includes job.to_s, 'SPORTSAUCE_SERVICE_ACCOUNT_JSON'
+      refute_includes job.to_s, 'upload-google-play'
+    end
+    steps = android.fetch('steps')
+    build = steps.find { |step| step.fetch('run', '').include?('bundleDevGooglePlayRelease') }
+    assert_equal '${{ inputs.platform }}', build.dig('env', 'PLATFORM')
+    script = build.fetch('run')
+    assert_includes script, 'verify_android_manifest.py devGooglePlayRelease --verify-tracer'
+    assert_includes script, 'verify_play_updater_mapping.py'
+    assert_includes script, 'jarsigner -verify'
+    assert_includes script, 'keytool'
+    refute_includes script, 'bundleProd'
+    assert Open3.capture3('bash', '-n', stdin_data: script).last.success?
+    artifact = steps.find { |s| s.dig('with', 'path') == 'play-dev/' }
+    assert_operator steps.index(build), :<, steps.index(artifact)
+    assert_equal 'actions/upload-artifact@v4', artifact.fetch('uses')
+    assert_equal "inputs.platform == 'android-play-bundle' || inputs.platform == 'android-play-internal'", artifact.fetch('if')
+    assert_equal 'error', artifact.dig('with', 'if-no-files-found')
+    publish_steps = deploy.fetch('steps')
+    assert_equal artifact.dig('with', 'name'), publish_steps.first.dig('with', 'name')
+    upload = publish_steps.find { |s| s.fetch('uses', '').start_with?('r0adkll/upload-google-play@') }
+    assert_equal 'com.markettwits.sportsouce.dev', upload.dig('with', 'packageName')
+    assert_equal 'internal', upload.dig('with', 'track')
+    assert_equal 'completed', upload.dig('with', 'status')
+    assert_equal 'play-dev/app-android-dev-googlePlay-release.aab', upload.dig('with', 'releaseFiles')
+    assert_equal 'always()', publish_steps.last.fetch('if')
+  end
+
+  def test_dev_bundle_verification_skips_mapping_upload_and_requires_tracer
+    android = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml')).fetch('jobs').fetch('android')
+    step = android.fetch('steps').find { |s| s.fetch('run', '').include?('bundleDevGooglePlayRelease') }
+    env = step.fetch('env').keys.to_h { |name| [name, Base64.strict_encode64('fixture')] }
+    Dir.mktmpdir do |dir|
+      env['RUNNER_TEMP'] = dir
+      env['PLATFORM'] = 'android-play-bundle'
+      # Stop at the Gradle invocation to inspect its arguments without building or uploading.
+      wrapper = File.join(dir, 'gradlew')
+      File.write(wrapper, "#!/bin/bash\nprintf '%s\\n' \"$@\"\nexit 42\n")
+      FileUtils.chmod(0o700, wrapper)
+      out, err, status = Open3.capture3(env, 'bash', '-c', step.fetch('run'), chdir: dir)
+      assert_equal 42, status.exitstatus, err
+      assert_equal %w[:instances:app-android:bundleDevGooglePlayRelease --no-configuration-cache
+                      -x :instances:app-android:uploadTracerMappingForDevGooglePlayRelease], out.lines.map(&:chomp)
+      refute File.exist?(File.join(dir, 'sportsauce-dev.jks'))
+      refute File.exist?(File.join(dir, 'secrets.dev.properties'))
+
+      %w[SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN].each do |name|
+        out, err, status = Open3.capture3(env.merge(name => ''), 'bash', '-c', step.fetch('run'), chdir: dir)
+        assert_equal 1, status.exitstatus, err
+        assert_includes out, name
+      end
+    end
+  end
+
+  def test_dev_play_rejects_an_unexpected_service_account_without_logging_key
+    jobs = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml')).fetch('jobs')
+    step = jobs.fetch('deploy-dev-internal').fetch('steps').find { |s| s.dig('env', 'PLAY_KEY_BASE64') }
+    assert_equal '${{ secrets.SPORTSAUCE_SERVICE_ACCOUNT_JSON }}', step.dig('env', 'PLAY_KEY_BASE64')
+    Dir.mktmpdir do |dir|
+      fixture = '{"type":"service_account","client_email":"other@example.org","private_key":"-----BEGIN PRIVATE KEY-----fixture"}'
+      env = { 'RUNNER_TEMP' => dir, 'PLAY_KEY_BASE64' => Base64.strict_encode64(fixture) }
+      out, err, status = Open3.capture3(env, 'bash', '-c', step.fetch('run'), chdir: dir)
+      refute status.success?
+      assert_includes out, 'differs from the verified release account'
+      refute_includes out + err, 'fixture'
     end
   end
 

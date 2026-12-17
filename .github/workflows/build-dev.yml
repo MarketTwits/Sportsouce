@@ -1,23 +1,22 @@
 name: Build Dev
+run-name: Build Dev · ${{ inputs.platform }} · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Packages to build for the selected branch or tag
+        description: Only android-play-internal publishes to Google Play. All other options build artifacts only.
         type: choice
         options:
           - android
           - desktop
           - both
+          - android-play-bundle
+          - android-play-internal
         default: android
 
 permissions:
   contents: read
-
-env:
-  SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
-  SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
 
 jobs:
   prepare:
@@ -30,9 +29,16 @@ jobs:
       - name: Extract version info
         id: version
         run: python3 .github/scripts/read_app_version.py >> "$GITHUB_OUTPUT"
+      - name: Test Dev AAB workflow and validators
+        if: inputs.platform == 'android-play-bundle' || inputs.platform == 'android-play-internal'
+        run: |
+          ruby .github/scripts/test_android_release_workflow.rb
+          python3 -m unittest discover -s .github/scripts -p 'test_verify_android_manifest.py'
+          python3 -m unittest discover -s .github/scripts -p 'test_play_updater_mapping.py'
+          python3 -m unittest discover -s .github/scripts -p 'test_generate_update_notes.py'
 
   android:
-    if: inputs.platform == 'android' || inputs.platform == 'both'
+    if: inputs.platform == 'android' || inputs.platform == 'both' || inputs.platform == 'android-play-bundle' || inputs.platform == 'android-play-internal'
     needs: prepare
     runs-on: ubuntu-latest
     env:
@@ -41,6 +47,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.1
       - uses: ./.github/actions/configure-sportsauce
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,8 +57,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK used by Gradle
         run: sdkmanager --install 'platforms;android-37.1' 'build-tools;37.0.0'
-      - name: Build signed Dev APK
+      - name: Build and verify signed Dev Android package
         env:
+          PLATFORM: ${{ inputs.platform }}
           SPORTSAUCE_DEV_KEYSTORE_BASE64: ${{ secrets.SPORTSAUCE_DEV_KEYSTORE_BASE64 }}
           SPORTSAUCE_DEV_STORE_PASSWORD: ${{ secrets.SPORTSAUCE_DEV_STORE_PASSWORD }}
           SPORTSAUCE_DEV_KEY_ALIAS: ${{ secrets.SPORTSAUCE_DEV_KEY_ALIAS }}
@@ -60,21 +70,56 @@ jobs:
           set -euo pipefail
           for name in SPORTSAUCE_DEV_KEYSTORE_BASE64 SPORTSAUCE_DEV_STORE_PASSWORD SPORTSAUCE_DEV_KEY_ALIAS SPORTSAUCE_DEV_KEY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Set the GitHub Actions secret $name before building the Dev APK in CI"
+              echo "::error::Set the GitHub Actions secret $name before building Android Dev in CI"
               exit 1
             fi
           done
           umask 077
           dev_keystore="$RUNNER_TEMP/sportsauce-dev.jks"
           trap 'rm -f "$dev_keystore" secrets.dev.properties' EXIT
+          # As in Prod, decode only the keystore. Gradle decodes the three *64 properties.
           printf '%s' "$SPORTSAUCE_DEV_KEYSTORE_BASE64" | base64 --decode > "$dev_keystore"
           printf '%s\n' \
             "storeFile=$dev_keystore" \
-            "storePassword64=$(printf '%s' "$SPORTSAUCE_DEV_STORE_PASSWORD" | base64 -w0)" \
-            "keyAlias64=$(printf '%s' "$SPORTSAUCE_DEV_KEY_ALIAS" | base64 -w0)" \
-            "keyPassword64=$(printf '%s' "$SPORTSAUCE_DEV_KEY_PASSWORD" | base64 -w0)" \
+            "storePassword64=$SPORTSAUCE_DEV_STORE_PASSWORD" \
+            "keyAlias64=$SPORTSAUCE_DEV_KEY_ALIAS" \
+            "keyPassword64=$SPORTSAUCE_DEV_KEY_PASSWORD" \
             "tracer.application.token=$SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN" \
             "tracer.plugin.token=$SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN" >> secrets.dev.properties
+          if [[ "$PLATFORM" == android-play-bundle || "$PLATFORM" == android-play-internal ]]; then
+            for name in SPORTSAUCE_DEV_TRACER_APPLICATION_TOKEN SPORTSAUCE_DEV_TRACER_PLUGIN_TOKEN; do
+              if [[ -z "${!name}" ]]; then
+                echo "::error::Set the GitHub Actions secret $name before building the Dev AAB"
+                exit 1
+              fi
+            done
+            args=(:instances:app-android:bundleDevGooglePlayRelease --no-configuration-cache)
+            if [[ "$PLATFORM" == android-play-bundle ]]; then
+              args+=(-x :instances:app-android:uploadTracerMappingForDevGooglePlayRelease)
+            fi
+            ./gradlew "${args[@]}"
+            python3 .github/scripts/verify_android_manifest.py devGooglePlayRelease --verify-tracer
+            python3 .github/scripts/verify_play_updater_mapping.py instances/app-android/build/outputs/mapping/devGooglePlayRelease/mapping.txt
+            aab=instances/app-android/build/outputs/bundle/devGooglePlayRelease/app-android-dev-googlePlay-release.aab
+            jarsigner -verify "$aab"
+            keytool -J-Duser.language=en -printcert -jarfile "$aab" > "$RUNNER_TEMP/dev-cert.txt"
+            grep -Fq 'SHA256: BF:15:28:0C:F8:55:21:2C:2F:F7:E9:7B:79:BD:A0:27:EA:B8:D3:BA:A8:D5:7D:51:AC:1F:7C:B0:AA:C6:BC:57' "$RUNNER_TEMP/dev-cert.txt" || {
+              echo "::error::Unexpected Dev upload certificate"
+              exit 1
+            }
+            mkdir -p play-dev/whatsnew
+            cp "$aab" play-dev/
+            python3 .github/scripts/generate_update_notes.py --google-play --version "$VERSION_NAME" --output "$RUNNER_TEMP/play-notes"
+            cp "$RUNNER_TEMP/play-notes/whatsnew-ru-RU" play-dev/whatsnew/
+            {
+              printf 'Dev AAB %s-dev · build %s · `%s`\n\n' "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA"
+              printf 'SHA-256 · `%s`\n\n' "$(shasum -a 256 "$aab" | cut -d ' ' -f1)"
+              if [[ "$PLATFORM" == android-play-bundle ]]; then
+                echo 'Verification only. Google Play deployment and Tracer mapping upload are disabled.'
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           ./gradlew :instances:app-android:assembleDevGithubRelease --no-configuration-cache
           apk="instances/app-android/build/outputs/apk/devGithub/release/Sportsauce-$VERSION_NAME-dev-$VERSION_CODE.apk"
           build_tools="$ANDROID_HOME/build-tools/37.0.0"
@@ -85,11 +130,63 @@ jobs:
             --version "$VERSION_NAME" --build "$VERSION_CODE"
           printf 'Android %s-dev · build %s · `%s`\n' "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: inputs.platform == 'android' || inputs.platform == 'both'
         with:
           name: android-${{ env.VERSION_NAME }}-dev-${{ env.VERSION_CODE }}-${{ github.sha }}
           path: instances/app-android/build/outputs/apk/devGithub/release/Sportsauce-${{ env.VERSION_NAME }}-dev-${{ env.VERSION_CODE }}.apk
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: inputs.platform == 'android-play-bundle' || inputs.platform == 'android-play-internal'
+        with:
+          name: dev-play-${{ github.sha }}
+          path: play-dev/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-dev-internal:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'android-play-internal'
+    needs: [prepare, android]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: sportsauce-dev-play-internal
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev-play-${{ github.sha }}
+          path: play-dev
+      - name: Validate Play service account
+        env:
+          PLAY_KEY_BASE64: ${{ secrets.SPORTSAUCE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/dev-play-account.json"
+          printf '%s' "$PLAY_KEY_BASE64" | base64 --decode > "$key"
+          jq -e '.type == "service_account" and (.client_email | type == "string") and (.private_key | startswith("-----BEGIN PRIVATE KEY-----"))' "$key" > /dev/null || {
+            echo "::error::Unexpected Google Play service account"
+            exit 1
+          }
+          # Pin the Play Console account without putting its address in the public repository.
+          account_hash=$(jq -jr '.client_email' "$key" | shasum -a 256 | cut -d ' ' -f1)
+          if [[ "$account_hash" != "4d4cc14aaf3909311165cb9787b6ed139b4ef0ca7a3c6b076dd6a8923996d46f" ]]; then
+            echo "::error::Google Play account differs from the verified release account"
+            exit 1
+          fi
+      - name: Publish Dev to Internal testing
+        uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb # v1.1.3
+        with:
+          serviceAccountJson: ${{ runner.temp }}/dev-play-account.json
+          packageName: com.markettwits.sportsouce.dev
+          releaseFiles: play-dev/app-android-dev-googlePlay-release.aab
+          track: internal
+          status: completed
+          whatsNewDirectory: play-dev/whatsnew/
+          releaseName: ${{ needs.prepare.outputs.version_name }}-dev (${{ needs.prepare.outputs.version_code }})
+      - name: Remove Play credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dev-play-account.json"
 
   desktop:
     if: inputs.platform == 'desktop' || inputs.platform == 'both'
@@ -110,6 +207,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.1
       - uses: ./.github/actions/configure-sportsauce
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -8,6 +8,16 @@
 
 Публичный тег формируется как `versionName.versionCode`, например `2.1.0.10425`. Dev можно собирать из той же ревизии через **Build Dev** и скачивать из артефактов Actions. Установленные GitHub-сборки со старым источником обновлений можно обновить вручную через [страницу релизов](https://github.com/MarketTwits/Sportsouce/releases).
 
+## Проверка Dev AAB без публикации
+
+В **Actions → Build Dev → Run workflow** выберите ветку или тег и `platform = android-play-bundle`. Для ручного запуска файл `.github/workflows/build-dev.yml` должен присутствовать в основной ветке `dev`.
+
+Успешная проверка означает, что задания `prepare` и `android` прошли, а `deploy-dev-internal` пропущено. Сборка проверяет пакет `com.markettwits.sportsouce.dev`, версию, название «Спорт Союз Дев», конфигурацию Tracer, отсутствие APK-установщика в манифесте и R8 mapping, подпись и сертификат Dev. Загрузка mapping в Tracer отключена. Данные сервисного аккаунта Play для проверки не нужны.
+
+В сводке запуска указан SHA-256 файла AAB. Артефакт `dev-play-<SHA коммита>` хранится 7 дней и содержит подписанный `app-android-dev-googlePlay-release.aab` и `whatsnew/whatsnew-ru-RU`.
+
+**Режим `android-play-internal` публикует сборку в Google Play Internal testing.** Выбирайте его только для выпуска.
+
 ## Язык списка изменений
 
 Публичный GitHub release body остаётся английским и формируется из `whatsnew-en-US`, как раньше. Это редакционный текст страницы GitHub; он не является запасным русским текстом приложения.

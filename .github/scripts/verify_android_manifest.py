@@ -10,6 +10,7 @@ from read_app_version import read_version
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 CHANNELS = {
     "devGithubRelease": ("github", True),
+    "devGooglePlayRelease": ("googlePlay", False),
     "prodGithubRelease": ("github", True),
     "prodGooglePlayRelease": ("googlePlay", False),
 }
@@ -48,6 +49,8 @@ def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], webs
     package = "com.markettwits.sportsouce" + (".dev" if is_dev else "")
     if manifest.get("package") != package:
         raise ValueError(f"Unexpected package for {variant}")
+    if variant == "devGooglePlayRelease" and manifest.find("application").get(ANDROID + "label") != "Спорт Союз Дев":
+        raise ValueError(f"Unexpected app label for {variant}")
 
     version_name, version_code = app_version
     expected_name = version_name + ("-dev" if is_dev else "")
@@ -75,7 +78,7 @@ def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], webs
 
     ports = [entry.get(ANDROID + "value") for entry in manifest.findall("./application/meta-data")
              if entry.get(ANDROID + "name") == "com.markettwits.selfupdater.DEV_PORT"]
-    if is_dev:
+    if is_dev and expects_install_permission:
         if len(ports) != 1 or ports[0] is None or (
                 ports[0] != "0" and (not ports[0].isdecimal() or not 1024 <= int(ports[0]) <= 65535)):
             raise ValueError(f"Unexpected Dev update port for {variant}")

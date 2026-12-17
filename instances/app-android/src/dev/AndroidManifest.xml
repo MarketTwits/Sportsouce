@@ -5,8 +5,5 @@
             android:icon="@mipmap/ic_launcher_dev"
             android:roundIcon="@mipmap/ic_launcher_dev"
             tools:replace="android:icon,android:roundIcon">
-        <meta-data
-                android:name="com.markettwits.selfupdater.DEV_PORT"
-                android:value="${sportsauceDevUpdatePort}"/>
     </application>
 </manifest>

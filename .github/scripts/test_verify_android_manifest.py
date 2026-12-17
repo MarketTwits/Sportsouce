@@ -23,12 +23,13 @@ class VerifyManifestTest(unittest.TestCase):
                 package = "com.markettwits.sportsouce" + (".dev" if dev else "")
                 version_name = "2.1.0-dev" if dev else "2.1.0"
                 host = "dev.sportsauce.ru" if dev else "sportsauce.ru"
+                label = ' android:label="Спорт Союз Дев"' if dev and channel == "googlePlay" else ""
                 manifest.write_text(
                     f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}" '
                     f'android:versionName="{version_name}" android:versionCode="{version_code}">'
                     + ('<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>' if permission else '')
-                    + f'<application><meta-data android:name="com.markettwits.selfupdater.CHANNEL" android:value="{channel}"/>'
-                    + ('<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/>' if dev else '')
+                    + f'<application{label}><meta-data android:name="com.markettwits.selfupdater.CHANNEL" android:value="{channel}"/>'
+                    + ('<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/>' if dev and channel == "github" else '')
                     + '<activity><intent-filter android:autoVerify="true">'
                     + f'<data android:scheme="https" android:host="{host}"/>'
                     + '<data android:path="/shop"/><data android:path="/shop/"/>'
@@ -71,6 +72,22 @@ class VerifyManifestTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
+            write("googlePlay", False, False, dev=True)
+            verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
+            valid = manifest.read_text()
+            for invalid in (
+                valid.replace(".sportsouce.dev", ".sportsouce"),
+                valid.replace("2.1.0-dev", "2.1.0"),
+                valid.replace("dev.sportsauce.ru", "sportsauce.ru"),
+                valid.replace("Спорт Союз Дев", "SportSauce Dev"),
+                valid.replace("</application>", '<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/></application>'),
+            ):
+                manifest.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
+            write("github", True, True, dev=True)
+            with self.assertRaises(ValueError):
+                verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
 
     def test_tracer_checks_environment_without_exposing_credentials(self):
         with tempfile.TemporaryDirectory() as directory:

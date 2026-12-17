@@ -8,7 +8,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val localDevSigning = android.signingConfigs.findByName("dev") ?: android.signingConfigs.getByName("debug")
+val devSigning = android.signingConfigs.findByName("dev")
+val localDevSigning = devSigning ?: android.signingConfigs.getByName("debug")
 val devConfig = sportsauceConfig("dev")
 val devWebsiteHost = URI(devConfig.getProperty("com.sportsauce.website")).host.lowercase()
 val prodWebsiteHost = URI(sportsauceConfig("prod").getProperty("com.sportsauce.website")).host.lowercase()
@@ -40,10 +41,13 @@ android {
 
 androidComponents {
     beforeVariants(selector().withFlavor("environment" to "dev").withFlavor("distribution" to "googlePlay")) {
-        it.enable = false
+        it.enable = it.buildType == "release" && devSigning != null
     }
     onVariants(selector().withFlavor("environment" to "dev")) {
         it.signingConfig?.from(localDevSigning)
+        if (it.productFlavors.contains("distribution" to "googlePlay")) {
+            it.manifestPlaceholders.put("sportsauceAppLabel", "Спорт Союз Дев")
+        }
     }
 }
 

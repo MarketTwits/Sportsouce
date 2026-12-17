@@ -20,6 +20,7 @@ private val releaseTracer = mapOf(
     "prodGithubRelease" to prodTracer,
     "prodGooglePlayRelease" to prodTracer,
     "devGithubRelease" to devTracer,
+    "devGooglePlayRelease" to devTracer,
 )
 
 configure<ApplicationExtension> {

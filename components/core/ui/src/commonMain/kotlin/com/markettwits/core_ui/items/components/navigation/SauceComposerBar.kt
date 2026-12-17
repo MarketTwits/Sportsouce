@@ -293,7 +293,7 @@ fun SauceComposerInput(
                         enabled = effectiveCanSend,
                         interactionSource = sendInteractions,
                         modifier = Modifier
-                            .padding(4.dp)
+                            .padding(vertical = SauceSpacing.extraSmall)
                             .size(SauceSizes.touchTarget)
                             .clip(SauceShapes.button)
                             .sauceFocusOutline(sendInteractions, SauceShapes.button, colors.action, enabled = effectiveCanSend)
@@ -304,19 +304,19 @@ fun SauceComposerInput(
                                 }
                             },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = containerColor,
                             contentColor = contentColor,
-                            disabledContainerColor = containerColor,
                             disabledContentColor = contentColor,
                         ),
                     ) {
                         Box(
-                            modifier = Modifier.size(SauceSizes.icon),
+                            modifier = Modifier
+                                .size(SauceSizes.compactButtonSurface)
+                                .background(containerColor, SauceShapes.button),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (isSending) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(SauceSizes.iconSmall),
                                     color = contentColor,
                                     strokeWidth = 2.dp,
                                 )
@@ -324,7 +324,7 @@ fun SauceComposerInput(
                                 Icon(
                                     imageVector = SauceIcons.Send,
                                     contentDescription = null,
-                                    modifier = Modifier.size(SauceSizes.icon).graphicsLayer {
+                                    modifier = Modifier.size(SauceSizes.iconSmall).graphicsLayer {
                                         scaleX = sendScale.value
                                         scaleY = sendScale.value
                                     },

@@ -16,7 +16,9 @@ object SauceSpacing {
 object SauceSizes {
     val touchTarget = 48.dp
     val fieldMinHeight = 56.dp
+    val iconSmall = 20.dp
     val icon = 24.dp
+    val compactButtonSurface = 36.dp
     val wideFilterBreakpoint = 1024.dp
     val filterPanelWidth = 384.dp
 }

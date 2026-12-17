@@ -11,6 +11,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -90,6 +92,41 @@ class SauceComposerBarTest {
                 scene.settle()
                 scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
                 assertEquals(listOf("Отличный старт"), sent)
+            }
+        }
+    }
+
+    @Test
+    fun compactSendSurfaceKeepsTheFullKeyboardAndTouchTarget() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            ImageComposeScene(320, 360, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = true),
+                    ) {
+                        SauceComposerInput("Черновик", {}, {})
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val bounds = scene.sendButton().boundsInRoot
+                assertTrue(bounds.width >= 48f && bounds.height >= 48f)
+                scene.render(time + 100_000_000L).use { image ->
+                    val pixels = image.toComposeImageBitmap().toPixelMap()
+                    val center = bounds.center
+                    val row = (bounds.left.toInt() until bounds.right.toInt()).filter { x ->
+                        pixels[x, center.y.toInt()] == palette.action
+                    }
+                    assertTrue(row.isNotEmpty(), "Missing active send surface")
+                    assertTrue(row.last() - row.first() + 1 in 34..36)
+                    val endInset = scene.editor().boundsInRoot.right - (row.last() + 1)
+                    assertTrue(endInset in 5f..8f, "Send surface inset was $endInset")
+                    assertEquals(center.x, (row.first() + row.last() + 1) / 2f, 1f)
+                }
+                assertTrue(scene.sendButton().config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.sendButton().config[SemanticsProperties.Focused])
+                assertEquals(bounds, scene.sendButton().boundsInRoot)
             }
         }
     }

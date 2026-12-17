@@ -15,12 +15,18 @@ internal object ForgotPasswordReducer : Reducer<State, Message> {
                 event = triggered(EventContent(false, msg.message))
             )
 
-            is Message.Loading -> copy(isLoading = true)
-            is Message.OnConsumedEvent -> copy(event = consumed())
+            Message.Loading -> copy(isLoading = true, event = consumed())
+            Message.OnConsumedEvent -> copy(event = consumed())
+            Message.Editing -> copy(sent = false, event = consumed())
             is Message.OnValueChanged -> copy(email = msg.email)
+            is Message.Countdown -> copy(secondsLeft = msg.seconds)
             is Message.Success -> copy(
-                event = triggered(EventContent(true, msg.message)),
-                isLoading = false
+                email = msg.email,
+                lastSentTo = msg.email,
+                secondsLeft = msg.cooldown,
+                sent = true,
+                event = consumed(),
+                isLoading = false,
             )
         }
     }

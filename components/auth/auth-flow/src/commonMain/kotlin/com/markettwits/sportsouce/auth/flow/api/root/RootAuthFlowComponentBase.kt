@@ -48,6 +48,7 @@ class RootAuthFlowComponentBase(
         when (config) {
             is RootAuthFlowComponent.Config.ForgotPassword -> RootAuthFlowComponent.Child.ForgotPassword(
                 ForgotPasswordComponentBase(
+                    initialEmail = config.email,
                     componentContext = componentContext,
                     storeFactory = scope.get(),
                     pop = navigation::pop
@@ -62,7 +63,7 @@ class RootAuthFlowComponentBase(
                     toProfile = { goProfile() },
                     toBack = { goBack() },
                     toForgotPassword = {
-                        navigation.pushNew(RootAuthFlowComponent.Config.ForgotPassword)
+                        navigation.pushNew(RootAuthFlowComponent.Config.ForgotPassword(it))
                     }
                 )
             )

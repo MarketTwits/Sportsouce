@@ -9,7 +9,6 @@ fun SettingsMenuList(
     modifier: Modifier = Modifier,
     title: String? = null,
     menuItems: List<SettingsMenuElement>,
-    themeRowModifier: Modifier = Modifier,
     onClick: (SettingsMenuElement) -> Unit,
 ) {
     SauceListGroup(
@@ -19,7 +18,6 @@ fun SettingsMenuList(
         menuItems.forEach { element ->
             item {
                 SettingsMenuItem(
-                    modifier = if (element.id == THEME_SETTINGS_ITEM_ID) themeRowModifier else Modifier,
                     item = element,
                     onClick = { onClick(element) },
                 )

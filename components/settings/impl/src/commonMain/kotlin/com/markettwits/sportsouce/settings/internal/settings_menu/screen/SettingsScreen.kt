@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
-import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsComponent
 import com.markettwits.sportsouce.settings.internal.settings_menu.components.ADVANCED_SETTINGS_ITEM_ID
@@ -23,19 +22,17 @@ import com.markettwits.sportsouce.settings.internal.settings_menu.store.Settings
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 
 @Composable
-fun SettingsScreen(component: SettingsComponent, themeRowModifier: Modifier = Modifier) {
-    SettingsScreen(component, isHapticFeedbackSettingAvailable, themeRowModifier)
+fun SettingsScreen(component: SettingsComponent) {
+    SettingsScreen(component, isHapticFeedbackSettingAvailable)
 }
 
 @Composable
 internal fun SettingsScreen(
     component: SettingsComponent,
     showHaptics: Boolean,
-    themeRowModifier: Modifier = Modifier,
 ) {
-    val isDarkTheme = LocalDarkOrLightTheme.current
     val state by component.state.collectAsState()
-    val applicationItems = defaultApplicationElements(isDarkTheme, state.theme)
+    val applicationItems = defaultApplicationElements(state.theme)
     var advancedSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -52,7 +49,6 @@ internal fun SettingsScreen(
             socialMenu = defaultSocialElements(),
             versionName = state.version?.versionName ?: "",
             versionBuildNumber = state.version?.versionBuildNumber ?: "",
-            themeRowModifier = themeRowModifier,
             onClickMenu = {
                 if (it.id == ADVANCED_SETTINGS_ITEM_ID) advancedSettingsOpen = true
                 else component.obtainEvent(SettingsStore.Intent.OnClickItemMenu(it.id))

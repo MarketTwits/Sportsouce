@@ -8,6 +8,7 @@ import com.markettwits.sportsouce.settings.internal.change_theme.store.ChangeThe
 import com.markettwits.sportsouce.settings.internal.change_theme.store.ChangeThemeStore.Label
 import com.markettwits.sportsouce.settings.internal.change_theme.store.ChangeThemeStore.Message
 import com.markettwits.sportsouce.settings.internal.change_theme.store.ChangeThemeStore.State
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class ChangeThemeExecutor(
@@ -29,9 +30,15 @@ class ChangeThemeExecutor(
     }
 
     private fun changeSettings(colorThemeUi: ColorThemeUi) {
+        if (state().items.any { it.checked && it.theme == colorThemeUi.theme }) return
         scope.launch {
-            settingsRepository.updateSettings { it.copy(theme = colorThemeUi.theme) }
-            publish(Label.Dismiss)
+            try {
+                settingsRepository.updateSettings { it.copy(theme = colorThemeUi.theme) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                dispatch(Message.SaveFailed)
+            }
         }
     }
 }

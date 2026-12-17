@@ -18,7 +18,6 @@ internal fun SettingsContent(
     socialMenu: List<SettingsMenuElement>,
     versionName: String,
     versionBuildNumber: String,
-    themeRowModifier: Modifier,
     onClickMenu: (SettingsMenuElement) -> Unit,
 ) {
     AdaptivePane(modifier = modifier) {
@@ -32,7 +31,6 @@ internal fun SettingsContent(
             SettingsMenuList(
                 title = "Приложение",
                 menuItems = applicationsMenu,
-                themeRowModifier = themeRowModifier,
                 onClick = onClickMenu,
             )
             SettingsMenuList(

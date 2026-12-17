@@ -4,7 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
-import com.markettwits.sportsouce.settings.internal.change_theme.components.DEEP_BLACK_TITLE
+import com.markettwits.sportsouce.settings.internal.change_theme.components.themeTitle
 
 @Stable
 sealed interface SettingsMenuElement {
@@ -28,18 +28,11 @@ sealed interface SettingsMenuElement {
     ) : SettingsMenuElement
 }
 
-internal fun defaultApplicationElements(
-    isDarkTheme: Boolean,
-    theme: ColorTheme = ColorTheme.System,
-): List<SettingsMenuElement> = buildList {
+internal fun defaultApplicationElements(theme: ColorTheme): List<SettingsMenuElement> = buildList {
     add(SettingsMenuElement.WithDescription(
-        description = when {
-            theme == ColorTheme.DeepBlack -> DEEP_BLACK_TITLE
-            isDarkTheme -> "Включена"
-            else -> "Выключена"
-        },
+        description = theme.themeTitle(),
         id = THEME_SETTINGS_ITEM_ID,
-        title = "Темная тема",
+        title = "Тема оформления",
         icon = SauceIcons.Night,
     ))
     add(SettingsMenuElement.Base(

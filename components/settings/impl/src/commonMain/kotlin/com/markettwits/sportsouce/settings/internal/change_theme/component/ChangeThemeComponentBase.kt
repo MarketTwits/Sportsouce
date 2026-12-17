@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.settings.internal.change_theme.component
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import kotlinx.coroutines.cancel
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
@@ -33,6 +35,7 @@ class ChangeThemeComponentBase(
     }
 
     init {
+        lifecycle.doOnDestroy { scope.cancel() }
         store.labels.onEach {
             when (it) {
                 is ChangeThemeStore.Label.Dismiss -> pop()

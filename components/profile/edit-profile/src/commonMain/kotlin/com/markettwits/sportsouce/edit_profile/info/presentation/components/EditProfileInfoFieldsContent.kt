@@ -110,6 +110,8 @@ fun EditProfileInfoFieldsContent(
                                 value = user.name,
                                 onValueChange = { newValue -> onUserChange(user.copy(name = newValue)) },
                                 label = "Имя",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Name) },
                                 leadingIcon = {
                                     FieldLeadingIcon(SauceIcons.User)
                                 },
@@ -130,6 +132,8 @@ fun EditProfileInfoFieldsContent(
                                 value = user.surname,
                                 onValueChange = { newValue -> onUserChange(user.copy(surname = newValue)) },
                                 label = "Фамилия",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Surname) },
                                 leadingIcon = {
                                     FieldLeadingIcon(SauceIcons.User)
                                 },
@@ -145,6 +149,8 @@ fun EditProfileInfoFieldsContent(
                             OutlinedTextFieldBase(
                                 modifier = Modifier.padding(fieldPadding).focusRequester(patronymicFocusRequester),
                                 label = "Отчество (необязательно)",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Patronymic) },
                                 value = user.patronymic,
                                 onValueChange = { onUserChange(user.copy(patronymic = it)) },
                                 leadingIcon = { FieldLeadingIcon(SauceIcons.User) },
@@ -162,6 +168,7 @@ fun EditProfileInfoFieldsContent(
                                     OutlinedTextFieldBase(
                                         modifier = textFieldModifier,
                                         label = "День рождения",
+                                        placeholder = { Text(PersonFieldHints.Birthday) },
                                         value = user.birthday,
                                         isEnabled = false,
                                         leadingIcon = {
@@ -188,6 +195,7 @@ fun EditProfileInfoFieldsContent(
                                 value = user.phoneNumber,
                                 onValueChange = { newValue -> onUserChange(user.copy(phoneNumber = newValue)) },
                                 label = "Номер телефона",
+                                placeholder = PersonFieldHints.Phone,
                                 leadingIcon = {
                                     FieldLeadingIcon(SauceIcons.Phone)
                                 },
@@ -213,6 +221,7 @@ fun EditProfileInfoFieldsContent(
                                 textFiled = {
                                     OutlinedTextFieldBase(
                                         label = "Пол",
+                                        placeholder = { Text(PersonFieldHints.Sex) },
                                         value = user.sex,
                                         isEnabled = false,
                                         leadingIcon = {
@@ -228,6 +237,7 @@ fun EditProfileInfoFieldsContent(
                                 modifier = Modifier
                                     .padding(fieldPadding),
                                 label = "Город",
+                                placeholder = PersonFieldHints.City,
                                 value = user.city,
                                 leadingIcon = {
                                     FieldLeadingIcon(SauceIcons.Location)
@@ -245,6 +255,7 @@ fun EditProfileInfoFieldsContent(
                                 modifier = Modifier
                                     .padding(fieldPadding),
                                 label = "Команда",
+                                placeholder = PersonFieldHints.Team,
                                 value = user.team,
                                 leadingIcon = {
                                     FieldLeadingIcon(SauceIcons.Users)

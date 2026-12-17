@@ -109,6 +109,8 @@ class MemberWorkflowLayoutTest {
             }.use { scene ->
                 scene.settle(); scene.assertTextFits()
                 scene.scroll(2000f); scene.settle(); scene.assertTextFits()
+                assertEquals(!child, scene.text("name@example.ru") != null)
+                assertEquals(!child, scene.text("+7 (900) 123-45-67") != null)
                 assertEquals(!child, scene.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Email (необязательно)") == true })
                 scene.save("member-editor-${if (dark) "dark" else "light"}-$child-$scale")
             }

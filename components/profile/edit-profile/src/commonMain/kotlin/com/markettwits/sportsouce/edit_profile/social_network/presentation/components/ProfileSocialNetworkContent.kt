@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.textField.PersonFieldHints
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.image.social_networks.SocialBrand
@@ -49,6 +50,7 @@ fun ProfileSocialNetworkContent(
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(telegramFocusRequester),
                 value = user.telegram,
+                placeholder = { Text("t.me/username") },
                 onValueChange = { newValue -> onUserChange(user.copy(telegram = newValue)) },
                 label = label,
                 keyboardOptions = KeyboardOptions(
@@ -65,6 +67,7 @@ fun ProfileSocialNetworkContent(
                 value = user.whatsApp,
                 onValueChange = { newValue -> onUserChange(user.copy(whatsApp = newValue)) },
                 label = "Номер телефона",
+                placeholder = PersonFieldHints.Phone,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Phone,
                     imeAction = ImeAction.Next
@@ -75,6 +78,7 @@ fun ProfileSocialNetworkContent(
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(vkFocusRequester),
                 value = user.vk,
+                placeholder = { Text("vk.com/username") },
                 onValueChange = { newValue -> onUserChange(user.copy(vk = newValue)) },
                 label = label,
                 keyboardOptions = KeyboardOptions(
@@ -89,6 +93,7 @@ fun ProfileSocialNetworkContent(
             OutlinedTextFieldBase(
                 modifier = localModifier.focusRequester(instagramFocusRequester),
                 value = user.instagram,
+                placeholder = { Text("instagram.com/username") },
                 onValueChange = { newValue -> onUserChange(user.copy(instagram = newValue)) },
                 label = label,
                 keyboardOptions = KeyboardOptions(

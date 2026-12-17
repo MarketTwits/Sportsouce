@@ -38,6 +38,31 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ProfileEditorDesignTest {
+    @Test fun emptyPersonalDataShowsExamplesAndCapitalizesUserInput() {
+        for (dark in listOf(false, true)) {
+            var user by mutableStateOf(UserData(1, "", "", "", "", "", "", "", ""))
+            ImageComposeScene(390, 1250) {
+                Palette(dark) {
+                    EditProfileInfoFieldsContent(state = EditProfileInfoStore.State(userData = user),
+                        onUserChange = { user = it }, onConsume = {}, onClickRetry = {}, onClickGoBack = {}, onClickSave = {})
+                }
+            }.use { scene ->
+                scene.settle()
+                fun texts() = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue(texts().containsAll(listOf("Иван", "Иванов", "Иванович", "ДД.ММ.ГГГГ",
+                    "+7 (900) 123-45-67", "Выберите город", "Выберите команду")), texts().toString())
+                assertTrue(user.name.isEmpty())
+                scene.save("profile-hints-$dark")
+                val first = scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
+                assertTrue(first.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(first.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("алёна")))
+                scene.settle()
+                assertEquals("Алёна", user.name)
+                assertFalse("Иван" in texts())
+            }
+        }
+    }
+
     @Test fun socialLogosKeepTheirLabelsAndKeyboardFieldsAtLargeFontSizes() {
         for (dark in listOf(false, true)) {
             ImageComposeScene(360, 1200, density = Density(1f, 1.5f)) {
@@ -149,7 +174,7 @@ class ProfileEditorDesignTest {
                     it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Отчество (необязательно)") &&
                         it.config.contains(SemanticsActions.SetText)
                 }
-                assertTrue(patronymic.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("Ивановна")))
+                assertTrue(patronymic.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("ивановна")))
                 scene.settle()
                 assertEquals(user.copy(patronymic = "Ивановна"), changed)
                 val scroll = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }

@@ -31,6 +31,7 @@ fun EditProfileAboutContent(
         },
     ) {
         OutlinedTextFieldBase(
+            placeholder = { Text("Например, готовлюсь к марафону") },
             label = "Статус", isError = state.fieldStat.isError,
             value = state.fieldStat.value, maxLines = 6, minLines = 4,
             singleLine = false, onValueChange = onValueChanged,

@@ -25,14 +25,12 @@ android {
             manifestPlaceholders["sportsauceDevUpdatePort"] = devConfig.sportsauceDevUpdatePort.toString()
             signingConfig = localDevSigning
             manifestPlaceholders["sportsauceWebsiteHost"] = devWebsiteHost
-            manifestPlaceholders["sportsauceShopHost"] = "shop.$devWebsiteHost"
             manifestPlaceholders["sportsauceAppLabel"] = "SportSauce Dev"
         }
         create("prod") {
             dimension = "environment"
             signingConfig = signingConfigs.findByName("release")
             manifestPlaceholders["sportsauceWebsiteHost"] = prodWebsiteHost
-            manifestPlaceholders["sportsauceShopHost"] = "shop.$prodWebsiteHost"
             manifestPlaceholders["sportsauceAppLabel"] = "@string/app_name"
         }
         create("googlePlay") { dimension = "distribution" }

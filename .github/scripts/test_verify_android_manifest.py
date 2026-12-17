@@ -22,14 +22,17 @@ class VerifyManifestTest(unittest.TestCase):
             def write(channel, permission, provider, dev=False, version_code="10425"):
                 package = "com.markettwits.sportsouce" + (".dev" if dev else "")
                 version_name = "2.1.0-dev" if dev else "2.1.0"
-                hosts = ["dev.sportsauce.ru", "shop.dev.sportsauce.ru"] if dev else ["sportsauce.ru", "shop.sportsauce.ru"]
+                host = "dev.sportsauce.ru" if dev else "sportsauce.ru"
                 manifest.write_text(
                     f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}" '
                     f'android:versionName="{version_name}" android:versionCode="{version_code}">'
                     + ('<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>' if permission else '')
                     + f'<application><meta-data android:name="com.markettwits.selfupdater.CHANNEL" android:value="{channel}"/>'
                     + ('<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/>' if dev else '')
-                    + '<activity><intent-filter>' + ''.join(f'<data android:host="{host}"/>' for host in hosts)
+                    + '<activity><intent-filter android:autoVerify="true">'
+                    + f'<data android:scheme="https" android:host="{host}"/>'
+                    + '<data android:path="/shop"/><data android:path="/shop/"/>'
+                    + '<data android:pathPrefix="/shop/product/"/>'
                     + '</intent-filter></activity>'
                     + (f'<provider android:name="com.markettwits.selfupdater.thirdparty.api.SelfUpdaterFileProvider" '
                        f'android:authorities="{package}.selfupdater.files"/>' if provider else '')
@@ -39,25 +42,34 @@ class VerifyManifestTest(unittest.TestCase):
 
             for variant, channel, permission in [("prodGithubRelease", "github", True), ("prodGooglePlayRelease", "googlePlay", False)]:
                 write(channel, permission, permission)
-                verify(manifest, variant, ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                verify(manifest, variant, ("2.1.0", "10425"), "sportsauce.ru")
                 write(channel, not permission, permission)
                 with self.assertRaises(ValueError):
-                    verify(manifest, variant, ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                    verify(manifest, variant, ("2.1.0", "10425"), "sportsauce.ru")
                 write("wrong", permission, permission)
                 with self.assertRaises(ValueError):
-                    verify(manifest, variant, ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                    verify(manifest, variant, ("2.1.0", "10425"), "sportsauce.ru")
                 write(channel, permission, not permission)
                 with self.assertRaises(ValueError):
-                    verify(manifest, variant, ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                    verify(manifest, variant, ("2.1.0", "10425"), "sportsauce.ru")
+
+            write("github", True, True)
+            valid = manifest.read_text()
+            manifest.write_text(valid.replace("</intent-filter>", '<data android:host="obsolete.example"/></intent-filter>'))
+            with self.assertRaisesRegex(ValueError, "Unexpected app links"):
+                verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), "sportsauce.ru")
+            manifest.write_text(valid.replace("/shop/product/", "/product/"))
+            with self.assertRaisesRegex(ValueError, "Missing shop app links"):
+                verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
             write("googlePlay", False, False, version_code="10424")
             with self.assertRaisesRegex(ValueError, "Unexpected version"):
-                verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
             write("github", True, True, dev=True)
-            verify(manifest, "devGithubRelease", ("2.1.0", "10425"), {"dev.sportsauce.ru", "shop.dev.sportsauce.ru"})
+            verify(manifest, "devGithubRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
             with self.assertRaises(ValueError):
-                verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), {"sportsauce.ru", "shop.sportsauce.ru"})
+                verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
 
     def test_tracer_checks_environment_without_exposing_credentials(self):

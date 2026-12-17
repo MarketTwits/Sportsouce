@@ -12,13 +12,11 @@ data class SportsauceEnvironment(
 ) {
     val isDev: Boolean get() = name == "dev"
     val websiteHost: String get() = Url(websiteBaseUrl).host.lowercase()
-    val shopHost: String get() = "shop.$websiteHost"
 
     fun websiteUrl(path: String): String = "${websiteBaseUrl.trimEnd('/')}/${path.trimStart('/')}"
 
     fun shopProductUrl(id: String): String = URLBuilder(websiteBaseUrl).apply {
-        host = shopHost
-        appendPathSegments("product", id, encodeSlash = true)
+        appendPathSegments("shop", "product", id, encodeSlash = true)
     }.buildString()
 
     companion object {

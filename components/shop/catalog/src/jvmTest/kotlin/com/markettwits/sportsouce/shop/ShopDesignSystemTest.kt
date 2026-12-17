@@ -91,7 +91,7 @@ import kotlin.test.*
 class ShopDesignSystemTest {
     @BeforeTest fun installMainDispatcher() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @AfterTest fun resetMainDispatcher() { Dispatchers.resetMain() }
-    private val product = ShopItem("test", "SKU-123", 2, "https://shop.sportsauce.ru/product/test",
+    private val product = ShopItem("test", "SKU-123", 2,
         ShopItem.Price("12 999", "15 999", null), ShopItem.Visual(emptyList(), "<p>Куртка для тренировок в прохладную погоду.</p>",
             "Очень длинное название спортивной куртки для осенних тренировок"),
         listOf(ShopItem.Option("material", "Материал", "Полиэстер")))

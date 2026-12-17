@@ -18,14 +18,38 @@ import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.Json
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ShopCartPageTest {
     @Test
+    fun savedCartUsesCurrentProductLinkAndDropsTheObsoleteUrl() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val cart = json.decodeFromString<ShopItemCart>(
+            """
+            {
+                "count": 3,
+                "item": {
+                    "id": "variant-1", "code": "SKU", "quantity": 4,
+                    "fullPathUrl": "https://obsolete.example/product/old",
+                    "price": { "currentPrice": "100", "previousPrice": null, "discount": null },
+                    "visual": { "imageUrl": [], "description": "", "displayName": "Майка" },
+                    "options": []
+                }
+            }
+            """.trimIndent(),
+        )
+        assertEquals(3, cart.count)
+        assertTrue(cart.item.fullPathUrl.endsWith("/shop/product/variant-1"))
+        assertTrue(cart.item.copy(id = "variant-2").fullPathUrl.endsWith("/shop/product/variant-2"))
+        assertFalse("fullPathUrl" in json.encodeToString(cart))
+    }
+
+    @Test
     fun variantChangesReuseOneObserverAndCombineCartCountWithCurrentStock() {
         val product = ShopItem(
-            id = "s", code = "s", quantity = 5, fullPathUrl = "",
+            id = "s", code = "s", quantity = 5,
             price = ShopItem.Price("100", null, null),
             visual = ShopItem.Visual(emptyList(), "", "Майка"), options = emptyList(),
         )

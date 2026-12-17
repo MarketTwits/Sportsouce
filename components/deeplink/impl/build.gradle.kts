@@ -11,6 +11,7 @@ kotlin {
     }
 
     sourceSets {
+        commonTest.dependencies { implementation(libs.kotlin.test) }
         commonMain.dependencies {
             implementation(projects.components.deeplink.api)
             implementation(libs.kotlinx.coroutines.core)

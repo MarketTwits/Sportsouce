@@ -69,7 +69,10 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="${sportsauceShopHost}"/>
+                <data android:scheme="https" android:host="${sportsauceWebsiteHost}"/>
+                <data android:path="/shop"/>
+                <data android:path="/shop/"/>
+                <data android:pathPrefix="/shop/product/"/>
             </intent-filter>
         </activity>
     </application>

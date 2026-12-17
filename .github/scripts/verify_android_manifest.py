@@ -31,7 +31,7 @@ def configured_host(path: Path, key: str) -> str:
     return host
 
 
-def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], expected_hosts: set[str]) -> None:
+def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], website: str) -> None:
     channel, expects_install_permission = CHANNELS[variant]
     manifest = ET.parse(manifest_path).getroot()
     permissions = {entry.get(ANDROID + "name") for entry in manifest.findall("uses-permission")}
@@ -56,8 +56,18 @@ def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], expe
 
     link_hosts = {entry.get(ANDROID + "host") for entry in manifest.findall("./application/activity/intent-filter/data")
                   if entry.get(ANDROID + "host")}
-    if link_hosts != expected_hosts:
+    if link_hosts != {website}:
         raise ValueError(f"Unexpected app links for {variant}: {link_hosts}")
+
+    shop_routes = {("scheme", "https"), ("host", website), ("path", "/shop"),
+                   ("path", "/shop/"), ("pathPrefix", "/shop/product/")}
+    for intent in manifest.findall("./application/activity/intent-filter"):
+        attributes = {(key, data.get(ANDROID + key)) for data in intent.findall("data")
+                      for key in ("scheme", "host", "path", "pathPrefix")}
+        if intent.get(ANDROID + "autoVerify") == "true" and shop_routes <= attributes:
+            break
+    else:
+        raise ValueError(f"Missing shop app links for {variant}")
 
     for provider in providers:
         if provider.get(ANDROID + "authorities") != f"{package}.selfupdater.files":
@@ -133,8 +143,7 @@ def main() -> None:
     is_dev = args.variant.startswith("dev")
     properties = config_file(root, is_dev)
     website = configured_host(properties, "com.sportsauce.website")
-    hosts = {website, f"shop.{website}"}
-    verify(path, args.variant, read_version(), hosts)
+    verify(path, args.variant, read_version(), website)
     if args.verify_tracer:
         source = (Path("instances/app-android/build/generated/source/tracerManifest") / args.variant
                   / "com/markettwits/sportsouce/TracerApplicationManifest.java")

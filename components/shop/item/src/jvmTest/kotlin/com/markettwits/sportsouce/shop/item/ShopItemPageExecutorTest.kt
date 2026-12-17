@@ -88,6 +88,6 @@ class ShopItemPageExecutorTest {
 }
 
 private fun product(id: String, category: Int) = ShopItem(
-    id, id, 1, "", ShopItem.Price("100", null, null), ShopItem.Visual(emptyList(), "", id),
+    id, id, 1, ShopItem.Price("100", null, null), ShopItem.Visual(emptyList(), "", id),
     emptyList(), listOf(ShopItem.Category(category, "Экипировка")),
 )

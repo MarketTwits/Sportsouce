@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.shop.domain.mapper
 
-import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.sportsouce.shop.cloud.model.product.Product
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 
@@ -13,7 +12,7 @@ class ShopProductsMapperBase : ShopProductsMapper {
     private fun convertToShopItem(productsRemoteRow: Product): ShopItem {
 
         return ShopItem(
-            id = productsRemoteRow. id,
+            id = productsRemoteRow.id,
             code = productsRemoteRow.code,
             price = calculatePrice(
                 price = productsRemoteRow.price,
@@ -22,7 +21,6 @@ class ShopProductsMapperBase : ShopProductsMapper {
             visual = calculateVisual(productsRemoteRow),
             options = calculateOptions(productsRemoteRow),
             quantity = productsRemoteRow.quantity,
-            fullPathUrl = SportsauceRuntime.environment.shopProductUrl(productsRemoteRow.id),
             categories = productsRemoteRow.categories.map {
                 ShopItem.Category(id = it.id, title = it.title)
             }

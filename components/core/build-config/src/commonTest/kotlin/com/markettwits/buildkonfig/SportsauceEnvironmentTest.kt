@@ -21,10 +21,10 @@ class SportsauceEnvironmentTest {
         val prod = SportsauceEnvironment("prod", "https://api.example.com", "https://example.com", "")
         val dev = SportsauceEnvironment("dev", "https://api-dev.example.com", "https://preview.example.com:8443/", "")
 
-        assertEquals("shop.example.com", prod.shopHost)
-        assertEquals("https://shop.example.com/product/123", prod.shopProductUrl("123"))
-        assertEquals("shop.preview.example.com", dev.shopHost)
-        assertEquals("https://shop.preview.example.com:8443/product/123", dev.shopProductUrl("123"))
-        assertEquals("https://shop.preview.example.com:8443/product/a%2Fb", dev.shopProductUrl("a/b"))
+        val product = "01230254-b608-11ef-0a80-0c2c00324e2a"
+        assertEquals("https://example.com/shop/product/$product", prod.shopProductUrl(product))
+        assertEquals("https://preview.example.com:8443/shop/product/123", dev.shopProductUrl("123"))
+        assertEquals("https://preview.example.com:8443/shop/product/a%2Fb", dev.shopProductUrl("a/b"))
+        assertEquals("https://example.com/shop/product/a%3Fb%23c", prod.shopProductUrl("a?b#c"))
     }
 }

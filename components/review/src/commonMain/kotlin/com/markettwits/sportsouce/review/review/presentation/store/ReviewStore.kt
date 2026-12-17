@@ -1,11 +1,11 @@
 package com.markettwits.sportsouce.review.review.presentation.store
 
-
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import com.markettwits.sportsouce.review.review.domain.Review
 import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
+import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
 import com.markettwits.sportsouce.review.review.presentation.store.ReviewStore.*
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -19,7 +19,7 @@ interface ReviewStore : Store<Intent, State, Label> {
         data object OnClickSettings : Intent
         data class OnClickNews(val news: NewsItem) : Intent
         data class OnClickItem(val item: StartsListItem) : Intent
-        data class OnClickMenu(val item : Int) : Intent
+        data class OnClickMenu(val item: ReviewDestination) : Intent
         data class OnClickProduct(val product: ShopItem) : Intent
         data object OnClickShowMoreSalesProducts : Intent
         data object OnClickShowMoreMerchProducts : Intent
@@ -45,7 +45,7 @@ interface ReviewStore : Store<Intent, State, Label> {
         data object OnClickSettings : Label
         data class OnClickNews(val news: NewsItem) : Label
         data class OnClickItem(val item: StartsListItem) : Label
-        data class OnClickMenu(val item : Int) : Label
+        data class OnClickMenu(val item: ReviewDestination) : Label
         data class OnClickProduct(val product: ShopItem) : Label
         data object OnClickShowMoreSalesProducts : Label
         data object OnClickShowMoreMerchProducts : Label

@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.review.review.presentation.components.review_
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 private val ReviewMenuDarkSurface = Color(0xFF171A20)
@@ -73,4 +75,18 @@ fun ReviewMenuButton(
             modifier = Modifier.weight(1f)
         )
     }
+}
+
+/** Only the exposed corners of the two-column menu carry the large card radius. */
+internal fun reviewMenuShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = SauceShapes.card.topStart
+    val inner = androidx.compose.foundation.shape.CornerSize(SauceSpacing.extraSmall)
+    val isLastInLeftColumn = index % 2 == 0 && index + 2 >= count
+    val isLastInRightColumn = index % 2 == 1 && index + 2 >= count
+    return RoundedCornerShape(
+        topStart = if (index == 0) outer else inner,
+        topEnd = if (index == 1 || count == 1) outer else inner,
+        bottomStart = if (isLastInLeftColumn) outer else inner,
+        bottomEnd = if (isLastInRightColumn || index == count - 1) outer else inner,
+    )
 }

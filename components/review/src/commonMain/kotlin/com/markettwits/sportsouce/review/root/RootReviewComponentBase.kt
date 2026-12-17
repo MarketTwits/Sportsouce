@@ -1,23 +1,16 @@
 package com.markettwits.sportsouce.review.root
 
-import com.arkivanov.essenty.lifecycle.doOnResume
-import com.arkivanov.essenty.lifecycle.doOnDestroy
-import kotlinx.coroutines.*
-
-import com.markettwits.sportsouce.notification.api.NotificationApi
-
-import com.markettwits.sportsouce.starts.albums.root.RootStartsAlbumsComponentBase
-import com.markettwits.sportsouce.start.presentation.album.presentation.component.StartAlbumComponentBase
-import com.markettwits.sportsouce.start.presentation.album.di.startAlbumModule
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.*
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.ComponentKoinContext
 import com.markettwits.selfupdater.components.notification.model.NewAppVersion
-import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
 import com.markettwits.selfupdater.components.selft_update.component.SelfUpdateComponentBase
+import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
 import com.markettwits.sportsauce.deeplink.model.Deeplink
 import com.markettwits.sportsouce.club.dashboard.di.clubDashboardModule
 import com.markettwits.sportsouce.club.registration.di.workoutRegistrationModule
@@ -28,17 +21,23 @@ import com.markettwits.sportsouce.news.news_event.component.NewsEventInput
 import com.markettwits.sportsouce.news.news_event.store.NewsEventStoreFactory
 import com.markettwits.sportsouce.news.news_list.component.NewsComponentBase
 import com.markettwits.sportsouce.news.root.RootNewsComponentBase
+import com.markettwits.sportsouce.notification.api.NotificationApi
 import com.markettwits.sportsouce.review.review.di.reviewModule
+import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
 import com.markettwits.sportsouce.review.review.presentation.component.ReviewComponentBase
 import com.markettwits.sportsouce.review.root.di.reviewRootModule
 import com.markettwits.sportsouce.settings.root.RootSettingsComponentBase
 import com.markettwits.sportsouce.shop.catalog.di.shopCatalogModule
 import com.markettwits.sportsouce.shop.root.RootShopCatalogComponentBase
+import com.markettwits.sportsouce.start.presentation.album.di.startAlbumModule
+import com.markettwits.sportsouce.start.presentation.album.presentation.component.StartAlbumComponentBase
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
 import com.markettwits.sportsouce.start.root.RootStartScreenComponentBase
 import com.markettwits.sportsouce.start.search.root.RootStartsSearchComponentBase
+import com.markettwits.sportsouce.starts.albums.root.RootStartsAlbumsComponentBase
 import com.markettwits.sportsouce.starts.popular.root.RootStartsPopularComponentBase
 import com.markettwits.sportsouce.starts.random.root.presentation.RootStartRandomComponentBase
+import kotlinx.coroutines.*
 
 
 class RootReviewComponentBase(
@@ -291,16 +290,14 @@ class RootReviewComponentBase(
             )
         }
 
-    private fun handleMenu(itemId: Int): RootReviewComponent.Config {
-        return when (itemId) {
-            0 -> RootReviewComponent.Config.Popular
-            1 -> RootReviewComponent.Config.News
-            2 -> RootReviewComponent.Config.Club
-            3 -> RootReviewComponent.Config.Albums
-            4 -> RootReviewComponent.Config.Shop()
-            577 -> RootReviewComponent.Config.Shop(categoryId = 577)
-            582 -> RootReviewComponent.Config.Shop(categoryId = 582)
-            else -> RootReviewComponent.Config.Search
+    private fun handleMenu(destination: ReviewDestination): RootReviewComponent.Config =
+        when (destination) {
+            ReviewDestination.Popular -> RootReviewComponent.Config.Popular
+            ReviewDestination.News -> RootReviewComponent.Config.News
+            ReviewDestination.Club -> RootReviewComponent.Config.Club
+            ReviewDestination.Albums -> RootReviewComponent.Config.Albums
+            ReviewDestination.Shop -> RootReviewComponent.Config.Shop()
+            ReviewDestination.Sales -> RootReviewComponent.Config.Shop(categoryId = 577)
+            ReviewDestination.Merch -> RootReviewComponent.Config.Shop(categoryId = 582)
         }
-    }
 }

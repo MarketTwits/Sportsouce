@@ -57,8 +57,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android SDK used by Gradle
-        run: sdkmanager --install 'platforms;android-37.1' 'build-tools;37.0.0'
+      - name: Ensure Android SDK used by Gradle
+        run: |
+          set -euo pipefail
+          platform="$ANDROID_HOME/platforms/android-37.1/android.jar"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          if [[ ! -f "$platform" || ! -x "$tools/aapt2" || ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;37.0.0'
+          fi
       - name: Build and verify signed Dev Android package
         env:
           PLATFORM: ${{ inputs.platform }}

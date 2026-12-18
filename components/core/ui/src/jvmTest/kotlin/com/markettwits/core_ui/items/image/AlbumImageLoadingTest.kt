@@ -1,5 +1,8 @@
 package com.markettwits.core_ui.items.image
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,13 +84,26 @@ class AlbumImageLoadingTest {
     }
 
     @Test fun tinyPreviewAppearsBeforeTheGridImageAndRefinesWithoutBlankFrames() = runBlocking<Unit> {
+        checkGridPreview(web = false, effects = SauceEffects.Full)
+        checkGridPreview(web = false, effects = SauceEffects.Minimal)
+        checkGridPreview(web = true, effects = SauceEffects.Full)
+        checkGridPreview(web = true, effects = SauceEffects.Minimal)
+    }
+
+    private suspend fun checkGridPreview(web: Boolean, effects: SauceEffects) {
         val high = CompletableDeferred<Image>()
         val requests = ConcurrentLinkedQueue<String>()
         val loader = loader(requests) { url -> if ("rs:fit:48:" in url) red(48) else high.await() }
         var mount by mutableIntStateOf(0)
         try {
             ImageComposeScene(width = 200, height = 200) {
-                SauceTheme { key(mount) { AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(), imageLoader = loader) } }
+                CompositionLocalProvider(LocalWebRendering provides web) {
+                    SauceEffectsProvider(effects) {
+                        SauceTheme {
+                            key(mount) { AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(), imageLoader = loader) }
+                        }
+                    }
+                }
             }.use { scene ->
                 val frames = Frames(scene)
                 frames.until { it[100, 100].red > .95f && it[100, 100].blue < .05f }
@@ -102,7 +118,7 @@ class AlbumImageLoadingTest {
                     if (p.red > .1f && p.blue > .1f) sawBlend = true
                     p.blue > .95f && p.red < .05f
                 }
-                assertTrue(sawBlend, "The preview must crossfade into the loaded image rather than switch in one frame")
+                assertEquals(!web || effects != SauceEffects.Minimal, sawBlend, "web=$web, effects=$effects")
                 val fetched = requests.size
                 mount++
                 frames.until { it[100, 100].blue > .95f }

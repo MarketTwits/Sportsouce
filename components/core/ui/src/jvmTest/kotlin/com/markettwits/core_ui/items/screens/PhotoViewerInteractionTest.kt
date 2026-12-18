@@ -46,7 +46,7 @@ class PhotoViewerInteractionTest {
         }
     }
 
-    @Test fun zoomedPhotoDoesNotDismissOnVerticalPanAndCanBeReset() {
+    @Test fun zoomedPhotoDoesNotDismissOnVerticalPanAndCanBeReset() = java.awt.EventQueue.invokeAndWait {
         var closed = -1
         ImageComposeScene(width = 390, height = 900) {
             SauceTheme(darkTheme = true) {

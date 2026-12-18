@@ -47,12 +47,12 @@ fun SauceProductCard(
             val pager = if (photos.size > 1) rememberPagerState { photos.size } else null
             Box(Modifier.fillMaxWidth().aspectRatio(.9f).clip(SauceShapes.badge)) {
                 if (pager == null) {
-                    SauceProductImage(photos.firstOrNull(), Modifier.fillMaxSize())
+                    SauceProductImage(photos.firstOrNull(), Modifier.fillMaxSize(), thumbnail = true)
                 } else {
                     HorizontalPager(pager, Modifier.fillMaxSize().semantics {
                         stateDescription = "Фото ${pager.currentPage + 1} из ${photos.size}"
                     }) { page ->
-                        SauceProductImage(photos[page], Modifier.fillMaxSize())
+                        SauceProductImage(photos[page], Modifier.fillMaxSize(), thumbnail = true)
                     }
                 }
                 if (!previous.isNullOrBlank() && discount != null && discount > 0) {

@@ -32,6 +32,7 @@ fun SauceCoverImage(
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),
     preview: Painter? = null,
     onCoverAccent: ((Color) -> Unit)? = null,
+    thumbnail: Boolean = false,
     onCoverPainter: ((Painter?) -> Unit)? = null,
 ) {
     val frame = modifier.background(SauceTheme.colors.surfaceSubtle)
@@ -70,7 +71,7 @@ fun SauceCoverImage(
     // Reusing its painter can otherwise clear the new transition preview during disposal.
     key(url, transitionAnchor) {
         AsyncImage(
-            model = imageRequestCrossfade(url, sampleColors = sampleColors, fade = !hasPreview),
+            model = imageRequestCrossfade(url, sampleColors = sampleColors, fade = !hasPreview, thumbnail = thumbnail),
             imageLoader = imageLoader,
             contentDescription = contentDescription,
             modifier = frame,

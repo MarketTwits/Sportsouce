@@ -21,7 +21,11 @@ fun ShopItemCardCompact(modifier: Modifier = Modifier, shopItem: ShopItem, onIte
         border = if (showBorder) BorderStroke(1.dp, SauceTheme.colors.border) else null) {
         Column {
             Surface(shape = SauceShapes.field, border = if (showImageBorder) BorderStroke(1.dp, SauceTheme.colors.border) else null) {
-                SauceProductImage(shopItem.visual.imageUrl.firstOrNull(), Modifier.fillMaxWidth().aspectRatio(imageAspectRatio ?: 0.9f))
+                SauceProductImage(
+                    shopItem.visual.imageUrl.firstOrNull(),
+                    Modifier.fillMaxWidth().aspectRatio(imageAspectRatio ?: 0.9f),
+                    thumbnail = true,
+                )
             }
             Column(Modifier.padding(horizontal = 8.dp).padding(top = imageBottomSpacing, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {

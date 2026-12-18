@@ -34,11 +34,12 @@ fun SauceProductImage(
     topContentPadding: Dp = 0.dp,
     transitionAnchor: PhotoTransitionAnchor? = null,
     transitionShape: Shape = RectangleShape,
+    thumbnail: Boolean = false,
     loadedContent: @Composable () -> Unit = {},
 ) {
     Box(modifier.background(SauceTheme.colors.surfaceSubtle), contentAlignment = Alignment.Center) {
         if (url.isNullOrBlank()) ProductImageFallback(Modifier.padding(top = topContentPadding))
-        else SubcomposeAsyncImage(model = imageRequestCrossfade(url), contentDescription = null,
+        else SubcomposeAsyncImage(model = imageRequestCrossfade(url, thumbnail = thumbnail), contentDescription = null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
             onSuccess = { transitionAnchor?.updatePainter(it.painter) },
             onError = { transitionAnchor?.updatePainter(null) },

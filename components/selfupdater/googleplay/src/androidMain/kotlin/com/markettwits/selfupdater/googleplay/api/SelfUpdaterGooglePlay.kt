@@ -9,7 +9,6 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.markettwits.activityholder.CurrentActivityHolder
-import com.markettwits.buildkonfig.isDebugMode
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.models.SelfUpdateResult
 import com.markettwits.sportsouce.inappnotification.api.InAppNotificationStorage
@@ -116,7 +115,7 @@ class SelfUpdaterGooglePlay internal constructor(
         ))
     }
 
-    override fun getInstallSourceName() = "Google Play/" + if (isDebugMode) "debug" else "release"
+    override fun getInstallSourceName() = "Google Play"
 
-    override fun isSelfUpdateCanManualCheck(): Boolean = false
+    override fun isSelfUpdateCanManualCheck(): Boolean = true
 }

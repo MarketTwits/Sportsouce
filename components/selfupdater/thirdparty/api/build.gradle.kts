@@ -20,6 +20,7 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.components.selfupdater.api)
+            implementation(projects.components.selfupdater.ver)
             implementation(projects.components.core.cloud)
             implementation(projects.components.core.buildConfig)
             implementation(libs.kotlinx.serialization.json)

@@ -1,8 +1,12 @@
 package com.markettwits.selfupdater.thirdparty.api
 
 import android.content.Context
+import com.markettwits.buildkonfig.SportsauceEnvironment
+import com.markettwits.buildkonfig.sportsauceEnvironmentModule
+import com.markettwits.version.ApplicationVersionManagerAndroid
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
+import com.markettwits.version.InstallSource
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.googleplay.api.SelfUpdaterGooglePlay
 import com.markettwits.selfupdater.models.SelfUpdateResult
@@ -35,6 +39,48 @@ class AndroidUpdaterWiringTest {
     private fun setChannel(context: Context, channel: String) {
         val info = shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName).applicationInfo!!
         info.metaData = Bundle().apply { putString("com.markettwits.selfupdater.CHANNEL", channel) }
+    }
+
+    @Test
+    fun devPlayUsesPlayWithoutALocalFeedAndReportsTheActualInstaller() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setChannel(context, "googlePlay")
+        val pm = shadowOf(context.packageManager)
+        val app = koinApplication {
+            modules(sportsauceEnvironmentModule(SportsauceEnvironment.Dev), module {
+                single<Context> { context }
+                single<InAppNotificationStorage> { Storage() }
+            }, selfUpdaterThirdPartyModule)
+        }
+        try {
+            pm.setInstallSourceInfo(context.packageName, "com.android.vending", "com.android.vending")
+            val updater = assertIs<SelfUpdaterGooglePlay>(app.koin.get<SelfUpdaterSourceApi>())
+            assertEquals(true, updater.isSelfUpdateCanManualCheck())
+            assertEquals(InstallSource.GooglePlay, ApplicationVersionManagerAndroid(context).currentDistribution().installSource)
+            pm.setInstallSourceInfo(context.packageName, "ru.vk.store", "ru.vk.store")
+            assertEquals(InstallSource.RuStore, ApplicationVersionManagerAndroid(context).currentDistribution().installSource)
+            pm.setInstallSourceInfo(context.packageName, "com.android.shell", null)
+            assertEquals(null, ApplicationVersionManagerAndroid(context).currentDistribution().installSource)
+            pm.setInstallSourceInfo(context.packageName, "com.android.packageinstaller", "com.android.packageinstaller")
+            assertEquals(null, ApplicationVersionManagerAndroid(context).currentDistribution().installSource)
+            pm.setInstallSourceInfo(context.packageName, "other.store", "other.store")
+            assertEquals(null, ApplicationVersionManagerAndroid(context).currentDistribution().installSource)
+        } finally { app.close() }
+    }
+
+    @Test
+    fun devWithoutPlayMarkerOrLocalFeedDoesNotCheckProduction() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        for (marker in listOf("github", "")) {
+            setChannel(context, marker)
+            val app = koinApplication {
+                modules(sportsauceEnvironmentModule(SportsauceEnvironment.Dev),
+                    module { single<Context> { context } }, selfUpdaterThirdPartyModule)
+            }
+            try {
+                assertEquals(SelfUpdateResult.Unsupported, app.koin.get<SelfUpdaterSourceApi>().checkUpdate(false))
+            } finally { app.close() }
+        }
     }
 
     @Test

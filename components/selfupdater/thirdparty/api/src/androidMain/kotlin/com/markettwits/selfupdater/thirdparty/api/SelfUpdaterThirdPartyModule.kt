@@ -3,10 +3,12 @@ package com.markettwits.selfupdater.thirdparty.api
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import com.markettwits.buildkonfig.SportsauceRuntime
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.googleplay.api.SelfUpdaterGooglePlay
 import com.markettwits.selfupdater.models.SelfUpdateResult
+import com.markettwits.selfupdater.models.UpdateTarget
+import com.markettwits.version.installSource
 import com.markettwits.sportsouce.inappnotification.api.InAppNotificationStorage
 import org.koin.dsl.module
 import org.koin.core.context.GlobalContext
@@ -17,14 +19,21 @@ actual val selfUpdaterThirdPartyModule = module {
         // Feature components use isolated Koin applications; Android context and
         // the distribution-specific factory are registered by the app itself.
         val context: Context = getOrNull() ?: GlobalContext.get().get()
-        val isDev = SportsauceRuntime.environment.isDev
-        val devFeed = if (isDev) context.devUpdatePort()?.let(::LocalDevUpdateFeed) else null
-        if (isDev && devFeed == null) return@single DevUpdatesDisabled
-        when (selectAndroidUpdateChannel(context.updateBuildChannel(), context.installerPackage())) {
-            AndroidUpdateChannel.GooglePlay -> if (isDev) DevUpdatesDisabled else SelfUpdaterGooglePlay(context, get())
-            AndroidUpdateChannel.GitHub -> (getOrNull<AndroidSideloadUpdaterFactory>()
-                ?: GlobalContext.getOrNull()?.getOrNull<AndroidSideloadUpdaterFactory>())
-                ?.create(context, devFeed ?: get(), get()) ?: MissingSideloadUpdater
+        val isDev = sportsauceEnvironment.isDev
+        val channel = context.updateBuildChannel()
+        when (selectAndroidUpdateChannel(channel, context.installSource())) {
+            AndroidUpdateChannel.GooglePlay -> {
+                // Dev Play is a signed release. A missing marker must not opt other dev builds into Play.
+                if (isDev && channel != "googlePlay") DevUpdatesDisabled(UpdateTarget.Android) else SelfUpdaterGooglePlay(context, get())
+            }
+            AndroidUpdateChannel.GitHub -> {
+                val devFeed = if (isDev) {
+                    context.devUpdatePort()?.let(::LocalDevUpdateFeed) ?: return@single DevUpdatesDisabled(UpdateTarget.Android)
+                } else null
+                (getOrNull<AndroidSideloadUpdaterFactory>()
+                    ?: GlobalContext.getOrNull()?.getOrNull<AndroidSideloadUpdaterFactory>())
+                    ?.create(context, devFeed ?: get(), get()) ?: MissingSideloadUpdater
+            }
         }
     }
 }
@@ -53,10 +62,4 @@ private fun Context.appMetadata(): android.os.Bundle? = runCatching {
         packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
     }
     info.metaData
-}.getOrNull()
-
-@Suppress("DEPRECATION")
-private fun Context.installerPackage(): String? = runCatching {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) packageManager.getInstallSourceInfo(packageName).installingPackageName
-    else packageManager.getInstallerPackageName(packageName)
 }.getOrNull()

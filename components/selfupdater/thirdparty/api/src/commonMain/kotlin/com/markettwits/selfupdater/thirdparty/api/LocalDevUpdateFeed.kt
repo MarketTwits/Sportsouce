@@ -4,6 +4,7 @@ import com.markettwits.core_cloud.provider.defaultHttpClientEngine
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
 import com.markettwits.selfupdater.models.ReleaseVersion
 import com.markettwits.selfupdater.models.SelfUpdateResult
+import com.markettwits.selfupdater.models.UpdateTarget
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
@@ -14,7 +15,8 @@ import kotlinx.io.readByteArray
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-internal object DevUpdatesDisabled : SelfUpdaterSourceApi {
+internal class DevUpdatesDisabled(private val target: UpdateTarget) : SelfUpdaterSourceApi {
+    override fun updateTarget() = target
     override suspend fun checkUpdate(manual: Boolean) = SelfUpdateResult.Unsupported
     override fun getInstallSourceName() = "Dev"
     override fun isSelfUpdateCanManualCheck() = false

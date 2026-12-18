@@ -39,6 +39,10 @@ class RootProfileComponentBase(
         navigation.pop()
     }
 
+    override fun onTabHidden() {
+        (childStack.value.active.instance as? RootProfileComponent.Child.UnAuthProfile)?.component?.onTabHidden()
+    }
+
     override val childStack =
         childStack(
             source = navigation,

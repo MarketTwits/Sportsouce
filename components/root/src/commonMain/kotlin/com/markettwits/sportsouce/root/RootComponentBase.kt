@@ -72,6 +72,17 @@ class RootComponentBase(
         childFactory = ::createChild,
     )
 
+    init {
+        // Only a switch between tabs ends a visit. Sign-in and app suspension keep the same photo.
+        var profile: RootComponent.Child.Profile? = null
+        val subscription = childStack.subscribe { stack ->
+            val active = stack.active.instance as? RootComponent.Child.Profile
+            if (active == null) profile?.component?.onTabHidden()
+            profile = active
+        }
+        lifecycle.doOnDestroy { subscription.cancel() }
+    }
+
     private fun getInitialStack(): List<RootComponent.Configuration> {
         return listOf(RootComponent.Configuration.Review)
     }

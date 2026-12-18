@@ -16,15 +16,30 @@ internal class GuestWelcomeRepositoryBase(
     private val choose: (Int) -> Int = { Random.nextInt(it) },
 ) : GuestWelcomeRepository {
     private val refreshLock = Mutex()
+    private val selectionLock = Mutex()
+    private var history: GuestWelcomeHistory? = null
     private var nextAttemptAt = 0L
 
     override suspend fun cachedContent(): GuestWelcomeContent {
         if (!isPublicHttpsUrl(url)) return GuestWelcomeContent.Local
-        return recover {
-            val entry = cache.read()?.takeIf { it.source == url } ?: return@recover GuestWelcomeContent.Local
-            val contents = entry.config.contents()
-            contents.getOrNull(if (contents.isEmpty()) -1 else choose(contents.size)) ?: GuestWelcomeContent.Local
-        } ?: GuestWelcomeContent.Local
+        return selectionLock.withLock {
+            val photos = recover { cache.read()?.takeIf { it.source == url }?.config?.contents() }
+                .orEmpty().associateBy { requireNotNull(it.imageUrl) }
+            if (photos.isEmpty()) return@withLock GuestWelcomeContent.Local
+
+            val previous = history ?: recover { cache.readHistory() }?.takeIf { it.source == url }
+            val shown = previous?.shownUrls.orEmpty().filter { it in photos }
+            val remaining = photos.keys.filterNot { it in shown }
+            // A new round must not start with the photo that finished the previous one.
+            val candidates = remaining.ifEmpty {
+                photos.keys.filterNot { photos.size > 1 && it == shown.lastOrNull() }
+            }
+            val selected = candidates[choose(candidates.size)]
+            val next = GuestWelcomeHistory(url, if (remaining.isEmpty()) listOf(selected) else shown + selected)
+            history = next
+            if (next != previous) recover { cache.writeHistory(next) }
+            photos.getValue(selected)
+        }
     }
 
     override suspend fun refresh() {

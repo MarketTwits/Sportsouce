@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 
 interface RootProfileComponent : BackHandlerOwner {
     fun popBackStack()
-
+    fun onTabHidden()
 
     fun popToRoot()
 

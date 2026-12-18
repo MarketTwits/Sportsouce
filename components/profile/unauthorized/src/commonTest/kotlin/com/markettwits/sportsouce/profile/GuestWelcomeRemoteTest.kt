@@ -6,7 +6,11 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
+import kotlin.random.Random
 import kotlin.test.*
 
 class GuestWelcomeRemoteTest {
@@ -15,9 +19,54 @@ class GuestWelcomeRemoteTest {
         panelTitle = "Ваш спортивный профиль", description = "Ваши старты и участники", imageUrl = "https://cdn.example.test/trail.webp")
     private val second = first.copy(id = "ski", headingLines = listOf("Зима зовёт", "на лыжню"), imageUrl = "https://cdn.example.test/ski.webp")
     private val config get() = GuestWelcomeConfig(1, variants = listOf(first, second))
-    private class Cache(var value: GuestWelcomeCacheEntry? = null) : GuestWelcomeCache {
+    private open class Cache(var value: GuestWelcomeCacheEntry? = null) : GuestWelcomeCache {
+        var history: GuestWelcomeHistory? = null
         override suspend fun read() = value
         override suspend fun write(entry: GuestWelcomeCacheEntry) { value = entry }
+        override suspend fun readHistory() = history
+        override suspend fun writeHistory(history: GuestWelcomeHistory) { this.history = history }
+    }
+
+    @Test fun allTwelvePhotosAppearOncePerRoundIncludingAcrossRestarts() = runTest {
+        val photos = List(12) { first.copy(id = "photo-$it", imageUrl = "https://cdn.example.test/$it.jpg") }
+        val cache = Cache(GuestWelcomeCacheEntry(url, 1, config.copy(variants = photos)))
+        val random = Random(42)
+        val visits = List(120) {
+            GuestWelcomeRepositoryBase(url, cache, GuestWelcomeRemoteSource { error("Offline") },
+                choose = { random.nextInt(it) }).cachedContent().imageUrl
+        }
+        val rounds = visits.chunked(12)
+        for (round in rounds) assertEquals(photos.map { it.imageUrl }.toSet(), round.toSet())
+        assertTrue(rounds.distinct().size > 1)
+        assertTrue(visits.zipWithNext().none { (a, b) -> a == b })
+    }
+
+    @Test fun rotationSurvivesConfigUpdatesAndIgnoresDisabledAndDuplicateImages() = runTest {
+        val third = first.copy(id = "forest", imageUrl = "https://cdn.example.test/forest.jpg")
+        val cache = Cache(GuestWelcomeCacheEntry(url, 1, config))
+        val updated = config.copy(variants = listOf(first.copy(id = "renamed"), first,
+            second.copy(enabled = false), third))
+        val repo = GuestWelcomeRepositoryBase(url, cache, GuestWelcomeRemoteSource { updated },
+            now = { 100_000_000L }, choose = { 0 })
+        assertEquals(first.imageUrl, repo.cachedContent().imageUrl)
+        repo.refresh()
+        assertEquals(third.imageUrl, repo.cachedContent().imageUrl)
+        assertEquals(first.imageUrl, repo.cachedContent().imageUrl)
+        assertEquals(third.imageUrl, repo.cachedContent().imageUrl)
+        cache.value = GuestWelcomeCacheEntry(url, 1, config.copy(variants = listOf(second)))
+        repeat(2) { assertEquals(second.imageUrl, repo.cachedContent().imageUrl) }
+        cache.value = GuestWelcomeCacheEntry(url, 1, config.copy(enabled = false))
+        assertEquals(GuestWelcomeContent.Local, repo.cachedContent())
+    }
+
+    @Test fun overlappingSelectionsShareOneRoundEvenWhenHistoryCannotBeSaved() = runTest {
+        val cache = object : Cache(GuestWelcomeCacheEntry(url, 1, config)) {
+            override suspend fun readHistory(): GuestWelcomeHistory? { yield(); error("Unreadable") }
+            override suspend fun writeHistory(history: GuestWelcomeHistory) = error("Read only")
+        }
+        val repo = GuestWelcomeRepositoryBase(url, cache, GuestWelcomeRemoteSource { config }, choose = { 0 })
+        val visits = List(2) { async { repo.cachedContent().id } }.awaitAll()
+        assertEquals(setOf(first.id, second.id), visits.toSet())
     }
 
     @Test fun publicRawJsonAcceptsTextPlainWithoutAnyApiCredentials() = runTest {
@@ -74,7 +123,7 @@ class GuestWelcomeRemoteTest {
         assertEquals("trail", repo.cachedContent().id)
         repo.refresh(); repo.refresh()
         assertEquals(1, calls)
-        assertEquals("trail", repo.cachedContent().id)
+        assertEquals("ski", repo.cachedContent().id)
         now += 5 * 60 * 1000L
         repo.refresh()
         assertEquals(2, calls)
@@ -112,6 +161,7 @@ class GuestWelcomeRemoteTest {
             assertEquals(config, cache.value?.config)
             assertEquals(time, cache.value?.fetchedAt)
             assertEquals(lastModified, cache.value?.lastModified)
+            assertEquals("ski", reopened.cachedContent().id, "Revalidation must keep the rotation")
             reopened.refresh()
             assertEquals(2, calls, "304 starts a new freshness interval")
         } finally { client.close() }

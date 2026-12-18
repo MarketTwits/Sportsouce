@@ -7,6 +7,7 @@ internal data class PlayUpdateSnapshot<T>(
     val availability: PlayAvailability,
     val immediateAllowed: Boolean,
     val downloaded: Boolean,
+    val versionCode: Int,
 )
 
 internal interface PlayUpdateGateway<T> {
@@ -14,35 +15,44 @@ internal interface PlayUpdateGateway<T> {
     fun startImmediateUpdate(handle: T): Boolean
 }
 
-internal enum class PlayCheckResult { Started, ReadyToComplete, NoUpdate, Unavailable }
+internal sealed interface PlayCheckResult {
+    data object Started : PlayCheckResult
+    data object ReadyToComplete : PlayCheckResult
+    data object NoUpdate : PlayCheckResult
+    data object Unavailable : PlayCheckResult
+    data class Retry(val versionCode: Int) : PlayCheckResult
+}
 
 /** Each call obtains a fresh Play update token. The chosen flow and its permission always match. */
 internal class GooglePlayUpdateController<T>(private val gateway: PlayUpdateGateway<T>) {
-    suspend fun check(): PlayCheckResult {
+    private var immediateStarted = false
+
+    suspend fun check(): PlayCheckResult = evaluate(resuming = false)
+
+    suspend fun resume(): PlayCheckResult = evaluate(resuming = true)
+
+    private suspend fun evaluate(resuming: Boolean): PlayCheckResult {
         val info = gateway.getUpdateInfo()
-        if (info.downloaded) return PlayCheckResult.ReadyToComplete
-        return when (info.availability) {
-            PlayAvailability.Available -> {
-                if (!info.immediateAllowed) PlayCheckResult.Unavailable
-                else if (gateway.startImmediateUpdate(info.handle)) PlayCheckResult.Started
-                else PlayCheckResult.Unavailable
-            }
-            PlayAvailability.InProgress ->
-                if (gateway.startImmediateUpdate(info.handle)) PlayCheckResult.Started
-                else PlayCheckResult.Unavailable
+        val result = if (info.downloaded) PlayCheckResult.ReadyToComplete else when (info.availability) {
             PlayAvailability.NotAvailable -> PlayCheckResult.NoUpdate
             PlayAvailability.Unknown -> PlayCheckResult.Unavailable
+            PlayAvailability.InProgress -> start(info.handle)
+            PlayAvailability.Available -> when {
+                !info.immediateAllowed -> if (resuming) PlayCheckResult.NoUpdate else PlayCheckResult.Unavailable
+                !resuming -> start(info.handle)
+                // Play returned without installing. Offer a retry instead of reopening the dialog.
+                immediateStarted -> PlayCheckResult.Retry(info.versionCode)
+                else -> PlayCheckResult.NoUpdate
+            }
         }
+        when (result) {
+            PlayCheckResult.Started -> immediateStarted = true
+            PlayCheckResult.NoUpdate, PlayCheckResult.ReadyToComplete -> immediateStarted = false
+            is PlayCheckResult.Retry, PlayCheckResult.Unavailable -> Unit
+        }
+        return result
     }
 
-    /** Resume only an existing Play flow; foregrounding must not start a new offer. */
-    suspend fun resume(): PlayCheckResult {
-        val info = gateway.getUpdateInfo()
-        return when {
-            info.downloaded -> PlayCheckResult.ReadyToComplete
-            info.availability == PlayAvailability.InProgress ->
-                if (gateway.startImmediateUpdate(info.handle)) PlayCheckResult.Started else PlayCheckResult.Unavailable
-            else -> PlayCheckResult.NoUpdate
-        }
-    }
+    private fun start(handle: T): PlayCheckResult =
+        if (gateway.startImmediateUpdate(handle)) PlayCheckResult.Started else PlayCheckResult.Unavailable
 }

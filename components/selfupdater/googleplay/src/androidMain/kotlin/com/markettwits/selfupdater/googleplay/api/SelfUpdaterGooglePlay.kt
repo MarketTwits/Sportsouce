@@ -31,6 +31,7 @@ class SelfUpdaterGooglePlay internal constructor(
 
     private val immediateUpdate = AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE)
     private var downloadedNotificationSent = false
+    private var retryReleaseId: String? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val controller = GooglePlayUpdateController(object : PlayUpdateGateway<AppUpdateInfo> {
@@ -46,6 +47,7 @@ class SelfUpdaterGooglePlay internal constructor(
                 },
                 immediateAllowed = info.isUpdateTypeAllowed(immediateUpdate),
                 downloaded = info.installStatus() == InstallStatus.DOWNLOADED,
+                versionCode = info.availableVersionCode(),
             )
         }
 
@@ -57,7 +59,11 @@ class SelfUpdaterGooglePlay internal constructor(
         }
     })
 
-    override suspend fun checkUpdate(manual: Boolean): SelfUpdateResult = mapResult(controller.check())
+    override suspend fun checkUpdate(manual: Boolean): SelfUpdateResult {
+        // A recreated screen can request another automatic check after a dismissal.
+        if (!manual && retryReleaseId != null) return resumeUpdate()
+        return mapResult(controller.check())
+    }
 
     override suspend fun resumeUpdate(): SelfUpdateResult = mapResult(controller.resume())
 
@@ -75,7 +81,19 @@ class SelfUpdaterGooglePlay internal constructor(
 
     private fun mapResult(result: PlayCheckResult): SelfUpdateResult {
         if (result != PlayCheckResult.ReadyToComplete) downloadedNotificationSent = false
+        if (result != PlayCheckResult.Unavailable) {
+            val nextId = (result as? PlayCheckResult.Retry)?.let { "play:${it.versionCode}" }
+            retryReleaseId?.takeIf { it != nextId }?.let {
+                inAppNotificationStorage.addNotification(InAppNotification.SelfUpdateCleared(it))
+            }
+            retryReleaseId = nextId
+        }
         return when (result) {
+            is PlayCheckResult.Retry -> SelfUpdateResult.SelfUpdateReady(
+                versionName = "",
+                description = "",
+                releaseId = retryReleaseId,
+            )
             PlayCheckResult.Started -> SelfUpdateResult.Complete
             PlayCheckResult.NoUpdate -> SelfUpdateResult.NoUpdates
             PlayCheckResult.Unavailable -> SelfUpdateResult.Error(IllegalStateException("Google Play update is unavailable"))

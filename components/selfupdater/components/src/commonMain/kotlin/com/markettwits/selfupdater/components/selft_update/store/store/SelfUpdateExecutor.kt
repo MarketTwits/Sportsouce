@@ -112,6 +112,8 @@ class SelfUpdateExecutor(private val selfUpdaterApi: SelfUpdaterApi) :
                 restoreReleaseInfo()
                 when (result) {
                     is SelfUpdateResult.Complete -> {
+                        // Opening the Play dialog does not mean the user accepted it.
+                        reconcileReadyOnResume = true
                         dispatch(Message.DownloadStarted)
                     }
 
@@ -231,6 +233,10 @@ class SelfUpdateExecutor(private val selfUpdaterApi: SelfUpdaterApi) :
                 result = selfUpdaterApi.resumeUpdate()
             }
             when (result) {
+                is SelfUpdateResult.SelfUpdateReady -> {
+                    reconcileReadyOnResume = false
+                    dispatch(Message.NewAppAvailable(NewAppVersion(result.versionName, result.description, result.informationalOnly)))
+                }
                 SelfUpdateResult.ReadyToInstall, SelfUpdateResult.DesktopInstallerDownloaded -> dispatch(Message.DownloadPending(true, showDialog = false))
                 SelfUpdateResult.NoUpdates -> { reconcileReadyOnResume = false; dispatch(Message.NoUpdates) }
                 SelfUpdateResult.Unsupported -> { reconcileReadyOnResume = false; dispatch(Message.Status(unsupportedMessage())) }

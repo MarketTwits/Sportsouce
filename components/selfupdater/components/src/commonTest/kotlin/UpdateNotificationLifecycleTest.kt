@@ -6,9 +6,14 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.selfupdater.api.SelfUpdaterApi
 import com.markettwits.selfupdater.components.notification.component.InAppNotificationComponentBase
+import com.markettwits.selfupdater.components.notification.model.NewAppVersion
 import com.markettwits.selfupdater.components.notification.store.InAppNotificationStore
 import com.markettwits.selfupdater.components.notification.store.InAppNotificationStoreFactory
+import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore
+import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
 import com.markettwits.selfupdater.models.SelfUpdateResult
+import com.markettwits.version.ApplicationVersion
+import com.markettwits.version.InstallSource
 import com.markettwits.sportsouce.inappnotification.api.model.InAppNotification
 import com.markettwits.sportsouce.inappnotification.impl.storage.InAppNotificationStorageImpl
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +33,55 @@ import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateNotificationLifecycleTest {
+    @Test
+    fun cancelledPlayDialogOffersOneRetryAndRestoresTheUpdateButtonAfterAnotherCancellation() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val lifecycle = LifecycleRegistry()
+        try {
+            val storage = InAppNotificationStorageImpl(backgroundScope)
+            val checks = mutableListOf<Boolean>()
+            val updater = object : SelfUpdaterApi {
+                override suspend fun startCheckUpdate(manual: Boolean): SelfUpdateResult {
+                    checks += manual
+                    if (manual) storage.addNotification(InAppNotification.SelfUpdateCleared("play:10427"))
+                    return SelfUpdateResult.Complete
+                }
+                override suspend fun resumeUpdate() = SelfUpdateResult.SelfUpdateReady("", "", releaseId = "play:10427")
+                override fun getInProgressState() = MutableStateFlow(false)
+                override fun getInstallSourceName() = "Google Play"
+                override fun isSelfUpdateCanManualCheck() = true
+            }
+            val opened = mutableListOf<NewAppVersion>()
+            val component = InAppNotificationComponentBase(DefaultComponentContext(lifecycle), storage,
+                InAppNotificationStoreFactory(DefaultStoreFactory(), updater, storage), { opened += it })
+            lifecycle.resume(); runCurrent()
+            assertEquals(InAppNotificationStore.State.NotPresent, component.state.value)
+
+            repeat(2) { lifecycle.pause(); lifecycle.resume(); runCurrent() }
+            val shown = assertIs<InAppNotificationStore.State.ShownNotification>(component.state.value)
+            assertEquals("play:10427", assertIs<InAppNotification.SelfUpdateReady>(shown.notification).releaseId)
+            assertEquals(emptyList(), shown.pending)
+            component.obtainEvent(InAppNotificationStore.Intent.OpenNotificationScreen(shown.notification))
+            runCurrent()
+            val screen = SelfUpdateStoreFactory(DefaultStoreFactory(), updater,
+                ApplicationVersion("2.1.0-dev", "10426", InstallSource.GooglePlay)).create(opened.single())
+            screen.init(); runCurrent()
+            assertEquals(true, screen.state.updatesAvailable)
+            assertEquals(listOf(false), checks)
+
+            screen.accept(SelfUpdateStore.Intent.OnClickUpdate); runCurrent()
+            assertEquals(InAppNotificationStore.State.NotPresent, component.state.value)
+            screen.accept(SelfUpdateStore.Intent.ScreenPaused)
+            lifecycle.pause(); lifecycle.resume()
+            screen.accept(SelfUpdateStore.Intent.ScreenResumed); runCurrent()
+            assertEquals(null, screen.state.pendingMessage)
+            assertEquals(true, screen.state.updatesAvailable)
+            assertIs<InAppNotificationStore.State.ShownNotification>(component.state.value)
+            assertEquals(listOf(false, true), checks)
+            screen.dispose()
+        } finally { lifecycle.destroy(); Dispatchers.resetMain() }
+    }
+
     @Test
     fun webKeepsOnlyTheLatestDeploymentAndClearsItAfterAConfirmedRollback() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

@@ -127,8 +127,9 @@ fun ReviewScreen(
                 ReviewContent(
                     isLoading = state.isLoading,
                     photoAlbums = state.photoAlbums,
-                    photoAlbumsLoading = state.photoAlbumsLoading,
-                    photoAlbumsFailed = state.photoAlbumsFailed,
+                    photoAlbumsLoading = state.photoAlbumsLoading && state.error == null,
+                    // The screen-level retry reloads both requests. Only offer a separate retry after success.
+                    photoAlbumsFailed = state.photoAlbumsFailed && state.hasLoaded && state.error == null,
                     onClickPhotoAlbum = { component.obtainEvent(ReviewStore.Intent.OnClickPhotoAlbum(it)) },
                     onRetryPhotoAlbums = { component.obtainEvent(ReviewStore.Intent.OnRetryPhotoAlbums) },
                     news = state.review.news,

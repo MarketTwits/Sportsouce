@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.*
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
+import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.SauceEffects
@@ -32,6 +33,7 @@ import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import com.markettwits.sportsouce.news.news_list.components.NewsItemCard
 import com.markettwits.sportsouce.review.review.domain.Review
+import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
 import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
 import com.markettwits.sportsouce.review.review.presentation.component.ReviewComponent
 import com.markettwits.sportsouce.review.review.presentation.components.review_menu.ReviewMenu
@@ -228,6 +230,46 @@ class ReviewScreenDesignTest {
                 assertTrue(renderedEnd in 1 until fullText.length)
                 assertEquals(fullText.substring(0, renderedEnd), body.layoutInput.text.text)
                 assertTrue(body.getLineBottom(1) <= body.size.height + 0.5f, "Both lines must fit at large font scale")
+            }
+        }
+    }
+
+    @Test
+    fun globalFailureTakesPriorityAndAlbumRetryOnlyAppearsAfterReviewLoads() {
+        val albumError = "Не удалось загрузить альбомы"
+        val albumTitle = "Фото со стартов"
+        val retry = "Повторить попытку"
+        val failure = SauceError.Connection(IllegalStateException("offline"))
+        for (dark in listOf(false, true)) {
+            val component = FakeReviewComponent()
+            ImageComposeScene(390, 900, density = Density(1f)) {
+                Palette(dark) { ReviewScreen(component, notification = {}) }
+            }.use { scene ->
+                fun render(state: ReviewStore.State): List<String> {
+                    component.value.value = state
+                    scene.settle()
+                    return scene.nodes().flatMap { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                    }
+                }
+                val pending = ReviewStore.State(isLoading = true, photoAlbumsFailed = true)
+                assertFalse(albumError in render(pending))
+                val offline = ReviewStore.State(error = failure, photoAlbumsFailed = true)
+                val messages = render(offline)
+                assertFalse(albumTitle in messages)
+                assertFalse(albumError in messages)
+                assertEquals(1, messages.count { it == retry })
+                assertTrue(scene.clickableForText(retry).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(ReviewStore.Intent.Launch(true), component.events.single())
+                assertFalse(albumTitle in render(ReviewStore.State(error = failure, photoAlbumsLoading = true)))
+
+                val cached = ReviewPhotoAlbum(27, "Юрманка трейл", "Фото", "17 октября 2026", 448, "")
+                assertTrue(cached.startName in render(offline.copy(photoAlbums = listOf(cached))))
+                val partial = render(ReviewStore.State(hasLoaded = true, photoAlbumsFailed = true))
+                assertFalse(retry in partial)
+                assertTrue(albumError in partial)
+                assertTrue(scene.clickableForText(albumError).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(ReviewStore.Intent.OnRetryPhotoAlbums, component.events.last())
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.root
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,14 +38,17 @@ class RootTabAnimationTest {
         val review = Child.Created<RootComponent.Configuration, Color>(RootComponent.Configuration.Review, Color.Red)
         val tabAnimation = rootTabAnimation<Color>(listOf(starts.configuration, review.configuration))
 
-        for (layoutDirection in LayoutDirection.entries) {
+        for (web in listOf(false, true)) for (layoutDirection in LayoutDirection.entries) {
             val owner = object : BackHandlerOwner {
                 override val backHandler = BackDispatcher()
             }
             var stack by mutableStateOf(ChildStack(starts))
 
             ImageComposeScene(width = 200, height = 160) {
-                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides layoutDirection,
+                    LocalWebRendering provides web,
+                ) {
                     SauceTheme {
                         Children(
                             stack = stack,

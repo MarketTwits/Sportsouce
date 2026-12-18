@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -11,7 +12,14 @@ import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 /** Resolved rendering policy. Automatic selection belongs to the platform host. */
 enum class SauceEffects { Full, Moderate, Minimal }
 
+/** Browser-only rendering shortcuts. Independent of the selected visual effects level. */
+val LocalWebRendering = staticCompositionLocalOf { false }
+
 val LocalSauceEffects = compositionLocalOf { SauceEffects.Full }
+
+@Composable
+fun useLightweightWebEffects(): Boolean =
+    LocalWebRendering.current && LocalSauceEffects.current == SauceEffects.Minimal
 
 @Composable
 expect fun automaticSauceEffects(): SauceEffects

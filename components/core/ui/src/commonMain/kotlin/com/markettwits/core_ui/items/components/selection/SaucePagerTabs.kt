@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.selection
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,7 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlendMode
@@ -175,6 +176,8 @@ private fun GlassTabs(
     val tabBounds = lens.bounds
     val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val web = LocalWebRendering.current
+    var centeredOnce by remember(scrollState) { mutableStateOf(false) }
     LaunchedEffect(centeredIndex, tabBounds, rtl) {
         snapshotFlow {
             val bounds = tabBounds.getOrNull(centeredIndex)
@@ -186,10 +189,17 @@ private fun GlassTabs(
                 logicalOffset.coerceIn(0, scrollState.maxValue)
             }
         }.collectLatest { centered ->
-            if (centered != null) scrollState.animateScrollTo(
-                centered,
-                tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
-            )
+            if (centered == null) return@collectLatest
+            // The initial position is part of layout. Only animate subsequent selections on web.
+            if (web && !centeredOnce) {
+                scrollState.scrollTo(centered)
+                centeredOnce = true
+            } else if (centered != scrollState.value) {
+                scrollState.animateScrollTo(
+                    centered,
+                    tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
+                )
+            }
         }
     }
 
@@ -221,23 +231,18 @@ private fun GlassTabs(
                         if (hasEdgeFade) {
                             Modifier
                                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                .drawWithContent {
-                                    drawContent()
+                                .drawWithCache {
                                     val fadeWidth = 18.dp.toPx().coerceAtMost(size.width / 4f)
-                                    if (fadeWidth > 0f && size.width > 0f) {
-                                        val leftFrac = (fadeWidth / size.width).coerceIn(0f, 0.45f)
-                                        val rightFrac = (1f - leftFrac).coerceIn(0.55f, 1f)
-                                        val startColor = if (canScrollLeft) Color.Transparent else Color.Black
-                                        val endColor = if (canScrollRight) Color.Transparent else Color.Black
-                                        drawRect(
-                                            brush = Brush.horizontalGradient(
-                                                0f to startColor,
-                                                leftFrac to Color.Black,
-                                                rightFrac to Color.Black,
-                                                1f to endColor,
-                                            ),
-                                            blendMode = BlendMode.DstIn,
-                                        )
+                                    val fraction = if (size.width > 0f) fadeWidth / size.width else 0f
+                                    val mask = if (fraction <= 0f) null else Brush.horizontalGradient(
+                                        0f to if (canScrollLeft) Color.Transparent else Color.Black,
+                                        fraction to Color.Black,
+                                        (1f - fraction) to Color.Black,
+                                        1f to if (canScrollRight) Color.Transparent else Color.Black,
+                                    )
+                                    onDrawWithContent {
+                                        drawContent()
+                                        if (mask != null) drawRect(mask, blendMode = BlendMode.DstIn)
                                     }
                                 }
                         } else Modifier

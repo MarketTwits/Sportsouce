@@ -1,5 +1,7 @@
 package com.markettwits.sportsauce.app.browser
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import com.markettwits.buildkonfig.BuildKonfig
 import com.markettwits.buildkonfig.SportsauceEnvironment
 import com.markettwits.buildkonfig.SportsauceRuntime
@@ -30,7 +32,9 @@ fun main() {
         ComposeViewport(document.body ?: return@onWasmReady) {
             PreloadFontResources({
                 SportSauceTheme(theme) {
-                    RootContent(root)
+                    CompositionLocalProvider(LocalWebRendering provides true) {
+                        RootContent(root)
+                    }
                 }
             })
         }

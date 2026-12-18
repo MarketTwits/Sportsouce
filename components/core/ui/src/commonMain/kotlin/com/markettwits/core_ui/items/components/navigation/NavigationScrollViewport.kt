@@ -1,5 +1,7 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -88,14 +90,15 @@ internal fun rememberNavigationScrollViewport(
         .layout { measurable, constraints ->
             val growTop = if (constraints.hasBoundedHeight) topExtra else 0
             val grow = if (constraints.hasBoundedHeight) extra + growTop else 0
-            val child = measurable.measure(constraints.copy(
+            val child = measurable.measure(if (grow == 0) constraints else constraints.copy(
                 minHeight = constraints.minHeight + grow,
                 maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + grow else constraints.maxHeight,
             ))
             // The parent slot stays safe for pinned siblings; only scrolling content draws under chrome.
             layout(child.width, (child.height - grow).coerceAtLeast(0)) { child.placeRelative(0, -growTop) }
         }
-    val source = if (reachesTop) {
+    // Minimal effects never consume a Haze source. Keep safe padding, skip the second bounds observer.
+    val source = if (reachesTop && LocalSauceEffects.current != SauceEffects.Minimal) {
         val viewport = TopBarViewport(
             TopBarBounds(current.root, current.rect), maxOf(visibleTop, current.rect.top - underlap), scroll, reversed,
         )

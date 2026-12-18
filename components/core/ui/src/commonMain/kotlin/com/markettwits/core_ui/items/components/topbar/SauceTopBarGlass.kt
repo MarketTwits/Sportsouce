@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.topbar
 
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -122,18 +123,21 @@ class SauceTopBarState internal constructor(
         if (hasRecordedBackdrop) requestedAlpha * backdropReveal.value else 0f
 
     /** Toolbar and its pinned sections form one capture region, even while the toolbar collapses. */
-    internal val bounds: TopBarBounds?
-        get() {
-            val anchor = areas.values.firstOrNull { it.primary } ?: areas.values.firstOrNull() ?: return null
-            val siblings = areas.values.filter {
-                it.bounds.root === anchor.bounds.root && it.bounds.rect.height > 0 && it.bounds.rect.width > 0
-            }
-            if (siblings.isEmpty()) return anchor.bounds
-            return TopBarBounds(anchor.bounds.root, Rect(
-                siblings.minOf { it.bounds.rect.left }, siblings.minOf { it.bounds.rect.top },
-                siblings.maxOf { it.bounds.rect.right }, siblings.maxOf { it.bounds.rect.bottom },
-            ))
+    internal val bounds: TopBarBounds? by derivedStateOf {
+        val anchor = areas.values.firstOrNull { it.primary } ?: areas.values.firstOrNull()
+            ?: return@derivedStateOf null
+        var combined: Rect? = null
+        for (area in areas.values) {
+            val rect = area.bounds.rect
+            if (area.bounds.root !== anchor.bounds.root || rect.height <= 0f || rect.width <= 0f) continue
+            val previous = combined
+            combined = if (previous == null) rect else Rect(
+                minOf(previous.left, rect.left), minOf(previous.top, rect.top),
+                maxOf(previous.right, rect.right), maxOf(previous.bottom, rect.bottom),
+            )
         }
+        combined?.let { TopBarBounds(anchor.bounds.root, it) } ?: anchor.bounds
+    }
 
     internal fun update(key: Any, coordinates: LayoutCoordinates, primary: Boolean, hasGlass: Boolean = false) {
         val p = coordinates.positionInRoot()
@@ -372,7 +376,9 @@ fun Modifier.sauceLiquidGlassSurface(
     }
 
     val shadowColor = colors.material.scrim.copy(alpha = if (dark) 0.42f else 0.16f)
-    val baseShadow = if (shadowElevation > 0.dp) {
+    // The thin outline already separates low-elevation controls on the opaque web surface.
+    val skipShadow = useLightweightWebEffects() && shadowElevation <= 2.dp && !overPhoto
+    val baseShadow = if (!skipShadow && shadowElevation > 0.dp) {
         Modifier.shadow(
             elevation = shadowElevation,
             shape = shape,
@@ -382,6 +388,12 @@ fun Modifier.sauceLiquidGlassSurface(
         )
     } else Modifier
     if (reduceTransparency || (host == null && surfaceColor != Color.Unspecified)) {
+        if (useLightweightWebEffects()) {
+            // Clip once. Read the changing toolbar tint only while drawing.
+            return this.then(baseShadow).clip(shape).drawBehind {
+                drawRect(if (host == null && surfaceColor == Color.Unspecified) colors.surface else fill(base()))
+            }.border(1.dp, colors.border, shape)
+        }
         return this
             .then(baseShadow)
             .clip(shape)

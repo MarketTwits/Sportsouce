@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.root
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -44,9 +47,19 @@ private fun tabSlide(fromEnd: Boolean) = stackAnimator(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val sign = if (fromEnd == isLtr) 1 else -1
     // Keep both moving pages opaque and adjacent throughout the slide.
-    content(
+    val background = SauceTheme.colors.background
+    val page = if (LocalWebRendering.current) {
+        // Keep the modifier passed to the screen stable while Decompose advances each frame.
+        val offset = rememberUpdatedState(factor * sign)
+        remember(background) {
+            Modifier.fillMaxSize()
+                .graphicsLayer { translationX = (size.width * offset.value).roundToInt().toFloat() }
+                .background(background)
+        }
+    } else {
         Modifier.fillMaxSize()
             .graphicsLayer { translationX = (size.width * factor * sign).roundToInt().toFloat() }
-            .background(SauceTheme.colors.background),
-    )
+            .background(background)
+    }
+    content(page)
 }

@@ -100,6 +100,8 @@ class AndroidReleaseWorkflowTest < Minitest::Test
     script = build.fetch('run')
     assert_includes script, 'verify_android_manifest.py devGooglePlayRelease --verify-tracer'
     assert_includes script, 'verify_play_updater_mapping.py'
+    assert_includes script, '--source .github/whatsnew/dev'
+    assert_includes script, 'cp "$RUNNER_TEMP/play-notes/whatsnew-ru-RU" play-dev/whatsnew/'
     assert_includes script, 'jarsigner -verify'
     assert_includes script, 'keytool'
     refute_includes script, 'bundleProd'

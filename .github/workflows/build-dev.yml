@@ -111,7 +111,8 @@ jobs:
             }
             mkdir -p play-dev/whatsnew
             cp "$aab" play-dev/
-            python3 .github/scripts/generate_update_notes.py --google-play --version "$VERSION_NAME" --output "$RUNNER_TEMP/play-notes"
+            python3 .github/scripts/generate_update_notes.py --google-play --source .github/whatsnew/dev \
+              --version "$VERSION_NAME" --output "$RUNNER_TEMP/play-notes"
             cp "$RUNNER_TEMP/play-notes/whatsnew-ru-RU" play-dev/whatsnew/
             {
               printf 'Dev AAB %s-dev · build %s · `%s`\n\n' "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA"

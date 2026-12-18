@@ -1,0 +1,7 @@
+SportSauce Dev $APP_VERSION-dev
+
+Testing in-app updates through Google Play.
+
+• Open the app's update screen and check for updates.
+• After installation, check the build number and confirm Google Play is the installation source.
+• Verify that you are still signed in to your test account and your settings are unchanged.

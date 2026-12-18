@@ -97,3 +97,24 @@ tasks.withType<KotlinWebpack>().configureEach {
         else -> mode
     }
 }
+
+// Compose fetches both resources as bytes. Preload only webpack's hashed copy of Skiko.
+if (!isDevWeb) {
+    tasks.named<Sync>("jsBrowserDistribution") {
+        doLast {
+            val root = destinationDir
+            val wasm = root.listFiles().orEmpty().singleOrNull {
+                it.isFile && it.name.matches(Regex("[a-f0-9]+[.]wasm"))
+            }
+            val font = root.resolve("composeResources/sportsouce.components.core.ui.generated.resources/font/roboto_regular.ttf")
+            val tags = listOfNotNull(wasm, font.takeIf { it.isFile }).joinToString("") {
+                val path = it.relativeTo(root).invariantSeparatorsPath
+                """        <link rel="preload" as="fetch" href="$path" crossorigin>
+"""
+            }
+            val index = root.resolve("index.html")
+            val html = index.readText()
+            index.writeText(html.replace("    </head>", "${tags}    </head>"))
+        }
+    }
+}

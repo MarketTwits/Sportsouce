@@ -146,7 +146,7 @@ def main() -> None:
     is_dev = args.variant.startswith("dev")
     properties = config_file(root, is_dev)
     website = configured_host(properties, "com.sportsauce.website")
-    verify(path, args.variant, read_version(), website)
+    verify(path, args.variant, read_version("dev" if is_dev else "prod"), website)
     if args.verify_tracer:
         source = (Path("instances/app-android/build/generated/source/tracerManifest") / args.variant
                   / "com/markettwits/sportsouce/TracerApplicationManifest.java")

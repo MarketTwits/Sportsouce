@@ -1,6 +1,4 @@
-import com.markettwits.sportsouce.extensions.PROJECT_VERSION_CODE
-import com.markettwits.sportsouce.extensions.PROJECT_VERSION_NAME
-import com.markettwits.sportsouce.extensions.SPORTSAUCE_DEV_VERSION_SUFFIX
+import com.markettwits.sportsouce.extensions.appVersion
 import com.markettwits.sportsouce.extensions.sportsauceDevUpdatePort
 import com.markettwits.sportsouce.extensions.sportsauceConfig
 import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
@@ -36,14 +34,14 @@ buildConfig {
     useKotlinOutput { internalVisibility = false }
 
     val environment = project.sportsauceEnvironmentName
-    val versionName = project.PROJECT_VERSION_NAME + if (environment == "dev") SPORTSAUCE_DEV_VERSION_SUFFIX else ""
+    val version = project.appVersion(environment)
     val webDeploymentSequence = if (environment == "dev") 0L else {
         providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").get().toLong()
     }
 
     generateAtSync = false
-    buildConfigField("APP_VERSION", versionName)
-    buildConfigField("APP_VERSION_NUMBER", project.PROJECT_VERSION_CODE)
+    buildConfigField("APP_VERSION", version.displayName)
+    buildConfigField("APP_VERSION_NUMBER", version.code)
     buildConfigField("WEB_DEPLOYMENT_SEQUENCE", webDeploymentSequence)
     buildConfigField("ENVIRONMENT", environment)
     val devConfig = project.sportsauceConfig("dev")

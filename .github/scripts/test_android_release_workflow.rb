@@ -159,7 +159,7 @@ class AndroidReleaseWorkflowTest < Minitest::Test
     end
   end
 
-  def test_dev_and_prod_workflows_read_the_same_catalog_version
+  def test_workflows_read_the_shared_name_and_their_own_build_number
     dev_jobs = YAML.load_file(File.join(__dir__, '../workflows/build-dev.yml')).fetch('jobs')
     Dir.mktmpdir do |dir|
       scripts = File.join(dir, '.github/scripts')
@@ -169,15 +169,16 @@ class AndroidReleaseWorkflowTest < Minitest::Test
       File.write(File.join(dir, 'gradle/libs.versions.toml'), <<~TOML)
         [versions]
         versionCode = "27431"
+        devVersionCode = "38102"
         versionName = "3.4.5" # shared app version
       TOML
-      [@jobs.fetch('prepare-release'), dev_jobs.fetch('prepare')].each do |job|
+      [[@jobs.fetch('prepare-release'), '27431'], [dev_jobs.fetch('prepare'), '38102']].each do |job, code|
         script = job.fetch('steps').find { |step| step['id'] == 'version' }.fetch('run')
         output = File.join(dir, 'output')
         File.write(output, '')
         _, stderr, status = Open3.capture3({ 'GITHUB_OUTPUT' => output }, 'bash', '-e', '-c', script, chdir: dir)
         assert status.success?, stderr
-        assert_equal "version_name=3.4.5\nversion_code=27431\nrelease_id=3.4.5.27431\n", File.read(output)
+        assert_equal "version_name=3.4.5\nversion_code=#{code}\nrelease_id=3.4.5.#{code}\n", File.read(output)
       end
     end
   end

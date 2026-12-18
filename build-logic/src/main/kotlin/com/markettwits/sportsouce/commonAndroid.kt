@@ -2,8 +2,6 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CompileSdkSpec
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.dsl.LibraryExtension
-import com.markettwits.sportsouce.extensions.PROJECT_VERSION_CODE
-import com.markettwits.sportsouce.extensions.PROJECT_VERSION_NAME
 import com.markettwits.sportsouce.sources.ApkConfig
 import org.gradle.api.Project
 
@@ -55,8 +53,6 @@ private fun ApplicationExtension.configureDefaultConfig(project: Project) {
     defaultConfig {
         minSdk = ApkConfig.MIN_SDK_VERSION
         targetSdk = ApkConfig.TARGET_SDK_VERSION
-        versionCode = project.PROJECT_VERSION_CODE
-        versionName = project.PROJECT_VERSION_NAME
     }
 
     packaging {

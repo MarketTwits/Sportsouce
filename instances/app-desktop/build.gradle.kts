@@ -1,7 +1,10 @@
+import com.markettwits.sportsouce.extensions.appVersion
+import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.Properties
 
 plugins {
+    alias(libs.plugins.kotlin.kmp.convention) apply false
     kotlin("multiplatform")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -9,17 +12,17 @@ plugins {
 }
 
 val desktopMainClass = "com.markettwits.sportsouce.app.desktop.MainKt"
-val isDevDesktop = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
+val environment = project.sportsauceEnvironmentName
+val applicationVersion = project.appVersion(environment)
+val isDevDesktop = environment == "dev"
 val devDesktopIcons = layout.projectDirectory.dir("desktopAppIcons/dev")
 val desktopPackageName = if (isDevDesktop) "SportSauce Dev" else "SportSauce"
-val desktopPackageVersion = libs.versions.versionName
-val desktopBuildNumber = libs.versions.versionCode.get()
+val desktopPackageVersion = applicationVersion.name
+val desktopBuildNumber = applicationVersion.code.toString()
 val windowsPackageVersion = providers.provider {
-    val version = desktopPackageVersion.get().split('.')
-    require(version.size == 3 && version.all { it.toIntOrNull() != null }) { "Desktop version must be major.minor.patch" }
-    val (major, minor, patch) = version.map { it.toInt() }
-    val build = desktopBuildNumber.toIntOrNull()
-    require(major in 0..255 && minor in 0..255 && patch >= 0 && build != null && build in 1..65535 && build > patch) {
+    val (major, minor, patch) = desktopPackageVersion.split('.').map { it.toInt() }
+    val build = applicationVersion.code
+    require(major in 0..255 && minor in 0..255 && patch >= 0 && build > patch) {
         "Desktop Windows version exceeds MSI limits or would not upgrade the previous package"
     }
     "$major.$minor.$build"
@@ -110,14 +113,14 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)
 
             packageName = desktopPackageName
-            packageVersion = desktopPackageVersion.get()
+            packageVersion = desktopPackageVersion
             description = desktopDescription
             copyright = "© 2024 Sportsauce."
             vendor = desktopVendor
 
             linux {
                 if (isDevDesktop) packageName = "sportsauce-dev"
-                packageVersion = "${desktopPackageVersion.get()}.$desktopBuildNumber"
+                packageVersion = "$desktopPackageVersion.$desktopBuildNumber"
                 iconFile.set(
                     if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.png")
                     else layout.projectDirectory.file("desktopAppIcons/LinuxSportSauceIcon.png")

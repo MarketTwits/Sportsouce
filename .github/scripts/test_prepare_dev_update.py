@@ -10,7 +10,7 @@ from read_app_version import read_version
 
 class PrepareDevUpdateTest(unittest.TestCase):
     def test_stages_current_catalog_version_and_rejects_mismatched_apk(self):
-        version, code = read_version()
+        version, code = read_version("dev")
         script = Path(__file__).resolve().with_name('prepare_dev_update.py')
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

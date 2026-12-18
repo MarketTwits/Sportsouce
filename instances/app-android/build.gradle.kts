@@ -1,4 +1,4 @@
-import com.markettwits.sportsouce.extensions.SPORTSAUCE_DEV_VERSION_SUFFIX
+import com.markettwits.sportsouce.extensions.appVersion
 import com.markettwits.sportsouce.extensions.sportsauceDevUpdatePort
 import com.markettwits.sportsouce.extensions.sportsauceConfig
 import java.net.URI
@@ -22,7 +22,6 @@ android {
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
-            versionNameSuffix = SPORTSAUCE_DEV_VERSION_SUFFIX
             manifestPlaceholders["sportsauceDevUpdatePort"] = devConfig.sportsauceDevUpdatePort.toString()
             signingConfig = localDevSigning
             manifestPlaceholders["sportsauceWebsiteHost"] = devWebsiteHost
@@ -34,6 +33,12 @@ android {
         }
         create("googlePlay") { dimension = "distribution" }
         create("github") { dimension = "distribution" }
+    }
+
+    productFlavors.filter { it.dimension == "environment" }.forEach { flavor ->
+        val version = project.appVersion(flavor.name)
+        flavor.versionName = version.displayName
+        flavor.versionCode = version.code
     }
 }
 

@@ -1,8 +1,11 @@
+import com.markettwits.sportsouce.extensions.appVersion
+import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
 import groovy.json.JsonOutput
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
+    alias(libs.plugins.kotlin.kmp.convention) apply false
     kotlin("multiplatform")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -30,7 +33,9 @@ abstract class GenerateWebDeploymentMetadata : DefaultTask() {
     }
 }
 
-val isDevWeb = providers.gradleProperty("sportsauce.env").orElse("prod").get() == "dev"
+val environment = project.sportsauceEnvironmentName
+val applicationVersion = project.appVersion(environment)
+val isDevWeb = environment == "dev"
 val webPort = if (isDevWeb) 8081 else 8080
 val faviconName = if (isDevWeb) "sportsauce-dev.svg" else "favicon.png"
 val faviconType = if (isDevWeb) "image/svg+xml" else "image/png"
@@ -39,8 +44,8 @@ val generateWebDeploymentMetadata = tasks.register<GenerateWebDeploymentMetadata
     val deploymentSequence = if (isDevWeb) providers.provider { 0L }
         else providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").map(String::toLong)
     sequence.set(deploymentSequence)
-    versionName.set(libs.versions.versionName)
-    buildNumber.set(libs.versions.versionCode.map(String::toLong))
+    versionName.set(applicationVersion.name)
+    buildNumber.set(applicationVersion.code.toLong())
     notesDirectory.set(rootProject.layout.projectDirectory.dir(".github/whatsnew"))
     destination.set(layout.buildDirectory.dir("generated/webDeployment"))
 }

@@ -26,9 +26,11 @@ jobs:
       version_code: ${{ steps.version.outputs.version_code }}
     steps:
       - uses: actions/checkout@v4.2.1
+      - name: Test version selection
+        run: python3 -m unittest discover -s .github/scripts -p 'test_read_app_version.py'
       - name: Extract version info
         id: version
-        run: python3 .github/scripts/read_app_version.py >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/read_app_version.py --environment dev >> "$GITHUB_OUTPUT"
       - name: Test Dev AAB workflow and validators
         if: inputs.platform == 'android-play-bundle' || inputs.platform == 'android-play-internal'
         run: |

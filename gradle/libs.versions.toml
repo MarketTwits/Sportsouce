@@ -1,7 +1,8 @@
 [versions]
-# Shared by Dev and Prod in local builds and CI.
+# Shared version name, independent Prod and Dev build numbers.
 versionName = "2.1.0"
 versionCode = "10425"
+devVersionCode = "10426"
 
 #plugins
 kotlin = "2.5.0" # https://github.com/JetBrains/kotlin/releases | https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html#version-compatibility

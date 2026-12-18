@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--version", help="major.minor.patch.build for a package from another revision")
     args = parser.parse_args()
     try:
-        release_id = args.version or ".".join(read_version())
+        release_id = args.version or ".".join(read_version("dev"))
     except (OSError, KeyError, ValueError) as error:
         parser.error(f"Unable to read app version: {error}")
     version = re.fullmatch(r"((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2})\.([1-9][0-9]*)", release_id)

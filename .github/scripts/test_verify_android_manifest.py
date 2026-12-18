@@ -75,17 +75,18 @@ class VerifyManifestTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexpected version"):
                 verify(manifest, "prodGooglePlayRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
-            write("github", True, True, dev=True)
-            verify(manifest, "devGithubRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
+            write("github", True, True, dev=True, version_code="10426")
+            verify(manifest, "devGithubRelease", ("2.1.0", "10426"), "dev.sportsauce.ru")
             with self.assertRaises(ValueError):
                 verify(manifest, "prodGithubRelease", ("2.1.0", "10425"), "sportsauce.ru")
 
-            write("googlePlay", False, False, dev=True)
-            verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
+            write("googlePlay", False, False, dev=True, version_code="10426")
+            verify(manifest, "devGooglePlayRelease", ("2.1.0", "10426"), "dev.sportsauce.ru")
             valid = manifest.read_text()
             for invalid in (
                 valid.replace(".sportsouce.dev", ".sportsouce"),
                 valid.replace("2.1.0-dev", "2.1.0"),
+                valid.replace('versionCode="10426"', 'versionCode="10425"'),
                 valid.replace("dev.sportsauce.ru", "sportsauce.ru"),
                 valid.replace("@string/app_name", "SportSauce Dev"),
                 valid.replace("@string/app_name", "Спорт Союз Дев"),
@@ -93,10 +94,10 @@ class VerifyManifestTest(unittest.TestCase):
             ):
                 manifest.write_text(invalid)
                 with self.assertRaises(ValueError):
-                    verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
-            write("github", True, True, dev=True)
+                    verify(manifest, "devGooglePlayRelease", ("2.1.0", "10426"), "dev.sportsauce.ru")
+            write("github", True, True, dev=True, version_code="10426")
             with self.assertRaises(ValueError):
-                verify(manifest, "devGooglePlayRelease", ("2.1.0", "10425"), "dev.sportsauce.ru")
+                verify(manifest, "devGooglePlayRelease", ("2.1.0", "10426"), "dev.sportsauce.ru")
 
     def test_tracer_checks_environment_without_exposing_credentials(self):
         with tempfile.TemporaryDirectory() as directory:

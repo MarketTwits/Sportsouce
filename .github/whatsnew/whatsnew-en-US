@@ -1,8 +1,7 @@
-Sportsauce $APP_VERSION
+SportSauce $APP_VERSION
 
-• Event details now include the schedule, participant guide, FAQ, and update history.
-• Fixed dates for multi-day events and the display of participant lists.
-• In your profile, you can add a patronymic and open the details of a selected registration.
-• On Android, the back gesture previews the previous screen and closes smoothly.
-• Photos open with a smooth full-screen transition.
-• Event details open faster from links.
+• Pick dates in event search and filter participants by group. The list keeps your place when you return from a participant’s profile.
+• Find entry tickets, finish times and lap splits in your profile.
+• You can now enter your city manually when registering for an event.
+• Preview themes and visual effects in Settings.
+• If you dismiss a Google Play update, tap the banner on the Overview tab to try again.

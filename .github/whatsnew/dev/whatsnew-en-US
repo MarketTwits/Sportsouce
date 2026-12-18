@@ -1,8 +1,7 @@
 SportSauce Dev $APP_VERSION-dev
 
-Testing the update banner when upgrading from build 10428 to 10429.
+Test the Google Play upgrade from 2.1.0-dev (10429) to $APP_VERSION-dev (10430).
 
-• Open build 10428 and dismiss the Google Play update dialog.
-• Check that the Overview tab shows a single “Update Sportsauce” banner.
-• Switch to another app and back. The dialog should stay closed.
-• Tap the banner, then “Update now”. The banner should disappear after build 10429 is installed.
+• In build 10429, dismiss the Google Play update dialog.
+• Tap the update banner on the Overview tab and finish installing the update.
+• After the app restarts, check that the banner is gone and the update screen shows $APP_VERSION-dev and Google Play as the installation source.

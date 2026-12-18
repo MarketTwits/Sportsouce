@@ -12,7 +12,7 @@
 
 В **Actions → Build Dev → Run workflow** выберите ветку или тег и `platform = android-play-bundle`. Для ручного запуска файл `.github/workflows/build-dev.yml` должен присутствовать в основной ветке `dev`.
 
-Успешная проверка означает, что задания `prepare` и `android` прошли, а `deploy-dev-internal` пропущено. Сборка проверяет пакет `com.markettwits.sportsouce.dev`, версию, название «Спорт Союз Дев», конфигурацию Tracer, отсутствие APK-установщика в манифесте и R8 mapping, подпись и сертификат Dev. Загрузка mapping в Tracer отключена. Данные сервисного аккаунта Play для проверки не нужны.
+Успешная проверка означает, что задания `prepare` и `android` прошли, а `deploy-dev-internal` пропущено. Сборка проверяет пакет `com.markettwits.sportsouce.dev`, версию, локализованное название «Спорт Союз Дев» / «SportSauce Dev», конфигурацию Tracer, отсутствие APK-установщика в манифесте и R8 mapping, подпись и сертификат Dev. Загрузка mapping в Tracer отключена. Данные сервисного аккаунта Play для проверки не нужны.
 
 В сводке запуска указан SHA-256 файла AAB. Артефакт `dev-play-<SHA коммита>` хранится 7 дней и содержит подписанный `app-android-dev-googlePlay-release.aab` и `whatsnew/whatsnew-ru-RU`.
 

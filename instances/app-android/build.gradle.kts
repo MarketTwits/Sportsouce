@@ -26,13 +26,11 @@ android {
             manifestPlaceholders["sportsauceDevUpdatePort"] = devConfig.sportsauceDevUpdatePort.toString()
             signingConfig = localDevSigning
             manifestPlaceholders["sportsauceWebsiteHost"] = devWebsiteHost
-            manifestPlaceholders["sportsauceAppLabel"] = "SportSauce Dev"
         }
         create("prod") {
             dimension = "environment"
             signingConfig = signingConfigs.findByName("release")
             manifestPlaceholders["sportsauceWebsiteHost"] = prodWebsiteHost
-            manifestPlaceholders["sportsauceAppLabel"] = "@string/app_name"
         }
         create("googlePlay") { dimension = "distribution" }
         create("github") { dimension = "distribution" }
@@ -50,9 +48,6 @@ androidComponents {
     }
     onVariants(selector().withFlavor("environment" to "dev")) {
         it.signingConfig?.from(localDevSigning)
-        if (it.productFlavors.contains("distribution" to "googlePlay")) {
-            it.manifestPlaceholders.put("sportsauceAppLabel", "Спорт Союз Дев")
-        }
     }
 }
 

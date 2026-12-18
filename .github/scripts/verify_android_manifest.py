@@ -49,7 +49,7 @@ def verify(manifest_path: Path, variant: str, app_version: tuple[str, str], webs
     package = "com.markettwits.sportsouce" + (".dev" if is_dev else "")
     if manifest.get("package") != package:
         raise ValueError(f"Unexpected package for {variant}")
-    if variant == "devGooglePlayRelease" and manifest.find("application").get(ANDROID + "label") != "Спорт Союз Дев":
+    if is_dev and manifest.find("application").get(ANDROID + "label") != "@string/app_name":
         raise ValueError(f"Unexpected app label for {variant}")
 
     version_name, version_code = app_version

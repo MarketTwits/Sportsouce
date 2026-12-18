@@ -1,11 +1,19 @@
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from verify_android_manifest import config_file, configured_host, expected_tracer_token, verify, verify_packaged_tracer, verify_tracer
 
 
 class VerifyManifestTest(unittest.TestCase):
+    def test_dev_app_name_is_localized(self):
+        resources = Path(__file__).resolve().parents[2] / "instances/app-android/src/dev/res"
+        for folder, expected in (("values", "SportSauce Dev"), ("values-ru", "Спорт Союз Дев")):
+            with self.subTest(folder=folder):
+                strings = ET.parse(resources / folder / "strings.xml")
+                self.assertEqual(expected, strings.findtext("./string[@name='app_name']"))
+
     def test_website_uses_only_the_matching_environment(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -23,7 +31,7 @@ class VerifyManifestTest(unittest.TestCase):
                 package = "com.markettwits.sportsouce" + (".dev" if dev else "")
                 version_name = "2.1.0-dev" if dev else "2.1.0"
                 host = "dev.sportsauce.ru" if dev else "sportsauce.ru"
-                label = ' android:label="Спорт Союз Дев"' if dev and channel == "googlePlay" else ""
+                label = ' android:label="@string/app_name"'
                 manifest.write_text(
                     f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}" '
                     f'android:versionName="{version_name}" android:versionCode="{version_code}">'
@@ -79,7 +87,8 @@ class VerifyManifestTest(unittest.TestCase):
                 valid.replace(".sportsouce.dev", ".sportsouce"),
                 valid.replace("2.1.0-dev", "2.1.0"),
                 valid.replace("dev.sportsauce.ru", "sportsauce.ru"),
-                valid.replace("Спорт Союз Дев", "SportSauce Dev"),
+                valid.replace("@string/app_name", "SportSauce Dev"),
+                valid.replace("@string/app_name", "Спорт Союз Дев"),
                 valid.replace("</application>", '<meta-data android:name="com.markettwits.selfupdater.DEV_PORT" android:value="0"/></application>'),
             ):
                 manifest.write_text(invalid)

@@ -2,11 +2,13 @@ package com.markettwits.sportsouce.review
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.*
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.review.review.presentation.components.archive.ArchiveStarts
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -22,6 +24,36 @@ class ReviewArchiveCardsTest {
         start.copy(id = 318, name = "Юрманка трейл", dateRange = "17–18 октября 2026"),
         start.copy(id = 319, name = "Весенний забег"),
         start.copy(id = 320, name = "Новогодний забег"))
+
+    @Test fun pageRequestsFollowVisibilityAndTheEndOfTheHorizontalRow() {
+        val requests = mutableListOf<Int>()
+        val visible = mutableStateOf(false)
+        val items = mutableStateOf(emptyList<StartsListItem>())
+        ImageComposeScene(390, 650, density = Density(1f, 1f)) {
+            SauceTheme(darkTheme = true) {
+                Column {
+                    Spacer(Modifier.height(if (visible.value) 0.dp else 700.dp))
+                    ArchiveStarts(
+                        starts = items.value, nextOffset = items.value.size,
+                        loadPage = { requests += it }, onClick = {},
+                    )
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            assertTrue(requests.isEmpty())
+            visible.value = true
+            scene.settle()
+            assertEquals(listOf(0), requests)
+            items.value = List(20) { start.copy(id = it) }
+            scene.settle()
+            assertEquals(listOf(0), requests)
+            val row = scene.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
+            row.config[SemanticsActions.ScrollToIndex].action!!.invoke(18)
+            scene.settle()
+            assertEquals(listOf(0, 20), requests)
+        }
+    }
 
     @Test fun archiveCardsKeepTheirHeightAndEntireCaptionsOpenTheMatchingStart() {
         for (width in listOf(320, 390, 800)) for (scale in listOf(1f, 2f)) for (dark in listOf(false, true)) {

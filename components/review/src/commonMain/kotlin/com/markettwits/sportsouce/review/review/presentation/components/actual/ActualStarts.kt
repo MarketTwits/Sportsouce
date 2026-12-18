@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.review.review.presentation.components.actual
 
+import androidx.compose.runtime.remember
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +32,14 @@ fun ActualStarts(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 8.dp)
-            .animateContentSize()
+            .then(if (LocalWebRendering.current) Modifier else Modifier.animateContentSize())
     ) {
         val horizontalGap = 12.dp
         val minCardWidth = 320.dp
         val columns = ((maxWidth + horizontalGap) / (minCardWidth + horizontalGap))
             .toInt()
             .coerceIn(1, 3)
-        val items = starts.take(12)
+        val items = remember(starts) { starts.take(12) }
         val cardWidth = (maxWidth - horizontalGap * (columns - 1)) / columns
 
         FlowRow(

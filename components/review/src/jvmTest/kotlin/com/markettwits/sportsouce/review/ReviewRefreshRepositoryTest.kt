@@ -3,6 +3,10 @@ package com.markettwits.sportsouce.review
 import com.markettwits.cahce.Cache
 import com.markettwits.sportsouce.news.common.NewsRepository
 import com.markettwits.sportsouce.review.review.data.ReviewRepositoryBase
+import com.markettwits.sportsouce.review.review.data.WebReviewRepository
+import com.markettwits.sportsouce.review.review.domain.ReviewRepository
+import com.markettwits.sportsouce.news.common.model.NewsItem
+import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.review.review.domain.Review
 import com.markettwits.sportsouce.shop.catalog.domain.ShopCatalogRepository
 import com.markettwits.sportsouce.starts.common.domain.*
@@ -58,26 +62,77 @@ class ReviewRefreshRepositoryTest {
         } finally { Dispatchers.resetMain() }
     }
 
-    private fun repository(cache: MemoryCache, load: suspend () -> List<StartsListItem>): ReviewRepositoryBase {
+    @Test fun browserShowsNewsBeforeStartsAndShopAndKeepsOnlyFirstArchivePageOnDisk() = runTest {
+        val news = NewsItem(7, "Новости", "", "", "", "", emptyList())
+        val cache = MemoryCache(null)
+        val starts = CompletableDeferred<Unit>()
+        val sales = CompletableDeferred<Unit>()
+        var pages = 0
+        val repo = repository(cache, web = true, newsItems = { listOf(news) },
+            archive = { pages++; List(20) { item(it + 20 * pages) } },
+            saleItems = { sales.await(); emptyList() }) {
+            starts.await()
+            listOf(item(1))
+        } as WebReviewRepository
+        val results = mutableListOf<Review>()
+        val job = launch { repo.review().toList(results) }
+        runCurrent()
+        assertEquals(listOf(news), results.single().news)
+        starts.complete(Unit)
+        runCurrent()
+        assertEquals(1, results.last().actualStarts.single().id)
+        assertFalse(job.isCompleted)
+        assertEquals(0, pages)
+        val first = repo.loadArchive(0)
+        repo.loadArchive(20)
+        sales.complete(Unit)
+        job.join()
+        assertEquals(2, pages)
+        assertEquals(first, cache.value?.archiveStarts)
+        assertEquals(results.last().copy(archiveStarts = first), cache.value)
+    }
+
+    @Test fun browserPreservesSuccessfulSectionsAndPropagatesColdFailure() = runTest {
+        val cache = MemoryCache(null)
+        val failing = repository(cache, web = true, newsItems = { error("offline") }) { error("offline") }
+        assertFailsWith<IllegalStateException> { failing.review().toList() }
+        val fresh = Review(actualStarts = listOf(item(2)))
+        val partial = repository(cache, web = true, newsItems = { error("offline") },
+            saleItems = { error("no shop") }) { fresh.actualStarts }
+        assertEquals(listOf(fresh), partial.review().toList())
+        assertEquals(listOf(fresh), failing.review(true).toList())
+        cache.value = fresh.copy(archiveStarts = List(279) { item(it) })
+        assertEquals(20, failing.review().first().archiveStarts.size)
+    }
+
+    private fun repository(
+        cache: MemoryCache,
+        web: Boolean = false,
+        archive: suspend () -> List<StartsListItem> = { emptyList() },
+        newsItems: suspend () -> List<NewsItem> = { emptyList() },
+        saleItems: suspend () -> List<ShopItem> = { emptyList() },
+        load: suspend () -> List<StartsListItem>,
+    ): ReviewRepository {
         val starts = suspendProxy<SportSauceStartsApi> { name ->
             when (name) {
                 "fetchStartMain" -> load()
-                "fetchStarts" -> emptyList<StartsListItem>()
+                "fetchStarts" -> archive()
                 else -> error("Unexpected $name")
             }
         }
         val news = object : NewsRepository {
-            override suspend fun news(categoryId: Int?, hashtag: String?, limit: Int, offset: Int) = Result.success(emptyList<com.markettwits.sportsouce.news.common.model.NewsItem>())
+            override suspend fun news(categoryId: Int?, hashtag: String?, limit: Int, offset: Int) = Result.success(newsItems())
             override suspend fun newsItem(id: Int): Result<com.markettwits.sportsouce.news.common.model.NewsItem> = error("Unexpected newsItem")
             override suspend fun categories() = Result.success(emptyList<com.markettwits.sportsouce.news.common.model.NewsCategory>())
             override suspend fun hashtags(limit: Int, offset: Int) = Result.success(emptyList<com.markettwits.sportsouce.news.common.model.NewsHashtag>())
         }
         val products = object : ShopCatalogRepository {
-            override suspend fun salesProducts() = Result.success(emptyList<com.markettwits.sportsouce.shop.domain.model.ShopItem>())
+            override suspend fun salesProducts() = Result.success(saleItems())
             override suspend fun merchProducts() = Result.success(emptyList<com.markettwits.sportsouce.shop.domain.model.ShopItem>())
             override fun paddingProducts(query: String): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
             override fun paddingProducts(categoryId: Int?, options: List<String>?, maxPrice: Int?, minPrice: Int?): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
         }
+        if (web) return WebReviewRepository(starts, news, products, cache)
         return ReviewRepositoryBase(starts, news, products, cache)
     }
     private inline fun <reified T> suspendProxy(crossinline call: suspend (String) -> Any?): T =

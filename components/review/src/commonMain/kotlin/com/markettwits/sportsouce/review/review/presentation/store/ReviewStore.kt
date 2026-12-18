@@ -25,6 +25,7 @@ interface ReviewStore : Store<Intent, State, Label> {
         data object OnClickShowMoreMerchProducts : Intent
         data object OnClickTelegram : Intent
         data object OnClickVk : Intent
+        data class OnLoadArchive(val offset: Int) : Intent
         data class Launch(val forced: Boolean = false) : Intent
     }
 
@@ -37,6 +38,8 @@ interface ReviewStore : Store<Intent, State, Label> {
         val photoAlbums: List<ReviewPhotoAlbum> = emptyList(),
         val photoAlbumsLoading: Boolean = false,
         val photoAlbumsFailed: Boolean = false,
+        val archiveOffset: Int? = null,
+        val archiveFailed: Boolean = false,
     )
 
     sealed interface Label {

@@ -13,6 +13,10 @@ import com.markettwits.sportsouce.review.review.domain.Review
 import com.markettwits.sportsouce.review.review.domain.ReviewRepository
 import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
 import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbumsRepository
+import com.markettwits.sportsouce.review.review.domain.PagedReviewRepository
+import com.markettwits.sportsouce.starts.common.domain.STARTS_PAGE_SIZE
+import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onStart
@@ -38,8 +42,11 @@ class ReviewStoreFactory(
         data object PhotoAlbumsLoading : Msg
         data class PhotoAlbumsLoaded(val items: List<ReviewPhotoAlbum>) : Msg
         data object PhotoAlbumsFailed : Msg
-        data class Loading(val forced: Boolean) : Msg
-        data class InfoLoaded(val review: Review) : Msg
+        data class ArchiveLoaded(val offset: Int, val items: List<StartsListItem>) : Msg
+        data object ArchiveFailed : Msg
+        data object ArchiveLoading : Msg
+        data class Loading(val forced: Boolean, val paged: Boolean) : Msg
+        data class InfoLoaded(val review: Review, val paged: Boolean) : Msg
         data class InfoFailed(val error: SauceError) : Msg
     }
 
@@ -48,11 +55,13 @@ class ReviewStoreFactory(
     ) : CoroutineExecutor<ReviewStore.Intent, Unit, ReviewStore.State, Msg, ReviewStore.Label>(), LogTagProvider {
 
         override val tag: String = "ReviewStoreFactory"
+        private var archiveJob: Job? = null
         private var launchJob: Job? = null
         private var photoAlbumsJob: Job? = null
 
         override fun executeIntent(intent: ReviewStore.Intent) {
             when (intent) {
+                is ReviewStore.Intent.OnLoadArchive -> loadArchive(intent.offset)
                 is ReviewStore.Intent.Launch -> { launch(intent.forced); loadPhotoAlbums() }
                 is ReviewStore.Intent.OnClickPhotoAlbum -> if (state().photoAlbums.any { it.id == intent.albumId }) {
                     publish(ReviewStore.Label.OnClickPhotoAlbum(intent.albumId))
@@ -71,6 +80,22 @@ class ReviewStoreFactory(
             }
         }
 
+        private fun loadArchive(offset: Int) {
+            val paged = repository as? PagedReviewRepository ?: return
+            if (archiveJob?.isActive == true || state().archiveOffset != offset) return
+            archiveJob = scope.launch {
+                dispatch(Msg.ArchiveLoading)
+                try {
+                    dispatch(Msg.ArchiveLoaded(offset, paged.loadArchive(offset)))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    errorLog(error) { "Failed to load the review archive" }
+                    dispatch(Msg.ArchiveFailed)
+                }
+            }
+        }
+
         private fun loadPhotoAlbums() {
             if (photoAlbumsJob?.isActive == true) return
             photoAlbumsJob = scope.launch {
@@ -84,17 +109,18 @@ class ReviewStoreFactory(
         private fun launch(forced: Boolean) {
             if (!forced && launchJob?.isActive == true) return
             launchJob?.cancel()
+            if (state().archiveOffset != 0) archiveJob?.cancel()
             launchJob = scope.launch {
                 repository.review(forced)
                     .onStart {
-                        dispatch(Msg.Loading(forced))
+                        dispatch(Msg.Loading(forced, repository is PagedReviewRepository))
                     }
                     .catch {
                         errorLog(it) { "Failed when launch review content" }
                         dispatch(Msg.InfoFailed(it.mapToSauceError()))
                     }
                     .collect { result ->
-                        dispatch(Msg.InfoLoaded(result))
+                        dispatch(Msg.InfoLoaded(result, repository is PagedReviewRepository))
                     }
             }
         }
@@ -117,14 +143,29 @@ class ReviewStoreFactory(
                     error = if (hasLoaded) null else msg.error,
                 )
 
-                is Msg.Loading -> copy(isLoading = !hasLoaded, isRefreshing = msg.forced, error = null)
+                is Msg.Loading -> copy(
+                    isLoading = !hasLoaded, isRefreshing = msg.forced, error = null,
+                    archiveOffset = if (msg.paged) 0 else null, archiveFailed = false,
+                )
+                Msg.ArchiveLoading -> copy(archiveFailed = false)
+                Msg.ArchiveFailed -> copy(archiveFailed = true)
+                is Msg.ArchiveLoaded -> {
+                    val previous = if (msg.offset == 0) emptyList() else review.archiveStarts
+                    val items = (previous + msg.items).distinctBy { it.id }
+                    copy(
+                        archiveOffset = if (msg.items.size < STARTS_PAGE_SIZE || items.size == previous.size) null
+                            else msg.offset + msg.items.size,
+                        review = review.copy(archiveStarts = items),
+                    )
+                }
 
                 is Msg.InfoLoaded -> copy(
                     isLoading = false,
                     isRefreshing = false,
                     hasLoaded = true,
                     error = null,
-                    review = msg.review
+                    review = if (msg.paged && archiveOffset != 0)
+                        msg.review.copy(archiveStarts = review.archiveStarts) else msg.review,
                 )
             }
     }

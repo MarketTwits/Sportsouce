@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.review.review.presentation.screen
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
@@ -62,11 +63,15 @@ fun ReviewScreen(
     val colors = SauceTheme.colors
     val hasContent = state.review.news.isNotEmpty() || state.review.actualStarts.isNotEmpty() ||
         !state.review.products.isNullOrEmpty() || !state.review.merchProducts.isNullOrEmpty()
-    val reveal = remember { Animatable(if (hasContent) 1f else 0f) }
-    LaunchedEffect(hasContent) {
-        if (hasContent && reveal.value < 1f) {
-            reveal.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
+    // The web tab already slides into place. Avoid a second animated layer over the whole feed.
+    val revealModifier = if (LocalWebRendering.current) Modifier else {
+        val reveal = remember { Animatable(if (hasContent) 1f else 0f) }
+        LaunchedEffect(hasContent) {
+            if (hasContent && reveal.value < 1f) {
+                reveal.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
+            }
         }
+        Modifier.graphicsLayer { alpha = if (hasContent) .45f + .55f * reveal.value else 1f }
     }
     val scroll = rememberScrollState()
     val toolbarState = rememberCollapsingToolbarScaffoldState()
@@ -78,8 +83,15 @@ fun ReviewScreen(
             if (newsHeight == 0) 0f else (1f - scroll.value.toFloat() / newsHeight).coerceIn(0f, 1f)
         }
     }
-    val scrimColor = lerp(colors.background, tint, carouselVisibility)
+    val scrimColor by remember(colors.background, tint) {
+        derivedStateOf { lerp(colors.background, tint, carouselVisibility) }
+    }
+    val carouselActive by remember(scroll) { derivedStateOf { carouselVisibility > 0.5f } }
     val glassFadeDistance = with(LocalDensity.current) { 40.dp.toPx() }
+
+    val glassAlpha by remember(scroll, glassFadeDistance) {
+        derivedStateOf { (scroll.value / glassFadeDistance).coerceIn(0f, 1f) }
+    }
 
     CollapsingToolbarScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -99,7 +111,7 @@ fun ReviewScreen(
         state = toolbarState,
         scrollStrategy = ScrollStrategy.EnterAlways,
         toolbarGlassColor = scrimColor,
-        toolbarGlassAlpha = (scroll.value / glassFadeDistance).coerceIn(0f, 1f),
+        toolbarGlassAlpha = glassAlpha,
         toolbarFloatingGlass = true,
         toolbar = {
             StartsSearchBarPublic(
@@ -122,7 +134,7 @@ fun ReviewScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll)
-                    .graphicsLayer { alpha = if (hasContent) .45f + .55f * reveal.value else 1f }
+                    .then(revealModifier)
             ) {
                 ReviewContent(
                     isLoading = state.isLoading,
@@ -134,10 +146,13 @@ fun ReviewScreen(
                     onRetryPhotoAlbums = { component.obtainEvent(ReviewStore.Intent.OnRetryPhotoAlbums) },
                     news = state.review.news,
                     newsModifier = Modifier.onSizeChanged { newsHeight = it.height },
-                    newsAutoAdvance = resumed && carouselVisibility > 0.5f,
+                    newsAutoAdvance = resumed && carouselActive,
                     onNewsCoverColorChange = { coverColor = it },
                     actual = state.review.actualStarts,
                     archive = state.review.archiveStarts,
+                    archiveOffset = state.archiveOffset,
+                    archiveFailed = state.archiveFailed,
+                    loadArchive = { component.obtainEvent(ReviewStore.Intent.OnLoadArchive(it)) },
                     products = state.review.products ?: emptyList(),
                     merchProducts = state.review.merchProducts ?: emptyList(),
                     notification = notification,

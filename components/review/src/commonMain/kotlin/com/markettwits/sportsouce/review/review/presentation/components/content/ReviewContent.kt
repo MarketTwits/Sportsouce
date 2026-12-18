@@ -27,6 +27,9 @@ fun ReviewContent(
     news: List<NewsItem>,
     actual: List<StartsListItem>,
     archive: List<StartsListItem>,
+    archiveOffset: Int?,
+    archiveFailed: Boolean,
+    loadArchive: (Int) -> Unit,
     products: List<ShopItem>,
     merchProducts: List<ShopItem>,
     onClickStart: (StartsListItem) -> Unit,
@@ -101,10 +104,16 @@ fun ReviewContent(
             HorizontalDivider(modifier = Modifier.padding(10.dp))
             SocialNetwork(onClickVk = onClickVk, onClickTelegram = onClickTelegram)
         }
-        ReviewSection(maxWidth = 1160.dp) {
-            HorizontalDivider(modifier = Modifier.padding(10.dp))
-            ArchiveStarts(starts = archive) {
-                onClickStart(it)
+        if (archive.isNotEmpty() || archiveOffset != null) {
+            ReviewSection(maxWidth = 1160.dp) {
+                HorizontalDivider(modifier = Modifier.padding(10.dp))
+                ArchiveStarts(
+                    starts = archive,
+                    nextOffset = archiveOffset,
+                    failed = archiveFailed,
+                    loadPage = loadArchive,
+                    onClick = onClickStart,
+                )
             }
         }
         if (merchProducts.isNotEmpty()) {

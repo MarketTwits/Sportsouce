@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.progress
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -127,12 +128,11 @@ fun SauceSkeletonRegion(
 /** Decorative loading placeholder; the section supplies its single accessible loading label. */
 @Composable
 fun SauceSkeleton(modifier: Modifier = Modifier, shape: Shape = SauceShapes.badge) {
+    val clipped = modifier.clearAndSetSemantics {}.clip(shape)
+    val base = SauceTheme.colors.textMuted.copy(alpha = 0.12f)
     Box(
-        modifier
-            .clearAndSetSemantics {}
-            .clip(shape)
-            .shimmer()
-            .background(SauceTheme.colors.textMuted.copy(alpha = 0.12f)),
+        if (LocalWebRendering.current) clipped.background(base).webSkeletonHighlight()
+        else clipped.shimmer().background(base),
     )
 }
 

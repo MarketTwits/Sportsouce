@@ -113,9 +113,12 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
             dispatch(Message.ClearResults)
             return
         }
-        dispatch(Message.Loading)
+        if (!debounce) dispatch(Message.Loading)
         searchJob = scope.launch {
-            if (debounce) delay(300L)
+            if (debounce) {
+                delay(300L)
+                dispatch(Message.Loading)
+            }
             flow { emitAll(repository.search(filterUi, sorted, value)) }
                 .catch {
                     dispatch(Message.InfoFailed(it.mapToSauceError()))

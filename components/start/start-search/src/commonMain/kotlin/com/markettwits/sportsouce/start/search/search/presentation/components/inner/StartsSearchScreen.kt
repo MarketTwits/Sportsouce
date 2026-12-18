@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.runtime.key
 import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import androidx.compose.animation.*
@@ -125,7 +126,10 @@ fun StartsSearchScreen(component: StartsSearchComponent) {
                     else -> ScreenState.RESULTS
                 }
                 if (screenState == ScreenState.LOADING) {
-                    key(state.query, state.filter, state.sorted) { StartsSearchSkeletonList() }
+                    // Preserve the loading branch during typing without creating a skeleton timer per key.
+                    if (!state.isDebouncing || !LocalWebRendering.current) {
+                        key(state.query, state.filter, state.sorted) { StartsSearchSkeletonList() }
+                    }
                 } else AnimatedContent(
                     targetState = screenState,
                     contentKey = { it::class },

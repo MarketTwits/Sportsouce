@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.search
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -110,8 +111,13 @@ class StartsSearchFlowTest {
             store.accept(StartsSearchStore.Intent.ChangeTextFiled("Трейл"))
             assertTrue(store.state.isLoading, "Typing must enter loading immediately without flashing empty state")
             assertTrue(store.state.starts.isEmpty())
-
-            advanceTimeBy(300)
+            assertTrue(store.state.isDebouncing)
+            advanceTimeBy(245)
+            store.accept(StartsSearchStore.Intent.ChangeTextFiled("Трейлы"))
+            advanceTimeBy(299)
+            assertTrue(store.state.isDebouncing)
+            assertTrue(store.state.starts.isEmpty())
+            advanceTimeBy(1)
             runCurrent()
             assertFalse(store.state.isLoading)
             assertEquals(listOf(firstStart), store.state.starts)
@@ -134,12 +140,40 @@ class StartsSearchFlowTest {
             assertNotNull(store.state.error, "Errors before the Flow is returned must reach core/errors")
             assertEquals(listOf(firstStart), store.state.starts)
 
+            store.accept(StartsSearchStore.Intent.ChangeTextFiled("Новый"))
             store.accept(StartsSearchStore.Intent.ChangeTextFiled(""))
+            advanceTimeBy(301)
+            assertFalse(store.state.isDebouncing)
             assertFalse(store.state.isLoading)
             assertNull(store.state.error)
             assertTrue(store.state.starts.isEmpty())
         } finally {
             store.dispose()
+        }
+    }
+
+    @Test
+    fun webSkeletonWaitsForRequestAndNeverFlashesEmptyResultsWhileTyping() {
+        val state = MutableStateFlow(StartsSearchStore.State(query = "Т", isLoading = true, isDebouncing = true))
+        val component = object : StartsSearchComponent {
+            override val model = state
+            override fun obtainEvent(intent: StartsSearchStore.Intent) = Unit
+        }
+        ImageComposeScene(390, 844) {
+            CompositionLocalProvider(LocalWebRendering provides true) {
+                SauceTheme { StartsSearchScreen(component) }
+            }
+        }.use { scene ->
+            val origin = System.nanoTime()
+            fun frame(ms: Long) = scene.render(origin + ms * 1_000_000L).close()
+            for (ms in listOf(0L, 16L, 210L, 245L, 290L)) frame(ms)
+            assertFalse(scene.hasDescription("Загрузка стартов"))
+            assertFalse(scene.hasText("По вашему запросу ничего не найдено"))
+            state.value = state.value.copy(isDebouncing = false)
+            for (ms in listOf(300L, 316L, 400L)) frame(ms)
+            assertFalse(scene.hasDescription("Загрузка стартов"))
+            for (ms in listOf(520L, 540L, 660L)) frame(ms)
+            assertTrue(scene.hasDescription("Загрузка стартов"))
         }
     }
 

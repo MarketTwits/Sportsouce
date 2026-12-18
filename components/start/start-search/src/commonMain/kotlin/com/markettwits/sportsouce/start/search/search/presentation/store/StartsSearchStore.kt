@@ -16,7 +16,8 @@ interface StartsSearchStore : Store<Intent, State, Label> {
         val starts: List<StartsListItem> = emptyList(),
         val searchHistory: List<String> = emptyList(),
         val filter: StartFilterUi = StartFilterUi(emptyList()),
-        val sorted: StartFilter.Sorted = StartFilter.Sorted.Popular
+        val sorted: StartFilter.Sorted = StartFilter.Sorted.Popular,
+        val isDebouncing: Boolean = false,
     )
 
     sealed interface Intent {

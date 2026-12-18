@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.progress
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -107,6 +108,30 @@ class DelayedSkeletonTest {
             loading = true
             scene.pixel(372)
             assertFalse(scene.loading())
+        }
+    }
+
+    @Test
+    fun webHighlightMovesInsideTheClippedShape() {
+        val progress = mutableFloatStateOf(0f)
+        ImageComposeScene(120, 120) {
+            SauceTheme {
+                CompositionLocalProvider(LocalWebRendering provides true, LocalSauceShimmerProgress provides progress) {
+                    Box(Modifier.fillMaxSize().background(Color.White)) {
+                        SauceSkeleton(Modifier.fillMaxSize(), androidx.compose.foundation.shape.CircleShape)
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.pixel(0)
+            val base = scene.pixel(16)
+            progress.floatValue = .5f
+            assertNotEquals(base, scene.pixel(32))
+            scene.render(48_000_000L).use {
+                assertEquals(Color.White, it.toComposeImageBitmap().toPixelMap()[1, 1])
+            }
+            progress.floatValue = 1f
+            assertEquals(base, scene.pixel(64))
         }
     }
 

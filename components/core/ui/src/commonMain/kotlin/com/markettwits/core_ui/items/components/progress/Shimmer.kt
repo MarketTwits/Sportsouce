@@ -1,5 +1,8 @@
 package com.markettwits.core_ui.items.components.progress
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Size
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -54,22 +57,7 @@ fun Modifier.shimmer(
 ): Modifier {
     if (!showShimmer) return this
 
-    val sharedProgress = LocalSauceShimmerProgress.current
-    val translateAnimation by sharedProgress ?: run {
-        val transition = rememberInfiniteTransition(label = "shimmer animation transition")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = durationMillis,
-                    easing = LinearEasing,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "shimmer translate animation",
-        )
-    }
+    val translateAnimation by shimmerProgress(durationMillis)
     var offsetX by remember { mutableFloatStateOf(0f) }
     var rootWidth by remember { mutableFloatStateOf(0f) }
     val radians = (tiltAngle * PI / 180).toFloat()
@@ -114,6 +102,52 @@ fun Modifier.shimmer(
                     brush = brush,
                     blendMode = BlendMode.SrcAtop
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun shimmerProgress(durationMillis: Int): State<Float> =
+    LocalSauceShimmerProgress.current ?: run {
+        val transition = rememberInfiniteTransition(label = "shimmer animation transition")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = durationMillis,
+                    easing = LinearEasing,
+                ),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "shimmer translate animation",
+        )
+    }
+
+/** The skeleton is already clipped by its shape. Move one cached brush without a mask layer. */
+@Composable
+internal fun Modifier.webSkeletonHighlight(): Modifier {
+    val progress = shimmerProgress(1000)
+    val color = SauceTheme.colors.textMuted
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var rootWidth by remember { mutableFloatStateOf(0f) }
+    return onGloballyPositioned {
+        offsetX = it.positionInRoot().x
+        rootWidth = it.findRootCoordinates().size.width.toFloat()
+    }.drawWithCache {
+        val width = rootWidth.coerceAtLeast(1f)
+        val band = width * .7f
+        val transparent = color.copy(alpha = 0f)
+        val brush = Brush.horizontalGradient(
+            listOf(transparent, color.copy(alpha = .07f), transparent),
+            startX = 0f, endX = band,
+        )
+        val stripe = Size(band, size.height)
+        onDrawBehind {
+            val x = (width + band) * progress.value - band - offsetX
+            if (x < size.width && x + band > 0f) {
+                translate(left = x) { drawRect(brush, size = stripe) }
             }
         }
     }

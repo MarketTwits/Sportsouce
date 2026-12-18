@@ -1,0 +1,28 @@
+name: Build Dev
+run-name: Build Dev · ${{ inputs.platform }} · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Select SP-02-fastlinebob under Use workflow from. Only android-play-internal publishes to Play.
+        type: choice
+        options:
+          - android
+          - desktop
+          - both
+          - android-play-bundle
+          - android-play-internal
+        default: android
+
+# Register the dispatch form on the default branch until the Dev build is merged.
+permissions: {}
+
+jobs:
+  select-build-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Select a branch with the Dev build
+        run: |
+          echo "::error::Select SP-02-fastlinebob under 'Use workflow from' to run Build Dev. The dev branch only registers this form."
+          exit 1

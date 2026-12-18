@@ -8,6 +8,7 @@ actual val applicationVersionModule: Module = module {
     single<ApplicationVersionManager> {
         object : ApplicationVersionManager {
             override fun currentDistribution(): ApplicationVersion = ApplicationVersion(
+                installSource = InstallSource.Web,
                 versionName = BuildKonfig.APP_VERSION,
                 versionBuildNumber = BuildKonfig.APP_VERSION_NUMBER.toString(),
             )

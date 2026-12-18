@@ -1,7 +1,7 @@
 SportSauce Dev $APP_VERSION-dev
 
-Testing in-app updates through Google Play.
+You can now retry a Google Play update after dismissing the system dialog.
 
-• Open the app's update screen and check for updates.
-• After installation, check the build number and confirm Google Play is the installation source.
-• Verify that you are still signed in to your test account and your settings are unchanged.
+• Install this build from Google Play.
+• When the next build is available, dismiss the system update dialog.
+• On the Overview tab, tap “Update Sportsauce”, then “Update now”.

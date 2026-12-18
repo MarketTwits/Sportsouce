@@ -43,7 +43,7 @@ class CompactDialogTest {
                 val list = scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
                 assertTrue(list.boundsInRoot.height >= 48f, "No viewport remains for selection: ${list.boundsInRoot}")
                 scene.save("selection-${if (dark) "dark" else "light"}-$width-2x")
-                list.config[SemanticsActions.ScrollBy].action?.invoke(0f, 10000f)
+                assertEquals(true, list.config[SemanticsActions.ScrollBy].action?.invoke(0f, 10000f))
                 settle(scene)
                 val last = scene.button("Вариант 9")
                 assertTrue(last.boundsInRoot.height >= 48f, "Cannot reach the last option")
@@ -96,8 +96,8 @@ class CompactDialogTest {
             }
         }.use { scene ->
             settle(scene)
-            scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
-                .config[SemanticsActions.ScrollBy].action?.invoke(0f, 10000f)
+            assertEquals(true, scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
+                .config[SemanticsActions.ScrollBy].action?.invoke(0f, 10000f))
             settle(scene)
             scene.tap(scene.button("Отмена"))
             assertEquals(1, dismissed)

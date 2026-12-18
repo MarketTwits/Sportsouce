@@ -14,7 +14,8 @@ import kotlinx.serialization.Serializable
 
 interface RootStartRegister : BackHandlerOwner {
     fun popBackStack()
-
+    val confirmDiscard: Value<Boolean>
+    fun resolveDiscard(discard: Boolean)
 
     val childStack: Value<com.arkivanov.decompose.router.stack.ChildStack<*, Child>>
 

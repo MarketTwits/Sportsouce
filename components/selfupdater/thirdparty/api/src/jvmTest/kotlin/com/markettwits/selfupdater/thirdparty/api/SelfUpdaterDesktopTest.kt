@@ -77,7 +77,7 @@ class SelfUpdaterDesktopTest {
         finish.complete(Unit)
         runCurrent()
         assertEquals(null, updater.downloadProgress().first())
-        storage.items.filterIsInstance<InAppNotification.SelfUpdateReady>().single()
+        assertEquals(1, storage.items.count { it is InAppNotification.SelfUpdateReady })
         assertEquals(SelfUpdateResult.DesktopInstallerDownloaded, updater.resumeUpdate())
         assertEquals(1, storage.items.filterIsInstance<InAppNotification.SelfUpdateReady>().size)
     }
@@ -98,7 +98,7 @@ class SelfUpdaterDesktopTest {
         job.join()
         finish.complete(Unit)
         runCurrent()
-        storage.items.filterIsInstance<InAppNotification.SelfUpdateError>().single()
+        assertEquals(1, storage.items.count { it is InAppNotification.SelfUpdateError })
         assertEquals(null, updater.downloadProgress().first())
         assertIs<SelfUpdateResult.Error>(updater.resumeUpdate())
         assertIs<SelfUpdateResult.SelfUpdateReady>(updater.checkUpdate(false))
@@ -298,7 +298,7 @@ class SelfUpdaterDesktopTest {
         assertEquals(true, storage.items.none { it is InAppNotification.SelfUpdateReady })
         releaseDownload.complete(Unit)
         runCurrent()
-        storage.items.filterIsInstance<InAppNotification.SelfUpdateReady>().single()
+        assertEquals(1, storage.items.count { it is InAppNotification.SelfUpdateReady })
     }
 
     @Test

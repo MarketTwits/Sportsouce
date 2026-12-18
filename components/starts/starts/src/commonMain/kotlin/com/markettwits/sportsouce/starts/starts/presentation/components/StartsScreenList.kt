@@ -1,21 +1,36 @@
 package com.markettwits.sportsouce.starts.starts.presentation.components
 
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
-
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import com.markettwits.core.errors.api.composable.SauceErrorScreen
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
-import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
+import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -23,65 +38,90 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal fun StartsScreenList(
     modifier: Modifier = Modifier,
     page: Int,
+    topContentPadding: Dp = 0.dp,
+    isActiveTab: Boolean = true,
     state: StartsTabUiState,
     onClickItem: (StartsListItem) -> Unit,
     onClickRetry: () -> Unit,
     onLoadNext: () -> Unit,
+    onConfigure: () -> Unit = {},
 ) {
-    val size = rememberScreenSizeInfo()
+    val personal = page == StartsRepository.PERSONAL_PAGE
+    val filter = state.personalFilter
+    // The pager can compose adjacent tabs before their first request starts.
+    if (!state.isInitialized && state.items.isEmpty() && state.error == null && !state.isLoading) return
+
     val uriHandler = LocalUriHandler.current
-    val gridState = rememberLazyGridState()
+    val gridState = key(filter) { rememberLazyGridState() }
+
+    ObserveTabReselect(enabled = isActiveTab) {
+        if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
+            gridState.animateScrollToItem(0)
+        }
+    }
+
 
     ObservePagination(
         state = gridState,
         itemCount = state.items.size,
-        enabled = state.items.isNotEmpty() && !state.isLoading && !state.isAppending && !state.endReached,
+        enabled = isActiveTab && state.items.isNotEmpty() && state.error == null && state.appendError == null &&
+            !state.isLoading && !state.isAppending && !state.endReached,
         onLoadNext = onLoadNext,
     )
 
-    when {
-        state.isLoading && state.items.isEmpty() -> {
-            LoadingFullScreen()
-        }
-
-        state.error != null && state.items.isEmpty() -> {
-            state.error.SauceErrorScreen(
-                onClickRetry = onClickRetry
-            )
-        }
-
-        state.items.isEmpty() -> {
-            val emptyTitle = when (page) {
-                0 -> "Здесь пока пусто"
-                1 -> "Ближайших стартов пока нет"
-                2 -> "Прошедших стартов пока нет"
-                3 -> "Анонсов пока нет"
-                else -> "Здесь пока пусто"
+    val initialError = state.error?.takeIf { state.items.isEmpty() }
+    val loading = state.isLoading && state.items.isEmpty() && initialError == null && !state.endReached
+    val showMessage = state.items.isEmpty() && !loading
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val columns = (maxWidth / 380.dp).toInt().coerceIn(1, 3)
+        val emptyHeight = if (showMessage) {
+            // Center the whole message in the window, balancing the toolbar, tabs and filter above it.
+            // This is a minimum only, so large text and short viewports can still scroll.
+            val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val summaryHeight = if (filter == null) 0.dp else SauceSizes.touchTarget + SauceSpacing.extraSmall * 2
+            val available = (maxHeight - topContentPadding - summaryHeight).coerceAtLeast(0.dp)
+            (available * 2 - windowHeight).coerceIn(0.dp, available)
+        } else 0.dp
+        SauceSkeletonRegion(active = loading, contentDescription = "Загрузка стартов", requestKey = page) { reveal ->
+            // On web the empty grid competes with the first frame of the tab slide.
+            // Keep the filter interactive and show results or errors on their very first frame.
+            if (loading && reveal == null && filter == null && LocalWebRendering.current) {
+                return@SauceSkeletonRegion
             }
-            val emptyDescription = when (page) {
-                0 -> "В данный момент в этой категории нет доступных стартов. Следите за обновлениями — новые мероприятия появятся совсем скоро!"
-                1 -> "Сейчас нет запланированных стартов. Как только появятся новые мероприятия, мы сразу покажем их здесь. Следите за обновлениями!"
-                2 -> "История стартов пока не содержит записей. Завершённые мероприятия будут отображаться в этом разделе"
-                3 -> "В данный момент нет новых анонсов. Как только появится информация о предстоящих стартах, вы увидите её здесь"
-                else -> "В данный момент нет доступных стартов. Следите за обновлениями!"
-            }
-
-            StartsEmptyCard(
-                modifier = modifier,
-                title = emptyTitle,
-                description = emptyDescription
-            )
-        }
-
-        else -> {
-            LazyVerticalGrid(
-                modifier = modifier.fillMaxSize(),
+            SauceLazyVerticalGrid(
+                scrollToTop = true,
+                modifier = Modifier.fillMaxSize(),
                 state = gridState,
-                columns = GridCells.Fixed(if (size.isPortrait()) 1 else 2),
+                userScrollEnabled = !loading,
+                contentPadding = PaddingValues(top = topContentPadding),
+                columns = GridCells.Fixed(columns),
                 horizontalArrangement = Arrangement.Center,
                 verticalArrangement = Arrangement.Top
             ) {
-                if (page == 1) {
+                if (filter != null) {
+                    item(key = "personal-filter", span = { GridItemSpan(maxLineSpan) }) {
+                        Box { PersonalFilterSummary(filter, onConfigure) }
+                    }
+                }
+                if (showMessage) {
+                    item(key = "empty-$page", span = { GridItemSpan(maxLineSpan) }) {
+                        val content = Modifier.fillMaxWidth().heightIn(min = emptyHeight)
+                        if (initialError != null) {
+                            initialError.SauceErrorNotice(
+                                modifier = content,
+                                onClickRetry = onClickRetry,
+                                retryEnabled = !state.isLoading,
+                                showSupportAction = true,
+                                retryVariant = SauceButtonVariant.Primary,
+                            )
+                        } else if (personal) {
+                            PersonalStartsEmpty(filter != null, onConfigure, content)
+                        } else {
+                            StartsEmptyCard(page, onClickRetry, content)
+                        }
+                    }
+                }
+                if (!showMessage && page == StartsRepository.DEFAULT_STARTS_PAGE) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         StartsChatCard(
                             onClick = {
@@ -91,16 +131,39 @@ internal fun StartsScreenList(
                     }
                 }
 
-                items(state.items, key = { it.id }) {
+                if (reveal != null) {
+                    items(columns * 8, key = { "placeholder-$it" }, contentType = { "placeholder" }) { StartCardSkeleton(reveal) }
+                }
+                state.error?.takeUnless { showMessage }?.let { refreshError ->
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        refreshError.SauceErrorNotice(
+                            modifier = Modifier.padding(
+                                horizontal = SauceSpacing.medium,
+                                vertical = SauceSpacing.small,
+                            ),
+                            title = "Не удалось обновить список стартов",
+                            retryEnabled = !state.isLoading,
+                            onClickRetry = onClickRetry,
+                            compact = true,
+                        )
+                    }
+                }
+
+                items(state.items, key = { it.id }, contentType = { "start" }) {
                     StartCardV2(
                         start = it,
+                        posterList = "starts-$page",
                         onItemClick = onClickItem
                     )
                 }
-
-                if (state.isAppending) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        LoadingFullScreen()
+                state.appendError?.let { error ->
+                    item(key = "append-error", span = { GridItemSpan(maxLineSpan) }) {
+                        error.SauceErrorNotice(
+                            title = "Не удалось загрузить следующие старты",
+                            compact = true,
+                            retryEnabled = !state.isAppending && !state.isLoading,
+                            onClickRetry = onLoadNext,
+                        )
                     }
                 }
             }

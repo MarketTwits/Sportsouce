@@ -36,6 +36,8 @@ class UnAuthorizedProfileComponentBase(
 
     private var welcomeIntroConsumed = stateKeeper.consume("WELCOME_INTRO", Boolean.serializer()) ?: false
     private var welcomeRefreshJob: Job? = null
+    private var selectOnReturn = false
+    private var checkJob: Job? = null
 
     init {
         lifecycle.doOnDestroy { scope.cancel() }
@@ -49,16 +51,23 @@ class UnAuthorizedProfileComponentBase(
         ) { state.value }
     }
 
+    override fun onTabHidden() {
+        val current = state.value as? UnAuthorizedProfileUiState.Error
+        selectOnReturn = current != null && current.welcome != GuestWelcomeContent.Local
+    }
+
     private fun check() {
+        if (checkJob?.isActive == true) return
         // Keep the welcome photograph mounted while rechecking on return from the auth stack.
         if (state.value !is UnAuthorizedProfileUiState.Error) state.value = UnAuthorizedProfileUiState.Loading
-        scope.launch {
+        checkJob = scope.launch {
             useCase.authorize().fold(
                 onSuccess = {
                     goAuthProfile()
                 },
                 onFailure = {
-                    if (state.value !is UnAuthorizedProfileUiState.Error) {
+                    if (state.value !is UnAuthorizedProfileUiState.Error || selectOnReturn) {
+                        selectOnReturn = false
                         state.value = UnAuthorizedProfileUiState.Error(it.message.toString(), welcomeRepository.cachedContent())
                     }
                     refreshWelcomeContent()

@@ -29,6 +29,10 @@ class GuestWelcomeCacheStorageTest {
             val updated = entry.copy(fetchedAt = 20, etag = "etag-v2")
             reopened.write(updated)
             assertEquals(updated, GuestWelcomeCacheBase().read())
+            val history = GuestWelcomeHistory(entry.source, listOf(config.variants.first().imageUrl))
+            reopened.writeHistory(history)
+            assertEquals(history, GuestWelcomeCacheBase().readHistory())
+            assertEquals(updated, GuestWelcomeCacheBase().read())
         } finally {
             InStorageCacheDirectory.path = oldCache
             InStorageFileDirectory.path = oldFiles

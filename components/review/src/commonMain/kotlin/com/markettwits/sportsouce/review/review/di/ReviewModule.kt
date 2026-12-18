@@ -8,12 +8,15 @@ import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbumsReposito
 import com.markettwits.intentActionModule
 import com.markettwits.sportsouce.news.di.newsModule
 import com.markettwits.sportsouce.review.review.data.ReviewRepositoryBase
+import com.markettwits.sportsouce.review.review.data.WebReviewRepository
 import com.markettwits.sportsouce.review.review.data.cache.ReviewCache
 import com.markettwits.sportsouce.review.review.domain.ReviewRepository
 import com.markettwits.sportsouce.review.review.presentation.store.ReviewStoreFactory
 import com.markettwits.sportsouce.shop.catalog.di.shopCatalogModule
 import com.markettwits.sportsouce.starts.common.di.startsCommonModule
 import org.koin.dsl.module
+
+internal expect val useWebReview: Boolean
 
 val reviewModule = module {
     includes(
@@ -33,7 +36,8 @@ val reviewModule = module {
     }
     single<ReviewPhotoAlbumsRepository> { ReviewPhotoAlbumsRepositoryBase(get(), ReviewPhotoAlbumsCache()) }
     single<ReviewRepository> {
-        ReviewRepositoryBase(
+        if (useWebReview) WebReviewRepository(get(), get(), get(), ReviewCache())
+        else ReviewRepositoryBase(
             startsService = get(),
             cache = ReviewCache(),
             productsService = get(),

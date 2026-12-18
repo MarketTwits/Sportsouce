@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.registration.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.getRegistrationsStage
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore.Message
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore.State
 
@@ -9,6 +10,9 @@ object StartRegistrationPageReducer : Reducer<State, Message> {
         return when (msg) {
             is Message.UpdateStages -> copy(
                 stages = msg.stagePage,
+                initialDistances = initialDistances.ifEmpty {
+                    msg.stagePage.getRegistrationsStage().map { it.distance }
+                },
                 pagesState = pagesState.copy(isLoading = false, error = null)
             )
             is Message.UpdateEvent -> copy(eventWithContent = msg.eventContent)

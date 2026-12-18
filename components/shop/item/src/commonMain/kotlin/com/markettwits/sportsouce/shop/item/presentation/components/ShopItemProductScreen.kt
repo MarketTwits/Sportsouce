@@ -7,7 +7,6 @@ import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as La
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -18,17 +17,19 @@ import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.ui.unit.dp
-import app.cash.paging.PagingData
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.PagingData
+import androidx.paging.filter
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.core.errors.api.throwable.mapToString
+import com.markettwits.core_ui.items.components.buttons.rememberSauceFloatingActionGlass
+import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionCenterY
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.window.calculateWindowSizeClass
+import com.markettwits.core_ui.items.window.currentWindowSizeClass
 import com.markettwits.core_ui.items.window.isLarge
-import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.shop.item.domain.models.ShopExtraOptions
 import com.markettwits.sportsouce.shop.item.presentation.components.panes.ShopItemCompactPane
@@ -36,10 +37,9 @@ import com.markettwits.sportsouce.shop.item.presentation.components.panes.ShopIt
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.Flow
-import kotlin.math.min
+import kotlinx.coroutines.flow.map
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 internal fun ShopItemProductScreen(
     item: ShopItem,
@@ -56,7 +56,7 @@ internal fun ShopItemProductScreen(
     cartContent: @Composable (Modifier) -> Unit,
 ) {
 
-    val isLarge = calculateWindowSizeClass().isLarge
+    val isLarge = currentWindowSizeClass().isLarge
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(error) {
         if (error != null) {
@@ -71,9 +71,31 @@ internal fun ShopItemProductScreen(
     }
 
     AdaptivePane {
+        val safeTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+        val galleryTopPadding = safeTopPadding + SauceSpacing.small
+        val listState = rememberLazyListState()
+        val galleryBackdrop = rememberHazeState()
+        val galleryHeightPx = with(LocalDensity.current) { (ShopItemPhotoHeight + galleryTopPadding).roundToPx() }
+        val galleryBottom = remember(listState, galleryHeightPx, isLarge) {
+            {
+                if (!isLarge && listState.firstVisibleItemIndex == 0) {
+                    galleryHeightPx - listState.firstVisibleItemScrollOffset
+                } else {
+                    0
+                }
+            }
+        }
+        val galleryAtStatusBar by remember(galleryBottom) { derivedStateOf { galleryBottom() > 0 } }
+        val glass = rememberSauceFloatingActionGlass(
+            backdrop = galleryBackdrop,
+            tint = SauceTheme.colors.surfaceSubtle.copy(alpha = .66f),
+            backdropBottom = galleryBottom,
+        )
         PullToRefreshScreen(
             isRefreshing = isLoading,
             onRefresh = onRefresh,
+            indicatorCenterY = sauceFloatingActionCenterY(),
+            floatingGlass = { glass },
         ) {
             Scaffold(
                 snackbarHost = { SauceSnackbarHost(snackbar) },
@@ -83,74 +105,57 @@ internal fun ShopItemProductScreen(
                 },
                 containerColor = SauceTheme.colors.background
             ) { paddingValues ->
-                val similarItems = similarProducts.collectAsLazyPagingItems()
-                val screenWidth = rememberScreenSizeInfo().wDP
-                val maxColumns = 4
-                val minColumnWidth = 180.dp
-                val horizontalPadding = 16.dp
-                val columns = remember(screenWidth) {
-                    min(maxColumns, ((screenWidth - horizontalPadding) / minColumnWidth).toInt()).coerceAtLeast(1)
-                }
-                val safeTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-                val galleryTopPadding = safeTopPadding + SauceSpacing.small
-                val listState = rememberLazyListState()
-                val galleryBackdrop = rememberHazeState()
-                val galleryHeightPx = with(LocalDensity.current) { (ShopItemPhotoHeight + galleryTopPadding).roundToPx() }
-                val galleryBottom = remember(listState, galleryHeightPx, isLarge) {
-                    {
-                        if (!isLarge && listState.firstVisibleItemIndex == 0) {
-                            galleryHeightPx - listState.firstVisibleItemScrollOffset
-                        } else {
-                            0
+                val productId = item.id
+                val similarItems = remember(similarProducts, productId) {
+                    similarProducts.map { page -> page.filter { it.id != productId } }
+                }.collectAsLazyPagingItems()
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val minWidth = 160.dp * LocalDensity.current.fontScale.coerceAtMost(1.5f)
+                    val columns = ((maxWidth - SauceSpacing.large * 2) / minWidth).toInt().coerceIn(1, 4)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = paddingValues.calculateBottomPadding()),
+                        state = listState,
+                        contentPadding = PaddingValues(top = if (isLarge) safeTopPadding else 0.dp),
+                    ) {
+                        item {
+                            if (isLarge) {
+                                ShopItemLargePane(
+                                    item = item,
+                                    options = options,
+                                    cartContent = cartContent,
+                                    onClickOption = onClickOption
+                                )
+                            } else {
+                                ShopItemCompactPane(
+                                    item = item,
+                                    options = options,
+                                    galleryTopPadding = galleryTopPadding,
+                                    galleryAtStatusBar = galleryAtStatusBar,
+                                    galleryModifier = Modifier.hazeSource(galleryBackdrop),
+                                    onClickOption = onClickOption
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
-                    }
-                }
-                val galleryAtStatusBar by remember(galleryBottom) { derivedStateOf { galleryBottom() > 0 } }
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = paddingValues.calculateBottomPadding()),
-                    state = listState,
-                    contentPadding = PaddingValues(top = if (isLarge) safeTopPadding else 0.dp),
-                ) {
-                    item {
-                        if (isLarge) {
-                            ShopItemLargePane(
-                                item = item,
-                                options = options,
-                                cartContent = cartContent,
-                                onClickOption = onClickOption
-                            )
-                        } else {
-                            ShopItemCompactPane(
-                                item = item,
-                                options = options,
-                                galleryTopPadding = galleryTopPadding,
-                                galleryAtStatusBar = galleryAtStatusBar,
-                                galleryModifier = Modifier.hazeSource(galleryBackdrop),
-                                onClickOption = onClickOption
-                            )
+                        similarProductsItems(
+                            items = similarItems,
+                            columns = columns,
+                            onClickItem = onClickItem
+                        )
+
+                        item {
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-
-                    similarProductsItems(
-                        items = similarItems,
-                        columns = columns,
-                        onClickItem = onClickItem
-                    )
-
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
                 ShopItemActionRow(
                     modifier = Modifier.fillMaxWidth(),
-                    galleryBackdrop = galleryBackdrop,
-                    galleryBottom = galleryBottom,
+                    glass = glass,
                     onClickGoBack = onClickGoBack,
-                    onClickShare = onClickShare
+                    onClickShare = onClickShare.takeIf { item.fullPathUrl.isNotBlank() }
                 )
             }
         }

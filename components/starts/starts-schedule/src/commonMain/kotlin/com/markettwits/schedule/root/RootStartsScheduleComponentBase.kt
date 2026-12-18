@@ -27,7 +27,7 @@ class RootStartsScheduleComponentBase(
     }
     private val slotNavigation = SlotNavigation<RootStartsScheduleComponent.ConfigSlot>()
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

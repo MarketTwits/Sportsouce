@@ -1,11 +1,10 @@
 package com.markettwits.sportsouce.review.review.presentation.components.albums
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.theme.*
@@ -37,10 +37,10 @@ internal fun ReviewPhotoAlbums(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Фото со стартов", Modifier.weight(1f).padding(horizontal = 10.dp),
-                color = MaterialTheme.colorScheme.tertiary, fontFamily = FontNunito.bold(), fontSize = 18.sp)
+                color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight), fontSize = 18.sp)
             TextButton(onClick = onClickAll) {
                 Text("Все альбомы", color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.medium(), fontSize = 14.sp)
+                    style = MaterialTheme.typography.bodyMedium, fontSize = 14.sp)
             }
         }
         if (failed && items.isEmpty()) {
@@ -48,16 +48,15 @@ internal fun ReviewPhotoAlbums(
         } else BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = (maxWidth * 0.68f).coerceAtMost(340.dp)
             val skeletons = loading && items.isEmpty()
-            LazyRow(Modifier.fillMaxWidth().then(if (skeletons) Modifier.semantics {
-                contentDescription = "Загрузка фотоальбомов"
-                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            } else Modifier), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (skeletons) items(3, key = { "album-placeholder-$it" }) {
-                    PhotoAlbumCard(null, Modifier.width(width), null)
-                }
-                items(items, key = { it.id }) { album ->
-                    PhotoAlbumCard(album, Modifier.width(width)) { onClickAlbum(album.id) }
+            SauceSkeletonGroup(active = skeletons, contentDescription = "Загрузка фотоальбомов", reserveSpace = true) {
+                LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (skeletons) items(3, key = { "album-placeholder-$it" }) {
+                        PhotoAlbumCard(null, Modifier.width(width), null)
+                    }
+                    items(items, key = { it.id }) { album ->
+                        PhotoAlbumCard(album, Modifier.width(width)) { onClickAlbum(album.id) }
+                    }
                 }
             }
         }
@@ -77,7 +76,7 @@ private fun PhotoAlbumCard(album: ReviewPhotoAlbum?, modifier: Modifier, onClick
                     contentColor = Color.White, shape = SauceShapes.badge) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(14.dp))
+                        Icon(SauceIcons.LibraryPhoto, null, Modifier.size(14.dp))
                         Text("${album.photosCount} фото", style = MaterialTheme.typography.labelSmall)
                     }
                 }

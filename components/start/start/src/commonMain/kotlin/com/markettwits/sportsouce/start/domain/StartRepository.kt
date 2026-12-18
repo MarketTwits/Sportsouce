@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start.domain
 
-import app.cash.paging.PagingData
+import com.markettwits.sportsouce.start.presentation.result.model.RaceEvent
+import com.markettwits.sportsouce.start.presentation.result.model.PersonalProtocol
+import androidx.paging.PagingData
 import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.CommentUiState
@@ -37,6 +39,10 @@ interface StartRepository {
 
     suspend fun isStartInFavorite(startId: String): Result<Boolean>
 
+    suspend fun raceEvent(startId: Int): RaceEvent = RaceEvent()
+
+    suspend fun personalProtocol(startId: Int): PersonalProtocol = PersonalProtocol()
+
     suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult>
 
     suspend fun startComments(startId: Int): Result<StartItem.Comments>
@@ -48,6 +54,17 @@ interface StartRepository {
     suspend fun startsArchive(archiveId: Int): Result<List<StartsListItem>>
 
     suspend fun writeComment(startId: Int, comment: String, id: Int, subComment: Boolean, isQuestion: Boolean = false): CommentUiState
+
+    suspend fun currentReviewAuthorId(): Int?
+
+    suspend fun saveReview(
+        startId: Int,
+        authorId: Int,
+        comment: String,
+        scores: List<StartReviewGrade>,
+    ): CommentUiState
+
+    suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>>
 
     suspend fun membersFilters(startId: Int): Result<FiltersRemote>
 

@@ -5,13 +5,13 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class OrderItemCompact(
-    val brand: String,
+    val brand: String? = null,
     val code: String,
-    val description: String,
-    val discountPrice: Int,
+    val description: String? = null,
+    val discountPrice: Int? = null,
     val id: String,
     val images: List<Image>,
-    val model: String,
+    val model: String? = null,
     val name: String,
     val orderProduct: OrderProductCostWithCount,
     val price: Int,

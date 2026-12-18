@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.club.dashboard.di
 
 import com.arkivanov.decompose.ComponentContext
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.markettwits.crashlitics.api.di.crashlyticsModule
 import com.markettwits.sportsouce.club.cloud.di.clubCloudModule
 import com.markettwits.sportsouce.club.common.data.ClubRepositoryBase
@@ -15,9 +16,15 @@ import org.koin.core.scope.Scope
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+internal val clubRepositoryModule = module {
+    includes(clubCloudModule)
+    single<ClubRepository> {
+        ClubRepositoryBase(get(), get(), get(), get(), publicApi = if (sportsauceEnvironment.isDev) get() else null)
+    }
+}
+
 val clubDashboardModule = module {
-    includes(clubCloudModule, crashlyticsModule)
-    singleOf(::ClubRepositoryBase) bind ClubRepository::class
+    includes(clubRepositoryModule, crashlyticsModule)
     singleOf(::ClubDashboardStoreFactory)
     singleOf(::SubscriptionMapperBase) bind SubscriptionMapper::class
 }

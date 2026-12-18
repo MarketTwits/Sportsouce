@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.club.info.domain.models
 
+import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,4 +16,8 @@ data class Schedule(
     val workoutTitle: String,
     val note: String = "",
     val isTempDisabled: Boolean = false,
+    val date: String? = null,
+    val publicGroupId: String? = null,
+    val canRegister: Boolean = true,
+    val accent: SubscriptionColor? = null,
 )

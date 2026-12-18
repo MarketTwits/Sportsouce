@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.markettwits.sportsouce.dev",
+      "sha256_cert_fingerprints": [
+        "BF:15:28:0C:F8:55:21:2C:2F:F7:E9:7B:79:BD:A0:27:EA:B8:D3:BA:A8:D5:7D:51:AC:1F:7C:B0:AA:C6:BC:57",
+        "7B:A8:C5:B3:74:43:ED:4A:7B:43:96:62:3E:05:CD:F5:61:5F:ED:FE:B2:89:55:CF:06:B4:DA:09:1F:7B:CD:87"
+      ]
+    }
+  }
+]

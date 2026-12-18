@@ -24,6 +24,7 @@ interface SignInStore : Store<Intent, State, Label> {
 
     sealed interface Intent {
         data object Login : Intent
+        data class AccountCreated(val email: String) : Intent
         data class UpdateEmailOrPhone(val input: String) : Intent
         data class UpdatePassword(val password: String) : Intent
         data class SetLoginMethod(val method: LoginMethod) : Intent

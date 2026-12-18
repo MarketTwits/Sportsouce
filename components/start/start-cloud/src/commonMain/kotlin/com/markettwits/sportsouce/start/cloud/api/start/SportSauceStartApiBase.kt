@@ -1,8 +1,10 @@
 package com.markettwits.sportsouce.start.cloud.api.start
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
+import com.markettwits.core_cloud.provider.requireServiceSuccess
 import com.markettwits.sportsouce.start.cloud.model.refund.StartRefundRulesRemote
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Reply
@@ -13,10 +15,9 @@ import com.markettwits.sportsouce.start.cloud.model.donation.StartDonationCheckR
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
-import com.markettwits.sportsouce.start.cloud.model.members.StartMember
+import com.markettwits.sportsouce.start.cloud.model.members.StartMemberItem
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
 import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
-import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
 import com.markettwits.sportsouce.start.cloud.model.seasons.StartSeasonsRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartParticipantInfoRemote
@@ -25,6 +26,7 @@ import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbu
 import com.markettwits.sportsouce.start.cloud.model.start.fields.album.StartAlbumRemote
 import io.ktor.client.call.*
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 
 internal class SportSauceStartApiBase(
@@ -75,13 +77,9 @@ internal class SportSauceStartApiBase(
         return json.decodeFromString(response.body<String>())
     }
 
-    @Deprecated("Use membersFiltered(startId, ...) with server-side filtering and sorting")
-    override suspend fun members(startId: Int): List<StartMember> {
-        val response = client.get("member-start/paid") {
-            parameter("start_id", startId)
-            parameter("maxResultCount", 1000)
-        }
-        return json.decodeFromString<StartMembersRemote>(response.body<String>()).rows
+    override suspend fun legacyMembers(startId: Int): List<StartMemberItem> {
+        val response = client.get("member-start") { parameter("start_id", startId) }
+        return json.decodeFromString(response.body<String>())
     }
 
     override suspend fun membersFiltered(
@@ -91,6 +89,7 @@ internal class SportSauceStartApiBase(
         maxResultCount: Int,
         distances: List<Int>,
         genders: List<String>,
+        groups: List<Int>,
         sorting: String?,
     ): StartMembersRemote {
         val response = client.get("member-start/paid") {
@@ -100,6 +99,7 @@ internal class SportSauceStartApiBase(
             if (filterText.isNotBlank()) parameter("filterText", filterText)
             distances.forEach { parameter("distances[]", it) }
             genders.forEach { parameter("genders[]", it) }
+            groups.forEach { parameter("groups[]", it) }
             if (!sorting.isNullOrBlank()) parameter("sorting", sorting)
         }
         return json.decodeFromString<StartMembersRemote>(response.body<String>())
@@ -110,7 +110,7 @@ internal class SportSauceStartApiBase(
         startId: Int,
         filterText: String,
         sorting: String,
-    ): List<StartMemberResultV1> {
+    ): StartMemberResultRowsV1 {
         val response = client.get("member-result") {
             parameter("maxResultCount", maxResultCount.toString())
             parameter("start_id", startId.toString())
@@ -119,7 +119,7 @@ internal class SportSauceStartApiBase(
                 parameter("filterText", filterText)
             }
         }
-        return json.decodeFromString<StartMemberResultRowsV1>(response.body()).rows
+        return json.decodeFromString<StartMemberResultRowsV1>(response.body<String>())
     }
 
     override suspend fun membersResultsAnalyze(
@@ -175,6 +175,18 @@ internal class SportSauceStartApiBase(
             setBody(startCommentRequest)
         }
         return json.decodeFromString(response.body())
+    }
+
+    override suspend fun saveReview(review: StartReviewRequest, token: String) {
+        val response = client.post("comment") {
+            contentType(ContentType.Application.Json)
+            bearerAuth(token)
+            setBody(review)
+        }
+        val body = response.bodyAsText()
+        if (body.isNotBlank()) {
+            json.parseToJsonElement(body).requireServiceSuccess("Не удалось сохранить отзыв.")
+        }
     }
 
     override suspend fun writeSubComment(

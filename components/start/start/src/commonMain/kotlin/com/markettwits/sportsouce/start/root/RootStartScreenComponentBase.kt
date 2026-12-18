@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.ComponentKoinContext
+import com.markettwits.core.decompose.componentScope
 import com.markettwits.core.log.LogTagProvider
 import com.markettwits.core.log.infoLog
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
@@ -15,7 +16,6 @@ import com.markettwits.sportsouce.start.presentation.album.presentation.componen
 import com.markettwits.sportsouce.start.presentation.comments.component.StartCommentsComponentBase
 import com.markettwits.sportsouce.start.presentation.comments.store.StartCommentsStoreFactory
 import com.markettwits.sportsouce.start.presentation.membres.component.StartMembersScreenComponent
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
 import com.markettwits.sportsouce.start.presentation.result.component.StartMemberResultsComponentBase
 import com.markettwits.sportsouce.start.presentation.series.component.StartSeriesComponentBase
 import com.markettwits.sportsouce.start.presentation.start.component.CommentMode
@@ -37,7 +37,7 @@ class RootStartScreenComponentBase(
 
     override val tag: String = "RootStartScreenComponentBase"
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext(false)
     }
 
@@ -45,6 +45,13 @@ class RootStartScreenComponentBase(
         listOf(startModule, startRegistrationModule, startAlbumModule, startSupportModule)
     )
     private val navigation = StackNavigation<RootStartScreenComponent.Config>()
+    private val commentsStoreFactory by lazy {
+        StartCommentsStoreFactory(
+            storeFactory = DefaultStoreFactory(),
+            service = scope.get(),
+            preloadScope = componentScope,
+        )
+    }
 
     override fun popBackStack() {
         navigation.pop()
@@ -85,8 +92,8 @@ class RootStartScreenComponentBase(
                             }
                         },
                         storeFactory = scope.get(),
-                        members = { id: Int, list: List<StartMembersUi> ->
-                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, list))
+                        members = { id, isLegacy, distance ->
+                            navigation.pushNew(RootStartScreenComponent.Config.StartMembers(id, isLegacy, distance))
                         },
                         album = { images, albumId ->
                             navigation.pushNew(RootStartScreenComponent.Config.StartAlbum(images, albumId))
@@ -137,7 +144,8 @@ class RootStartScreenComponentBase(
                 StartMembersScreenComponent(
                     componentContext = componentContext,
                     startId = config.startId,
-                    initialMembersUi = config.items,
+                    isLegacy = config.isLegacy,
+                    initialDistance = config.distance,
                     onBack = navigation::pop,
                     storeFactory = scope.get(),
                     repository = scope.get()
@@ -178,17 +186,13 @@ class RootStartScreenComponentBase(
             )
 
             is RootStartScreenComponent.Config.StartComments -> {
-                val commentsStoreFactory = StartCommentsStoreFactory(
-                    storeFactory = DefaultStoreFactory(),
-                    service = scope.get(),
-                )
-
                 val component = StartCommentsComponentBase(
                     context = componentContext,
                     storeFactory = commentsStoreFactory,
                     startId = config.startId,
                     mode = config.mode,
                     onBack = navigation::pop,
+                    onSignIn = { navigation.pushNew(RootStartScreenComponent.Config.SupportAuth) },
                     onNavigateToReplies = { mode ->
                         navigation.pushNew(RootStartScreenComponent.Config.StartComments(config.startId, mode))
                     }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.checkbox.CheckBoxBase
 import com.markettwits.core_ui.items.components.textField.*
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMember
 import com.markettwits.sportsouce.teams_city.domain.Team
 
@@ -50,9 +48,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Text
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinedTextFieldBase(
                 modifier = modifierInner,
@@ -63,9 +59,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Text
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinePhoneTextFiled(
                 modifier = modifierInner,
@@ -76,9 +70,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Phone
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
             OutlinedTextFieldBase(
                 modifier = modifierInner,
@@ -89,9 +81,7 @@ fun EditMemberTextFieldsContent(
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Email
                 ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                )
+                onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
             )
 
             CalendarTextFiled(
@@ -105,9 +95,7 @@ fun EditMemberTextFieldsContent(
                         keyboardOptions = KeyboardOptions(
                             imeAction = ImeAction.Next,
                         ),
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        )
+                        onKeyboardAction = { focusManager.moveFocus(FocusDirection.Down) }
                     ) {}
                 },
                 onValueChanged = {
@@ -172,7 +160,7 @@ fun EditMemberTextFieldsContent(
                 })
                 Text(
                     text = "Взрослый",
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(start = 8.dp)
@@ -193,7 +181,7 @@ fun EditMemberTextFieldsContent(
                 })
                 Text(
                     text = "Ребенок",
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(start = 8.dp)

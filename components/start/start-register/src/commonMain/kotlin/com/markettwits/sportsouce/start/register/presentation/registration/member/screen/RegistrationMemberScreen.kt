@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
@@ -16,7 +17,6 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.registration.member.component.RegistrationMemberComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberContinueButton
 import com.markettwits.sportsouce.start.register.presentation.registration.member.components.MemberScreenContent
@@ -39,6 +39,7 @@ fun RegistrationMemberScreen(
     val isInProfile = state.value.isPresentInProfileMembers(state.members)
     val isAddToProfileEnabled =
         isFormValid && !isInProfile && !state.isAddMemberLoading
+    var showRequiredErrors by rememberSaveable(state.userNumber) { mutableStateOf(false) }
     val snackBarHostState = remember { SnackbarHostState() }
     Scaffold(
         modifier = modifier,
@@ -50,7 +51,10 @@ fun RegistrationMemberScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     enabled = isFormValid && state.isSelectedTeamAvailable,
                     onClickContinue = { component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue) },
-                    onClickDisabled = { component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue) },
+                    onClickDisabled = {
+                        showRequiredErrors = true
+                        component.obtainEvent(RegistrationMemberStore.Intent.OnClickContinue)
+                    },
                 )
             }
         },
@@ -64,6 +68,7 @@ fun RegistrationMemberScreen(
         MemberScreenContent(
             modifier = Modifier.padding(it).consumeWindowInsets(it),
             userNumber = state.userNumber,
+            showRequiredErrors = showRequiredErrors,
             statement = state.value,
             members = state.members,
             membersLoading = state.membersLoading,
@@ -97,14 +102,14 @@ fun RegistrationMemberScreen(
                     Text(
                         text = "Добавить участника в профиль?",
                         color = MaterialTheme.colorScheme.tertiary,
-                        fontFamily = FontNunito.bold()
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
                     )
                 },
                 text = {
                     Text(
                         text = "Этот участник ещё не сохранён в вашем профиле. Добавить его перед продолжением?",
                         color = MaterialTheme.colorScheme.onPrimary,
-                        fontFamily = FontNunito.medium()
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 confirmButton = {

@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start.presentation.result.store
 
-import app.cash.paging.PagingData
+import com.markettwits.sportsouce.start.presentation.result.model.PersonalProtocol
+import com.markettwits.sportsouce.start.presentation.result.model.RaceEvent
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.start.presentation.result.model.DistanceFilter
 import com.markettwits.sportsouce.start.presentation.result.model.FilterState
@@ -13,6 +15,9 @@ interface StartMemberResultsStore : Store<Intent, State, Label> {
     data class State(
         val membersItems: Flow<PagingData<MemberResult>>,
         val totalCount: Int = 0,
+        val protocol: List<MemberResult> = emptyList(),
+        val event: RaceEvent = RaceEvent(),
+        val personal: PersonalProtocol = PersonalProtocol(),
         val filterState: FilterState = FilterState(),
         val isFilterDialogOpen: Boolean = false,
     )
@@ -20,6 +25,7 @@ interface StartMemberResultsStore : Store<Intent, State, Label> {
     sealed interface Intent {
         data object Init : Intent
         data object OnClickGoBack : Intent
+        data class FindResult(val query: String) : Intent
         data class OnChangeQuery(val query: String) : Intent
         data object OnClickBrushQuery : Intent
         data object OnToggleFilterDialog : Intent
@@ -32,6 +38,9 @@ interface StartMemberResultsStore : Store<Intent, State, Label> {
     }
 
     sealed interface Message {
+        data class Protocol(val rows: List<MemberResult>) : Message
+        data class Event(val event: RaceEvent) : Message
+        data class Personal(val value: PersonalProtocol) : Message
         data class Loaded(val items: Flow<PagingData<MemberResult>>) : Message
         data class UpdateCount(val count: Int) : Message
         data class UpdateFilterState(val filterState: FilterState) : Message

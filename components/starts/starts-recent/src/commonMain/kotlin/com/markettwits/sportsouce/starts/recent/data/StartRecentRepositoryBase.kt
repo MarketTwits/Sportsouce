@@ -23,8 +23,6 @@ internal class StartRecentRepositoryBase(
     init {
         scope.launch {
             _recentStarts.value = cache.getList()
-        }
-        scope.launch {
             cache.observe().collectLatest { starts ->
                 _recentStarts.value = starts ?: emptyList()
             }
@@ -33,6 +31,10 @@ internal class StartRecentRepositoryBase(
 
     override suspend fun add(start: StartsListItem) {
         cache.set(value = start)
+    }
+
+    override suspend fun remove(id: Int): Result<Unit> = runCatching {
+        cache.update { starts -> starts?.filterNot { it.id == id } }
     }
 
     override suspend fun clear(): Result<Unit> = runCatching {

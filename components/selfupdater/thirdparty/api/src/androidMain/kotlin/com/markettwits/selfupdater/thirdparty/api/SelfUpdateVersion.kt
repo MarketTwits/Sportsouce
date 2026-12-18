@@ -4,15 +4,16 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
 
-fun Context.getPackageInfo(): PackageInfo {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+fun Context.getPackageInfo(): PackageInfo = packageManager.installedPackage(packageName, 0)
+
+internal fun PackageManager.installedPackage(name: String, flags: Int): PackageInfo =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        getPackageInfo(name, PackageManager.PackageInfoFlags.of(flags.toLong()))
     } else {
-        packageManager.getPackageInfo(packageName, 0)
+        @Suppress("DEPRECATION")
+        getPackageInfo(name, flags)
     }
-}
 
-@Suppress("DEPRECATION")
-fun PackageInfo.buildNumber(): Long =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
+fun PackageInfo.buildNumber(): Long = PackageInfoCompat.getLongVersionCode(this)

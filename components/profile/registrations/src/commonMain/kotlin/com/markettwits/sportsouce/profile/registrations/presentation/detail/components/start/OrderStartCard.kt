@@ -1,35 +1,27 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start
 
-import androidx.compose.foundation.background
+
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.sportsouce.auth.service.api.SharedUser
-import com.markettwits.sportsouce.profile.registrations.presentation.management.displayRegistrationDate
-import com.markettwits.sportsouce.profile.registrations.presentation.management.isCurrentUser
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.StartThumbnail
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
+import com.markettwits.sportsouce.profile.registrations.presentation.management.isCurrentUser
 
 @Composable
 fun OrderStartCard(
@@ -45,11 +37,11 @@ fun OrderStartCard(
                 if (maxWidth < 240.dp * LocalDensity.current.fontScale) {
                     // Large system text gets the full card width instead of a narrow photo column.
                     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                        RegistrationTitle(item.startTitle)
+                        RegistrationTitle(item.startTitle.ifBlank { item.name })
                         Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                             RegistrationsCardImageCard(image = item.image, modifier = Modifier.size(56.dp, 64.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                                RegistrationNumber(item.id)
+                                if (item.id > 0) RegistrationNumber(item.id)
                                 RegistrationDate(item.dateStartPreview, maxLines = 3)
                             }
                             RegistrationChevron(Modifier.align(Alignment.CenterVertically))
@@ -58,8 +50,8 @@ fun OrderStartCard(
                 } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                     RegistrationsCardImageCard(image = item.image, modifier = Modifier.size(72.dp, 88.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        RegistrationNumber(item.id)
-                        RegistrationTitle(item.startTitle)
+                        if (item.id > 0) RegistrationNumber(item.id)
+                        RegistrationTitle(item.startTitle.ifBlank { item.name })
                         RegistrationDate(item.dateStartPreview)
                     }
                     RegistrationChevron(Modifier.align(Alignment.CenterVertically))
@@ -94,7 +86,7 @@ private fun RegistrationDate(date: String, maxLines: Int = 2) {
 
 @Composable
 private fun RegistrationChevron(modifier: Modifier = Modifier) {
-    Icon(Icons.Default.ChevronRight, null, modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
+    Icon(SauceIcons.Next, null, modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
 }
 
 /** Team entries stay a summary in the list; every participant remains available in the details. */
@@ -108,7 +100,7 @@ private fun RegistrationMembersSummary(item: StartOrderInfo, user: SharedUser?) 
     val isMine = item.members.any { it.isCurrentUser(user) }
     val distances = item.members.map { it.distanceName.trim() }.filter(String::isNotBlank).distinct()
     Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.PeopleOutline, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
+        Icon(SauceIcons.Participants, null, Modifier.padding(top = 2.dp).size(16.dp), tint = colors.textMuted)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -116,21 +108,6 @@ private fun RegistrationMembersSummary(item: StartOrderInfo, user: SharedUser?) 
             if (distances.isNotEmpty()) Text(distances.joinToString(", "),
                 style = MaterialTheme.typography.bodySmall, color = colors.textMuted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (member != null) {
-                val metadata = listOfNotNull(
-                    member.birthday?.take(10)?.let(::displayRegistrationDate),
-                    member.teamName.takeUnless { it.isBlank() || it == "N/A" },
-                    member.ageGroupName.takeIf(String::isNotBlank),
-                    when {
-                        member.infiniteSlots -> "Слоты не ограничены"
-                        member.openSlots == 0 -> "Свободных слотов нет"
-                        member.openSlots != null -> "Свободных слотов: ${member.openSlots}"
-                        else -> null
-                    },
-                )
-                if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = colors.textMuted)
-            }
         }
     }
 }
@@ -174,20 +151,40 @@ private fun OrderStatusRow(item: StartOrderInfo, hasOptionPreview: Boolean) {
             },
         )
         if (!item.isRefunded && item.hasUnpaidOptions) SauceStatusBadge("Есть неоплаченные опции", tone = SauceStatusTone.Warning)
-        else if (item.hasPaidOptions && !hasOptionPreview) SauceStatusBadge("Дополнительные опции", showIndicator = false)
+        else if (!item.isRefunded && item.hasPaidOptions && !hasOptionPreview) SauceStatusBadge("Дополнительные опции", showIndicator = false)
         if (item.members.any { it.results.isNotEmpty() }) SauceStatusBadge("Результаты", showIndicator = false)
     }
 }
 
 @Composable
 fun RegistrationsCardImageCard(modifier: Modifier = Modifier, image: String) {
-    SubcomposeAsyncImage(
-        model = imageRequestCrossfade(image.takeIf(String::isNotBlank)),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(SauceShapes.badge).background(SauceTheme.colors.surfaceSubtle),
-        loading = { SauceSkeleton(Modifier.fillMaxSize(), SauceShapes.badge) },
-        error = { SubcomposeAsyncImageContent(painter = DefaultImages.EmptyImageStart()) },
-        success = { SubcomposeAsyncImageContent() },
-    )
+    StartThumbnail(image, modifier)
+}
+
+@Composable
+internal fun RegistrationCardSkeleton() {
+    OnBackgroundCard {
+        Column(Modifier.fillMaxWidth().padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 240.dp * LocalDensity.current.fontScale
+                Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    if (stacked) SauceSkeleton(Modifier.fillMaxWidth(.85f).height(SauceSpacing.large))
+                    Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                        SauceSkeleton(if (stacked) Modifier.size(56.dp, 64.dp) else Modifier.size(72.dp, 88.dp), SauceShapes.field)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                            SauceSkeleton(Modifier.fillMaxWidth(.35f).height(SauceSpacing.medium))
+                            if (!stacked) SauceSkeleton(Modifier.fillMaxWidth(.9f).height(SauceSpacing.large))
+                            SauceSkeleton(Modifier.fillMaxWidth(.65f).height(SauceSpacing.medium))
+                        }
+                    }
+                }
+            }
+            SauceSkeleton(Modifier.fillMaxWidth(.6f).height(SauceSpacing.large))
+            HorizontalDivider(color = SauceTheme.colors.border)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SauceSkeleton(Modifier.fillMaxWidth(.32f).height(SauceSpacing.extraLarge), SauceShapes.button)
+                SauceSkeleton(Modifier.fillMaxWidth(.25f).height(SauceSpacing.large))
+            }
+        }
+    }
 }

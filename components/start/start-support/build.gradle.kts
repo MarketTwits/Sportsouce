@@ -11,7 +11,7 @@ kotlin {
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.components.core.cloud)
         implementation(projects.components.core.cache)
-        implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+        implementation(libs.ktor.client.mock)
     }
 
     android {
@@ -30,7 +30,8 @@ kotlin {
         implementation(projects.components.core.koin)
         implementation(libs.compose.components.resources)
         implementation(libs.bundles.mviKotlin)
-        implementation(libs.compottie)
+        // The bundled wallet animation uses keyframes only, without Lottie expressions.
+        implementation(libs.compottie.lite)
         implementation(libs.decompose)
         implementation(libs.koin.core)
     }

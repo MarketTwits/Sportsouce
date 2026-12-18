@@ -8,13 +8,13 @@ data class Comment(
     @SerialName("comment")
     val comment: String? = null,
     @SerialName("countSub")
-    val countSub: Int,
+    val countSub: Int = 0,
     @SerialName("createdAt")
     val createdAt: String,
     @SerialName("id")
     val id: Int,
     @SerialName("personId")
-    val personId: String,
+    val personId: String? = null,
     @SerialName("isReview")
     val isReview: Boolean? = null,
     val isQuestion: Boolean? = false,
@@ -24,9 +24,13 @@ data class Comment(
     @SerialName("replies")
     val replies: List<Reply>? = null,
     @SerialName("startId")
-    val startId: Int,
+    val startId: Int? = null,
     @SerialName("updatedAt")
-    val updatedAt: String,
+    val updatedAt: String? = null,
     @SerialName("user")
-    val user: UserComment,
+    val user: UserComment? = null,
+    val criteria: List<CommentCriterionScoreRemote>? = null,
 )
+
+@Serializable
+data class CommentCriterionScoreRemote(val title: String = "", val score: Double? = null)

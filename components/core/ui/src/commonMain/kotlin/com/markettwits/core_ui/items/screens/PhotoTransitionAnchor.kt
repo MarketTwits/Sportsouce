@@ -21,6 +21,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 
 /** A preview can serve as a transition target while its image is loaded and visible. */
 class PhotoTransitionAnchor {
+    // A missing cover can move between screens but is never a full-screen photo.
+    internal var posterFallback: Painter? = null
+    internal fun posterSnapshot() = snapshot(posterFallback)
+
+    internal var onPositioned: (() -> Unit)? = null
     private var source: ((Painter) -> PhotoTransitionSource?)? = null
     private var painter: Painter? = null
     private val drawingInViewer = mutableStateOf(false)
@@ -59,6 +64,7 @@ class PhotoTransitionAnchor {
                     setDrawingInViewer = setDrawingInViewer,
                 )
             }
+            onPositioned?.invoke()
         }.drawWithContent {
             if (!drawingInViewer.value) drawContent()
         }
@@ -68,8 +74,10 @@ class PhotoTransitionAnchor {
         this.painter = painter
     }
 
-    fun snapshot(): PhotoTransitionSource? {
-        val preview = painter ?: return null
+    fun snapshot(): PhotoTransitionSource? = snapshot(null)
+
+    internal fun snapshot(fallback: Painter?): PhotoTransitionSource? {
+        val preview = painter ?: fallback ?: return null
         val size = preview.intrinsicSize
         if (!size.width.isFinite() || !size.height.isFinite() || size.isEmpty()) return null
         return source?.invoke(preview)

@@ -10,9 +10,14 @@ kotlin {
         implementation(libs.kotlin.test)
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.components.core.cloud)
-        implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+        implementation(libs.ktor.client.mock)
     }
 
+
+    sourceSets.jvmTest.dependencies {
+        implementation(libs.haze.glass)
+        runtimeOnly(libs.kotlinx.coroutines.swing)
+    }
 
     android {
         namespace = "com.markettwits.profile"
@@ -22,9 +27,11 @@ kotlin {
         implementation(projects.components.analytics.crashlytics)
 
         implementation(projects.components.core.cache)
+        implementation(projects.components.core.buildConfig)
         implementation(projects.components.core.errors)
         implementation(projects.components.core.koin)
         implementation(projects.components.core.time)
+        implementation(libs.kotlinx.datetime)
         implementation(projects.components.core.ui)
             implementation(projects.components.notification.api)
             implementation(projects.components.notification.impl)

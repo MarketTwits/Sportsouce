@@ -9,11 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember
 
@@ -56,7 +51,7 @@ internal fun OrderMembersCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Group,
+                imageVector = SauceIcons.Participants,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(24.dp)
@@ -64,7 +59,7 @@ internal fun OrderMembersCard(
             Text(
                 text = "Участники",
                 fontSize = 18.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -80,7 +75,7 @@ internal fun OrderMembersCard(
                 Text(
                     text = "${startOrderMembers.size}",
                     fontSize = 12.sp,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -148,7 +143,7 @@ private fun RegistrationsCardMemberInfo(
                     Text(
                         text = fullName,
                         fontSize = 16.sp,
-                        fontFamily = FontNunito.bold(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -156,7 +151,7 @@ private fun RegistrationsCardMemberInfo(
                     Text(
                         text = "${member.ageGroupName} • ${member.distanceName}",
                         fontSize = 14.sp,
-                        fontFamily = FontNunito.medium(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -169,14 +164,14 @@ private fun RegistrationsCardMemberInfo(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.EmojiEvents,
+                            imageVector = SauceIcons.Trophy,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Icon(
-                            imageVector = if (isShowResult) Icons.Default.KeyboardArrowUp
-                            else Icons.Default.KeyboardArrowDown,
+                            imageVector = if (isShowResult) SauceIcons.Collapse
+                            else SauceIcons.Expand,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(20.dp)
@@ -231,7 +226,7 @@ private fun RegistrationsCardMemberInfo(
                 Text(
                     text = "Результат",
                     fontSize = 10.sp,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiary
                 )
             }
@@ -261,7 +256,7 @@ private fun RegistrationsMemberMiniature(
             text = initials,
             color = MaterialTheme.colorScheme.onSecondary,
             fontSize = 12.sp,
-            fontFamily = FontNunito.semiBoldBold()
+            style = MaterialTheme.typography.labelMedium
         )
     }
 }
@@ -275,10 +270,10 @@ internal fun RegistrationsCardInfoStatusInfoText(
     Text(
         modifier = modifier.padding(2.dp),
         text = buildAnnotatedString {
-            withStyle(style = SpanStyle(fontFamily = FontNunito.bold())) {
+            withStyle(style = SpanStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)) {
                 append(label)
             }
-            withStyle(style = SpanStyle(fontFamily = FontNunito.medium())) {
+            withStyle(style = SpanStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, fontWeight = MaterialTheme.typography.bodyMedium.fontWeight)) {
                 append(value)
             }
         },
@@ -286,7 +281,7 @@ internal fun RegistrationsCardInfoStatusInfoText(
         minLines = 1,
         fontSize = 14.sp,
         overflow = TextOverflow.Ellipsis,
-        fontFamily = FontNunito.medium(),
+        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
         color = MaterialTheme.colorScheme.outline
     )
 }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.management
 
+import com.markettwits.buildkonfig.SportsauceRuntime
 import io.ktor.http.*
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
@@ -83,7 +84,7 @@ internal fun externalRegistrationUrl(value: String): String? {
     if (text.startsWith("//")) return null
     val slug = text.removePrefix("/").removePrefix("starts/")
     if (slug.any(Char::isLetterOrDigit) && slug.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
-        return "https://sportsauce.ru/starts/$slug"
+        return SportsauceRuntime.environment.websiteUrl("starts/$slug")
     }
 
     val hasScheme = text.startsWith("https://", ignoreCase = true) || text.startsWith("http://", ignoreCase = true)

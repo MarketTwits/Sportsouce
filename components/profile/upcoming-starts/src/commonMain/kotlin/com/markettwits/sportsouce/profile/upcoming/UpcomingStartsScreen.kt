@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.upcoming
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,18 +11,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -34,28 +27,26 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.arkivanov.decompose.extensions.compose.stack.Children
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.list.SauceActionRow
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import com.markettwits.core_ui.items.components.progress.shimmer
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffold
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.*
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
@@ -123,14 +114,15 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
             else (listState.firstVisibleItemScrollOffset / glassFadeDistance).coerceIn(0f, 1f)
         }
     }
+    val scrimColor = lerp(colors.background, tint, heroVisibility)
     CollapsingToolbarScaffold(
-        modifier = Modifier.fillMaxSize().drawBehind {
-            if (heroVisibility > 0f && tint != colors.background) {
+        modifier = Modifier.fillMaxSize(),
+        toolbarBackdrop = {
+            if (scrimColor != colors.background) {
                 val toolbarBottom = (toolbarState.toolbarState.height + toolbarState.offsetY).coerceAtLeast(0)
                 drawRect(
                     Brush.verticalGradient(
-                        colors = listOf(lerp(colors.background, tint, heroVisibility), colors.background),
-                        startY = toolbarBottom.toFloat(),
+                        colors = listOf(scrimColor, colors.background),
                         endY = toolbarBottom + heroHeight * heroVisibility,
                     )
                 )
@@ -140,8 +132,9 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
         },
         state = toolbarState,
         scrollStrategy = ScrollStrategy.EnterAlways,
-        toolbarGlassColor = if (tint == colors.background) colors.surface else lerp(colors.surface, tint, heroVisibility),
+        toolbarGlassColor = scrimColor,
         toolbarGlassAlpha = glassAlpha,
+        toolbarFloatingGlass = true,
         toolbar = {
             StartsSearchBarPublic(
                 onClickSearchPanel = { onEvent(Intent.OpenToolbar(ToolbarDestination.Search)) },
@@ -160,13 +153,18 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                     content.error.SauceErrorScreen(onClickRetry = { onEvent(Intent.Refresh) })
                 } else {
                     SauceLazyColumn(
+                        scrollToTop = true,
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         when (content) {
-                            Content.Loading -> item { UpcomingStartsPlaceholder() }
+                            Content.Loading -> item {
+                                SauceSkeletonGroup(contentDescription = "Загрузка ближайших стартов") {
+                                    UpcomingStartsPlaceholder()
+                                }
+                            }
                             Content.Guest -> item {
                                 NoUpcomingStarts(guest = true, onClick = { onEvent(Intent.SignIn) })
                             }
@@ -274,7 +272,7 @@ private fun NextStartCard(
             }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = colors.action, modifier = Modifier.size(18.dp))
+                    Icon(SauceIcons.Calendar, contentDescription = null, tint = colors.action, modifier = Modifier.size(18.dp))
                     Text(order.dateStartPreview, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                 }
                 if (registration.distances.isNotEmpty()) {
@@ -282,12 +280,14 @@ private fun NextStartCard(
                 }
             }
             TicketDivider()
-            Row(
-                Modifier.fillMaxWidth().background(colors.actionSoft).padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                Modifier.fillMaxWidth().background(colors.actionSoft)
+                    .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.padding(end = SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (ongoing) "До завершения" else "До старта",
                         style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                     AnimatedContent(
@@ -295,11 +295,15 @@ private fun NextStartCard(
                         transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(100)) },
                         label = "Start countdown",
                     ) { time ->
-                        Text(time, color = colors.action, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        val label = remember(time) { time.replace(Regex("([0-9]) "), "$1\u00A0") }
+                        Text(label, color = colors.action, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text("Регистрация", color = colors.action, style = MaterialTheme.typography.labelLarge)
-                ForwardIcon()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Моя регистрация", Modifier.weight(1f, fill = false),
+                        color = colors.action, style = MaterialTheme.typography.labelLarge)
+                    ForwardIcon()
+                }
             }
         }
     }
@@ -345,7 +349,7 @@ private fun RegistrationRow(
                 }
             }
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                SauceIcons.Next,
                 contentDescription = null,
                 tint = if (registration.isPaid) colors.action else colors.textMuted,
             )
@@ -355,31 +359,7 @@ private fun RegistrationRow(
 
 @Composable
 private fun StartImage(url: String, modifier: Modifier, onCoverColor: ((Color) -> Unit)? = null) {
-    val fallback = DefaultImages.EmptyImageStart()
-    val imageUrl = url.takeIf(String::isNotBlank)
-    val context = LocalPlatformContext.current
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val model = if (onCoverColor != null) {
-        remember(context, imageUrl) {
-            ImageRequest.Builder(context).data(imageUrl).crossfade(true).enableImageColorSampling().build()
-        }
-    } else {
-        imageRequestCrossfade(imageUrl)
-    }
-    AsyncImage(
-        modifier = modifier.background(SauceTheme.colors.actionSoft),
-        model = model,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        fallback = fallback,
-        error = fallback,
-        onSuccess = { state ->
-            if (onCoverColor != null && state.result.request.data == imageUrl) {
-                onCoverColor(state.painter.dominantImageColor(density, layoutDirection))
-            }
-        },
-    )
+    SauceCoverImage(url, modifier, onCoverColor = onCoverColor)
 }
 
 @Composable
@@ -406,7 +386,7 @@ private fun NoUpcomingStarts(guest: Boolean, onClick: () -> Unit) {
                 }
                 Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(68.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.ConfirmationNumber, contentDescription = null, tint = colors.action, modifier = Modifier.size(36.dp))
+                        Icon(SauceIcons.Ticket, contentDescription = null, tint = colors.action, modifier = Modifier.size(36.dp))
                     }
                 }
             }
@@ -449,7 +429,7 @@ private fun StartShortcuts(onBrowse: () -> Unit, onHistory: () -> Unit, onPhotos
                     title = "Все регистрации",
                     onClick = onHistory,
                     modifier = Modifier.heightIn(min = SauceSizes.fieldMinHeight),
-                    icon = Icons.Outlined.History,
+                    icon = SauceIcons.History,
                     contentPadding = rowPadding,
                 )
                 HorizontalDivider(
@@ -463,7 +443,7 @@ private fun StartShortcuts(onBrowse: () -> Unit, onHistory: () -> Unit, onPhotos
                     title = "Фотоархив",
                     onClick = onPhotos,
                     modifier = Modifier.heightIn(min = SauceSizes.fieldMinHeight),
-                    icon = Icons.Outlined.PhotoLibrary,
+                    icon = SauceIcons.LibraryPhoto,
                     contentPadding = rowPadding,
                 )
             }
@@ -506,14 +486,14 @@ private fun StartCalendarShortcut(onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.CalendarToday, contentDescription = null, modifier = Modifier.size(SauceSizes.icon))
+                Icon(SauceIcons.Calendar, contentDescription = null, modifier = Modifier.size(SauceSizes.icon))
                 Text(
                     "Смотреть старты",
                     modifier = Modifier.weight(1f).padding(end = coverPadding),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    SauceIcons.Next,
                     contentDescription = null,
                     modifier = Modifier.size(SauceSizes.icon).background(colors.actionSoft, CircleShape),
                 )
@@ -549,5 +529,5 @@ private fun UpcomingHeading(title: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ForwardIcon() {
-    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SauceTheme.colors.action)
+    Icon(SauceIcons.Next, contentDescription = null, tint = SauceTheme.colors.action)
 }

@@ -7,16 +7,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,8 +35,10 @@ import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.divider.BaseDivider
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlinx.datetime.*
 import kotlin.time.Clock
@@ -58,21 +55,28 @@ internal fun CalendarDateDialog(
     clearable: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Long?) -> Unit,
+    allowFutureDates: Boolean = true,
 ) {
     val colors = SauceTheme.colors
     val keyboard = LocalSoftwareKeyboardController.current
     val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
     val initial = initialSelectedDateMillis?.let(::calendarDate) ?: today
-    var selected by rememberSaveable { mutableStateOf(initialSelectedDateMillis) }
-    var raw by rememberSaveable { mutableStateOf(initialSelectedDateMillis?.let(::calendarDateText)?.filter(Char::isDigit).orEmpty()) }
-    var cleared by rememberSaveable { mutableStateOf(false) }
+    val input = rememberTextFieldState(initialSelectedDateMillis?.let(::calendarDateText)?.filter(Char::isDigit).orEmpty())
+    val raw = input.text.toString()
+    val formatted = calendarInputText(raw)
+    val candidate = calendarDateMillis(formatted, yearRange)
+    val selected = candidate?.takeIf { allowFutureDates || calendarDate(it) <= today }
     var year by rememberSaveable { mutableIntStateOf(initial.year.coerceIn(yearRange)) }
     var month by rememberSaveable { mutableIntStateOf(initial.month.number) }
     var yearPage by rememberSaveable { mutableIntStateOf(year / 12 * 12) }
+    LaunchedEffect(selected) {
+        selected?.let(::calendarDate)?.let { date ->
+            year = date.year
+            month = date.month.number
+        }
+    }
     fun select(date: LocalDate) {
-        selected = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-        raw = calendarDateText(selected!!).filter(Char::isDigit)
-        cleared = false
+        input.setTextAndPlaceCursorAtEnd(calendarDateText(date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()).filter(Char::isDigit))
     }
     fun dismiss() { keyboard?.hide(); onDismiss() }
 
@@ -92,9 +96,9 @@ internal fun CalendarDateDialog(
                         Text("Введите дату",
                             Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                         if (allowCalendar) IconButton(onClick = { page = "days" }) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Показать календарь", tint = colors.textSecondary)
+                            Icon(SauceIcons.CalendarMonth, contentDescription = "Показать календарь", tint = colors.textSecondary)
                         }
-                        IconButton(onClick = ::dismiss) { Icon(Icons.Default.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
+                        IconButton(onClick = ::dismiss) { Icon(SauceIcons.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
                     } else {
                         val title = when (mode) {
                             "years" -> "$yearPage – ${yearPage + 11}"
@@ -113,7 +117,7 @@ internal fun CalendarDateDialog(
                                     stateDescription = if (mode == "days") "Выбор месяца" else "Выбор года"
                                 }) {
                                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null,
+                                Icon(SauceIcons.Expand, contentDescription = null,
                                     modifier = Modifier.size(20.dp), tint = colors.textSecondary)
                             }
                             val previous = when (mode) {
@@ -124,7 +128,8 @@ internal fun CalendarDateDialog(
                             val next = when (mode) {
                                 "years" -> yearPage + 12 <= yearRange.last
                                 "months" -> year < yearRange.last
-                                else -> year < yearRange.last || month < 12
+                                else -> (year < yearRange.last || month < 12) &&
+                                    (allowFutureDates || year < today.year || month < today.month.number)
                             }
                             fun move(direction: Int) {
                                 when (mode) {
@@ -134,42 +139,55 @@ internal fun CalendarDateDialog(
                                 }
                             }
                             IconButton(enabled = previous, onClick = { move(-1) }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Предыдущий период")
+                                Icon(SauceIcons.Previous, "Предыдущий период")
                             }
                             IconButton(enabled = next, onClick = { move(1) }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Следующий период")
+                                Icon(SauceIcons.Next, "Следующий период")
                             }
                             IconButton(onClick = ::dismiss) {
-                                Icon(Icons.Default.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                                Icon(SauceIcons.Close, "Закрыть", tint = colors.textSecondary, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (mode == "input") {
-                            val formatted = calendarInputText(raw)
-                            val error = if (raw.length < 8) null else if (calendarDateMillis(formatted, 1..9999) == null)
-                                "Введите существующую дату" else if (calendarDateMillis(formatted, yearRange) == null)
-                                "Выберите год с ${yearRange.first} по ${yearRange.last}" else null
-                            OutlinedTextFieldBase(modifier = Modifier.padding(horizontal = 8.dp), label = "Дата", value = raw,
-                                isError = error != null,
-                                visualTransformation = CalendarInputTransformation,
-                                placeholder = { Text("ДД.ММ.ГГГГ") },
-                                supportingText = { Text(error ?: "ДД.ММ.ГГГГ", style = MaterialTheme.typography.bodySmall) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
-                                onValueChange = {
-                                    raw = it.filter { char -> char in '0'..'9' }.take(8)
-                                    selected = calendarDateMillis(calendarInputText(raw), yearRange)
-                                    cleared = clearable && raw.isEmpty()
-                                    selected?.let { millis -> calendarDate(millis).let { date -> year = date.year; month = date.month.number } }
-                                })
+                            val errorMessage = when {
+                                raw.length < 8 || selected != null -> null
+                                candidate != null -> "Дата не может быть в будущем"
+                                calendarDateMillis(formatted, 1..9999) == null -> "Введите существующую дату"
+                                else -> "Выберите год с ${yearRange.first} по ${yearRange.last}"
+                            }
+                            SauceFieldFrame(
+                                modifier = Modifier.padding(horizontal = SauceSpacing.small),
+                                label = "Дата",
+                                enabled = true,
+                                isError = errorMessage != null,
+                                errorMessage = errorMessage,
+                                supportingText = { Text(errorMessage ?: "ДД.ММ.ГГГГ") },
+                            ) { fieldModifier, interactions ->
+                                OutlinedTextField(
+                                    state = input,
+                                    modifier = fieldModifier,
+                                    isError = errorMessage != null,
+                                    inputTransformation = CalendarDigitsInput,
+                                    outputTransformation = CalendarDateOutput,
+                                    placeholder = { Text("ДД.ММ.ГГГГ") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    onKeyboardAction = { keyboard?.hide() },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    textStyle = MaterialTheme.typography.bodyLarge,
+                                    shape = SauceShapes.field,
+                                    colors = defaultOutlineTextFiledColors(),
+                                    interactionSource = interactions,
+                                )
+                            }
                         } else {
                             when (mode) {
                                 "years" -> CalendarChoices((yearPage..yearPage + 11).toList(), { it.toString() },
                                     { it == year }, { it in yearRange }) { year = it; page = "months" }
                                 "months" -> CalendarChoices((1..12).toList(), { shortMonths[it - 1] },
-                                    { it == month }, { true }) { month = it; page = "days" }
+                                    { it == month }, { allowFutureDates || year < today.year || it <= today.month.number }) { month = it; page = "days" }
                                 else -> {
                                     Row(Modifier.fillMaxWidth()) {
                                         listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { label ->
@@ -186,7 +204,7 @@ internal fun CalendarDateDialog(
                                                     val date = start.plus(DatePeriod(days = row * 7 + column))
                                                     CalendarCell(date.day.toString(), Modifier.weight(1f),
                                                         selected = selectedDay == date,
-                                                        enabled = date.year in yearRange,
+                                                        enabled = date.year in yearRange && (allowFutureDates || date <= today),
                                                         muted = date.month != visibleMonth.month,
                                                         today = date == today,
                                                         description = calendarDateDescription(date),
@@ -205,10 +223,10 @@ internal fun CalendarDateDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             SauceButton("Сегодня", onClick = { select(today); year = today.year; month = today.month.number },
                                 enabled = today.year in yearRange, variant = SauceButtonVariant.Text, fillWidth = false)
-                            if (clearable) SauceButton("Очистить", onClick = { selected = null; raw = ""; cleared = true },
+                            if (clearable) SauceButton("Очистить", onClick = { input.setTextAndPlaceCursorAtEnd("") },
                                 enabled = selected != null || raw.isNotEmpty(), variant = SauceButtonVariant.Text, fillWidth = false)
                             if (mode != "input") IconButton(onClick = { page = "input" }) {
-                                Icon(Icons.Default.Edit, "Ввести дату", tint = colors.textSecondary)
+                                Icon(SauceIcons.Edit, "Ввести дату", tint = colors.textSecondary)
                             }
                         }
                     }
@@ -217,7 +235,7 @@ internal fun CalendarDateDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SauceButton("Отменить", ::dismiss, variant = SauceButtonVariant.Text, fillWidth = false)
                         SauceButton("ОК", onClick = { keyboard?.hide(); onConfirm(selected) }, fillWidth = false,
-                            enabled = selected != null || (clearable && cleared && initialSelectedDateMillis != null))
+                            enabled = selected != null || (clearable && raw.isEmpty() && initialSelectedDateMillis != null))
                     }
                 }
             }

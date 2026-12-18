@@ -1,6 +1,10 @@
+import com.markettwits.sportsouce.extensions.appVersion
+import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Properties
 
 plugins {
+    alias(libs.plugins.kotlin.kmp.convention) apply false
     kotlin("multiplatform")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -8,25 +12,31 @@ plugins {
 }
 
 val desktopMainClass = "com.markettwits.sportsouce.app.desktop.MainKt"
-val desktopPackageName = "SportSauce"
-val desktopPackageVersion = libs.versions.versionName
-val desktopBuildNumber = libs.versions.versionCode
+val environment = project.sportsauceEnvironmentName
+val applicationVersion = project.appVersion(environment)
+val isDevDesktop = environment == "dev"
+val devDesktopIcons = layout.projectDirectory.dir("desktopAppIcons/dev")
+val desktopPackageName = if (isDevDesktop) "SportSauce Dev" else "SportSauce"
+val desktopPackageVersion = applicationVersion.name
+val desktopBuildNumber = applicationVersion.code.toString()
 val windowsPackageVersion = providers.provider {
-    val version = desktopPackageVersion.get().split('.')
-    require(version.size == 3 && version.all { it.toIntOrNull() != null }) { "Desktop version must be major.minor.patch" }
-    val (major, minor, patch) = version.map { it.toInt() }
-    val build = desktopBuildNumber.get().toIntOrNull()
-    require(major in 0..255 && minor in 0..255 && patch >= 0 && build != null && build in 1..65535 && build > patch) {
+    val (major, minor, patch) = desktopPackageVersion.split('.').map { it.toInt() }
+    val build = applicationVersion.code
+    require(major in 0..255 && minor in 0..255 && patch >= 0 && build > patch) {
         "Desktop Windows version exceeds MSI limits or would not upgrade the previous package"
     }
     "$major.$minor.$build"
 }
 val desktopVendor = "MarketTwits"
 val desktopDescription = "SportSauce Desktop Application"
-val desktopWindowsMenuGroup = "SportSauce"
-val desktopWindowsUpgradeUuid = "9ec0a591-801b-4bf9-92ad-97d887e046dd"
-val desktopMacBundleId = "com.markettwits.sportsouce.desktop"
-fun env(name: String) = providers.environmentVariable(name)
+val desktopWindowsMenuGroup = desktopPackageName
+val desktopWindowsUpgradeUuid = if (isDevDesktop) "3d216a99-8ce9-49e9-8eac-a154778caf96" else "9ec0a591-801b-4bf9-92ad-97d887e046dd"
+val desktopMacBundleId = "com.markettwits.sportsouce.desktop" + if (isDevDesktop) ".dev" else ""
+val desktopConfigFile = if (isDevDesktop) "secrets.dev.properties" else "secrets.properties"
+val desktopConfig = providers.fileContents(rootProject.layout.projectDirectory.file(desktopConfigFile)).asBytes.map { contents ->
+    Properties().apply { contents.inputStream().use(::load) }
+}
+fun packagingProperty(name: String) = desktopConfig.map { it.getProperty(name, "") }.filter(String::isNotBlank)
 
 tasks {
     withType<Jar> {
@@ -47,11 +57,18 @@ kotlin {
     jvm()
     jvmToolchain(21)
 
+    sourceSets.jvmTest.dependencies {
+        implementation(libs.kotlin.test)
+    }
+
     sourceSets.jvmMain.dependencies {
-        implementation(compose.desktop.currentOs)
+        implementation(libs.compose.ui)
+        implementation(libs.compose.foundation)
+        implementation(libs.compose.material3)
         implementation(projects.components.core.ui)
         implementation(libs.koin.core)
         implementation(projects.components.core.koin)
+        implementation(projects.components.core.buildConfig)
         implementation(projects.components.deeplink.api)
         implementation(projects.components.root)
         implementation(projects.components.selfupdater.components)
@@ -66,6 +83,12 @@ kotlin {
         implementation(libs.ktor.client.okhttp)
         implementation(libs.reaktive)
         implementation(libs.coroutines.interop)
+    }
+}
+
+if (isDevDesktop) {
+    tasks.named<Copy>("jvmProcessResources") {
+        from(devDesktopIcons.file("sportsauce-dev.png"))
     }
 }
 
@@ -90,41 +113,52 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)
 
             packageName = desktopPackageName
-            packageVersion = desktopPackageVersion.get()
+            packageVersion = desktopPackageVersion
             description = desktopDescription
             copyright = "© 2024 Sportsauce."
             vendor = desktopVendor
 
             linux {
-                iconFile.set(project.file("desktopAppIcons/LinuxSportSauceIcon.png"))
+                if (isDevDesktop) packageName = "sportsauce-dev"
+                packageVersion = "$desktopPackageVersion.$desktopBuildNumber"
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.png")
+                    else layout.projectDirectory.file("desktopAppIcons/LinuxSportSauceIcon.png")
+                )
             }
             windows {
                 // MSI compares only three fields; the release build must participate in ordering.
                 packageVersion = windowsPackageVersion.get()
-                iconFile.set(project.file("desktopAppIcons/WindowsSportSauceIcon.ico"))
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.ico")
+                    else layout.projectDirectory.file("desktopAppIcons/WindowsSportSauceIcon.ico")
+                )
                 shortcut = true
                 menuGroup = desktopWindowsMenuGroup
                 upgradeUuid = desktopWindowsUpgradeUuid
                 perUserInstall = true
             }
             macOS {
-                iconFile.set(project.file("desktopAppIcons/MacSportSauceIcon.icns"))
+                iconFile.set(
+                    if (isDevDesktop) devDesktopIcons.file("sportsauce-dev.icns")
+                    else layout.projectDirectory.file("desktopAppIcons/MacSportSauceIcon.icns")
+                )
                 packageName = desktopPackageName
                 dockName = desktopPackageName
                 bundleID = desktopMacBundleId
-                packageBuildVersion = desktopBuildNumber.get()
-                dmgPackageBuildVersion = desktopBuildNumber.get()
+                packageBuildVersion = desktopBuildNumber
+                dmgPackageBuildVersion = desktopBuildNumber
 
                 signing {
-                    sign.set(env("SPORTSAUCE_MAC_SIGN").map(String::toBoolean).orElse(false))
-                    identity.set(env("SPORTSAUCE_MAC_SIGN_IDENTITY"))
-                    keychain.set(env("SPORTSAUCE_MAC_KEYCHAIN"))
+                    sign.set(packagingProperty("mac.sign").map(String::toBoolean).orElse(false))
+                    identity.set(packagingProperty("mac.sign.identity"))
+                    keychain.set(packagingProperty("mac.sign.keychain"))
                 }
 
                 notarization {
-                    appleID.set(env("SPORTSAUCE_MAC_NOTARY_APPLE_ID"))
-                    password.set(env("SPORTSAUCE_MAC_NOTARY_PASSWORD"))
-                    teamID.set(env("SPORTSAUCE_MAC_NOTARY_TEAM_ID"))
+                    appleID.set(packagingProperty("mac.notary.appleId"))
+                    password.set(packagingProperty("mac.notary.password"))
+                    teamID.set(packagingProperty("mac.notary.teamId"))
                 }
             }
             appResourcesRootDir.set(project.layout.projectDirectory.dir("src/jvmMain/resources"))

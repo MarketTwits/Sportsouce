@@ -1,7 +1,12 @@
 package com.markettwits.sportsouce.start.presentation.result.store
 
-import app.cash.paging.cachedIn
-import app.cash.paging.map
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CancellationException
+import androidx.paging.cachedIn
+import androidx.paging.map
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.start.domain.StartMembersResultsPagingParams
 import com.markettwits.sportsouce.start.domain.StartRepository
@@ -17,7 +22,9 @@ class StartMemberResultsExecutor(
     private val filterApi: MemberResultsFilterApi = MemberResultsFilterApi(),
 ) : CoroutineExecutor<Intent, Nothing, State, Message, Label>() {
 
+    private var generation = 0
     private var initialFilterStateCreated = false
+    private var resolvingProtocol = initialMemberResult.isEmpty()
 
     override fun executeIntent(intent: Intent) {
         when (intent) {
@@ -26,11 +33,33 @@ class StartMemberResultsExecutor(
                     val initialFilterState = filterApi.createInitialFilterState(initialMemberResult)
                     dispatch(Message.UpdateFilterState(initialFilterState))
                     initialFilterStateCreated = true
+                    dispatch(Message.Protocol(initialMemberResult))
+                    if (resolvingProtocol) scope.launch {
+                        val rows = repository.startMembersResult(startId, 10_000)
+                        dispatch(Message.Protocol(rows))
+                        if (rows.isNotEmpty()) dispatch(Message.UpdateFilterState(
+                            filterApi.createInitialFilterState(rows).copy(searchQuery = state().filterState.searchQuery)
+                        ))
+                        resolvingProtocol = false
+                        loadPagingFlow()
+                    }
+                    // Optional metadata must never block the public protocol.
+                    scope.launch {
+                        runCatching { repository.raceEvent(startId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .onSuccess { dispatch(Message.Event(it)) }
+                    }
+                    scope.launch {
+                        runCatching { repository.personalProtocol(startId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .onSuccess { dispatch(Message.Personal(it)) }
+                    }
                 }
                 loadPagingFlow()
             }
 
             is Intent.OnClickGoBack -> publish(Label.GoBack)
+            is Intent.FindResult -> clearFilters(intent.query)
             is Intent.OnChangeQuery -> applyQuery(intent.query)
             is Intent.OnClickBrushQuery -> applyQuery("")
             is Intent.OnToggleFilterDialog -> dispatch(Message.ToggleFilterDialog(!state().isFilterDialogOpen))
@@ -42,9 +71,22 @@ class StartMemberResultsExecutor(
     }
 
     private fun loadPagingFlow() {
+        if (resolvingProtocol) return
+        val current = ++generation
         scope.launch {
+            if (generation != current) return@launch
             val st = state()
             val filterState = st.filterState
+
+            // The archive endpoint returns a complete protocol and has no V2 filters.
+            if (st.protocol.firstOrNull()?.legacy == true) {
+                val rows = filterApi.filterAndSort(st.protocol, filterState)
+                val done = LoadState.NotLoading(endOfPaginationReached = true)
+                val page = PagingData.from(rows, sourceLoadStates = LoadStates(done, done, done))
+                dispatch(Message.UpdateCount(rows.size))
+                dispatch(Message.Loaded(flowOf(page)))
+                return@launch
+            }
 
             val flow = repository.pagingMembersResults(
                 startId = startId,
@@ -56,7 +98,7 @@ class StartMemberResultsExecutor(
                 )
             ).map { pagingData ->
                 pagingData.map { (memberResult, count) ->
-                    dispatch(Message.UpdateCount(count))
+                    if (generation == current && state().totalCount != count) dispatch(Message.UpdateCount(count))
                     memberResult
                 }
             }.cachedIn(scope)
@@ -71,10 +113,11 @@ class StartMemberResultsExecutor(
         }
     }
 
-    private fun clearFilters() {
+    private fun clearFilters(query: String = "") {
         scope.launch {
             val currentState = state()
             val clearedFilterState = FilterState(
+                searchQuery = query,
                 distanceFilters = currentState.filterState.distanceFilters.map { it.copy(isSelected = false) },
                 groupFilters = currentState.filterState.groupFilters.map { it.copy(isSelected = false) },
                 genderFilters = currentState.filterState.genderFilters.map { it.copy(isSelected = false) }

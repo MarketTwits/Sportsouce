@@ -10,7 +10,7 @@ internal class SignUpMapperBase(private val timeMapper: TimeMapper) : SignUpMapp
     override fun mapToRemote(statement: SignUpStatement): SignUpRequest =
         SignUpRequest(
             birthday = timeMapper.mapTimeToCloud(time = statement.birthday),
-            email = statement.email,
+            email = statement.email.trim(),
             kind = "phoneCheck",
             name = statement.name,
             password = statement.password,

@@ -6,7 +6,7 @@ import com.markettwits.sportsouce.settings.internal.change_theme.components.Colo
 
 interface ChangeThemeStore :
     Store<ChangeThemeStore.Intent, ChangeThemeStore.State, ChangeThemeStore.Label> {
-    data class State(val items: List<ColorThemeUi>)
+    data class State(val items: List<ColorThemeUi>, val saveFailed: Boolean = false)
 
     sealed interface Intent {
         data object Dismiss : Intent
@@ -14,6 +14,7 @@ interface ChangeThemeStore :
     }
 
     sealed interface Message {
+        data object SaveFailed : Message
         data class ThemeMenu(val themeUi: List<ColorThemeUi>) : Message
     }
 

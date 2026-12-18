@@ -8,14 +8,12 @@ import com.markettwits.sportsouce.teams_city.domain.City
 import com.markettwits.sportsouce.teams_city.domain.Team
 import com.markettwits.sportsouce.teams_city.domain.TeamsCityRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 
 internal class TeamsCityRepositoryBase(
@@ -46,48 +44,32 @@ internal class TeamsCityRepositoryBase(
         )
     }
 
-    override suspend fun city(withStarts: Boolean): Result<List<City>> {
-        if (withStarts) return cityCloud(withStarts = true)
+    override suspend fun city(withStarts: Boolean): Result<List<City>> =
+        if (withStarts) cityCloud(withStarts = true) else firstCachedValue(TeamsAndCities::cities)
 
-        return withContext(Dispatchers.Main.immediate) {
-            suspendCoroutine { continuation ->
-                var resumed = false
-                scope.launch {
-                    runCatching {
-                        executeWithCache.executeWithCache(
-                            cache = cache,
-                            launch = { combine().getOrThrow() },
-                            callback = { result ->
-                                if (!resumed) {
-                                    continuation.resume(Result.success(result.cities))
-                                    resumed = true
-                                }
-                            }
-                        )
-                    }
+    override suspend fun teams(): Result<List<Team>> = firstCachedValue(TeamsAndCities::teams)
+
+    private suspend fun <T> firstCachedValue(select: (TeamsAndCities) -> T): Result<T> {
+        val firstValue = CompletableDeferred<Result<T>>()
+        // The cache can emit local data first and continue refreshing after the caller resumes.
+        scope.launch {
+            try {
+                executeWithCache.executeWithCache(
+                    cache = cache,
+                    launch = { combine().getOrThrow() },
+                    callback = { data -> firstValue.complete(Result.success(select(data))) },
+                )
+                if (!firstValue.isCompleted) {
+                    firstValue.complete(Result.failure(IllegalStateException("Cache returned no teams or cities")))
                 }
+            } catch (cancelled: CancellationException) {
+                firstValue.cancel(cancelled)
+                throw cancelled
+            } catch (error: Exception) {
+                firstValue.complete(Result.failure(error))
             }
         }
-    }
-
-    override suspend fun teams(): Result<List<Team>> {
-        return withContext(Dispatchers.Main.immediate.immediate) {
-            suspendCoroutine { continuation ->
-                var resumed = false
-                scope.launch {
-                    executeWithCache.executeWithCache(
-                        cache = cache,
-                        launch = { combine().getOrThrow() },
-                        callback = { result ->
-                            if (!resumed) {
-                                continuation.resume(Result.success(result.teams))
-                                resumed = true
-                            }
-                        }
-                    )
-                }
-            }
-        }
+        return firstValue.await()
     }
 
     private suspend fun combine(): Result<TeamsAndCities> =

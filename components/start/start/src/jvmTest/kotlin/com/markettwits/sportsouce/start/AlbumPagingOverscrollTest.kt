@@ -6,9 +6,9 @@ import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import app.cash.paging.*
-import app.cash.paging.compose.LazyPagingItems
-import app.cash.paging.compose.collectAsLazyPagingItems
+import androidx.paging.*
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -67,12 +67,12 @@ class AlbumPagingOverscrollTest {
                     pointer(PointerEventType.Press)
                     repeat(10) { point += Offset(0f, delta / 10); pointer(PointerEventType.Move) }
                 }
-                until { photos.loadState.refresh is LoadStateLoading }
+                until { photos.loadState.refresh is LoadState.Loading }
                 drag(200f)
                 assertEquals(0f, bounce.offset, "A loading skeleton is not an overscroll boundary")
                 pointer(PointerEventType.Release); frames(120)
                 first.complete(Unit)
-                until { photos.itemSnapshotList.items.size == 30 && photos.loadState.append is LoadStateLoading }
+                until { photos.itemSnapshotList.items.size == 30 && photos.loadState.append is LoadState.Loading }
                 assertEquals(0, grid.firstVisibleItemIndex)
                 assertTrue(30 in requested, "The next page must prefetch before the viewport reaches the last rows")
                 scope.launch { grid.scrollToItem(grid.layoutInfo.totalItemsCount - 1) }
@@ -93,7 +93,7 @@ class AlbumPagingOverscrollTest {
                 drag(-100f)
                 val beforeLoad = grid.firstVisibleItemIndex to grid.firstVisibleItemScrollOffset
                 second.complete(Unit)
-                until { photos.itemCount == 60 && (photos.loadState.append as? LoadStateNotLoading)?.endOfPaginationReached == true }
+                until { photos.itemCount == 60 && (photos.loadState.append as? LoadState.NotLoading)?.endOfPaginationReached == true }
                 assertEquals(0f, bounce.offset)
                 frames()
                 assertEquals(beforeLoad, grid.firstVisibleItemIndex to grid.firstVisibleItemScrollOffset, "Loading reserved placeholders must preserve the viewport")

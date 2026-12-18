@@ -28,6 +28,8 @@ class AuthorizedProfileExecutor(
 
     override fun executeIntent(intent: Intent) {
         when (intent) {
+            is Intent.RemoveRecent -> editHistory { recentRepository.remove(intent.id) }
+            Intent.ClearRecent -> editHistory { recentRepository.clear() }
             is Intent.Refresh -> launch(false)
             is Intent.Retry -> launch(true)
             is Intent.OnClickUserSocialNetwork -> handleUserSocialNetwork(intent.intent)
@@ -58,6 +60,15 @@ class AuthorizedProfileExecutor(
                     dispatch(Message.LoadingFailed(throwable.mapToSauceError()))
                 }
                 .collect { dispatch(Message.LoadingSuccess(it)) }
+        }
+    }
+
+    private fun editHistory(change: suspend () -> Result<Unit>) {
+        scope.launch {
+            change().onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                dispatch(Message.LoadingFailed(it.mapToSauceError()))
+            }
         }
     }
 

@@ -14,6 +14,7 @@ kotlin {
         implementation(projects.components.analytics.crashlytics)
         implementation(projects.components.auth.authService)
         implementation(projects.components.core.ui)
+        implementation(projects.components.core.buildConfig)
         implementation(projects.components.core.koin)
         implementation(projects.components.core.errors)
         implementation(libs.koin.core)

@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.store
 
+import com.markettwits.sportsouce.settings.api.api.params.VisualEffectsMode
 import com.arkivanov.mvikotlin.core.store.Store
+import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
 import com.markettwits.sportsouce.settings.internal.settings_menu.component.SettingsOutput
 import com.markettwits.sportsouce.settings.internal.settings_menu.store.SettingsStore.*
 import com.markettwits.version.ApplicationVersion
@@ -8,22 +10,27 @@ import com.markettwits.version.ApplicationVersion
 interface SettingsStore : Store<Intent, State, Label> {
     data class State(
         val version: ApplicationVersion?,
-        val cacheSize: String = "Загрузка...",
-        val showClearCacheDialog: Boolean = false,
+        val theme: ColorTheme = ColorTheme.System,
+        val hapticFeedbackEnabled: Boolean? = null,
+        val hapticFeedbackSaveFailed: Boolean = false,
+        val visualEffects: VisualEffectsMode = VisualEffectsMode.Automatic,
+        val effectsSaveFailed: Boolean = false,
     )
 
     sealed interface Intent {
+        data class SetVisualEffects(val mode: VisualEffectsMode) : Intent
         data object GoBack : Intent
         data class OnClickItemMenu(val itemId: Int) : Intent
-        data object ShowClearCacheDialog : Intent
-        data object HideClearCacheDialog : Intent
-        data object ClearCache : Intent
+        data class SetHapticFeedbackEnabled(val enabled: Boolean) : Intent
     }
 
     sealed interface Message {
+        data class VisualEffectsChanged(val mode: VisualEffectsMode) : Message
+        data class EffectsSaveFailed(val failed: Boolean) : Message
         data class CurrentVersion(val version: ApplicationVersion) : Message
-        data class CacheSizeUpdated(val size: String) : Message
-        data class ShowClearCacheDialog(val show: Boolean) : Message
+        data class ThemeChanged(val theme: ColorTheme) : Message
+        data class HapticFeedbackChanged(val enabled: Boolean) : Message
+        data class HapticFeedbackSaveFailed(val failed: Boolean) : Message
     }
 
     sealed interface Label {

@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.start.register.presentation.registration.pay.
 
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
-import com.markettwits.core.errors.api.throwable.isNetworkConnectionError
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.event.EventContent
@@ -59,10 +58,11 @@ abstract class StartPayExecutorHandler(
                 }
                 dispatch(Message.UpdatePriceLoadingFinished)
             }, onFailure = {
-                publish(Label.SendEvent(EventContent(false, it.mapToSauceError().mapToString())))
+                val error = it.mapToSauceError { reportable ->
+                    errorShaker(reportable) { "Failed when try create registration on ${statePage.startInfo.startId} " }
+                }
+                publish(Label.SendEvent(EventContent(false, error.mapToString())))
                 dispatch(Message.UpdatePriceLoadingFinished)
-                if (!it.isNetworkConnectionError())
-                    errorShaker(it) { "Failed when try create registration on ${statePage.startInfo.startId} " }
             })
         }
 
@@ -83,12 +83,11 @@ abstract class StartPayExecutorHandler(
                 dispatch(Message.UpdatePrice(it))
                 dispatch(Message.UpdatePriceLoadingFinished)
             }) {
-                val message = it.mapToSauceError().mapToString()
-                publish(Label.SendEvent(EventContent(false, message)))
+                val error = it.mapToSauceError { reportable ->
+                    errorShaker(reportable) { "Failed to get registration price for start ${startRegistrationStage.startInfo.startId}" }
+                }
+                publish(Label.SendEvent(EventContent(false, error.mapToString())))
                 dispatch(Message.UpdatePriceLoadingFinished)
-
-                if (!it.isNetworkConnectionError())
-                    errorShaker(it) { "Failed to get registration price for start ${startRegistrationStage.startInfo.startId}" }
                 publish(Label.GoBack)
             }
         }

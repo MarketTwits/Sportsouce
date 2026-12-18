@@ -68,4 +68,12 @@ class SignUpValidationTest {
         assertNull(mismatch.password); assertEquals("Пароли не совпадают", mismatch.repeatPassword)
         assertNotNull(validator.errors(validSignUp.copy(name = "  ", surname = "  "), all).name)
     }
+
+    @Test fun rejectsFutureOrImpossibleBirthdaysAndShortEmailSuffix() {
+        for (day in listOf("31.12.9999", "31.02.2000", "not-a-date")) {
+            assertNotNull(validator.errors(validSignUp.copy(birthday = day), all).birthday)
+        }
+        assertNotNull(validator.errors(validSignUp.copy(email = "runner@example.c"), all).email)
+        assertNull(validator.errors(validSignUp.copy(birthday = "29.02.2000"), all).birthday)
+    }
 }

@@ -16,7 +16,14 @@ object SauceSpacing {
 object SauceSizes {
     val touchTarget = 48.dp
     val fieldMinHeight = 56.dp
+    val iconSmall = 20.dp
     val icon = 24.dp
+    val compactButtonSurface = 36.dp
+    val wideFilterBreakpoint = 1024.dp
+    val filterPanelWidth = 384.dp
+    val authFormMaxWidth = 512.dp
+    val authLogoWidth = 160.dp
+    val authLogoHeight = 60.dp
 }
 
 object SauceShapes {
@@ -24,6 +31,7 @@ object SauceShapes {
     val badge = RoundedCornerShape(10.dp)
     val field = RoundedCornerShape(14.dp)
     val card = RoundedCornerShape(cardCornerRadius)
+    val drawer = RoundedCornerShape(topEnd = cardCornerRadius, bottomEnd = cardCornerRadius)
     val button = CircleShape
     val sheet = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 }

@@ -7,7 +7,8 @@ import com.markettwits.sportsouce.settings.internal.change_theme.store.ChangeThe
 object ChangeThemeReducer : Reducer<State, Message> {
     override fun State.reduce(msg: Message): State {
         return when (msg) {
-            is Message.ThemeMenu -> copy(items = msg.themeUi)
+            is Message.ThemeMenu -> copy(items = msg.themeUi, saveFailed = false)
+            Message.SaveFailed -> copy(saveFailed = true)
         }
     }
 }

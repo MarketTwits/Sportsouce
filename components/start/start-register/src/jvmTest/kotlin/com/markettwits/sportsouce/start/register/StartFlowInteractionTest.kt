@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.start.register
 
+import com.markettwits.sportsouce.start.register.presentation.success.RegisterSuccessComponent
+import com.markettwits.sportsouce.start.register.presentation.success.RegisterSuccessScreen
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -7,13 +10,19 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.essenty.backhandler.BackEvent
+import androidx.compose.runtime.snapshots.Snapshot
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.decompose.value.MutableValue
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -31,10 +40,31 @@ import com.markettwits.sportsouce.start.register.presentation.registration.regis
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File as LocalFile
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartFlowInteractionTest {
+    @Test
+    fun registrationSuccessKeepsContinueReachableAtLargeFontSizes() {
+        for (dark in listOf(false, true)) {
+            var continued = false
+            val component = object : RegisterSuccessComponent {
+                override fun onClickContinue() { continued = true }
+            }
+            ImageComposeScene(320, 1600, density = Density(1f, 2f)) {
+                SauceTheme(darkTheme = dark) { RegisterSuccessScreen(component) }
+            }.use { scene ->
+                scene.settle()
+                scene.assertNoClippedText()
+                val action = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                assertTrue(continued)
+            }
+        }
+    }
+
     private val distance = StartRegistrationDistance(1, "Описание этапа", "Длинное название дистанции для командного зачёта", emptyList(), emptyList(), StartRegistrationFieldPrice.Empty, "")
     private val page = StartRegistrationStagePage.Registration(0, distance.title, distance.description, false, true, distance = distance)
     private val field = StartRegistrationStatementAnswer(
@@ -102,12 +132,85 @@ class StartFlowInteractionTest {
             }.use { scene ->
                 scene.settle()
                 val states = scene.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
-                assertEquals(2, states.count { it == "Завершён" })
-                assertEquals(1, states.count { it == "Текущий шаг" })
-                assertEquals(1, states.count { it == "Предстоящий шаг" })
-                assertTrue("Шаг 3 из 4" in states)
-                scene.assertNoClippedText()
+                assertEquals(listOf("Шаг 3 из 4"), states)
+                val step = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertEquals(3f, step.config[SemanticsProperties.ProgressBarRangeInfo].current)
+                assertTrue(step.size.height <= 20 * scale, "The caption should fit a single line")
+                assertTrue(step.size.width <= 288)
                 scene.save("start-flow-steps-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
+            }
+        }
+    }
+
+    @Test
+    fun glassToolbarPreviewsPreviousStepBeforeBackCommitsAndRestoresOnCancellation() {
+        val info = StartRegistrationInfo(1, "Старт", paymentType = "", isPaymentDisabled = false, regType = StartRegType.Default)
+        val stages = listOf(distance.copy(title = "ДУТ")).createStartStagesContent(info)
+        fun child(stage: StartRegistrationStagePage) = Child.Created<Int, StartStageComponent>(
+            stage.id, object : StartStageComponent { override val value = stage },
+        )
+        val form = child(stages.first())
+        val pay = child(stages.last())
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            val dispatcher = BackDispatcher()
+            val component = object : StartRegistrationPageComponent {
+                override val backHandler = dispatcher
+                override val pages = MutableValue(ChildStack(pay, listOf(form)))
+                override val state = MutableStateFlow(StartRegistrationPageStore.State(
+                    stages = stages, registrationInfo = info,
+                    pagesState = StartRegistrationPageStore.PagesState(isLoading = false),
+                ))
+                override fun popBackStack() { pages.value = ChildStack(form) }
+                override fun obtainEvent(intent: StartRegistrationPageStore.Intent) = Unit
+            }
+            ImageComposeScene(width = 320, height = 640, density = Density(1f, scale)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(darkTheme = dark) { StartRegistrationPage(component = component) }
+                }
+            }.use { scene ->
+                var t = System.nanoTime()
+                fun render(frames: Int) {
+                    Snapshot.sendApplyNotifications()
+                    repeat(frames) {
+                        scene.render(t).close()
+                        t += 16_000_000L
+                    }
+                }
+                fun steps() = scene.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }.toSet()
+                val event = BackEvent(swipeEdge = BackEvent.SwipeEdge.LEFT, touchY = 260f)
+                fun preview() {
+                    assertTrue(dispatcher.startPredictiveBack(event))
+                    dispatcher.progressPredictiveBack(event.copy(progress = .65f))
+                    render(4)
+                    assertEquals(setOf("Шаг 1 из 2", "Шаг 2 из 2"), steps())
+                    assertEquals(pay, component.pages.value.active)
+                }
+                render(6)
+                assertEquals(setOf("Шаг 2 из 2"), steps())
+                val step = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                val header = step.boundsInRoot
+                val title = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == info.startTitle }
+                }.boundsInRoot
+                assertTrue(header.top - title.bottom >= 4f, "Keep space between title and caption")
+                assertTrue(step.boundsInRoot.bottom <= 56 * scale, "Caption must stay inside the toolbar")
+                val back = scene.nodes().first { "Назад" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(back.boundsInRoot.right <= step.boundsInRoot.left)
+                assertTrue(back.config[SemanticsActions.RequestFocus].action!!.invoke())
+                render(2)
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                preview()
+                dispatcher.cancelPredictiveBack()
+                render(40)
+                assertEquals(setOf("Шаг 2 из 2"), steps())
+                preview()
+                assertTrue(dispatcher.back())
+                render(32)
+                assertEquals(form, component.pages.value.active)
+                assertEquals(setOf("Шаг 1 из 2"), steps())
+                val firstStep = scene.nodes().single { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }
+                assertEquals(header.center.y, firstStep.boundsInRoot.center.y, 1f)
+                scene.save("registration-glass-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
             }
         }
     }
@@ -170,6 +273,42 @@ class StartFlowInteractionTest {
         }
     }
 
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun additionalFieldPhotoAppearsUnderTheDescriptionAndOpensWithTheKeyboard() {
+        val title = "Мерч стартового пакета"
+        val description = "На фото показан пример мерча 2026 года"
+        val photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZsAAAAASUVORK5CYII="
+        val merch = field.copy(field = field.field.copy(title = title, description = description, imageUrls = listOf(photo)))
+
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 320, height = 560, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = dark) {
+                    RenderAdditionalFields(fields = listOf(merch), onFieldChanged = { fail("Opening a photo changed the answer") })
+                }
+            }.use { scene ->
+                fun photoButton() = scene.nodes().first { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Фото: $title") == true
+                }
+                scene.settle()
+                val descriptionNode = scene.nodes(unmerged = true).first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == description } == true
+                }
+                assertTrue(photoButton().boundsInRoot.top > descriptionNode.boundsInRoot.bottom)
+                assertEquals(Role.Button, photoButton().config[SemanticsProperties.Role])
+                assertTrue(photoButton().config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(photoButton().config[SemanticsProperties.Focused])
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertTrue(scene.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Закрыть фото") == true
+                })
+            }
+        }
+    }
+
     @Test
     fun singleSelectShowsTheCurrentSelectionAndUsesUpdatedServerOptions() {
         var current by mutableStateOf(field)
@@ -190,6 +329,41 @@ class StartFlowInteractionTest {
             assertTrue(updated.config[SemanticsProperties.Text].any { it.text == "XL" })
             updated.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
             assertEquals(777, answers.last().answer.singleSelect)
+        }
+    }
+
+    @Test
+    fun submitRevealsAndFocusesMissingSelectorAndClearsItsError() {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            var attempt by mutableIntStateOf(0)
+            var current by mutableStateOf(field.field.copy(title = "Размер").emptyAnswer())
+            ImageComposeScene(width = 320, height = 440, density = Density(1f, scale)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(darkTheme = dark) {
+                        RegistrationStageViewport {
+                            Spacer(Modifier.height(680.dp))
+                            val missing = attempt > 0 && current.answer.singleSelect == null
+                            RenderAdditionalFields(
+                                fields = listOf(current),
+                                missingIds = if (missing) listOf(8) else emptyList(),
+                                firstMissingId = if (missing) 8 else null,
+                                validationAttemptTick = attempt,
+                                onFieldChanged = { current = it },
+                            )
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                attempt++
+                scene.settle()
+                assertTrue(scene.scrollNode().config[SemanticsProperties.VerticalScrollAxisRange].value() > 0f)
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                assertTrue(scene.nodes(true).any { it.config.getOrNull(SemanticsProperties.Error) == "Выберите размер" })
+                current = current.copy(answer = current.answer.copy(singleSelect = 51))
+                scene.settle()
+                assertFalse(scene.nodes(true).any { it.config.contains(SemanticsProperties.Error) })
+            }
         }
     }
 
@@ -215,10 +389,10 @@ class StartFlowInteractionTest {
 
     @Test
     fun distanceDetailsDoNotRegisterAndSoldOutDistanceHasNoActiveSelectionTarget() {
-        val available = DistinctDistance(null, null, null, null, detailedDescription = "<p>Описание дистанции</p>", format = "", id = 10,
+        val available = DistinctDistance(null, null, null, "6,7 км", detailedDescription = "<p>Описание дистанции</p>", format = "", id = 10,
             infiniteSlots = false, name = "Длинная дистанция для командного участия с дополнительными условиями",
             openSlots = 2, orderNumber = 0, slots = 10, stages = emptyList(), staticPrice = 300000)
-        val soldOut = available.copy(id = 11, name = "Нет свободных мест", openSlots = 0)
+        val soldOut = available.copy(id = 11, name = "Нет свободных мест", description = null, openSlots = 0)
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
             var selected = 0
             ImageComposeScene(width = 320, height = 1800, density = Density(1f, scale)) {
@@ -233,9 +407,12 @@ class StartFlowInteractionTest {
                 assertTrue(toggles.all { it.size.height >= 48 })
                 toggles.first().config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
                 assertEquals(0, selected)
-                val soldButton = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+                val sold = scene.nodes().single {
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Мест нет" } == true }
-                assertTrue(soldButton.config.contains(SemanticsProperties.Disabled))
+                assertFalse(sold.config.contains(SemanticsActions.OnClick))
+                assertTrue(scene.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "6,7 км" }
+                })
                 val priceButton = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Выбрать" } == true }
                 assertTrue(priceButton.size.height >= 48)

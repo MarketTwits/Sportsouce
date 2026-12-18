@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.shop.item.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -27,9 +28,9 @@ internal fun ShopItemImageContent(
     galleryAtStatusBar: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var openImageIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var openImageIndex by rememberSaveable(imageUrl) { mutableStateOf<Int?>(null) }
     val photoAnchors = remember(imageUrl) { List(imageUrl.size) { PhotoTransitionAnchor() } }
-    val pager = rememberPagerState { imageUrl.size }
+    val pager = key(imageUrl) { rememberPagerState { imageUrl.size } }
     Box(modifier.fillMaxWidth().height(ShopItemPhotoHeight + topContentPadding)) {
         if (imageUrl.isEmpty()) {
             SauceProductImage(null, Modifier.fillMaxSize(), topContentPadding = topContentPadding)
@@ -47,10 +48,19 @@ internal fun ShopItemImageContent(
                     },
                 )
             }
-            if (imageUrl.size > 1) Surface(Modifier.align(Alignment.BottomStart).padding(16.dp),
-                shape = SauceShapes.badge, color = SauceTheme.colors.surfaceRaised, contentColor = SauceTheme.colors.textSecondary) {
-                Text("${pager.currentPage + 1} / ${imageUrl.size}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium)
+            if (imageUrl.size > 1) {
+                val colors = SauceTheme.colors
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(SauceSpacing.large),
+                    shape = SauceShapes.button,
+                    color = colors.surfaceRaised.copy(alpha = if (LocalSauceEffects.current == SauceEffects.Minimal) 1f else .90f),
+                    contentColor = colors.textPrimary,
+                    border = BorderStroke(1.dp, colors.border),
+                ) {
+                    Text("${pager.currentPage + 1} / ${imageUrl.size}",
+                        Modifier.padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.extraSmall),
+                        style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

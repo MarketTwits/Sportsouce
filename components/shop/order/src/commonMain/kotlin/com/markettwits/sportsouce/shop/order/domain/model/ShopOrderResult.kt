@@ -20,11 +20,6 @@ data class ShopOrderResult(
         val productId: String,
     )
 
-    companion object{
-        const val BASE_ORDER_PAGE_URL =
-            "https://sportsauce.ru/order/success?orderId"
-
-    }
 }
 
 internal fun ShopOrderResult.getUrlAfterCreateOrder() : String {

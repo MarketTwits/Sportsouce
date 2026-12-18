@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.start.presentation.start.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -18,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -32,10 +30,10 @@ fun StartConditionGrid(modifier: Modifier = Modifier, conditionItems: List<Start
     var selectedCondition by rememberSaveable(stateSaver = ConditionItemSaver) { mutableStateOf<ConditionItem?>(null) }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val items: @Composable (Modifier) -> Unit = { itemModifier ->
-            if (regulation != null) ConditionGridItem(itemModifier, "Регламент", "Правила проведения старта", Icons.Outlined.Description) {
+            if (regulation != null) ConditionGridItem(itemModifier, "Регламент", "Правила проведения старта", SauceIcons.FileDescription) {
                 selectedCondition = ConditionItem("Регламент", regulation.value, null, ConditionType.REGULATION)
             }
-            if (statement != null) ConditionGridItem(itemModifier, "Положение", "Условия участия", Icons.AutoMirrored.Outlined.Assignment) {
+            if (statement != null) ConditionGridItem(itemModifier, "Положение", "Условия участия", SauceIcons.Assignment) {
                 selectedCondition = ConditionItem("Положение", statement.value,
                     conditionFile.takeIf { it is ConditionFile.Base }, ConditionType.STATEMENT)
             }
@@ -72,7 +70,7 @@ internal fun ConditionDetailContent(html: String, file: ConditionFile?, modifier
         HtmlText(text = html, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge,
             color = SauceTheme.colors.textPrimary, selectable = true)
         if (file is ConditionFile.Base) SauceActionRow("Положение", { onClickFile(file.url) },
-            subtitle = "Открыть файл", icon = Icons.Outlined.Description)
+            subtitle = "Открыть файл", icon = SauceIcons.FileDescription)
     }
 }
 

@@ -14,6 +14,7 @@ kotlin {
             implementation(libs.decompose)
             implementation(libs.mvikotlin)
             implementation(libs.koin.core)
+            api(projects.components.core.buildConfig)
         }
     }
 }

@@ -11,9 +11,6 @@ interface StartSupportStore : Store<Intent, State, Label> {
     data class State(
         val startId: Int? = null,
         val isLoading: Boolean = false,
-        val isError: Boolean = false,
-        val isSuccess: Boolean = false,
-        val message: String = "",
         val cost: String = "",
         val eventWithContent: StateEventWithContent<EventContent> = consumed(),
         val isOpen: Boolean = false,
@@ -45,6 +42,7 @@ interface StartSupportStore : Store<Intent, State, Label> {
         data object OnPayRegistration : Intent
         data object OnSignIn : Intent
         data object OnResume : Intent
+        data object OnWindowFocused : Intent
     }
 
     sealed interface Message {
@@ -53,7 +51,6 @@ interface StartSupportStore : Store<Intent, State, Label> {
         data class OnValueChanged(val value: String) : Message
         data object Loading : Message
         data class Failure(val message: String) : Message
-        data class Success(val url: String) : Message
         data object Open : Message
         data object Close : Message
         data object CheckLoading : Message

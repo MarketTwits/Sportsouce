@@ -1,13 +1,10 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Message
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.Gite
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.sportsouce.settings.api.api.params.ColorTheme
+import com.markettwits.sportsouce.settings.internal.change_theme.components.themeTitle
 
 @Stable
 sealed interface SettingsMenuElement {
@@ -31,38 +28,43 @@ sealed interface SettingsMenuElement {
     ) : SettingsMenuElement
 }
 
-internal fun defaultApplicationElements(
-    isDarkTheme: Boolean,
-    cacheSize: String = "Загрузка...",
-): List<SettingsMenuElement> = listOf(
-    SettingsMenuElement.WithDescription(
-        description = if (isDarkTheme) "Включена" else "Выключена",
-        id = 0,
-        title = "Темная тема",
-        icon = Icons.Outlined.NightsStay
-    ),
-    SettingsMenuElement.WithDescription(
-        description = cacheSize,
-        id = 1,
-        title = "Очистить кеш",
-        icon = Icons.Outlined.Storage
-    ),
-)
+internal fun defaultApplicationElements(theme: ColorTheme): List<SettingsMenuElement> = buildList {
+    add(SettingsMenuElement.WithDescription(
+        description = theme.themeTitle(),
+        id = THEME_SETTINGS_ITEM_ID,
+        title = "Тема оформления",
+        icon = SauceIcons.Night,
+    ))
+    add(SettingsMenuElement.Base(
+        id = DATA_AND_CACHE_ITEM_ID,
+        title = "Данные и кэш",
+        icon = SauceIcons.Database,
+    ))
+    add(SettingsMenuElement.Base(
+        id = ADVANCED_SETTINGS_ITEM_ID,
+        title = "Дополнительно",
+        icon = SauceIcons.Adjustments,
+    ))
+}
+
+internal const val THEME_SETTINGS_ITEM_ID = 0
+internal const val DATA_AND_CACHE_ITEM_ID = 1
+internal const val ADVANCED_SETTINGS_ITEM_ID = 2
 
 internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(
     SettingsMenuElement.Base(
         id = 4,
         title = "Сообщество",
-        icon = Icons.AutoMirrored.Outlined.Message
+        icon = SauceIcons.Message
     ),
     SettingsMenuElement.Base(
         id = 5,
         title = "GitHub",
-        icon = Icons.Outlined.Gite
+        icon = SauceIcons.GitHub
     ),
     SettingsMenuElement.Base(
         id = 7,
         title = "Проверить обновления",
-        icon = Icons.Outlined.Error
+        icon = SauceIcons.Refresh
     ),
 )

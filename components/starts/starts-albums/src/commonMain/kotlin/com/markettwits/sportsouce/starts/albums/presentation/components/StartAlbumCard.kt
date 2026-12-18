@@ -1,17 +1,16 @@
 package com.markettwits.sportsouce.starts.albums.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceListPlaceholder
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonVariant
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
@@ -46,7 +45,7 @@ internal fun StartAlbumCard(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
+                Icon(SauceIcons.LibraryPhoto, null, Modifier.size(18.dp), tint = SauceTheme.colors.textMuted)
                 Text("${album.photosCount} фото", style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
             }
         }
@@ -55,16 +54,8 @@ internal fun StartAlbumCard(
 
 @Composable
 internal fun StartAlbumShimmer(showStartInCard: Boolean) {
-    val typography = MaterialTheme.typography
-    val density = LocalDensity.current
-    val titleHeight = with(density) { typography.titleSmall.lineHeight.toDp() }
-    val detailsHeight = with(density) { typography.bodySmall.lineHeight.toDp() }
-    OnBackgroundCard {
-        SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT_RATIO))
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SauceSkeleton(Modifier.fillMaxWidth(.7f).height(titleHeight * if (showStartInCard) 2 else 1))
-            if (showStartInCard) SauceSkeleton(Modifier.fillMaxWidth(.5f).height(detailsHeight))
-            SauceSkeleton(Modifier.width(80.dp).height(maxOf(18.dp, detailsHeight)))
-        }
-    }
+    SauceListPlaceholder(
+        variant = SauceSkeletonVariant.MediaCard,
+        showSecondaryLine = showStartInCard,
+    )
 }

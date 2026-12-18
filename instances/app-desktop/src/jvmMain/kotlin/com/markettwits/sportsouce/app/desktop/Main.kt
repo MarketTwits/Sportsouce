@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.app.desktop
 
+import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceEnvironment
+import com.markettwits.buildkonfig.SportsauceRuntime
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -8,10 +11,13 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,32 +31,37 @@ import com.arkivanov.decompose.extensions.compose.lifecycle.LifecycleController
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.badoo.reaktive.coroutinesinterop.asScheduler
 import com.badoo.reaktive.scheduler.overrideSchedulers
-import com.markettwits.cahce.InStorageCacheDirectory
-import com.markettwits.cahce.InStorageFileDirectory
 import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
 import kotlinx.coroutines.Dispatchers
-import java.io.File
-import java.util.*
+import kotlinx.coroutines.launch
+import org.jetbrains.skia.Image as SkiaImage
+import java.awt.datatransfer.StringSelection
+import java.util.Locale
 
 fun main(args: Array<String>) {
+    val environment = SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT)
+    SportsauceRuntime.initialize(environment)
     if (args.contentEquals(arrayOf("--verify-packaged-updater"))) {
         verifyPackagedUpdater()
         return
     }
-    Locale.setDefault(Locale("ru", "RUS"))
+    Locale.setDefault(Locale.forLanguageTag("ru-RU"))
 
     overrideSchedulers(main = Dispatchers.Main::asScheduler)
 
-    InStorageCacheDirectory.path = File(System.getProperty("java.io.tmpdir")).absolutePath
-    InStorageFileDirectory.path = File(System.getProperty("java.io.tmpdir")).absolutePath
+    initializeDesktopStorage(environment)
+    val devWindowIcon = if (environment.isDev) {
+        Thread.currentThread().contextClassLoader.getResourceAsStream("sportsauce-dev.png")?.use { resource ->
+            SkiaImage.makeFromEncoded(resource.readBytes()).use { BitmapPainter(it.toComposeImageBitmap()) }
+        }
+    } else null
 
     val lifecycle = LifecycleRegistry()
     val context = DefaultComponentContext(lifecycle)
@@ -79,8 +90,8 @@ fun main(args: Array<String>) {
 
         Window(
             state = windowState,
-            title = "Спорт Союз",
-            icon = DefaultImages.SportSauceLightLogo(),
+            title = if (environment.isDev) "SportSauce Dev" else "Спорт Союз",
+            icon = devWindowIcon ?: DefaultImages.SportSauceLightLogo(),
             onCloseRequest = { exitApplication() }
         ) {
             when {
@@ -108,12 +119,14 @@ private fun StartupLoadingContent() {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun StartupErrorContent(
     throwable: Throwable,
     themeReady: Boolean,
 ) {
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val stackTrace = remember(throwable) { throwable.stackTraceToString() }
     val errorText = remember(stackTrace) {
         buildString {
@@ -159,7 +172,7 @@ private fun StartupErrorContent(
                     Text(
                         text = "Ошибка запуска",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontFamily = FontNunito.bold(),
+                        fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -167,17 +180,19 @@ private fun StartupErrorContent(
                     Text(
                         text = "Приложение не завершает работу, чтобы можно было просмотреть и скопировать стек ошибки.",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontNunito.regular(),
+                        fontWeight = MaterialTheme.typography.bodyMedium.fontWeight,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     FilledTonalButton(
-                        onClick = { clipboardManager.setText(AnnotatedString(errorText)) }
+                        onClick = {
+                            scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(errorText))) }
+                        }
                     ) {
                         Text(
                             text = "Скопировать ошибку",
-                            fontFamily = FontNunito.bold()
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))

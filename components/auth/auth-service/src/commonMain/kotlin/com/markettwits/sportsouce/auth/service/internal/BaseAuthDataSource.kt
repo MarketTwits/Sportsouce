@@ -12,6 +12,8 @@ import com.markettwits.sportsouce.auth.service.api.mapToShared
 import com.markettwits.sportsouce.auth.service.internal.database.data.store.AuthCacheDataSource
 import com.markettwits.sportsouce.auth.service.internal.manager.TokenManager
 import com.markettwits.sportsouce.auth.service.internal.mapper.SignInRemoteToCacheMapper
+import com.markettwits.sportsouce.auth.service.api.RegistrationOutcome
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapNotNull
 
@@ -23,24 +25,34 @@ internal class BaseAuthDataSource(
     private val authCache: AuthCacheDataSource,
 ) : AuthDataSource {
 
-    override suspend fun register(signUpRequest: SignUpRequest): Result<Unit> =
+    override suspend fun register(signUpRequest: SignUpRequest): Result<RegistrationOutcome> =
         runCatching {
             remoteService.register(signUpRequest)
-        }.fold(
-            onSuccess = {
-                logIn(signUpRequest.email, signUpRequest.password)
-                Result.success(Unit)
-            },
-            onFailure = {
-                Result.failure(it)
+            try {
+                startSession(signUpRequest.email, signUpRequest.password)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@runCatching RegistrationOutcome.SignInRequired
             }
-        )
+            auth().fold(
+                onSuccess = { RegistrationOutcome.Authenticated },
+                onFailure = {
+                    if (it is CancellationException) throw it
+                    RegistrationOutcome.ProfilePending
+                },
+            )
+        }
 
     override suspend fun logIn(emailOrPhone: String, password: String): Result<User> = runCatching {
+        startSession(emailOrPhone, password)
+        auth().getOrThrow()
+    }
+
+    private suspend fun startSession(emailOrPhone: String, password: String) {
         val request = SignInRequest(email = emailOrPhone, password = password)
         val response = remoteService.signIn(request)
         authCache.write(signInCacheMapper.map(response, password))
-        auth().getOrThrow()
     }
 
     override suspend fun updatePassword(password: String) {

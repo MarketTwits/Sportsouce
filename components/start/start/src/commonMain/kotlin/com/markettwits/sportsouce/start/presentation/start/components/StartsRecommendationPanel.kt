@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,17 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 @Composable
@@ -77,21 +71,7 @@ private fun ImageCard(
                     .height(160.dp)
                     .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             ) {
-                SubcomposeAsyncImage(
-                    model = imageRequestCrossfade(model = item.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    error = {
-                        SubcomposeAsyncImageContent(
-                            modifier = Modifier,
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    },
-                    success = {
-                        SubcomposeAsyncImageContent(modifier = Modifier)
-                    }
-                )
+                SauceCoverImage(item.image, Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -119,7 +99,7 @@ private fun ImageCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CalendarMonth,
+                        imageVector = SauceIcons.CalendarMonth,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
@@ -127,7 +107,7 @@ private fun ImageCard(
                     Text(
                         text = item.date,
                         color = MaterialTheme.colorScheme.secondary,
-                        fontFamily = FontNunito.semiBoldBold(),
+                        style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -139,7 +119,7 @@ private fun ImageCard(
                     color = MaterialTheme.colorScheme.onBackground,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
-                    fontFamily = FontNunito.bold(),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                     fontSize = 16.sp,
                     lineHeight = 20.sp
                 )
@@ -153,7 +133,7 @@ private fun ImageCard(
                         text = item.distance.ifEmpty { item.description },
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         fontSize = 13.sp,
-                        fontFamily = FontNunito.regular(),
+                        style = MaterialTheme.typography.bodyMedium,
                         lineHeight = 16.sp,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()

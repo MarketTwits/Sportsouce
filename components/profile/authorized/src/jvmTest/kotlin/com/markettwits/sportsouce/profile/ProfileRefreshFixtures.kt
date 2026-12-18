@@ -4,6 +4,7 @@ import com.markettwits.sportsouce.auth.cloud.model.change.ChangeProfileInfoReque
 import com.markettwits.sportsouce.auth.cloud.model.sign_in.response.User
 import com.markettwits.sportsouce.auth.cloud.model.sign_up.SignUpRequest
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
+import com.markettwits.sportsouce.auth.service.api.RegistrationOutcome
 import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
 import com.markettwits.sportsouce.profile.registrations.domain.*
@@ -29,7 +30,7 @@ internal class ProfileAuth : AuthDataSource {
     override suspend fun user() = Result.success(current)
     override suspend fun observeUser(): Flow<User> = error("Profile must not subscribe to its own auth cache writes")
     override suspend fun sharedUser(): Result<SharedUser> = error("Unexpected sharedUser")
-    override suspend fun register(signUpRequest: SignUpRequest): Result<Unit> = error("Unexpected register")
+    override suspend fun register(signUpRequest: SignUpRequest): Result<RegistrationOutcome> = error("Unexpected register")
     override suspend fun logIn(emailOrPhone: String, password: String): Result<User> = error("Unexpected login")
     override suspend fun updatePassword(password: String) = error("Unexpected password change")
     override suspend fun updateUser(request: ChangeProfileInfoRequest): Result<Unit> = error("Unexpected profile change")

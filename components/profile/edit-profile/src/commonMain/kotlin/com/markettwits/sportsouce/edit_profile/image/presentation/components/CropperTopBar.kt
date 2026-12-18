@@ -1,13 +1,12 @@
 package com.markettwits.sportsouce.edit_profile.image.presentation.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import com.attafitamim.krop.core.crop.CropState
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,23 +21,39 @@ internal fun CropperTopBar(state: CropState) {
         ),
         title = {
             Text(
-                text = "Изменить фото профиля",
+                text = "Обрезка фото",
                 style = MaterialTheme.typography.titleMedium,
                 color = SauceTheme.colors.textPrimary
             )
         },
         navigationIcon = {
-            IconButton(onClick = { state.done(accept = false) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Отмена")
+            SauceGlassIconButton(
+                onClick = { state.done(accept = false) },
+                contentDescription = "Отмена",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(SauceIcons.Back, contentDescription = null)
             }
         },
         actions = {
-            IconButton(onClick = { state.reset() }) {
-                Icon(Icons.Default.Restore, "Сбросить кадрирование")
+            SauceGlassIconButton(
+                onClick = { state.reset() },
+                contentDescription = "Сбросить кадрирование",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(SauceIcons.Restore, contentDescription = null)
             }
-            IconButton(onClick = { state.done(accept = true) }, enabled = !state.accepted) {
-                Icon(Icons.Default.Done, "Применить")
+            SauceGlassIconButton(
+                onClick = { state.done(accept = true) },
+                enabled = !state.accepted,
+                contentDescription = "Применить",
+                visualSize = 40.dp,
+                shadowElevation = 2.dp,
+            ) {
+                Icon(SauceIcons.Check, contentDescription = null)
             }
-        }
+        },
     )
 }

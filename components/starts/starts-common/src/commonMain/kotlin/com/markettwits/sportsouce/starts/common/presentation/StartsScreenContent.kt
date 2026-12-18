@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
-import androidx.compose.animation.core.tween
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
+import com.markettwits.core_ui.items.theme.SauceMotion
+
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
@@ -24,9 +26,13 @@ fun StartsScreenContent(
             modifier = modifier,
             columns = GridCells.Fixed(if (size.isPortrait()) 1 else 2)
         ) {
-            items(items) {
+            items(items, key = { it.id }) {
                 StartCardV2(
-                    modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                    modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
+                        fadeInSpec = SauceMotion.feedback(),
+                        placementSpec = SauceMotion.resize(),
+                        fadeOutSpec = SauceMotion.exit(),
+                    ),
                     start = it,
                     onItemClick = { startId: StartsListItem ->
                         onClick(startId)
@@ -38,7 +44,11 @@ fun StartsScreenContent(
         LazyColumn(modifier) {
             items(items, key = { it.id }) {
                 StartCardV2(
-                    modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                    modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
+                        fadeInSpec = SauceMotion.feedback(),
+                        placementSpec = SauceMotion.resize(),
+                        fadeOutSpec = SauceMotion.exit(),
+                    ),
                     start = it,
                     onItemClick = { startId: StartsListItem ->
                         onClick(startId)

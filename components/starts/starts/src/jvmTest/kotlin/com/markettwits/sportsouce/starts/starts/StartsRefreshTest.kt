@@ -4,14 +4,16 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.*
 import com.markettwits.cahce.Cache
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.starts.common.domain.*
 import com.markettwits.sportsouce.starts.starts.data.*
+import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.*
+import java.lang.reflect.Proxy
+import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
+import kotlin.test.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
-import java.lang.reflect.Proxy
-import kotlin.test.*
-import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartsRefreshTest {
@@ -132,6 +134,7 @@ class StartsRefreshTest {
             val requests = mutableListOf<Pair<Boolean, Int>>()
             val source = object : com.markettwits.sportsouce.starts.starts.domain.StartsRepository {
                 override val starts = com.arkivanov.decompose.value.MutableValue<StartsUiState>(StartsUiState.Loading)
+                override suspend fun applyPersonalFilter(filter: StartFilterUi) = Unit
                 override suspend fun starts(forced: Boolean, page: Int) { requests += forced to page }
             }
             val lifecycle = LifecycleRegistry()
@@ -148,11 +151,155 @@ class StartsRefreshTest {
         } finally { Dispatchers.resetMain() }
     }
 
+    private fun personal(city: String) = StartFilterUi(
+        listOf(StartFilterUi.FilterGroupItemUi(
+            label = "Место проведения", type = StartFilterUi.FilterStartType.DropDown,
+            selected = listOf(city), list = listOf("Омск", "Томск"), key = StartFilterUi.Key.City,
+        )),
+    )
+
+    @Test fun personalTabPersistsOnlyChoicesAndPaginatesIndependently() = runTest {
+        val page = StartsRepository.PERSONAL_PAGE
+        val cache = MemoryCache(StartsTabsCacheModel(actual = listOf(item(45))))
+        val preferences = MemorySettings()
+        val queries = mutableListOf<Map<String, String>>()
+        val repository = repository(cache, preferences = preferences, queries = queries) { _, offset ->
+            if (offset == 0) (1..20).map(::item) else listOf(item(20), item(21))
+        }
+        repository.starts(false, page)
+        repository.loadNext(page)
+        assertTrue(queries.isEmpty())
+        assertTrue(repository.state().tabs[page].isInitialized)
+        repository.applyPersonalFilter(personal("Томск"))
+        repository.loadNext(page)
+        assertEquals(2, queries.size)
+        assertTrue(queries.all { it["city"] == "Томск" && it["group"] == "false" && "maxResultCount" !in it })
+        assertEquals((1..21).toList(), repository.state().tabs[page].items.map { it.id })
+        assertTrue(preferences.value!!.items.single().list.isEmpty())
+        assertEquals(listOf(45), cache.value!!.actual.map { it.id })
+        val offline = repository(cache, preferences = preferences) { _, _ -> error("offline") }
+        offline.starts(false, page)
+        assertEquals(21, offline.state().tabs[page].items.size)
+        offline.applyPersonalFilter(personal("Омск"))
+        assertTrue(offline.state().tabs[page].items.isEmpty())
+        assertNotNull(offline.state().tabs[page].error)
+        assertEquals("Омск", preferences.value!!.items.single().selected.single())
+        cache.clear()
+        val restored = repository(cache, preferences = preferences, queries = queries) { _, _ -> emptyList() }
+        restored.starts(false, page)
+        assertEquals("Омск", queries.last()["city"])
+        assertNotNull(restored.state().tabs[page].personalFilter)
+        restored.applyPersonalFilter(personal("Омск").cleared())
+        assertNull(preferences.value)
+        assertNull(cache.value!!.personalFilter)
+        assertNull(restored.state().tabs[page].personalFilter)
+        assertEquals(3, queries.size)
+    }
+
+    @Test fun retryKeepsTheErrorUntilTheSameRequestFinishes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var fail = true
+        val repository = repository(MemoryCache(null)) { _, _ ->
+            if (fail) error("offline")
+            gate.await()
+            listOf(item(1))
+        }
+        repository.starts(false, 3)
+        val error = assertNotNull(repository.state().tabs[3].error)
+        assertNull(repository.state().tabs[1].error)
+        fail = false
+        val retry = launch { repository.starts(true, 3) }
+        runCurrent()
+        assertTrue(repository.state().tabs[3].isLoading)
+        assertSame(error, repository.state().tabs[3].error)
+        gate.complete(Unit)
+        retry.join()
+        assertNull(repository.state().tabs[3].error)
+        assertEquals(listOf(1), repository.state().tabs[3].items.map { it.id })
+    }
+
+    @Test fun retryingAppendUsesTheSameOffsetAndKeepsTheActiveFilter() = runTest {
+        val page = StartsRepository.PERSONAL_PAGE
+        val filter = personal("Томск")
+        val offsets = mutableListOf<Int>()
+        val gate = CompletableDeferred<Unit>()
+        val repository = repository(MemoryCache(null)) { _, offset ->
+            offsets += offset
+            when {
+                offset == 0 -> (1..20).map(::item)
+                offsets.size == 2 -> error("offline")
+                else -> { gate.await(); listOf(item(21)) }
+            }
+        }
+        repository.applyPersonalFilter(filter)
+        repository.loadNext(page)
+        val error = assertNotNull(repository.state().tabs[page].appendError)
+        val retry = launch { repository.loadNext(page) }
+        runCurrent()
+        assertSame(error, repository.state().tabs[page].appendError)
+        gate.complete(Unit)
+        retry.join()
+        val tab = repository.state().tabs[page]
+        assertEquals(listOf(0, 20, 20), offsets)
+        assertEquals(filter.selections(), tab.personalFilter)
+        assertNull(tab.appendError)
+        assertEquals((1..21).toList(), tab.items.map { it.id })
+    }
+
+    @Test fun failedAppendKeepsTheFilterAndCardsUntilManualRetry() = runTest {
+        val page = StartsRepository.PERSONAL_PAGE
+        val filter = personal("Томск")
+        val cache = MemoryCache(null)
+        val repository = repository(cache) { _, offset ->
+            if (offset > 0) error("offline")
+            (1..20).map(::item)
+        }
+        repository.applyPersonalFilter(filter)
+        repository.loadNext(page)
+        val failed = repository.state().tabs[page]
+        assertNotNull(failed.appendError)
+        assertNull(failed.error)
+        assertEquals(filter.selections(), failed.personalFilter)
+        assertEquals(20, failed.items.size)
+        assertFalse(failed.isAppending)
+        repository.starts(true, page)
+        assertNull(repository.state().tabs[page].error)
+        assertNull(repository.state().tabs[page].appendError)
+        assertEquals(failed.items, repository.state().tabs[page].items)
+    }
+
+    @Test fun applyingANewFilterDuringRefreshReplacesThePreviousWindow() = runTest {
+        val preferences = MemorySettings().apply { value = personal("Томск").selections() }
+        val cache = MemoryCache(null)
+        val queries = mutableListOf<Map<String, String>>()
+        val gate = CompletableDeferred<Unit>()
+        val repository = repository(cache, preferences = preferences, queries = queries) { _, _ ->
+            if (queries.last()["city"] == "Томск") { gate.await(); listOf(item(1)) } else listOf(item(2))
+        }
+        val refresh = launch { repository.starts(true, StartsRepository.PERSONAL_PAGE) }
+        runCurrent()
+        val apply = launch { repository.applyPersonalFilter(personal("Омск")) }
+        runCurrent()
+        gate.complete(Unit)
+        joinAll(refresh, apply)
+        assertEquals(listOf("Томск", "Омск"), queries.map { it["city"] })
+        assertEquals(listOf(2), cache.value!!.personal.map { it.id })
+        assertFalse(repository.state().isRefreshing)
+    }
+
     private fun StartsRepositoryBase.state() = starts.value as StartsUiState.Success
-    private fun repository(cache: MemoryCache, limits: MutableList<Int> = mutableListOf(), load: suspend (List<StartStatus>, Int) -> List<StartsListItem>): StartsRepositoryBase {
+    private fun repository(
+        cache: MemoryCache,
+        limits: MutableList<Int> = mutableListOf(),
+        preferences: Cache<StartFilterUi> = MemorySettings(),
+        queries: MutableList<Map<String, String>> = mutableListOf(),
+        load: suspend (List<StartStatus>, Int) -> List<StartsListItem>,
+    ): StartsRepositoryBase {
         val api = Proxy.newProxyInstance(SportSauceStartsApi::class.java.classLoader, arrayOf(SportSauceStartsApi::class.java)) { _, method, args ->
             assertEquals("fetchStarts", method.name)
             limits += args[0] as Int
+            @Suppress("UNCHECKED_CAST")
+            queries += args[6] as Map<String, String>
             @Suppress("UNCHECKED_CAST")
             val continuation = args.last() as kotlin.coroutines.Continuation<List<StartsListItem>>
             @Suppress("UNCHECKED_CAST")
@@ -160,8 +307,16 @@ class StartsRefreshTest {
             block.startCoroutineUninterceptedOrReturn(continuation)
         } as SportSauceStartsApi
         val tracker = Proxy.newProxyInstance(ExceptionTracker::class.java.classLoader, arrayOf(ExceptionTracker::class.java)) { _, _, _ -> null } as ExceptionTracker
-        return StartsRepositoryBase(api, cache, tracker)
+        return StartsRepositoryBase(api, cache, tracker, preferences)
     }
+    private class MemorySettings : Cache<StartFilterUi> {
+        var value: StartFilterUi? = null
+        override suspend fun get(key: Any) = value
+        override suspend fun set(key: Any, value: StartFilterUi) { this.value = value }
+        override suspend fun clear() { value = null }
+        override suspend fun getList(key: Any) = emptyList<StartFilterUi>()
+    }
+
     private class MemoryCache(var value: StartsTabsCacheModel?) : Cache<StartsTabsCacheModel> {
         override suspend fun get(key: Any) = value
         override suspend fun set(key: Any, value: StartsTabsCacheModel) { yield(); this.value = value }

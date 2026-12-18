@@ -1,16 +1,11 @@
 package com.markettwits.sportsouce.start.search.filter.presentation.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,33 +20,43 @@ import com.markettwits.core_ui.items.components.textField.CalendarTextFiled
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.ItemsTextFiledDialog
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi
 import com.markettwits.sportsouce.start.search.filter.presentation.component.StartFilterUi.Key
 import com.markettwits.sportsouce.start.search.filter.presentation.store.StartFilterStore.Intent
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 @Composable
 internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
+    val haptics = rememberSauceHaptics()
     fun pick(key: Key, value: String, single: Boolean = true) {
         val group = filter.item(key) ?: return
+        if (!single || group.selected.firstOrNull().orEmpty() != value) haptics.selection()
         onEvent(Intent.OnItemSelected(value, filter.items.indexOf(group), single))
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         FilterSection("Место и организатор") {
             filter.item(Key.City)?.let { item ->
-                SingleFilterField(item, "Город", "Все города", Icons.Outlined.LocationOn) { pick(Key.City, it) }
+                SingleFilterField(item, "Город", "Все города", SauceIcons.Location) { pick(Key.City, it) }
             }
             filter.item(Key.Organizer)?.let { item ->
-                SingleFilterField(item, "Организатор", "Все организаторы", Icons.Outlined.Groups) { pick(Key.Organizer, it) }
+                SingleFilterField(item, "Организатор", "Все организаторы", SauceIcons.Users) { pick(Key.Organizer, it) }
             }
         }
 
         FilterSection("Период старта") {
+            StartDatePresets(filter, onEvent)
             StartDateFields(filter, onEvent)
             filter.item(Key.Status)?.let { item ->
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -66,12 +71,12 @@ internal fun StartFilterList(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
         FilterSection("Спорт и сезон") {
             filter.item(Key.Sport)?.let { item ->
                 ItemsTextFiledDialog(label = item.label, values = item.selected, items = item.list,
-                    leadingIcon = { FilterIcon(Icons.Outlined.EmojiEvents) }, placeholder = "Все виды спорта",
+                    leadingIcon = { FilterIcon(SauceIcons.Trophy) }, placeholder = "Все виды спорта",
                     onValueChanged = { pick(Key.Sport, it, single = false) })
             }
             filter.item(Key.Season)?.let { item ->
                 ItemsTextFiledDialog(label = item.label, values = item.selected, items = item.list,
-                    leadingIcon = { FilterIcon(Icons.Outlined.CalendarMonth) }, placeholder = "Все сезоны",
+                    leadingIcon = { FilterIcon(SauceIcons.CalendarMonth) }, placeholder = "Все сезоны",
                     onValueChanged = { pick(Key.Season, it, single = false) })
             }
         }
@@ -113,8 +118,57 @@ private fun FilterSection(title: String, content: @Composable ColumnScope.() -> 
     }
 }
 
+internal enum class StartDatePreset(val label: String) {
+    Today("Сегодня"), Weekend("Выходные"), SevenDays("7 дней"), ThirtyDays("30 дней");
+
+    fun period(today: LocalDate): ClosedRange<LocalDate> = when (this) {
+        Today -> today..today
+        Weekend -> {
+            val saturday = today.plus(DayOfWeek.SATURDAY.ordinal - today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+            saturday..saturday.plus(1, DateTimeUnit.DAY)
+        }
+        SevenDays -> today..today.plus(6, DateTimeUnit.DAY)
+        ThirtyDays -> today..today.plus(29, DateTimeUnit.DAY)
+    }
+}
+
+@Composable
+internal fun StartDatePresets(
+    filter: StartFilterUi,
+    onEvent: (Intent) -> Unit,
+    today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+) {
+    val haptics = rememberSauceHaptics()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val oneLine = maxWidth >= 336.dp * LocalDensity.current.fontScale
+        FlowRow(
+            maxItemsInEachRow = if (oneLine) 4 else 2,
+            horizontalArrangement = Arrangement.spacedBy(if (oneLine) SauceSpacing.extraSmall else SauceSpacing.small),
+        ) {
+            StartDatePreset.entries.forEach { preset ->
+                val period = preset.period(today)
+                val selected = filter.fromDate == period.start && filter.toDate == period.endInclusive
+                FilterChipBase(
+                    selected = selected,
+                    label = preset.label,
+                    compact = oneLine,
+                    onClick = {
+                        haptics.selection()
+                        onEvent(if (selected) Intent.SetPeriod(null, null)
+                            else Intent.SetPeriod(period.start, period.endInclusive))
+                    },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun StartDateFields(filter: StartFilterUi, onEvent: (Intent) -> Unit) {
+    val haptics = rememberSauceHaptics()
+    LaunchedEffect(filter.hasInvalidPeriod) {
+        if (filter.hasInvalidPeriod) haptics.error()
+    }
     val from: @Composable (Modifier) -> Unit = { modifier ->
         StartDateField("Дата начала", filter.fromDate, modifier, filter.hasInvalidPeriod) { onEvent(Intent.SetFromDate(it)) }
     }
@@ -169,7 +223,7 @@ private fun StartDateField(
             OutlinedTextFieldBase(
                 modifier = fieldModifier, label = "", value = value, readOnly = true, isError = isError,
                 placeholder = { Text("Любая дата") },
-                trailingIcon = { FilterIcon(Icons.Outlined.CalendarToday) },
+                trailingIcon = { FilterIcon(SauceIcons.Calendar) },
                 onValueChange = {},
             )
         },

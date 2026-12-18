@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.Shapes
 
 @Composable
@@ -42,7 +39,7 @@ fun OrderPromocodeCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocalOffer,
+                imageVector = SauceIcons.Tag,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(20.dp)
@@ -50,7 +47,7 @@ fun OrderPromocodeCard(
             Text(
                 text = "Промокод",
                 fontSize = 16.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -97,7 +94,7 @@ private fun PromoCodeActiveCard(promocode: String) {
                 .padding(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocalOffer,
+                imageVector = SauceIcons.Tag,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(20.dp)
@@ -110,13 +107,13 @@ private fun PromoCodeActiveCard(promocode: String) {
             Text(
                 text = promocode,
                 fontSize = 16.sp,
-                fontFamily = FontNunito.bold(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = "Промокод применен",
                 fontSize = 12.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -144,7 +141,7 @@ private fun PromoCodeEmptyCard() {
                 .padding(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Block,
+                imageVector = SauceIcons.Ban,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(20.dp)
@@ -157,13 +154,13 @@ private fun PromoCodeEmptyCard() {
             Text(
                 text = "Нет промокода",
                 fontSize = 16.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
             Text(
                 text = "Скидка не применена",
                 fontSize = 12.sp,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodySmall,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )

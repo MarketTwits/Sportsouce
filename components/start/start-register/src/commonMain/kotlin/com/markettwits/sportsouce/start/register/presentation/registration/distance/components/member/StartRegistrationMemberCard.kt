@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +20,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.extensions.noRippleClickable
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.start.register.domain.StartStatement
+import com.markettwits.sportsouce.start.register.domain.ageLabel
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.RegistrationMemberValidatorBase
 
 @Composable
@@ -39,7 +40,7 @@ internal fun StartRegistrationMemberCard(
     RegistrationMemberValidatorBase()
         .validateFields(startStatement).fold(onSuccess = {
             UserCardAvailable(
-                modifier = modifier.noRippleClickable {
+                modifier = modifier.sauceClickable {
                     onClickStartStatement(startStatement)
                 },
                 name = startStatement.name,
@@ -55,7 +56,7 @@ internal fun StartRegistrationMemberCard(
             )
         }, onFailure = {
             UserCardUnAvailable(
-                modifier = modifier.noRippleClickable {
+                modifier = modifier.sauceClickable {
                     onClickStartStatement(startStatement)
                 },
                 isValidationError = isValidationError,
@@ -138,7 +139,7 @@ internal fun UserCardUnAvailable(
                         Text(
                             text = "Имя участника",
                             color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 18.sp,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -150,7 +151,7 @@ internal fun UserCardUnAvailable(
                             Text(
                                 text = "Пол",
                                 color = MaterialTheme.colorScheme.outline,
-                                fontFamily = FontNunito.semiBoldBold(),
+                                style = MaterialTheme.typography.labelLarge,
                                 fontSize = 14.sp,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -160,7 +161,7 @@ internal fun UserCardUnAvailable(
                             Text(
                                 text = "Дата рождения",
                                 color = MaterialTheme.colorScheme.outline,
-                                fontFamily = FontNunito.semiBoldBold(),
+                                style = MaterialTheme.typography.labelLarge,
                                 fontSize = 14.sp,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -170,7 +171,7 @@ internal fun UserCardUnAvailable(
                             Text(
                                 text = "Возраст",
                                 color = MaterialTheme.colorScheme.outline,
-                                fontFamily = FontNunito.semiBoldBold(),
+                                style = MaterialTheme.typography.labelLarge,
                                 fontSize = 14.sp,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -189,8 +190,8 @@ internal fun UserCardUnAvailable(
                     ) {
                         Icon(
                             modifier = Modifier.padding(10.dp),
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
+                            imageVector = SauceIcons.Edit,
+                            contentDescription = "Изменить данные участника",
                         )
                     }
                 }
@@ -205,7 +206,7 @@ internal fun UserCardUnAvailable(
                 Text(
                     text = "Город: ",
                     color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelLarge,
                     fontSize = 14.sp,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -214,7 +215,7 @@ internal fun UserCardUnAvailable(
                 Text(
                     text = "Команда: ",
                     color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelLarge,
                     fontSize = 14.sp,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -223,7 +224,7 @@ internal fun UserCardUnAvailable(
                 Text(
                     text = "Телефон: ",
                     color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelLarge,
                     fontSize = 14.sp,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -232,7 +233,7 @@ internal fun UserCardUnAvailable(
                 Text(
                     text = "Почта: ",
                     color = MaterialTheme.colorScheme.outline,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelLarge,
                     fontSize = 14.sp,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -261,10 +262,9 @@ internal fun UserCardAvailable(
         modifier = modifier
             .fillMaxWidth()
             .padding(16.dp),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.elevatedCardElevation(6.dp),
-        border = BorderStroke(4.dp, MaterialTheme.colorScheme.secondary),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+        shape = SauceShapes.card,
+        border = BorderStroke(1.dp, SauceTheme.colors.border),
+        colors = CardDefaults.cardColors(containerColor = SauceTheme.colors.surfaceRaised)
     ) {
         Column(
             modifier = Modifier
@@ -283,7 +283,7 @@ internal fun UserCardAvailable(
                     Text(
                         text = name,
                         color = MaterialTheme.colorScheme.onPrimary,
-                        fontFamily = FontNunito.bold(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                         fontSize = 18.sp,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -296,7 +296,7 @@ internal fun UserCardAvailable(
                         Text(
                             text = gender,
                             color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.semiBoldBold(),
+                            style = MaterialTheme.typography.labelLarge,
                             fontSize = 14.sp,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -306,7 +306,7 @@ internal fun UserCardAvailable(
                         Text(
                             text = birthDate,
                             color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.semiBoldBold(),
+                            style = MaterialTheme.typography.labelLarge,
                             fontSize = 14.sp,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -314,9 +314,9 @@ internal fun UserCardAvailable(
                         Dot()
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "$age лет",
+                            text = ageLabel(age),
                             color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.semiBoldBold(),
+                            style = MaterialTheme.typography.labelLarge,
                             fontSize = 14.sp,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -331,8 +331,8 @@ internal fun UserCardAvailable(
                 ) {
                     Icon(
                         modifier = Modifier.padding(10.dp),
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit",
+                        imageVector = SauceIcons.Edit,
+                        contentDescription = "Изменить данные участника",
                     )
                 }
             }
@@ -349,7 +349,7 @@ internal fun UserCardAvailable(
             Text(
                 text = "Город: $city",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.semiBoldBold(),
+                style = MaterialTheme.typography.labelLarge,
                 fontSize = 14.sp,
                 overflow = TextOverflow.Ellipsis
             )
@@ -359,7 +359,7 @@ internal fun UserCardAvailable(
             Text(
                 text = "Команда: $team",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.semiBoldBold(),
+                style = MaterialTheme.typography.labelLarge,
                 fontSize = 14.sp,
                 overflow = TextOverflow.Ellipsis
             )
@@ -369,7 +369,7 @@ internal fun UserCardAvailable(
             Text(
                 text = "Телефон: $phone",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.semiBoldBold(),
+                style = MaterialTheme.typography.labelLarge,
                 fontSize = 14.sp,
                 overflow = TextOverflow.Ellipsis
             )
@@ -379,7 +379,7 @@ internal fun UserCardAvailable(
             Text(
                 text = "Почта: $email",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.semiBoldBold(),
+                style = MaterialTheme.typography.labelLarge,
                 fontSize = 14.sp,
                 overflow = TextOverflow.Ellipsis
             )

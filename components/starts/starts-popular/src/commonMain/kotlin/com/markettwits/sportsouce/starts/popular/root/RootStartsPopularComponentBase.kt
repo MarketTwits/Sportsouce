@@ -20,7 +20,7 @@ class RootStartsPopularComponentBase(
         navigation.pop()
     }
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

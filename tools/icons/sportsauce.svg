@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="CrossCountrySkiing" viewBox="0 0 24 24" data-mirror="true">
+    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M14 4a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0M11 7l-4 5 6 3 1 4M7 12l-2 4H2m9-9 4 4 4-2m-1 1-1 8M9 10l-7 1M5 21h14q2 0 3-2"/>
+  </symbol>
+  <symbol id="ObstacleRace" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 19h4V9h5v10h4V5h5v14h2M4 5h4m9 4h3m-3 4h3"/>
+  </symbol>
+  <symbol id="Triathlon" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12l5.5-9h5L9 12H4zm13-5 5 9-2.5 4-5-9L17 7zM11 16l2.5 4H4l-2-4z"/>
+  </symbol>
+  <symbol id="TimelineFilled" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 16l6-7 5 5 5-6"/>
+    <path fill="currentColor" d="M1.6 16a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0M7.6 9a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0M12.6 14a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0M17.6 8a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0"/>
+  </symbol>
+  <symbol id="ProfileFilled" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 17.5A8 8 0 0 0 18 17.5Q16 15 12 15Q8 15 6 17.5Z"/>
+  </symbol>
+</svg>

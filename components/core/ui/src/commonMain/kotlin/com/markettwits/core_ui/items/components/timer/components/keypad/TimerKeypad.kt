@@ -1,12 +1,11 @@
 package com.markettwits.core_ui.items.components.timer.components.keypad
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.timer.domain.Keypad
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -23,7 +22,7 @@ internal fun TimerKeypadScreen(onKeyClick: (Keypad) -> Unit) {
                 keys.forEach { key ->
                     CircularKey(
                         key = key, modifier = Modifier.weight(1f), onClick = onKeyClick,
-                        icon = if (key == Keypad.KeyDelete) Icons.AutoMirrored.Outlined.Backspace else null,
+                        icon = if (key == Keypad.KeyDelete) SauceIcons.Backspace else null,
                         textColor = if (key == Keypad.KeyDelete) SauceTheme.colors.action else SauceTheme.colors.textPrimary,
                     )
                 }

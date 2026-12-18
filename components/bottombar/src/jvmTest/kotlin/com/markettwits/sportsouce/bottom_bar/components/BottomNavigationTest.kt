@@ -1,12 +1,14 @@
 package com.markettwits.sportsouce.bottom_bar.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -18,9 +20,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
+import androidx.compose.ui.geometry.Offset
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import kotlin.test.Test
@@ -33,6 +47,115 @@ import javax.imageio.ImageIO
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomNavigationTest {
+    @Test
+    fun eachDestinationKeepsItsOwnMatchingActiveAndInactiveIcon() {
+        val pairs = mapOf(
+            BottomBarConfiguration.Home to (SauceIcons.Flag to SauceIcons.FlagFilled),
+            BottomBarConfiguration.Review to (SauceIcons.Timeline to SauceIcons.TimelineFilled),
+            BottomBarConfiguration.MyStarts to (SauceIcons.Ticket to SauceIcons.TicketFilled),
+            BottomBarConfiguration.Profile to (SauceIcons.Profile to SauceIcons.ProfileFilled),
+        )
+        assertEquals(pairs, defaultMenuItems().associate {
+            it.bottomBarConfiguration to (it.unselectedIcon to it.selectedIcon)
+        })
+    }
+
+    @Test
+    fun crossingABoundaryOnceDoesNotRepeatHapticsOnSmallCorrections() {
+        for (effects in SauceEffects.entries) {
+            var ticks = 0
+            val haptics = object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { ticks++ }
+            }
+            val lens = NavigationLens(0)
+            val destinations = mutableListOf<Int>()
+            ImageComposeScene(320, 80) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    SauceTheme {
+                        SauceEffectsProvider(effects) {
+                            Box(Modifier.size(320.dp, 52.dp).navigationLens(lens, 4, 0, { 1f }, destinations::add))
+                        }
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                scene.sendPointerEvent(PointerEventType.Press, Offset(40f, 26f))
+                for (x in listOf(91f, 79f, 81f, 78f, 83f)) {
+                    scene.sendPointerEvent(PointerEventType.Move, Offset(x, 26f))
+                }
+                assertEquals(1, ticks)
+                assertTrue(destinations.isEmpty())
+                scene.sendPointerEvent(PointerEventType.Release, Offset(83f, 26f))
+                assertEquals(listOf(1), destinations)
+                assertEquals(0f, lens.lean)
+            }
+        }
+    }
+
+    @Test
+    fun draggedLensRelaxesGraduallyAfterReleaseWithoutChangingSelection() {
+        val lens = NavigationLens(0)
+        val activations = mutableListOf<Int>()
+        ImageComposeScene(320, 80) {
+            SauceTheme(darkTheme = true) {
+                Box(Modifier.size(320.dp, 52.dp).navigationLens(lens, 4, 0, { 1f }, activations::add))
+            }
+        }.use { scene ->
+            settle(scene)
+            var time = 1_200_000_000L
+            fun frames(count: Int) = repeat(count) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            val start = Offset(40f, 26f)
+            scene.sendPointerEvent(PointerEventType.Press, start)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(200f, 26f))
+            frames(3)
+            assertTrue(lens.lean > 0f)
+            frames(9)
+            assertTrue(lens.magnification(2) > 1f)
+            assertEquals(1f, lens.magnification(0))
+            scene.sendPointerEvent(PointerEventType.Move, start)
+            assertTrue(lens.lean < 0f)
+            val lifted = lens.magnification(0)
+            scene.sendPointerEvent(PointerEventType.Release, start)
+            frames(5)
+            val settling = lens.magnification(0)
+            assertTrue(settling > 1f && settling < lifted)
+            frames(18)
+            assertEquals(1f, lens.magnification(0))
+            assertTrue(activations.isEmpty())
+        }
+    }
+
+    @Test
+    fun slidingAcrossTheDockPreviewsUntilReleaseAndDraggingOffCancels() {
+        for (rtl in listOf(false, true)) {
+            val destinations = mutableListOf<BottomBarConfiguration>()
+            ImageComposeScene(390, 180, density = Density(1f, 1.5f)) {
+                SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                        BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, destinations::add)
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                val tabs = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
+                val centers = tabs.map { it.boundsInRoot.center }
+                scene.sendPointerEvent(PointerEventType.Press, centers.first())
+                for (target in centers.drop(1)) scene.sendPointerEvent(PointerEventType.Move, target)
+                assertTrue(destinations.isEmpty())
+                scene.sendPointerEvent(PointerEventType.Release, centers.last())
+                assertEquals(listOf<BottomBarConfiguration>(BottomBarConfiguration.Profile), destinations)
+                scene.sendPointerEvent(PointerEventType.Press, centers.first())
+                scene.sendPointerEvent(PointerEventType.Move, centers[1])
+                scene.sendPointerEvent(PointerEventType.Move, centers[1] + Offset(0f, 100f))
+                scene.sendPointerEvent(PointerEventType.Release, centers[1])
+                assertEquals(1, destinations.size)
+            }
+        }
+    }
+
     @Test
     fun selectedLabelUsesActionColorInBothThemesEvenWithTheLegacyMaterialMapping() {
         for (dark in listOf(false, true)) {
@@ -47,7 +170,7 @@ class BottomNavigationTest {
                 val labels = scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
                 for (label in labels) {
                     val result = mutableListOf<TextLayoutResult>()
-                    label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
+                    assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
                     val layout = result.single()
                     assertEquals(if (layout.layoutInput.text.text == "Обзор") colors.action else colors.textSecondary,
                         layout.layoutInput.style.color)
@@ -95,18 +218,32 @@ class BottomNavigationTest {
     }
 
     @Test
-    fun labelsAndTouchTargetsFitAtDoubleFontSize() {
-        ImageComposeScene(width = 360, height = 220, density = Density(1f, 2f)) {
-            SauceTheme { Column { BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, {}) } }
-        }.use { scene ->
-            settle(scene)
-            scene.saveFrame("large-text")
-            for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
-                val result = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
-                val layout = result.single()
-                assertTrue(!layout.hasVisualOverflow, "${layout.layoutInput.text.text}: size=${layout.size}, constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, right=${layout.getLineRight(layout.lineCount - 1)}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")
-                if (layout.layoutInput.text.text == "Слоты") assertEquals(1, layout.lineCount)
+    fun allNavigationLabelsFitOneLineAtLargeFontSizes() {
+        for (width in listOf(288, 328, 360)) for (scale in listOf(1.5f, 2f)) {
+            ImageComposeScene(width = width, height = 220, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = scale == 2f) {
+                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                        Column { BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, true, {}) }
+                    }
+                }
+            }.use { scene ->
+                settle(scene)
+                if (width == 360 && scale == 2f) scene.saveFrame("large-text")
+                val tabs = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
+                assertEquals(4, tabs.size)
+                assertTrue(tabs.all { it.boundsInRoot.height >= 48f && it.boundsInRoot.width >= 48f })
+                assertTrue(tabs.last().config[SemanticsActions.RequestFocus].action!!.invoke())
+                settle(scene)
+                val profile = scene.nodes().single { it.id == tabs.last().id }
+                assertEquals(true, profile.config.getOrNull(SemanticsProperties.Focused))
+                assertEquals(4, scene.nodes().count { it.config.contains(SemanticsActions.GetTextLayoutResult) })
+                for (node in scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
+                    val result = mutableListOf<TextLayoutResult>()
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result) == true)
+                    val layout = result.single()
+                    assertTrue(!layout.hasVisualOverflow, "${layout.layoutInput.text.text}: size=${layout.size}, constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, right=${layout.getLineRight(layout.lineCount - 1)}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")
+                    assertEquals(1, layout.lineCount, layout.layoutInput.text.text)
+                }
             }
         }
     }
@@ -145,8 +282,9 @@ class BottomNavigationTest {
                 val full = pixels(time)
                 assertTrue(full.first != surface && full.second != surface)
                 repeat(2) {
-                    tab.config[SemanticsActions.OnClick].action!!.invoke()
-                    val frames = List(20) { pixels(time.also { time += 16_000_000L }) }
+                    assertTrue(tab.config[SemanticsActions.OnClick].action!!.invoke())
+                    // Allow both stages (90 ms + 240 ms) and their start frames to finish.
+                    val frames = List(25) { pixels(time.also { time += 16_000_000L }) }
                     assertTrue(frames.any { (center, edge) -> center != surface && edge == surface },
                         "The center must fill before the edge, wide=$wide")
                     assertEquals(full, pixels(time))

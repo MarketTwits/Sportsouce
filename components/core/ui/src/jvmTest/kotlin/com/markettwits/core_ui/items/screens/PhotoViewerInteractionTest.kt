@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import java.io.File
 import kotlin.test.*
@@ -45,7 +46,7 @@ class PhotoViewerInteractionTest {
         }
     }
 
-    @Test fun zoomedPhotoDoesNotDismissOnVerticalPanAndCanBeReset() {
+    @Test fun zoomedPhotoDoesNotDismissOnVerticalPanAndCanBeReset() = java.awt.EventQueue.invokeAndWait {
         var closed = -1
         ImageComposeScene(width = 390, height = 900) {
             SauceTheme(darkTheme = true) {
@@ -57,9 +58,11 @@ class PhotoViewerInteractionTest {
             image.config[SemanticsActions.CustomActions].single().action.invoke()
             scene.settle()
             assertTrue(scene.nodes().any { "Сбросить масштаб" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            assertFalse(scene.nodes().any { "Лента миниатюр" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
             scene.swipe(Offset(195f, 400f), Offset(195f, 710f)); scene.settle()
             assertEquals(-1, closed)
             scene.clickLabel("Сбросить масштаб"); scene.settle()
+            assertTrue(scene.label("Лента миниатюр").size.width > 0)
             assertFalse(scene.nodes().any { "Сбросить масштаб" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
             scene.swipe(Offset(195f, 400f), Offset(195f, 710f)); scene.settle()
             assertEquals(0, closed)
@@ -81,7 +84,15 @@ class PhotoViewerInteractionTest {
                         assertFalse(it.didOverflowHeight, "Clipped text: ${it.layoutInput.text}")
                     }
                 }
-                assertTrue(scene.texts().contains("1 / 791"))
+                assertFalse("Фотографии с осеннего старта" in scene.texts())
+                val strip = scene.label("Лента миниатюр").boundsInRoot
+                assertEquals(height - SauceSpacing.medium.value, strip.bottom, 1f)
+                val counter = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "1 / 791" } == true
+                }.boundsInRoot
+                assertTrue(counter.left >= scene.label("Закрыть фото").boundsInRoot.right)
+                assertTrue(counter.right <= scene.label("Скачать оригинал").boundsInRoot.left)
+                if (width == 800) assertEquals(width / 2f, counter.center.x, 1f)
                 scene.render(time).use { image -> image.encodeToData()!!.use { data ->
                     File("build/design-system/photo-viewer-$width.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }
                 } }

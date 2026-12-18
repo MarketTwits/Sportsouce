@@ -1,86 +1,20 @@
 package com.markettwits.sportsouce.settings.internal.settings_menu.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.list.SauceActionRow
 
 @Composable
-fun SettingsMenuItem(modifier: Modifier = Modifier, item: SettingsMenuElement) {
-    when (item) {
-        is SettingsMenuElement.Base -> SettingsMenuElementBase(
-            modifier = modifier, item = item
-        )
-
-        is SettingsMenuElement.WithDescription -> SettingsMenuElementWithDescription(
-            modifier = modifier,
-            item = item
-        )
-    }
-}
-
-@Composable
-private fun SettingsMenuElementBase(
+fun SettingsMenuItem(
     modifier: Modifier = Modifier,
-    item: SettingsMenuElement.Base
+    item: SettingsMenuElement,
+    onClick: () -> Unit = {},
 ) {
-    Row(
-        modifier = modifier
-            .padding(14.dp)
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = "",
-            tint = MaterialTheme.colorScheme.tertiary
-        )
-        Spacer(modifier = Modifier.padding(10.dp))
-        Text(
-            text = item.title,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 16.sp,
-            fontFamily = FontNunito.medium(),
-        )
-    }
-}
-
-@Composable
-private fun SettingsMenuElementWithDescription(
-    modifier: Modifier = Modifier,
-    item: SettingsMenuElement.WithDescription
-) {
-    Row(
-        modifier = modifier
-            .padding(14.dp)
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = "",
-            tint = MaterialTheme.colorScheme.tertiary
-        )
-        Spacer(modifier = Modifier.padding(10.dp))
-        Column {
-            Text(
-                text = item.title,
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontFamily = FontNunito.medium(),
-            )
-            Text(
-                text = item.description,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.regular(),
-            )
-        }
-    }
+    SauceActionRow(
+        title = item.title,
+        onClick = onClick,
+        modifier = modifier,
+        icon = item.icon,
+        value = (item as? SettingsMenuElement.WithDescription)?.description,
+    )
 }

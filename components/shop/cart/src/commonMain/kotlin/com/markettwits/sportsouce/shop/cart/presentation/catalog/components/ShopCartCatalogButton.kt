@@ -1,55 +1,69 @@
 package com.markettwits.sportsouce.shop.cart.presentation.catalog.components
 
-import androidx.compose.material3.MaterialTheme
-import com.markettwits.core_ui.items.theme.SauceTheme
-
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.*
 
 @Composable
 internal fun ShopCartCatalogButton(
     modifier: Modifier = Modifier,
     price: String,
-    onClick: () -> Unit
+    count: Int,
+    onClick: () -> Unit,
 ) {
+    val colors = SauceTheme.colors
     FloatingActionButton(
         modifier = modifier,
         onClick = onClick,
-        shape = com.markettwits.core_ui.items.theme.SauceShapes.field,
-        containerColor = SauceTheme.colors.actionSoft,
-        contentColor = SauceTheme.colors.onActionSoft
+        shape = SauceShapes.field,
+        containerColor = colors.actionSoft,
+        contentColor = colors.action,
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
         ) {
-            Icon(
-                modifier = Modifier.padding(4.dp),
-                imageVector = Icons.Default.ShoppingCart,
-                tint = SauceTheme.colors.action,
-                contentDescription = "Корзина"
-            )
+            val pulse = rememberSaucePulse(count)
+            Box(contentAlignment = Alignment.CenterStart) {
+                Icon(SauceIcons.ShoppingCart, "Корзина", Modifier.size(SauceSizes.icon))
+                if (count > 0) {
+                    // Measure the badge inside the button so wider counts cannot overlap the price.
+                    Box(
+                        Modifier.padding(start = SauceSizes.icon - SauceSpacing.small, bottom = SauceSpacing.large)
+                            .then(pulse)
+                            .background(colors.actionSoft, SauceShapes.button)
+                            .padding(SauceSpacing.extraSmall / 2)
+                            .background(colors.action, SauceShapes.button)
+                            .sizeIn(minWidth = SauceSpacing.large + SauceSpacing.extraSmall,
+                                minHeight = SauceSpacing.large + SauceSpacing.extraSmall)
+                            .padding(horizontal = SauceSpacing.extraSmall),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (count > 99) "99+" else count.toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onAction,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
             Text(
-                modifier = Modifier.padding(4.dp),
                 text = "$price ₽",
-                color = SauceTheme.colors.action,
-                textAlign = TextAlign.Start,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 style = MaterialTheme.typography.titleSmall,
             )
         }
-
     }
 }

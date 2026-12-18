@@ -1,12 +1,10 @@
 package com.markettwits.sportsouce.auth.flow.internal.forgot_password.domain.validation
 
+import com.markettwits.sportsouce.auth.flow.internal.sign_in.domain.ValidationUtils
+
 internal class ForgotPasswordValidationBase : ForgotPasswordValidation {
     override suspend fun map(email: String): Result<String> = runCatching {
-        val emailRegex = Regex("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}")
-        if (!email.matches(emailRegex)) {
-            throw IllegalArgumentException("Введите корректный email")
-        } else {
-            email
-        }
+        require(ValidationUtils.validateEmail(email).isValid)
+        email.trim()
     }
 }

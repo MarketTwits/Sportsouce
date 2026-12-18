@@ -1,6 +1,8 @@
 package com.markettwits.sportsouce.start.presentation.comments.component
 
 import com.arkivanov.essenty.lifecycle.doOnResume
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
@@ -24,6 +26,7 @@ class StartCommentsComponentBase(
     mode: CommentMode = CommentMode.Base,
     private val onBack: () -> Unit = {},
     private val onNavigateToReplies: (CommentMode.Reply) -> Unit = {},
+    private val onSignIn: () -> Unit = {},
 ) : ComponentContext by context, StartCommentsComponent, BottomBarComponentHandler() {
 
     private val store = instanceKeeper.getStore {
@@ -38,16 +41,29 @@ class StartCommentsComponentBase(
     }
 
     init {
-        var resumed = false
+        val reviewBack = BackCallback(isEnabled = false, priority = BackCallback.PRIORITY_MAX) {
+            store.accept(StartCommentsStore.Intent.OnClickGoBack)
+        }
+        backHandler.register(reviewBack)
+        lifecycle.doOnDestroy { backHandler.unregister(reviewBack) }
+        state.onEach { reviewBack.isEnabled = it.reviewDraft != null }.launchIn(componentScope)
+
         lifecycle.doOnResume {
-            if (resumed) store.accept(StartCommentsStore.Intent.OnRefresh)
-            else startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
-            resumed = true
+            if (store.state.startId == null) {
+                startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
+            } else {
+                store.accept(StartCommentsStore.Intent.RefreshOnResume)
+            }
+        }
+        // A direct link from the start details can create the list behind an active thread.
+        if (mode is CommentMode.Base && store.state.startId == null) {
+            startId?.let { store.accept(StartCommentsStore.Intent.ApplyStartId(it)) }
         }
         subscribeOnBottomBar(BottomBarVisibilityStrategy.AlwaysInvisible)
         store.labels.onEach { label ->
             when (label) {
                 StartCommentsStore.Label.OnGoBack -> onBack()
+                StartCommentsStore.Label.OnSignIn -> onSignIn()
                 is StartCommentsStore.Label.OnNavigateToReplies -> {
                     val currentState = store.state
                     val comment = currentState.comments.rows.find { it.id == label.commentId }

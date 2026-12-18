@@ -20,6 +20,10 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.components.selfupdater.api)
+            implementation(projects.components.selfupdater.ver)
+            implementation(projects.components.core.cloud)
+            implementation(projects.components.core.buildConfig)
+            implementation(libs.kotlinx.serialization.json)
             implementation(projects.components.inappnotification.api)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
@@ -30,24 +34,17 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         getByName("androidHostTest").dependencies {
-            implementation("junit:junit:4.13.2")
-            implementation("org.robolectric:robolectric:4.18.1")
-            implementation("androidx.test:core:1.7.0")
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.junit4)
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
         }
         getByName("androidDeviceTest").dependencies {
-            implementation("androidx.test:runner:1.7.0")
-            implementation("androidx.test.ext:junit:1.3.0")
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.ext.junit)
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.core)
         }
-        jvmMain.dependencies {
-            implementation(projects.components.core.buildConfig)
-        }
         jsMain.dependencies {
-            implementation(projects.components.core.buildConfig)
-            implementation(libs.kotlinx.serialization.json)
             implementation(project.dependencies.enforcedPlatform(libs.jetbrains.kotlinWrappers.kotlinWrappersBom))
             implementation(libs.kotlin.browser)
         }

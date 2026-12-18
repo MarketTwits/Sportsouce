@@ -28,13 +28,13 @@ internal class ShopUserOrdersMapper(private val timeMapper: TimeMapper){
             ),
             items = it.orderItems?.map { item ->
                 ShopUserItemOrder(
-                    brand = item.brand,
+                    brand = item.brand.orEmpty(),
                     code = item.code,
-                    description = item.description,
+                    description = item.description.orEmpty(),
                     discountPrice = item.discountPrice,
                     id = item.id,
                     images = item.images.map { image -> image.file?.fullPath ?: "" },
-                    model = item.model,
+                    model = item.model.orEmpty(),
                     name = item.name,
                     orderProduct = ShopUserItemOrder.CostWithCount(
                         cost = mapCloudPriceToDouble(item.orderProduct.cost),

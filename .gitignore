@@ -11,7 +11,8 @@
 /prototypes
 /META-INF
 .gradle-local
-/kotlin-js-store
+/kotlin-js-store/*
+!/kotlin-js-store/yarn.lock
 local.properties
 
 # Project exclude paths
@@ -28,8 +29,11 @@ __pycache__/
 !/.idea/icon.png
 # Project secrets config
 /secrets.properties
+/secrets.dev.properties
 /key-store.jks
+/key-store-dev.jks
 /service-account.json
+/DEVELOPMENT.md
 
 # Release workflow outputs
 /artifacts/

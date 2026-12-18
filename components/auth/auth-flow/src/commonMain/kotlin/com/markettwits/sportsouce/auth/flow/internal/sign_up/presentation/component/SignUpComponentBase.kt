@@ -7,6 +7,11 @@ import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.RegisteredCredentialSaver
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStore
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStoreFactory
+import com.arkivanov.essenty.backhandler.BackCallback
+import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpStage
+import kotlinx.coroutines.CancellationException
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,7 +24,7 @@ internal class SignUpComponentBase(
     private val registeredCredentialSaver: RegisteredCredentialSaver,
     private val pop: () -> Unit,
     private val profile: () -> Unit,
-    private val signIn: () -> Unit,
+    private val signIn: (String?) -> Unit,
 ) : SignUpComponent, ComponentContext by context {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
@@ -36,6 +41,17 @@ internal class SignUpComponentBase(
     }
 
     init {
+        val back = BackCallback(isEnabled = false, priority = BackCallback.PRIORITY_MAX) {
+            obtainEvent(SignUpStore.Intent.OnClickBack)
+        }
+        backHandler.register(back)
+        lifecycle.doOnDestroy {
+            backHandler.unregister(back)
+            scope.cancel()
+        }
+        scope.launch {
+            state.collect { back.isEnabled = it.currentStage != SignUpStage.FIRST || it.isLoading }
+        }
         scope.launch {
             store.labels.collect {
                 when (it) {
@@ -46,10 +62,10 @@ internal class SignUpComponentBase(
                                 phone = it.phone,
                                 password = it.password
                             )
-                        }
+                        }.onFailure { if (it is CancellationException) throw it }
                         profile()
                     }
-                    SignUpStore.Label.OpenSignIn -> signIn()
+                    is SignUpStore.Label.OpenSignIn -> signIn(it.registeredEmail)
                 }
             }
         }

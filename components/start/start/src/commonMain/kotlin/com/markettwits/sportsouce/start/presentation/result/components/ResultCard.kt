@@ -1,8 +1,9 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
+import androidx.compose.foundation.border
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,8 +20,9 @@ import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, onClickMemberResult: (MemberResult) -> Unit) {
-    StartListCard(modifier.fillMaxWidth(), onClick = { onClickMemberResult(result) }) {
+internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, highlight: String? = null, onClickMemberResult: (MemberResult) -> Unit) {
+    val outline = if (highlight == null) Modifier else Modifier.border(SauceSpacing.extraSmall / 2, SauceTheme.colors.action, SauceShapes.card)
+    StartListCard(modifier.fillMaxWidth().then(outline), onClick = { onClickMemberResult(result) }) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
             val density = LocalDensity.current
             val numberStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
@@ -28,6 +30,7 @@ internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, onC
             val placeWidth = maxOf(48.dp, with(density) { measuredPlace.size.width.toDp() } + 16.dp)
             val inlinePlacement = maxWidth >= placeWidth + 180.dp * density.fontScale
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (highlight != null) Text(highlight, style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.action)
                 if (inlinePlacement) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ResultPlacement(result.place, Modifier.width(placeWidth))
@@ -50,9 +53,9 @@ internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, onC
                         )
                     }
                 }
-                if (result.result.isNotBlank() || result.shift.isNotBlank()) {
+                if (result.result.isNotBlank() || result.shift.isNotBlank() || !result.status.isNullOrBlank()) {
                     BaseDivider()
-                    ResultTiming(result.result, result.shift)
+                    ResultTiming(result.result.ifBlank { result.status.orEmpty().uppercase() }, result.shift)
                 }
             }
         }
@@ -64,7 +67,7 @@ private fun ResultIdentity(result: MemberResult, modifier: Modifier = Modifier, 
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(result.name.replace("\\", "\n"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
-            if (result.group.isNotBlank()) Text(result.group, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
+            if (result.group.isNotBlank()) Text(result.group.replace("_", " · "), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
             StartListMetadata("Команда", result.team)
         }
         if (showDisclosure) ResultDisclosure()
@@ -73,7 +76,7 @@ private fun ResultIdentity(result: MemberResult, modifier: Modifier = Modifier, 
 
 @Composable
 private fun ResultDisclosure() {
-    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+    Icon(SauceIcons.Next, contentDescription = null,
         tint = SauceTheme.colors.textMuted, modifier = Modifier.size(24.dp))
 }
 
@@ -92,7 +95,7 @@ private fun ResultPlacement(place: Int, modifier: Modifier = Modifier) {
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(Modifier.fillMaxWidth(), shape = SauceShapes.field, color = container, contentColor = content) {
-            Text(place.toString(), Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+            Text(if (place > 0) place.toString() else "—", Modifier.padding(vertical = 8.dp).fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.Center)
         }
         Text("Место", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,

@@ -1,8 +1,8 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.list.components.starts
 
-import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid as LazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.theme.SauceMotion
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
@@ -30,15 +31,24 @@ fun RegistrationsStart(
     user: SharedUser? = null,
     header: (@Composable () -> Unit)? = null,
     orderExtras: (@Composable (StartOrderInfo) -> Unit)? = null,
+    onResetFilters: (() -> Unit)? = null,
+    onFindRegistrations: (() -> Unit)? = null,
     gridState: LazyGridState = rememberLazyGridState(),
+    topContentPadding: Dp = 0.dp,
 ) {
     val activeFiltersCount = filter.count { it.checked }
 
-    LazyVerticalGrid(
+    SauceLazyVerticalGrid(
+        scrollToTop = true,
         state = gridState,
         modifier = modifier,
         columns = GridCells.Adaptive(minSize = 320.dp * LocalDensity.current.fontScale),
-        contentPadding = PaddingValues(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+        contentPadding = PaddingValues(
+            start = SauceSpacing.large,
+            top = topContentPadding + SauceSpacing.medium,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.medium,
+        ),
         horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
     ) {
@@ -58,13 +68,15 @@ fun RegistrationsStart(
         if (withoutFilterStarts.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RegistrationsAbsolutelyEmpty(
-                    modifier = Modifier
+                    modifier = Modifier,
+                    onFindRegistrations = onFindRegistrations,
                 )
             }
         } else if (withFilterStarts.isEmpty() && (activeFiltersCount > 0 || ownerFiltered)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RegistrationsEmptyFiltered(
-                    modifier = Modifier
+                    modifier = Modifier,
+                    onResetFilters = onResetFilters,
                 )
             }
         } else {
@@ -75,7 +87,11 @@ fun RegistrationsStart(
                 OrderStartCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animateItem(fadeInSpec = tween(600)),
+                        .animateItem(
+                            fadeInSpec = SauceMotion.feedback(),
+                            placementSpec = SauceMotion.resize(),
+                            fadeOutSpec = SauceMotion.exit(),
+                        ),
                     item = orderInfo,
                     user = user,
                     extraContent = orderExtras?.let { { it(orderInfo) } },

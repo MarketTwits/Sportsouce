@@ -18,6 +18,11 @@ data class StartFilterUi(
 
     fun filterIsEmpty(): Boolean = activeCount == 0
 
+    /** Persist only the choices. The editor reloads the current catalogue of options. */
+    fun selections(): StartFilterUi = copy(
+        items = items.filter { it.selected.isNotEmpty() }.map { it.copy(list = emptyList()) },
+    )
+
     fun cleared(): StartFilterUi =
         copy(items = items.map { it.copy(selected = emptyList()) }, fromDate = null, toDate = null)
 

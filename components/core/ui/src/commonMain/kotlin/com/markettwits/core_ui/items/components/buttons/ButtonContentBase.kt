@@ -25,7 +25,7 @@ import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 fun ButtonContentBase(
     modifier: Modifier = Modifier,
     title: String = "",
-    onClick: (() -> Unit?)? = null,
+    onClick: (() -> Unit)? = null,
     isEnabled: Boolean = true,
     shape: Shape = SauceShapes.button,
     maxLines: Int = Int.MAX_VALUE,
@@ -60,7 +60,7 @@ fun ButtonContentBase(
         border = borderStroke,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-        onClick = { onClick?.invoke() },
+        onClick = onClick ?: {},
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {
             if (content != null && showContent) {

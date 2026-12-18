@@ -16,4 +16,14 @@ data class MemberResult(
     val shift: String,
     val startId: Int,
     val team: String,
+    val legacy: Boolean = false,
+    val status: String? = null,
+    val distanceId: Int? = null,
+    val checkpoints: List<ResultCheckpoint> = emptyList(),
+    val finishers: Int? = null,
+    val groupPlace: Int? = null,
+    val groupFinishers: Int? = null,
 )
+
+@Serializable
+data class ResultCheckpoint(val label: String, val elapsed: String, val split: String)

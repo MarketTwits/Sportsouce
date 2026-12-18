@@ -25,6 +25,8 @@ import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsComponent
 import com.markettwits.sportsouce.review.root.RootReviewComponentBase
 import com.markettwits.sportsouce.root_profile.RootProfileComponentBase
 import com.markettwits.sportsouce.starts.root.RootStartsComponentBase
+import com.markettwits.sportsouce.starts.favorites.di.startsFavoritesModule
+import com.markettwits.sportsouce.starts.favorites.domain.StartFavoritesRepository
 import com.markettwits.selfupdater.components.notification.component.InAppNotificationComponentBase
 import com.markettwits.selfupdater.components.notification.di.notificationModule
 import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
@@ -34,11 +36,14 @@ class RootComponentBase(
     componentContext: ComponentContext,
 ) : ComponentContext by componentContext, RootComponent {
 
-    private val scope = instanceKeeper.getOrCreate {
+    private val scope = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
-    }.getOrCreateKoinScope(listOf(bottomBarModule, notificationModule, userNotificationModule, authDataSourceModule))
+    }.getOrCreateKoinScope(
+        listOf(bottomBarModule, notificationModule, userNotificationModule, authDataSourceModule, startsFavoritesModule)
+    )
 
     override val profilePhotoUrl = scope.get<CachedProfilePhoto>().url
+    override val startFavoritesRepository: StartFavoritesRepository by lazy { scope.get() }
 
     private val notifications: NotificationApi = scope.get()
     private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -60,12 +65,23 @@ class RootComponentBase(
 
     private val slotNavigation = SlotNavigation<RootComponent.SlotConfiguration>()
 
-    override val childStack: Value<ChildStack<*, RootComponent.Child>> = childStack(
+    override val childStack: Value<ChildStack<RootComponent.Configuration, RootComponent.Child>> = childStack(
         source = stackNavigation,
         serializer = RootComponent.Configuration.serializer(),
         initialStack = { getInitialStack() },
         childFactory = ::createChild,
     )
+
+    init {
+        // Only a switch between tabs ends a visit. Sign-in and app suspension keep the same photo.
+        var profile: RootComponent.Child.Profile? = null
+        val subscription = childStack.subscribe { stack ->
+            val active = stack.active.instance as? RootComponent.Child.Profile
+            if (active == null) profile?.component?.onTabHidden()
+            profile = active
+        }
+        lifecycle.doOnDestroy { subscription.cancel() }
+    }
 
     private fun getInitialStack(): List<RootComponent.Configuration> {
         return listOf(RootComponent.Configuration.Review)
@@ -214,7 +230,7 @@ class RootComponentBase(
                         override fun getActiveConfiguration(observer: (BottomBarConfiguration) -> Unit) {
                             childStack.subscribe {
                                 observer(
-                                    BottomBarConfigurationMapper.map(it.active.configuration as RootComponent.Configuration)
+                                    BottomBarConfigurationMapper.map(it.active.configuration)
                                 )
                             }
                         }

@@ -17,10 +17,19 @@ internal class StartSupportExecutor(
     private var checkJob: Job? = null
     private var paymentJob: Job? = null
     private var registrationAccountId: Int? = null
+    private var awaitingPaymentReturn = false
+    private var unopenedPayment: PaymentLink? = null
+
+    private data class PaymentLink(val url: String, val registrationGroupId: Int?)
 
     override fun executeIntent(intent: Intent) {
         when (intent) {
-            is Intent.OnChangeValue -> if (!state().isLoading) dispatch(Message.OnValueChanged(intent.value))
+            is Intent.OnChangeValue -> if (!state().isLoading) {
+                if (state().cost != intent.value && unopenedPayment?.registrationGroupId == null) {
+                    unopenedPayment = null
+                }
+                dispatch(Message.OnValueChanged(intent.value))
+            }
             Intent.OnClickSupport -> donate()
             Intent.OnConsumedEvent -> dispatch(Message.OnConsumedEvent)
             is Intent.ApplyStartId -> {
@@ -28,15 +37,18 @@ internal class StartSupportExecutor(
                 if (!sameStart) {
                     checkJob?.cancel()
                     paymentJob?.cancel()
+                    awaitingPaymentReturn = false
+                    unopenedPayment = null
                     dispatch(Message.UpdateStartId(intent.startId))
                 }
-                checkRegistration(refreshRegistrations = sameStart)
+                checkRegistration(refreshRegistrations = true)
             }
             Intent.OnOpen -> {
                 if (!state().isOpen) open()
             }
             Intent.OnClose -> {
                 paymentJob?.cancel()
+                unopenedPayment = null
                 dispatch(Message.Close)
             }
             Intent.OnRetryCheck -> if (state().isOpen && !state().isLoading) checkRegistration()
@@ -52,9 +64,14 @@ internal class StartSupportExecutor(
                 if (state().awaitingAuth) {
                     open()
                 } else if (state().startId != null && !state().isLoading) {
+                    awaitingPaymentReturn = false
                     checkJob?.cancel()
                     checkRegistration(refreshRegistrations = true)
                 }
+            }
+            Intent.OnWindowFocused -> if (awaitingPaymentReturn) {
+                awaitingPaymentReturn = false
+                checkRegistration(refreshRegistrations = true)
             }
         }
     }
@@ -73,12 +90,14 @@ internal class StartSupportExecutor(
             coroutineContext.ensureActive()
             val snapshot = cached.getOrNull()
             if (snapshot != null) {
+                if (registrationAccountId != snapshot.accountId) unopenedPayment = null
                 if (registrationAccountId != snapshot.accountId || state().registrationCheck == null) {
                     dispatch(Message.ShowCachedRegistration(snapshot.check))
                 }
                 registrationAccountId = snapshot.accountId
             } else if (cached.exceptionOrNull() is SupportAuthorizationRequired) {
                 registrationAccountId = null
+                unopenedPayment = null
                 dispatch(Message.AuthorizationRequired)
                 return@launch
             }
@@ -89,7 +108,12 @@ internal class StartSupportExecutor(
                 onSuccess = { dispatch(Message.CheckReady(it)) },
                 onFailure = {
                     if (it is CancellationException) throw it
-                    dispatch(if (it is SupportAuthorizationRequired) Message.AuthorizationRequired else Message.CheckFailed)
+                    if (it is SupportAuthorizationRequired) {
+                        unopenedPayment = null
+                        dispatch(Message.AuthorizationRequired)
+                    } else {
+                        dispatch(Message.CheckFailed)
+                    }
                 },
             )
         }
@@ -114,10 +138,19 @@ internal class StartSupportExecutor(
         val registration = check.registration ?: return
         if (!current.isOpen || current.isLoading || !check.hasUnpaidRegistration ||
             !registration.canPay || registration.groupId <= 0) return
-        launchPayment { useCase.payRegistration(registration.groupId) }
+        launchPayment(registrationGroupId = registration.groupId) { useCase.payRegistration(registration.groupId) }
     }
 
-    private fun launchPayment(request: suspend () -> Result<String>) {
+    private fun launchPayment(
+        registrationGroupId: Int? = null,
+        request: suspend () -> Result<String>,
+    ) {
+        val link = unopenedPayment?.takeIf { it.registrationGroupId == registrationGroupId }
+        if (link != null) {
+            openPaymentPage(link)
+            return
+        }
+        unopenedPayment = null
         dispatch(Message.Loading)
         paymentJob = scope.launch {
             val result = request()
@@ -128,8 +161,7 @@ internal class StartSupportExecutor(
                     if (url.isBlank()) {
                         dispatch(Message.Failure("Ссылка на оплату недоступна. Попробуйте ещё раз."))
                     } else {
-                        intentAction.openWebPage(url)
-                        dispatch(Message.Success(url))
+                        openPaymentPage(PaymentLink(url, registrationGroupId))
                     }
                 },
                 onFailure = {
@@ -138,6 +170,18 @@ internal class StartSupportExecutor(
                         else Message.Failure("Не удалось перейти к оплате. Попробуйте ещё раз."))
                 },
             )
+        }
+    }
+
+    private fun openPaymentPage(link: PaymentLink) {
+        if (runCatching { intentAction.tryOpenWebPage(link.url) }.getOrDefault(false)) {
+            awaitingPaymentReturn = true
+            unopenedPayment = null
+            dispatch(Message.Close)
+        } else {
+            // A retry can open the same URL directly in the browser's click handler.
+            unopenedPayment = link
+            dispatch(Message.Failure("Не удалось открыть страницу оплаты. Попробуйте ещё раз."))
         }
     }
 }

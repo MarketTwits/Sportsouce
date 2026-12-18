@@ -1,82 +1,30 @@
 package com.markettwits.sportsouce.news.news_list.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Newspaper
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 
 @Composable
-fun NewsEmptyState(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "emptyNews")
-    val iconScale by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "emptyNewsScale"
+fun NewsEmptyState(
+    modifier: Modifier = Modifier,
+    onResetFilters: (() -> Unit)? = null,
+) {
+    SauceEmptyState(
+        modifier = modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
+        title = if (onResetFilters == null) "Новостей пока нет" else "Ничего не найдено",
+        description = if (onResetFilters == null) "Здесь появятся новости о стартах и соревнованиях."
+        else "Выберите другую категорию или уберите часть хештегов.",
+        illustration = SauceEmptyIllustration.News,
+        primaryAction = onResetFilters?.let {
+            SauceStateAction(
+                label = "Сбросить фильтры",
+                onClick = it,
+            )
+        },
     )
-
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .scale(iconScale)
-                    .background(
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Newspaper,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(42.dp)
-                )
-            }
-
-            Text(
-                modifier = Modifier.padding(top = 18.dp),
-                text = "Ничего не найдено",
-                color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold(),
-                fontSize = 20.sp,
-                textAlign = TextAlign.Center
-            )
-
-            Text(
-                modifier = Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp),
-                text = "Попробуйте выбрать другую категорию или убрать часть хештегов, чтобы увидеть больше новостей.",
-                color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.regular(),
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
 }

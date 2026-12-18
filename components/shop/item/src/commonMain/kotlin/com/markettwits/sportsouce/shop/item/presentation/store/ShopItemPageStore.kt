@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.item.presentation.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.shop.domain.model.ShopItem

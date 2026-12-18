@@ -13,6 +13,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.components.core.buildConfig)
             implementation(libs.koin.core)
             implementation(libs.bundles.mviKotlin)
             implementation(projects.components.core.errors)

@@ -9,11 +9,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.sportsouce.news.common.model.NewsItem
-import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
-import com.markettwits.sportsouce.review.review.presentation.components.albums.ReviewPhotoAlbums
 import com.markettwits.sportsouce.news.news_list.components.NewsContent
+import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
+import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
 import com.markettwits.sportsouce.review.review.presentation.components.actual.ActualStarts
 import com.markettwits.sportsouce.review.review.presentation.components.actual.ActualStartsShimmer
+import com.markettwits.sportsouce.review.review.presentation.components.albums.ReviewPhotoAlbums
 import com.markettwits.sportsouce.review.review.presentation.components.archive.ArchiveStarts
 import com.markettwits.sportsouce.review.review.presentation.components.products.SalesProductsContent
 import com.markettwits.sportsouce.review.review.presentation.components.review_menu.ReviewMenu
@@ -26,11 +27,14 @@ fun ReviewContent(
     news: List<NewsItem>,
     actual: List<StartsListItem>,
     archive: List<StartsListItem>,
+    archiveOffset: Int?,
+    archiveFailed: Boolean,
+    loadArchive: (Int) -> Unit,
     products: List<ShopItem>,
     merchProducts: List<ShopItem>,
     onClickStart: (StartsListItem) -> Unit,
     onClickNewsInfo: (NewsItem) -> Unit,
-    onClickMenu: (Int) -> Unit,
+    onClickMenu: (ReviewDestination) -> Unit,
     onClickProduct: (ShopItem) -> Unit,
     onClickShowMoreProducts: () -> Unit,
     onClickShowMoreMerchProducts: () -> Unit,
@@ -58,9 +62,7 @@ fun ReviewContent(
                 onClickItem = onClickNewsInfo,
             )
         }
-        ReviewMenu {
-            onClickMenu(it)
-        }
+        ReviewMenu(onClick = onClickMenu)
         notification(Modifier)
     }
 
@@ -83,7 +85,7 @@ fun ReviewContent(
         ReviewSection(maxWidth = 1160.dp) {
             HorizontalDivider(modifier = Modifier.padding(10.dp))
             ReviewPhotoAlbums(photoAlbums, photoAlbumsLoading, photoAlbumsFailed,
-                onClickPhotoAlbum, { onClickMenu(3) }, onRetryPhotoAlbums)
+                onClickPhotoAlbum, { onClickMenu(ReviewDestination.Albums) }, onRetryPhotoAlbums)
         }
     }
     if (actual.isNotEmpty()) {
@@ -102,10 +104,16 @@ fun ReviewContent(
             HorizontalDivider(modifier = Modifier.padding(10.dp))
             SocialNetwork(onClickVk = onClickVk, onClickTelegram = onClickTelegram)
         }
-        ReviewSection(maxWidth = 1160.dp) {
-            HorizontalDivider(modifier = Modifier.padding(10.dp))
-            ArchiveStarts(starts = archive) {
-                onClickStart(it)
+        if (archive.isNotEmpty() || archiveOffset != null) {
+            ReviewSection(maxWidth = 1160.dp) {
+                HorizontalDivider(modifier = Modifier.padding(10.dp))
+                ArchiveStarts(
+                    starts = archive,
+                    nextOffset = archiveOffset,
+                    failed = archiveFailed,
+                    loadPage = loadArchive,
+                    onClick = onClickStart,
+                )
             }
         }
         if (merchProducts.isNotEmpty()) {

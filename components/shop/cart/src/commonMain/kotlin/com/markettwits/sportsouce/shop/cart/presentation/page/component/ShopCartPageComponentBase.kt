@@ -13,7 +13,7 @@ class ShopCartPageComponentBase(
     private val shopItemCart: ShopItemCart?
 ) : ShopCartPageComponent, ComponentContext by componentContext {
 
-    private val store = instanceKeeper.getOrCreate { storeFactory.create(shopItemCart) }
+    private val store = instanceKeeper.getOrCreate(ShopCartPageComponentBase::class) { storeFactory.create(shopItemCart) }
 
     override val state: StateFlow<ShopCartPageComponent.State>
         get() = store.state

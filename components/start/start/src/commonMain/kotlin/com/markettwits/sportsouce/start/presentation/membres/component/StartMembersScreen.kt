@@ -12,7 +12,8 @@ interface StartMembersScreen {
     val state: StateFlow<StartMembersStore.State>
 
     fun handleTextFiled(value: String)
-    fun removeSelectedFilter(title: String)
+    fun removeSelectedFilter(section: String, title: String)
     fun openFilter()
+    fun retryLegacyMembers() = Unit
     fun back()
 }

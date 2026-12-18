@@ -18,6 +18,33 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuestWelcomeContentLifecycleTest {
+    @Test fun leavingTheProfileTabAdvancesOnceButSignInAndBackgroundingPreserveThePhoto() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val lifecycle = LifecycleRegistry()
+        try {
+            var visits = 0
+            val component = guestComponent(lifecycle, object : GuestWelcomeRepository {
+                override suspend fun cachedContent() = GuestWelcomeContent.Local.copy(id = "photo-${++visits}")
+                override suspend fun refresh() = Unit
+            })
+            fun photo() = (component.state.value as UnAuthorizedProfileUiState.Error).welcome.id
+            lifecycle.resume(); runCurrent()
+            assertEquals("photo-1", photo())
+            component.signIn()
+            lifecycle.stop(); lifecycle.resume(); runCurrent()
+            assertEquals("photo-1", photo())
+            lifecycle.stop(); component.onTabHidden(); runCurrent()
+            assertEquals(1, visits)
+            lifecycle.resume(); runCurrent()
+            assertEquals("photo-2", photo())
+            lifecycle.stop(); lifecycle.resume(); runCurrent()
+            assertEquals("photo-2", photo())
+        } finally {
+            lifecycle.destroy()
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test fun firstDownloadAppearsOnTheOpenScreenAndSurvivesReturningFromSignIn() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val lifecycle = LifecycleRegistry()

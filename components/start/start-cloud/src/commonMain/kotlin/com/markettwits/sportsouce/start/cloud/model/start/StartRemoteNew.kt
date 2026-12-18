@@ -22,6 +22,10 @@ data class StartRemoteNew(
     val averageRoadScore: String? = null,
     @SerialName("averageTeamScore")
     val averageTeamScore: String? = null,
+    @SerialName("criteria_list")
+    val reviewCriteria: List<ReviewCriterionRemote>? = null,
+    val averageCriteriaScores: List<AverageCriterionScoreRemote>? = null,
+    val reviewsCount: Int? = null,
     @SerialName("condition_short")
     val conditionShort: String?,
     @SerialName("coordinates")
@@ -93,3 +97,9 @@ data class StartRemoteNew(
         }
     }
 }
+
+@Serializable
+data class ReviewCriterionRemote(val title: String = "", val description: String? = null)
+
+@Serializable
+data class AverageCriterionScoreRemote(val title: String = "", val averageScore: Double? = null)

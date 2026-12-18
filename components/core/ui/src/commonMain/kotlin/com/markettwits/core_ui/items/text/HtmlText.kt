@@ -29,10 +29,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.shimmer
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
-import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /**
@@ -70,13 +70,17 @@ fun HtmlText(
     overflow: TextOverflow = TextOverflow.Visible,
     showImages: Boolean = maxLines == Int.MAX_VALUE,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
+    showLinks: Boolean = true,
+    useHtmlFontWeight: Boolean = true,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val normalizedText = remember(text) { normalizeHtml(text) }
     val cleanedText = remember(normalizedText) {
         removeColorStylesFromHtml(removeImgTagsFromHtml(normalizedText))
     }
-    val images = remember(normalizedText) { extractImageUrlsFromHtml(normalizedText) }
+    val images = remember(normalizedText, showImages) {
+        if (showImages) extractImageUrlsFromHtml(normalizedText) else emptyList()
+    }
     val imageAnchors = remember(images) { List(images.size) { PhotoTransitionAnchor() } }
     var selectedImageIndex by remember(images) { mutableStateOf<Int?>(null) }
 
@@ -85,7 +89,7 @@ fun HtmlText(
     val document = rememberHtmlDocument(cleanedText, linkColor, style.merge(TextStyle(
         fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
         letterSpacing = letterSpacing, lineHeight = lineHeight,
-    )))
+    )), showLinks, useHtmlFontWeight)
     var accessibilityLayout by remember(document) { mutableStateOf<TextLayoutResult?>(null) }
     val textModifier = Modifier.fillMaxWidth().semantics {
         getTextLayoutResult { results ->
@@ -170,6 +174,7 @@ private fun TextLayoutResult.withRenderedCharacterBounds(): TextLayoutResult {
         density = input.density,
         layoutDirection = input.layoutDirection,
         fontFamilyResolver = input.fontFamilyResolver,
+        defaultLocaleList = input.defaultLocaleList,
         constraints = input.constraints,
     ))
 }
@@ -187,30 +192,18 @@ private fun ColumnScope.HtmlTextImages(
     images.forEachIndexed { index, imageUrl ->
         val anchor = transitionAnchors[index]
         SubcomposeAsyncImage(
-            model = imageUrl,
+            model = imageRequestCrossfade(imageUrl),
             contentDescription = "Изображение ${index + 1} из ${images.size}",
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(Shapes.medium)
-                .then(anchor.modifier(Shapes.medium, ContentScale.FillWidth))
+                .clip(SauceShapes.field)
+                .then(anchor.modifier(SauceShapes.field, ContentScale.FillWidth))
                 .clickable(role = Role.Button, onClickLabel = "Открыть изображение") { onClickImage(index) },
             onSuccess = { anchor.updatePainter(it.painter) },
+            onError = { anchor.updatePainter(null) },
             loading = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .shimmer(
-                            tiltAngle = 30,
-                            gradientColors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.1f),
-                                Color.Transparent,
-                            )
-                        )
-                        .background(MaterialTheme.colorScheme.primary)
-                )
+                Box(Modifier.fillMaxWidth().height(200.dp).background(SauceTheme.colors.surfaceSubtle))
             },
             success = {
                 SubcomposeAsyncImageContent()

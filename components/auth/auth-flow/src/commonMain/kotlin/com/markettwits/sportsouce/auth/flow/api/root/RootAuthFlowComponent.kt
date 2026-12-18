@@ -23,7 +23,7 @@ interface RootAuthFlowComponent : BackHandlerOwner {
         data object SignUp : Config
 
         @Serializable
-        data object ForgotPassword : Config
+        data class ForgotPassword(val email: String = "") : Config
     }
 
     sealed interface Child {

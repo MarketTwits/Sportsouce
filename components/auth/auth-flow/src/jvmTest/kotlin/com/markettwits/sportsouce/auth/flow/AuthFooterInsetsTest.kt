@@ -25,7 +25,7 @@ class AuthFooterInsetsTest {
                     Box(Modifier.fillMaxSize().padding(parentPadding).consumeWindowInsets(parentPadding)) {
                         AuthAlreadySomeActionBox(
                             modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { footerBounds = it.boundsInRoot() },
-                            onClick = { clicks++ }, actionText = "Зарегистрироваться", descriptionText = "Ещё нет аккаунт ?",
+                            onClick = { clicks++ }, actionText = "Зарегистрироваться", descriptionText = "Ещё нет аккаунта?",
                             windowInsets = WindowInsets(bottom = navigationBottom.dp),
                         )
                     }
@@ -54,7 +54,7 @@ class AuthFooterInsetsTest {
                 assertTrue(action().boundsInRoot.bottom <= 976f)
                 var target = action()
                 while (!target.config.contains(SemanticsActions.OnClick)) target = target.parent!!
-                target.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(target.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, clicks)
                 navigationBottom = 0
                 settle()

@@ -33,9 +33,21 @@ def check_tag(repo, tag, source_sha):
     if ref is not None:
         commit = json.loads(gh("api", f"repos/{repo}/commits/{tag}"))
         if commit["sha"] != source_sha:
-            raise RuntimeError("Existing tag points to a different commit")
+            raise RuntimeError(f"Tag {tag} points to a different commit. Increase versionCode in gradle/libs.versions.toml.")
         return True
     return False
+
+
+def check_release_order(repo, tag):
+    response = gh("api", f"repos/{repo}/releases/latest", missing_ok=True)
+    if response is None:
+        return
+    latest = json.loads(response)["tag_name"]
+    match = re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+\.([1-9][0-9]*)", latest)
+    if not match:
+        raise RuntimeError(f"Cannot determine the build code of latest GitHub Release {latest}")
+    if tag != latest and int(tag.rsplit(".", 1)[1]) <= int(match[1]):
+        raise RuntimeError(f"Release {tag} must have a higher versionCode than {latest}. Update gradle/libs.versions.toml.")
 
 
 def validate_draft(release, source_sha):
@@ -113,6 +125,7 @@ def publish(repo, tag, source_sha, title, notes, assets):
     if release is not None and not release["draft"]:
         verify_published_release(repo, tag, source_sha, release, assets)
         return
+    check_release_order(repo, tag)
     if release is None:
         release = json.loads(gh(
             "api", "--method", "POST", f"repos/{repo}/releases",
@@ -154,10 +167,20 @@ def publish(repo, tag, source_sha, title, notes, assets):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("assets", nargs="+")
+    parser.add_argument("--check-version", action="store_true", help="Check the requested release against GitHub without publishing")
+    parser.add_argument("assets", nargs="*")
     args = parser.parse_args()
-    publish(os.environ["GH_REPO"], os.environ["RELEASE_TAG"], os.environ["GITHUB_SHA"],
-            os.environ["RELEASE_NAME"], os.environ["RELEASE_NOTES"], args.assets)
+    repo, tag, sha = (os.environ[key] for key in ("GH_REPO", "RELEASE_TAG", "GITHUB_SHA"))
+    if args.check_version:
+        try:
+            check_tag(repo, tag, sha)
+            check_release_order(repo, tag)
+        except (RuntimeError, ValueError) as error:
+            raise SystemExit(str(error)) from error
+    else:
+        if not args.assets:
+            parser.error("Provide the release assets to publish")
+        publish(repo, tag, sha, os.environ["RELEASE_NAME"], os.environ["RELEASE_NOTES"], args.assets)
 
 
 if __name__ == "__main__":

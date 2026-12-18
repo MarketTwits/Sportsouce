@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.profile.members.member_add_edit.presentation.
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,27 +32,31 @@ fun ImprovedEditMemberContent(
     onRetryTeams: () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
-    val next = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) })
     val keyboard = KeyboardOptions(imeAction = ImeAction.Next)
     Column(modifier.padding(SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
         MemberFormSection("Личные данные") {
             OutlinedTextFieldBase(label = "Имя", value = member.name, isEnabled = enabled,
-                keyboardOptions = keyboard, keyboardActions = next, onValueChange = { onMemberChange(member.copy(name = it)) })
+                placeholder = { Text(PersonFieldHints.Name) }, inputTransformation = PersonNameInput,
+                keyboardOptions = keyboard, onKeyboardAction = { focus.moveFocus(FocusDirection.Down) }, onValueChange = { onMemberChange(member.copy(name = it)) })
             OutlinedTextFieldBase(label = "Фамилия", value = member.surname, isEnabled = enabled,
-                keyboardOptions = keyboard, keyboardActions = next, onValueChange = { onMemberChange(member.copy(surname = it)) })
+                placeholder = { Text(PersonFieldHints.Surname) }, inputTransformation = PersonNameInput,
+                keyboardOptions = keyboard, onKeyboardAction = { focus.moveFocus(FocusDirection.Down) }, onValueChange = { onMemberChange(member.copy(surname = it)) })
             CalendarTextFiled(enabled = enabled, value = member.birthday, textFiled = {
                 OutlinedTextFieldBase(modifier = it, label = "Дата рождения", value = member.birthday,
+                    placeholder = { Text(PersonFieldHints.Birthday) },
                     readOnly = true, isEnabled = enabled, onValueChange = {})
             }, onValueChanged = { onMemberChange(member.copy(birthday = it)) })
             DropDownSpinner(selectedItem = member.gender, itemList = listOf("Мужской", "Женский"), enabled = enabled,
                 onItemSelected = { _, value -> onMemberChange(member.copy(gender = value)) }, textFiled = {
-                    OutlinedTextFieldBase(label = "Пол", value = member.gender, readOnly = true, onValueChange = {})
+                    OutlinedTextFieldBase(label = "Пол", value = member.gender,
+                        placeholder = { Text(PersonFieldHints.Sex) }, readOnly = true, onValueChange = {})
                 })
         }
         MemberFormSection("Регистрация") {
             DropDownSpinner(selectedItem = member.type, itemList = MemberRelationship.optionsFor(member.type), enabled = enabled,
                 onItemSelected = { _, value -> onMemberChange(member.copy(type = value)) }, textFiled = {
-                    OutlinedTextFieldBase(label = "Кем вам приходится участник?", value = member.type, readOnly = true, onValueChange = {})
+                    OutlinedTextFieldBase(label = "Кем вам приходится участник?", value = member.type,
+                        placeholder = { Text("Выберите вариант") }, readOnly = true, onValueChange = {})
                 })
             TeamField(value = member.team, teams = teams, enabled = enabled,
                 onValueChanged = { onMemberChange(member.copy(team = it)) })
@@ -73,9 +76,12 @@ fun ImprovedEditMemberContent(
         }
         if (!member.child) MemberFormSection("Контакты") {
             OutlinePhoneTextFiled(label = "Телефон (необязательно)", value = member.phone, isEnabled = enabled,
-                keyboardOptions = keyboard.copy(keyboardType = KeyboardType.Phone), keyboardActions = next,
+                placeholder = PersonFieldHints.Phone,
+                keyboardOptions = keyboard.copy(keyboardType = KeyboardType.Phone),
+                onKeyboardAction = { focus.moveFocus(FocusDirection.Down) },
                 onValueChange = { onMemberChange(member.copy(phone = it)) })
             OutlinedTextFieldBase(label = "Email (необязательно)", value = member.email, isEnabled = enabled,
+                placeholder = { Text(PersonFieldHints.Email) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                 onValueChange = { onMemberChange(member.copy(email = it)) })
         }
@@ -98,6 +104,6 @@ private fun TeamField(value: String, teams: List<Team>, enabled: Boolean, onValu
     val options = listOf(personal) + teams.map { it.name }.filter { it != "Лично" }.distinct().sorted() +
         listOf(value).filter { it.isNotBlank() && it != "Лично" && teams.none { team -> team.name == it } }
     ItemsTextFiledDialog(label = "Команда", value = if (value == "Лично") personal else value,
-        items = options.distinct(), enabled = enabled,
+        items = options.distinct(), enabled = enabled, placeholder = PersonFieldHints.Team,
         onValueChanged = { onValueChanged(if (it == personal) "Лично" else it) })
 }

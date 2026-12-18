@@ -30,6 +30,35 @@ data class PhotoTransitionSource(
 
 internal data class PhotoTransitionGeometry(val clip: Rect, val image: Rect, val cornerRadius: Float)
 
+private fun croppedImageRect(
+    source: Rect, imageSize: Size, contentScale: ContentScale, alignment: Alignment, layoutDirection: LayoutDirection,
+): Rect {
+    val scale = contentScale.computeScaleFactor(imageSize, source.size)
+    val previewSize = Size(imageSize.width * scale.scaleX, imageSize.height * scale.scaleY)
+    val previewOffset = if (alignment == Alignment.Center) {
+        Offset((source.width - previewSize.width) / 2, (source.height - previewSize.height) / 2)
+    } else {
+        val offset = alignment.align(
+            IntSize(previewSize.width.roundToInt(), previewSize.height.roundToInt()),
+            IntSize(source.width.roundToInt(), source.height.roundToInt()),
+            layoutDirection,
+        )
+        Offset(offset.x.toFloat(), offset.y.toFloat())
+    }
+    return Rect(source.topLeft + previewOffset, previewSize)
+}
+
+internal fun posterGeometry(from: PhotoTransitionSource, to: PhotoTransitionSource, progress: Float): PhotoTransitionGeometry {
+    val p = progress.coerceIn(0f, 1f)
+    val size = from.painter.intrinsicSize
+    fun PhotoTransitionSource.crop() = croppedImageRect(bounds, size, contentScale, alignment, layoutDirection)
+    return PhotoTransitionGeometry(
+        clip = lerp(from.bounds, to.bounds, p),
+        image = lerp(from.crop(), to.crop(), p),
+        cornerRadius = androidx.compose.ui.util.lerp(from.cornerRadiusPx, to.cornerRadiusPx, p),
+    )
+}
+
 /** Interpolate the crop as well as its bounds: a square thumbnail reveals the original aspect ratio. */
 internal fun photoTransitionGeometry(
     source: Rect,
@@ -44,19 +73,7 @@ internal fun photoTransitionGeometry(
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
 ): PhotoTransitionGeometry {
     val p = progress.coerceIn(0f, 1f)
-    val scale = contentScale.computeScaleFactor(imageSize, source.size)
-    val previewSize = Size(imageSize.width * scale.scaleX, imageSize.height * scale.scaleY)
-    val previewOffset = if (alignment == Alignment.Center) {
-        Offset((source.width - previewSize.width) / 2, (source.height - previewSize.height) / 2)
-    } else {
-        val offset = alignment.align(
-            IntSize(previewSize.width.roundToInt(), previewSize.height.roundToInt()),
-            IntSize(source.width.roundToInt(), source.height.roundToInt()),
-            layoutDirection,
-        )
-        Offset(offset.x.toFloat(), offset.y.toFloat())
-    }
-    val preview = Rect(source.topLeft + previewOffset, previewSize)
+    val preview = croppedImageRect(source, imageSize, contentScale, alignment, layoutDirection)
     val fit = min(viewport.width / imageSize.width, viewport.height / imageSize.height) * viewerScale
     val destinationSize = imageSize * fit
     val center = Offset(viewport.width / 2, viewport.height / 2) + viewerOffset
@@ -73,7 +90,6 @@ internal fun PhotoSharedTransition(source: PhotoTransitionSource, progress: Floa
             source.bounds.translate(-windowOrigin), intrinsic, size, progress, source.cornerRadiusPx, viewerOffset, viewerScale,
             source.contentScale, source.alignment, source.layoutDirection,
         )
-        val path = Path().apply { addRoundRect(RoundRect(geometry.clip, CornerRadius(geometry.cornerRadius))) }
         val remaining = 1f - progress.coerceIn(0f, 1f)
         val visible = Rect(
             geometry.clip.left + (source.visibleBounds.left - source.bounds.left) * remaining,
@@ -81,11 +97,18 @@ internal fun PhotoSharedTransition(source: PhotoTransitionSource, progress: Floa
             geometry.clip.right + (source.visibleBounds.right - source.bounds.right) * remaining,
             geometry.clip.bottom + (source.visibleBounds.bottom - source.bounds.bottom) * remaining,
         )
-        clipRect(visible.left, visible.top, visible.right, visible.bottom) {
-            clipPath(path) {
-                translate(geometry.image.left, geometry.image.top) {
-                    with(source.painter) { draw(geometry.image.size) }
-                }
+        drawPhoto(source.painter, geometry, visible)
+    }
+}
+
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPhoto(
+    painter: Painter, geometry: PhotoTransitionGeometry, visible: Rect,
+) {
+    val path = Path().apply { addRoundRect(RoundRect(geometry.clip, CornerRadius(geometry.cornerRadius))) }
+    clipRect(visible.left, visible.top, visible.right, visible.bottom) {
+        clipPath(path) {
+            translate(geometry.image.left, geometry.image.top) {
+                with(painter) { draw(geometry.image.size) }
             }
         }
     }

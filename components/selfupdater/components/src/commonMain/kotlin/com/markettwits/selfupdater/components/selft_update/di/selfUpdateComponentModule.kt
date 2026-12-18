@@ -9,14 +9,16 @@ import com.markettwits.selfupdater.thirdparty.api.selfUpdaterThirdPartyModule
 import com.markettwits.selfupdater.thirdparty.github.di.thirdPartyGitHubModule
 import com.markettwits.sportsouce.inappnotification.api.InAppNotificationStorage
 import com.markettwits.sportsouce.inappnotification.impl.storage.InAppNotificationStorageImpl
+import com.markettwits.version.ApplicationVersionManager
+import com.markettwits.version.applicationVersionModule
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val selfUpdateComponentModule = module {
-    includes(thirdPartyGitHubModule, selfUpdaterThirdPartyModule)
+    includes(thirdPartyGitHubModule, selfUpdaterThirdPartyModule, applicationVersionModule)
     single<InAppNotificationStorage> { InAppNotificationStorageImpl() }
     singleOf(::SelfUpdaterApiImpl) bind SelfUpdaterApi::class
     singleOf(::DefaultStoreFactory) bind StoreFactory::class
-    singleOf(::SelfUpdateStoreFactory)
+    single { SelfUpdateStoreFactory(get(), get(), get<ApplicationVersionManager>().currentDistribution()) }
 }

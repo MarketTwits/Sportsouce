@@ -17,6 +17,7 @@ import com.markettwits.core_ui.items.event.consumed
 import com.markettwits.core_ui.items.event.triggered
 import com.markettwits.core_ui.items.extensions.isLooseUrl
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
+import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Distance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
 import com.markettwits.sportsouce.start.domain.StartItem
@@ -24,8 +25,7 @@ import com.markettwits.sportsouce.start.domain.StartParticipantInfo
 import com.markettwits.sportsouce.start.domain.StartRefundRules
 import com.markettwits.sportsouce.start.domain.StartRepository
 import com.markettwits.sportsouce.start.domain.mapper.StartsListItemToStartItemMapper
-import com.markettwits.sportsouce.start.domain.requiresStartSignIn
-import com.markettwits.sportsouce.start.presentation.membres.models.StartMembersUi
+import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.component.StartScreenInput
@@ -33,8 +33,9 @@ import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStor
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStore.Label.*
 import com.markettwits.sportsouce.start.presentation.start.store.StartScreenStoreFactory.Msg.TriggerEvent
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
-import kotlinx.coroutines.Job
+import com.markettwits.sportsouce.starts.common.domain.startWebsiteUrl
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -51,7 +52,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data class OnClickFullAlbum(val album: StartItem.Album) : Intent
         data object OnConsumedEvent : Intent
         data object OnClickShare : Intent
-        data class OnClickMembers(val members: List<StartMembersUi>) : Intent
+        data class OnClickMembers(val distance: MembersDistance? = null) : Intent
         data class OnClickUrl(val url: String) : Intent
         data class OnClickPhone(val url: String) : Intent
         data class OnClickStartRecommended(val startId: StartsListItem) : Intent
@@ -97,7 +98,7 @@ interface StartScreenStore : Store<Intent, State, Label> {
         data object OnClickBack : Label
         data class OnClickRelatedStarts(val startId: Int, val relatedStarts: List<StartsListItem>) : Label
         data class OnApplyStartId(val startId: Int) : Label
-        data class OnClickMembers(val startId: Int, val members: List<StartMembersUi>) : Label
+        data class OnClickMembers(val startId: Int, val isLegacy: Boolean, val distance: MembersDistance? = null) : Label
         data class OnClickMembersResult(val startId: Int, val members: List<MemberResult>) : Label
         data class OnClickStartRecommended(val start: StartsListItem) : Label
         data class OnClickFullAlbum(val images: List<String>, val albumId: Int) : Label
@@ -178,7 +179,7 @@ class StartScreenStoreFactory(
 
                 is Intent.OnClickMembers -> {
                     state().startItem?.let { startItem ->
-                        publish(OnClickMembers(startItem.id, intent.members))
+                        publish(OnClickMembers(startItem.id, startItem.legacy != null, intent.distance))
                     }
                 }
 
@@ -200,7 +201,7 @@ class StartScreenStoreFactory(
                 is Intent.OnClickRegistration -> {
                     val currentState = state()
                     if (currentState.isLoading || currentState.isPartialData || currentState.error != null) return
-                    currentState.startItem?.let { startItem ->
+                    currentState.startItem?.takeIf { it.legacy == null }?.let { startItem ->
                         when {
                             startItem.isExternalLinkRegistration() -> {
                                 intentAction.openWebPage(startItem.regLink)
@@ -236,10 +237,9 @@ class StartScreenStoreFactory(
                 is Intent.OnClickStartRecommended -> publish(OnClickStartRecommended(intent.startId))
 
                 is Intent.OnClickShare -> {
-                    val path = state().startItem?.let { startItem ->
-                        startItem.slug.ifEmpty { startItem.id.toString() }
+                    state().startItem?.let { item ->
+                        intentAction.sharePlainText(startWebsiteUrl(item.id, item.slug))
                     }
-                    intentAction.sharePlainText("https://sportsauce.ru/starts/$path")
                 }
 
                 is Intent.OpenStartCommentsScreen -> {
@@ -256,10 +256,10 @@ class StartScreenStoreFactory(
                     }
                 }
                 Intent.OnRetryRefundRules -> if (refundRulesJob?.isActive != true) {
-                    state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getRefundRules)
+                    state().startItem?.takeUnless { state().isPartialData || it.legacy != null }?.id?.let(::getRefundRules)
                 }
                 Intent.OnRetryParticipantInfo -> if (participantInfoJob?.isActive != true) {
-                    state().startItem?.takeUnless { state().isPartialData }?.id?.let(::getParticipantInfo)
+                    state().startItem?.takeUnless { state().isPartialData || it.legacy != null }?.id?.let(::getParticipantInfo)
                 }
                 Intent.OnRetryArchive -> if (!state().archiveLoading) getArchiveStarts(state().startItem?.startArchive)
 
@@ -315,15 +315,17 @@ class StartScreenStoreFactory(
                         state().startItem?.id?.let(::getFavoriteStatus)
                     },
                     onSuccess = { startItem ->
-                        publish(OnApplyStartId(startItem.id))
+                        if (startItem.legacy == null) publish(OnApplyStartId(startItem.id))
                         dispatch(Msg.StartInfoSuccess(startItem))
                         if (knownId == null) launch { getRecommendedStarts(startItem.id) }
                         getFavoriteStatus(startItem.id)
-                        handleReRegistrationIfNeeded(startInput, startItem)
                         getSeriesStarts(startItem.startSeries)
                         getArchiveStarts(startItem.startArchive)
-                        getRefundRules(startItem.id)
-                        getParticipantInfo(startItem.id)
+                        if (startItem.legacy == null) {
+                            handleReRegistrationIfNeeded(startInput, startItem)
+                            getRefundRules(startItem.id)
+                            getParticipantInfo(startItem.id)
+                        }
                     }
                 )
             }
@@ -340,7 +342,7 @@ class StartScreenStoreFactory(
                     dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(it)))
                 }.onFailure {
                     if (it is CancellationException) throw it
-                    val needsSignIn = it.requiresStartSignIn()
+                    val needsSignIn = it.requiresSignIn()
                     dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(favorite.isFavorite && !needsSignIn)))
                     val message = when {
                         !needsSignIn -> it.mapToSauceError().mapToString()
@@ -359,7 +361,7 @@ class StartScreenStoreFactory(
             favoriteJob = scope.launch {
                 val actual = service.isStartInFavorite(startId.toString()).getOrElse {
                     if (it is CancellationException) throw it
-                    previous && !it.requiresStartSignIn()
+                    previous && !it.requiresSignIn()
                 }
                 dispatch(Msg.StartFavoriteUpdated(StartFavoriteState.Default(actual)))
             }
@@ -476,7 +478,9 @@ class StartScreenStoreFactory(
 
     private object ReducerImpl : Reducer<State, Msg> {
         override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.CommentsUpdated -> copy(startItem = startItem?.copy(commentsRemote = msg.comments))
+            is Msg.CommentsUpdated -> copy(startItem = startItem?.let {
+                it.copy(commentsRemote = msg.comments, reviewState = msg.comments.reviewSummary ?: it.reviewState)
+            })
             is Msg.Loading -> copy(
                 isLoading = true,
                 error = null

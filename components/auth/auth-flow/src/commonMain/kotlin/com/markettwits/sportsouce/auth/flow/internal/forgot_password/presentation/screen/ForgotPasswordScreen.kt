@@ -1,54 +1,27 @@
 package com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.screen
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.*
 import com.markettwits.core_ui.items.event.EventEffect
-import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
+import com.markettwits.sportsouce.auth.flow.internal.common.AuthScaffold
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.component.ForgotPasswordComponent
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.components.ForgotPasswordContent
-import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.store.ForgotPasswordStore
+import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.store.ForgotPasswordStore.Intent
 
 @Composable
 internal fun ForgotPasswordScreen(component: ForgotPasswordComponent) {
     val state by component.state.collectAsState()
-    val snackBarHostState = remember { SnackbarHostState() }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SauceSnackbarHost(snackBarHostState) }
-    ) {
-        ForgotPasswordContent(
-            modifier = Modifier
-                .padding(top = it.calculateTopPadding())
-                .padding(10.dp),
-            email = state.email,
-            isLoading = state.isLoading,
-            onClickRecover = {
-                component.obtainEvent(ForgotPasswordStore.Intent.OnClickReset)
-            },
-            onValueChanged = {
-                component.obtainEvent(ForgotPasswordStore.Intent.OnValueChange(it))
-            },
-            onClickConsume = {
-                component.obtainEvent(ForgotPasswordStore.Intent.OnClickBack)
-            }
-        )
-        EventEffect(
-            event = state.event,
-            onConsumed = {
-                component.obtainEvent(ForgotPasswordStore.Intent.OnConsumedEvent)
-            },
-        ) {
-            snackBarHostState.showSauceSnackbar(it)
-        }
+    val snackbar = remember { SnackbarHostState() }
+    EventEffect(event = state.event, onConsumed = { component.obtainEvent(Intent.OnConsumedEvent) }) {
+        snackbar.showSauceSnackbar(it)
     }
-
-
+    AuthScaffold(
+        title = "Восстановление",
+        snackbar = snackbar,
+        page = state.sent,
+        onBack = { component.obtainEvent(Intent.OnClickBack) },
+    ) {
+        ForgotPasswordContent(state, component::obtainEvent)
+    }
 }

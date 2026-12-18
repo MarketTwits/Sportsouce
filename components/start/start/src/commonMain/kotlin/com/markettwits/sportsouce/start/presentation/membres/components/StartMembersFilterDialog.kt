@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -23,11 +23,7 @@ fun StartMembersFilterDialog(component: StartMembersScreenComponent) {
         MembersFilterContent(
             groups = state.selectedFiltersUi,
             onToggle = component::toggleFilter,
-            onClear = {
-                component.updateFilter(state.selectedFiltersUi.map { group ->
-                    if (group.title == "Пол" || group.title == "Дистанция") group.copy(items = group.items.map { MembersFilterItem.Base(it.title) }) else group
-                })
-            },
+            onClear = { component.updateFilter(state.filtersUi) },
         )
     }
 }
@@ -35,16 +31,15 @@ fun StartMembersFilterDialog(component: StartMembersScreenComponent) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MembersFilterContent(groups: List<MembersFilterGroup>, onToggle: (String, String) -> Unit, onClear: () -> Unit) {
-    val visibleGroups = groups.filter { it.title == "Дистанция" || it.title == "Пол" }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        if (visibleGroups.any { group -> group.items.any { it is MembersFilterItem.Selected } }) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large).padding(bottom = SauceSpacing.large)) {
+        if (groups.any { group -> group.items.any { it is MembersFilterItem.Selected } }) {
             SauceButton("Сбросить фильтры", onClear, variant = SauceButtonVariant.Text, fillWidth = false)
         }
-        LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            visibleGroups.forEach { group ->
+        LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(SauceSpacing.large)) {
+            groups.forEach { group ->
                 item(key = group.title) {
                     StartListFilterSection(group.title) {
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                             group.items.forEach { item ->
                                 FilterChipBase(selected = item is MembersFilterItem.Selected,
                                     onClick = { onToggle(group.title, item.title) }, label = item.title)

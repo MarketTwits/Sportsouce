@@ -59,6 +59,8 @@ internal fun AlbumScrollbar(
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    canPullAtStart: Boolean = true,
+    canPullAtEnd: Boolean = true,
 ) {
     val requests = remember(grid) { Channel<AlbumScrollRequest>(Channel.CONFLATED) }
     var dragging by remember(grid) { mutableStateOf(false) }
@@ -80,7 +82,12 @@ internal fun AlbumScrollbar(
         // Adopt the real boundary while the finger is still held, without requiring another move.
         if (dragging) {
             val maxOffset = (currentLayout.contentHeight - currentViewport).coerceAtLeast(0f)
-            overscroll.pullFromScrollbar(lastTarget.coerceIn(0f, maxOffset) - lastTarget)
+            val overflow = lastTarget.coerceIn(0f, maxOffset) - lastTarget
+            overscroll.pullFromScrollbar(when {
+                overflow > 0f && canPullAtStart -> overflow
+                overflow < 0f && canPullAtEnd -> overflow
+                else -> 0f
+            })
         }
     }
     LaunchedEffect(grid) {

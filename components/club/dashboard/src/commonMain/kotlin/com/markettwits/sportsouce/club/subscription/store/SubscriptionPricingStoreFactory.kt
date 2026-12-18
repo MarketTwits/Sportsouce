@@ -21,7 +21,7 @@ class SubscriptionPricingStoreFactory(
         return object : SubscriptionPricingStore,
             Store<SubscriptionPricingStore.Intent, SubscriptionPricingStore.State, SubscriptionPricingStore.Label> by storeFactory.create(
                 name = "SubscriptionPricingStore",
-                initialState = SubscriptionPricingStore.State(),
+                initialState = SubscriptionPricingStore.State(hasSubscriptionCovers = clubRepository.hasSubscriptionCovers),
                 bootstrapper = BootstrapperImpl(),
                 executorFactory = { ExecutorImpl(clubRepository) },
                 reducer = ReducerImpl
@@ -72,7 +72,7 @@ class SubscriptionPricingStoreFactory(
 
                 is SubscriptionPricingStore.Intent.UpdateMonthCount -> {
                     val subscription = state().subscriptions.flatMap { it.subscription }.firstOrNull { it.id == intent.subscriptionId } ?: return
-                    if (state().isLoading || state().priceCalculations[intent.subscriptionId.toString()]?.isLoading == true ||
+                    if (!subscription.canRegister || state().isLoading || state().priceCalculations[intent.subscriptionId.toString()]?.isLoading == true ||
                         intent.monthCount !in 1..subscription.maxAmount) return
                     dispatch(SubscriptionPricingStore.Message.PriceCalculationStarted(intent.subscriptionId))
                     scope.launch {
@@ -107,13 +107,14 @@ class SubscriptionPricingStoreFactory(
                 is SubscriptionPricingStore.Intent.OnClickSubscribe -> {
                     val subscription = state().subscriptions.flatMap { it.subscription }.firstOrNull { it.id == intent.subscriptionId } ?: return
                     val calculation = state().priceCalculations[intent.subscriptionId.toString()]
-                    if (state().isLoading || calculation?.isLoading == true || calculation?.error != null) return
+                    if (!subscription.canRegister || state().isLoading || calculation?.isLoading == true || calculation?.error != null) return
                     publish(
                         SubscriptionPricingStore.Label.Registration(
                             RegistrationType.Subscription(
                                 state().priceCalculations[intent.subscriptionId.toString()]?.monthCount ?: 1,
                                 intent.subscriptionId,
-                                subscription.name
+                                subscription.name,
+                                subscription.color,
                             )
                         )
                     )

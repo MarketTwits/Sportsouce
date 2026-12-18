@@ -7,13 +7,14 @@ kotlin {
 
     android {
         namespace = "com.markettwits.start.start_cloud"
+        withHostTest {}
     }
 
     sourceSets{
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
-            implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+            implementation(libs.ktor.client.mock)
         }
         commonMain.dependencies {
             api(libs.ktor.client.json)

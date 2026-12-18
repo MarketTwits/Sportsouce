@@ -26,7 +26,7 @@ class RootStartsSearchComponentBase(
     }
     private val slotNavigation = SlotNavigation<RootStartsSearchComponent.ConfigSlot>()
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

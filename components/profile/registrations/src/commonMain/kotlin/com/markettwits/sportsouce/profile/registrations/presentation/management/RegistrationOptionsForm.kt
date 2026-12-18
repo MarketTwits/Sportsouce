@@ -1,12 +1,18 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.management
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceShapes
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -22,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
@@ -52,7 +58,7 @@ internal fun RegistrationOptionsForm(sheet: Sheet.Options, state: State, compone
         busy = busy,
         member = ::member,
         onPay = { component.submit(Command.PayOptions(sheet.order.id, it)) },
-        onPrivacy = { component.accept(Intent.OpenUrl("https://sportsauce.ru/confidentiality")) },
+        onPrivacy = { component.accept(Intent.OpenUrl(SportsauceRuntime.environment.websiteUrl("confidentiality"))) },
     )
 
     if (data.paidOptions.isNotEmpty()) OrderSectionHeading("Оплаченные опции")
@@ -150,12 +156,12 @@ internal fun RegistrationOptionsCheckout(
                 SauceActionRow(
                     title = "Добавить опции",
                     subtitle = if (selectedCount == 0) "Доступно: ${available.size}" else "Выбрано: $selectedCount",
-                    icon = Icons.Outlined.ShoppingBag,
+                    icon = SauceIcons.ShoppingBag,
                     onClick = { showAvailable = !showAvailable },
                     modifier = Modifier.semantics {
                         stateDescription = if (showAvailable) "Развёрнуто" else "Свёрнуто"
                     },
-                    trailingIcon = if (showAvailable) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    trailingIcon = if (showAvailable) SauceIcons.Collapse else SauceIcons.Expand,
                     contentPadding = PaddingValues(SauceSpacing.medium),
                 )
             }
@@ -280,11 +286,29 @@ private fun OptionImages(images: JsonElement?) {
         }
     }
     urls.forEach { url ->
-        AsyncImage(url, "Изображение опции", Modifier.fillMaxWidth().heightIn(max = 180.dp), contentScale = ContentScale.Fit)
+        RegistrationPreviewImage(url, "Изображение опции", Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight, max = 180.dp))
     }
 }
 
 private fun RegistrationOption.initialValue(): JsonElement? {
     val stored = currentValue?.get(answerKey)?.takeUnless { it == JsonNull } ?: return null
     return if (answerKey == "date" && stored is JsonPrimitive) JsonPrimitive(stored.content.take(10)) else stored
+}
+
+@Composable
+internal fun RegistrationPreviewImage(model: Any, description: String, modifier: Modifier) {
+    SubcomposeAsyncImage(
+        model = imageRequestCrossfade(model),
+        contentDescription = description,
+        modifier = modifier.clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle),
+        contentScale = ContentScale.Fit,
+        loading = {},
+        success = { SubcomposeAsyncImageContent() },
+        error = {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Icon(SauceIcons.PhotoOff, "Изображение недоступно",
+                    Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
+            }
+        },
+    )
 }

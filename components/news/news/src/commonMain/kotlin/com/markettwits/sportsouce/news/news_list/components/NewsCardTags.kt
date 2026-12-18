@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.news.common.model.NewsHashtag
 
 @Composable
@@ -36,7 +35,7 @@ fun NewsCardTags(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 text = "#${hashtag.name}",
                 color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.medium(),
+                style = MaterialTheme.typography.bodySmall,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

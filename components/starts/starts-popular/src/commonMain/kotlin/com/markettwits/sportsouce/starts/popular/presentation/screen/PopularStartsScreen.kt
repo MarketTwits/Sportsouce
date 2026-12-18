@@ -1,17 +1,25 @@
 package com.markettwits.sportsouce.starts.popular.presentation.screen
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.popular.presentation.component.StartsPopularComponent
+import com.markettwits.sportsouce.starts.popular.presentation.components.PopularStartsSkeleton
 import com.markettwits.sportsouce.starts.popular.presentation.components.StartsPopularContent
 import com.markettwits.sportsouce.starts.popular.presentation.store.StartsPopularStore
 
@@ -28,26 +36,57 @@ internal fun PopularStartsScreen(component: StartsPopularComponent) {
         }
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues)) {
-            if (state.starts.isNotEmpty()) {
-                StartsPopularContent(
-                    isRefreshing = state.isLoading && state.starts.isNotEmpty(),
-                    items = state.starts,
-                    onRefresh = {
-                        component.obtainEvent(StartsPopularStore.Intent.Retry)
-                    },
-                    onClick = {
-                        component.obtainEvent(StartsPopularStore.Intent.OnClickStart(it))
+            when {
+                state.isLoading && state.starts.isEmpty() -> {
+                    PopularStartsSkeleton()
+                }
+
+                state.error != null && state.starts.isEmpty() -> {
+                    state.error?.SauceErrorScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        onClickRetry = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
+                    )
+                }
+
+                state.starts.isEmpty() -> {
+                    SauceEmptyState(
+                        modifier = Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()),
+                        title = "Популярных стартов пока нет",
+                        description = "Список обновится, как только появятся старты с просмотрами.",
+                        illustration = SauceEmptyIllustration.Trail,
+                        primaryAction = SauceStateAction(
+                            label = "Обновить",
+                            onClick = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
+                        ),
+                    )
+                }
+
+                else -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        state.error?.takeUnless { state.isLoading }?.let { refreshError ->
+                            refreshError.SauceErrorNotice(
+                                modifier = Modifier.padding(
+                                    horizontal = SauceSpacing.large,
+                                    vertical = SauceSpacing.small,
+                                ),
+                                title = "Не удалось обновить популярные старты",
+                                onClickRetry = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
+                                compact = true,
+                            )
+                        }
+
+                        StartsPopularContent(
+                            isRefreshing = state.isLoading && state.starts.isNotEmpty(),
+                            items = state.starts,
+                            onRefresh = {
+                                component.obtainEvent(StartsPopularStore.Intent.Retry)
+                            },
+                            onClick = {
+                                component.obtainEvent(StartsPopularStore.Intent.OnClickStart(it))
+                            }
+                        )
                     }
-                )
-            }
-            state.error?.let {
-                it.SauceErrorScreen(
-                    modifier = Modifier.fillMaxSize(),
-                    onClickRetry = { component.obtainEvent(StartsPopularStore.Intent.Retry) },
-                )
-            }
-            if (state.isLoading) {
-                LoadingFullScreen()
+                }
             }
         }
     }

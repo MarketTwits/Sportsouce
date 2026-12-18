@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.start.register.presentation.registration.memb
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
@@ -36,6 +37,9 @@ fun MemberSelectMember(
             OutlinedTextFieldBase(
                 label = "Кого регистрируем",
                 value = selectedNameSurname,
+                placeholder = {
+                    Text(if (members.isEmpty()) "Заполните данные ниже" else "Выберите участника")
+                },
                 isEnabled = false,
                 onValueChange = {}
             )

@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.core.errors.api.throwable.SauceError
 import com.markettwits.sportsouce.club.info.domain.models.Schedule
 import com.markettwits.sportsouce.club.registration.domain.RegistrationType
+import kotlinx.datetime.LocalDate
 
 interface ScheduleStore : Store<ScheduleStore.Intent, ScheduleStore.State, ScheduleStore.Label> {
 
@@ -14,12 +15,14 @@ interface ScheduleStore : Store<ScheduleStore.Intent, ScheduleStore.State, Sched
         val allSchedules: List<Schedule> = emptyList(),
         val isLoading: Boolean = false,
         val error: SauceError? = null,
+        val hasDatedSchedule: Boolean = false,
     )
 
     sealed interface Intent {
         data object OnClickBack : Intent
         data class OnClickScheduleItem(val scheduleId: String, val scheduleName: String) : Intent
         data class OnClickWorkoutType(val workoutId: Int?) : Intent
+        data class ShowPeriod(val from: LocalDate, val to: LocalDate) : Intent
         data object RetryRequest : Intent
     }
 

@@ -1,5 +1,12 @@
 package com.markettwits.sportsouce.review.review.presentation.screen
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import com.markettwits.core_ui.items.theme.SauceMotion
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -55,6 +61,18 @@ fun ReviewScreen(
     }
 
     val colors = SauceTheme.colors
+    val hasContent = state.review.news.isNotEmpty() || state.review.actualStarts.isNotEmpty() ||
+        !state.review.products.isNullOrEmpty() || !state.review.merchProducts.isNullOrEmpty()
+    // The web tab already slides into place. Avoid a second animated layer over the whole feed.
+    val revealModifier = if (LocalWebRendering.current) Modifier else {
+        val reveal = remember { Animatable(if (hasContent) 1f else 0f) }
+        LaunchedEffect(hasContent) {
+            if (hasContent && reveal.value < 1f) {
+                reveal.animateTo(1f, tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing))
+            }
+        }
+        Modifier.graphicsLayer { alpha = if (hasContent) .45f + .55f * reveal.value else 1f }
+    }
     val scroll = rememberScrollState()
     val toolbarState = rememberCollapsingToolbarScaffoldState()
     var newsHeight by remember { mutableIntStateOf(0) }
@@ -65,21 +83,24 @@ fun ReviewScreen(
             if (newsHeight == 0) 0f else (1f - scroll.value.toFloat() / newsHeight).coerceIn(0f, 1f)
         }
     }
-    val glassTint = if (coverColor != Color.Unspecified || tint != colors.background) {
-        lerp(colors.surface, tint, carouselVisibility)
-    } else {
-        colors.surface
+    val scrimColor by remember(colors.background, tint) {
+        derivedStateOf { lerp(colors.background, tint, carouselVisibility) }
     }
+    val carouselActive by remember(scroll) { derivedStateOf { carouselVisibility > 0.5f } }
     val glassFadeDistance = with(LocalDensity.current) { 40.dp.toPx() }
 
+    val glassAlpha by remember(scroll, glassFadeDistance) {
+        derivedStateOf { (scroll.value / glassFadeDistance).coerceIn(0f, 1f) }
+    }
+
     CollapsingToolbarScaffold(
-        modifier = Modifier.drawBehind {
-            if (carouselVisibility > 0f && tint != colors.background) {
+        modifier = Modifier.fillMaxSize(),
+        toolbarBackdrop = {
+            if (scrimColor != colors.background) {
                 val toolbarBottom = (toolbarState.toolbarState.height + toolbarState.offsetY).coerceAtLeast(0)
                 drawRect(
                     Brush.verticalGradient(
-                        colors = listOf(lerp(colors.background, tint, carouselVisibility), colors.background),
-                        startY = toolbarBottom.toFloat(),
+                        colors = listOf(scrimColor, colors.background),
                         endY = toolbarBottom + newsHeight * carouselVisibility,
                     )
                 )
@@ -89,16 +110,19 @@ fun ReviewScreen(
         },
         state = toolbarState,
         scrollStrategy = ScrollStrategy.EnterAlways,
-        toolbarGlassColor = glassTint,
-        toolbarGlassAlpha = (scroll.value / glassFadeDistance).coerceIn(0f, 1f),
+        toolbarGlassColor = scrimColor,
+        toolbarGlassAlpha = glassAlpha,
+        toolbarFloatingGlass = true,
         toolbar = {
             StartsSearchBarPublic(
-
                 onClickSearchPanel = {
                     component.obtainEvent(ReviewStore.Intent.OnClickSearch)
-                }, onClickSettings = {
+                },
+                onClickSettings = {
                     component.obtainEvent(ReviewStore.Intent.OnClickSettings)
-                }, actions = { toolbarActions() })
+                },
+                actions = { toolbarActions() },
+            )
         }
     ) {
         PullToRefreshScreen(
@@ -110,20 +134,25 @@ fun ReviewScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll)
+                    .then(revealModifier)
             ) {
                 ReviewContent(
                     isLoading = state.isLoading,
                     photoAlbums = state.photoAlbums,
-                    photoAlbumsLoading = state.photoAlbumsLoading,
-                    photoAlbumsFailed = state.photoAlbumsFailed,
+                    photoAlbumsLoading = state.photoAlbumsLoading && state.error == null,
+                    // The screen-level retry reloads both requests. Only offer a separate retry after success.
+                    photoAlbumsFailed = state.photoAlbumsFailed && state.hasLoaded && state.error == null,
                     onClickPhotoAlbum = { component.obtainEvent(ReviewStore.Intent.OnClickPhotoAlbum(it)) },
                     onRetryPhotoAlbums = { component.obtainEvent(ReviewStore.Intent.OnRetryPhotoAlbums) },
                     news = state.review.news,
                     newsModifier = Modifier.onSizeChanged { newsHeight = it.height },
-                    newsAutoAdvance = resumed && carouselVisibility > 0.5f,
+                    newsAutoAdvance = resumed && carouselActive,
                     onNewsCoverColorChange = { coverColor = it },
                     actual = state.review.actualStarts,
                     archive = state.review.archiveStarts,
+                    archiveOffset = state.archiveOffset,
+                    archiveFailed = state.archiveFailed,
+                    loadArchive = { component.obtainEvent(ReviewStore.Intent.OnLoadArchive(it)) },
                     products = state.review.products ?: emptyList(),
                     merchProducts = state.review.merchProducts ?: emptyList(),
                     notification = notification,

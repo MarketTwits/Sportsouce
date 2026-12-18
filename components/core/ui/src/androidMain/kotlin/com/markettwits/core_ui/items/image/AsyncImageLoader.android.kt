@@ -7,6 +7,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 actual fun PlatformContext.asyncImageLoader(): ImageLoader =
     ImageLoader
         .Builder(this)
+        .withManagedImageCache()
         .components {
             add(KtorNetworkFetcherFactory())
         }

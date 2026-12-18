@@ -18,6 +18,7 @@ interface StartFilterStore :
 
         data class SetFromDate(val date: LocalDate?) : Intent
         data class SetToDate(val date: LocalDate?) : Intent
+        data class SetPeriod(val from: LocalDate?, val to: LocalDate?) : Intent
         data object Launch : Intent
         data object GoBack : Intent
         data object Apply : Intent

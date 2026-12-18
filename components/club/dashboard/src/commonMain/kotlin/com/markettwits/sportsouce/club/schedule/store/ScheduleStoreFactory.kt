@@ -14,7 +14,7 @@ class ScheduleStoreFactory(
         return object : ScheduleStore,
             Store<ScheduleStore.Intent, ScheduleStore.State, ScheduleStore.Label> by storeFactory.create(
                 name = "ScheduleStore",
-                initialState = ScheduleStore.State(),
+                initialState = ScheduleStore.State(hasDatedSchedule = repository.hasDatedSchedule),
                 bootstrapper = SimpleBootstrapper(Unit),
                 executorFactory = { ScheduleExecutor(repository) },
                 reducer = ScheduleReducer

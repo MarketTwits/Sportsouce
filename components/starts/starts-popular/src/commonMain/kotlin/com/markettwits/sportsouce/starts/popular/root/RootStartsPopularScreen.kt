@@ -1,15 +1,18 @@
 package com.markettwits.sportsouce.starts.popular.root
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
 import androidx.compose.runtime.Composable
 import com.markettwits.sportsouce.start.root.RootStartScreen
 import com.markettwits.sportsouce.starts.popular.presentation.screen.PopularStartsScreen
 
 @Composable
 fun RootStartsPopularScreen(component: RootStartsPopularComponent) {
-    com.arkivanov.decompose.extensions.compose.stack.Children(
+    PosterStackChildren(
         stack = component.childStack,
-        animation = sauceStackAnimation(component, component::popBackStack),
+        owner = component,
+        onBack = component::popBackStack,
+        isList = { it is RootStartsPopularComponent.Child.Popular },
+        isDetail = { it is RootStartsPopularComponent.Child.Start },
     ) {
         when (val child = it.instance) {
             is RootStartsPopularComponent.Child.Popular -> PopularStartsScreen(component = child.component)

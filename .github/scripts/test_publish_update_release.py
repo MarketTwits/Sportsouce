@@ -34,6 +34,8 @@ class PublishTest(unittest.TestCase):
             return json.dumps(self.release)
         if args == ('api', 'repos/owner/repo/releases/123'):
             return json.dumps(self.release)
+        if args == ('api', 'repos/owner/repo/releases/latest'):
+            return None
         if args[:2] == ('release', 'upload'):
             for path in args[3:]:
                 self.uploaded[Path(path).name] = Path(path).read_bytes()
@@ -148,6 +150,22 @@ class PublishTest(unittest.TestCase):
         with patch.object(publisher, 'gh', side_effect=['{}', '{"sha":"wrong"}']):
             with self.assertRaisesRegex(RuntimeError, 'different commit'):
                 publisher.check_tag('owner/repo', '1.0.0.1', 'abc')
+
+    def test_only_new_builds_or_exact_latest_tag_pass_version_check(self):
+        with patch.object(publisher, 'gh', return_value='{"tag_name":"2.1.0.10425"}'):
+            publisher.check_release_order('owner/repo', '2.1.0.10425')
+            publisher.check_release_order('owner/repo', '2.1.0.10426')
+            for tag in ('2.1.0.10424', '2.2.0.10425'):
+                with self.assertRaisesRegex(RuntimeError, 'higher versionCode'):
+                    publisher.check_release_order('owner/repo', tag)
+
+    def test_stale_draft_is_rejected_before_upload(self):
+        with patch.object(publisher, 'gh', return_value='{"tag_name":"1.0.0.2"}') as gh, \
+             patch.object(publisher, 'find_release', return_value=self.release), \
+             patch.object(publisher, 'check_tag'):
+            with self.assertRaisesRegex(RuntimeError, 'higher versionCode'):
+                publisher.publish('owner/repo', '1.0.0.1', 'abc', 'title', 'notes', self.assets)
+            gh.assert_called_once_with('api', 'repos/owner/repo/releases/latest', missing_ok=True)
 
     def test_missing_required_asset_fails_before_network(self):
         self.assets[0].unlink()

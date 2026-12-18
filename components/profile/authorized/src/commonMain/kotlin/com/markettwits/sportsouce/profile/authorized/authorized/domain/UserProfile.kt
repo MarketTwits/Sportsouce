@@ -31,6 +31,7 @@ data class UserProfile(
     @Serializable
     data class Activity(
         val userRegistry: List<StartOrderInfo>,
-        val userMemberCount: Int
+        val userMemberCount: Int,
+        val pendingRequests: Boolean = false,
     )
 }

@@ -3,13 +3,18 @@ package com.markettwits.sportsouce.club.common.data.mapper.club_info
 import com.markettwits.sportsouce.club.cloud.models.club_settings.ClubSettingsRemoteRow
 import com.markettwits.sportsouce.club.cloud.models.questions.QuestionRemoteRow
 import com.markettwits.sportsouce.club.cloud.models.schedule.ScheduleRemoteRow
+import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
 import com.markettwits.sportsouce.club.cloud.models.trainer.TrainersRemoteRow
 import com.markettwits.sportsouce.club.cloud.models.workout.WorkoutRemoteRow
 import com.markettwits.sportsouce.club.info.domain.models.*
 
 internal class ClubInfoMapperBase : ClubInfoMapper {
 
-    override fun mapTrainers(trainersRemoteRow: List<TrainersRemoteRow>): List<Trainer> =
+    override fun mapTrainers(
+        trainersRemoteRow: List<TrainersRemoteRow>,
+        canRegister: Boolean,
+        sportAccents: Map<Int, SubscriptionColor>,
+    ): List<Trainer> =
         trainersRemoteRow.sortedBy { it.order }.map {
             Trainer(
                 id = it.id,
@@ -19,6 +24,8 @@ internal class ClubInfoMapperBase : ClubInfoMapper {
                 imageUrl = it.photo?.url.orEmpty(),
                 kindOfSports = it.kindOfSports.map { it.name },
                 isAcceptingRequests = it.isAcceptingRequests,
+                canRegister = canRegister,
+                accent = it.kindOfSports.firstNotNullOfOrNull { sport -> sportAccents[sport.id] },
             )
         }
 
@@ -44,21 +51,30 @@ internal class ClubInfoMapperBase : ClubInfoMapper {
             }
 
 
-    override fun mapTraining(workoutRemoteRow: List<WorkoutRemoteRow>): List<Training> =
+    override fun mapTraining(
+        workoutRemoteRow: List<WorkoutRemoteRow>,
+        workoutAccents: Map<Int, SubscriptionColor>,
+    ): List<Training> =
         workoutRemoteRow.filterNot { it.isHidden }.sortedBy { it.order }.map {
             Training(
                 id = it.id,
                 type = it.type,
                 htmlDescription = it.description,
-                imageUrl = it.icon?.url.orEmpty()
+                imageUrl = it.icon?.url.orEmpty(),
+                accent = workoutAccents[it.id],
             )
         }
 
-    override fun mapSchedule(scheduleRemote: List<ScheduleRemoteRow>): List<Schedule> =
+    override fun mapSchedule(
+        scheduleRemote: List<ScheduleRemoteRow>,
+        workoutAccents: Map<Int, SubscriptionColor>,
+    ): List<Schedule> =
         scheduleRemote.sortedBy { it.order }.map {
+            val workoutId = it.workoutId ?: it.workout?.id
             Schedule(
                 id = it.id,
-                workoutId = it.workoutId ?: it.workout?.id ?: 0,
+                workoutId = workoutId ?: 0,
+                accent = workoutId?.let(workoutAccents::get),
                 address = it.address,
                 description = it.description,
                 kindOfSport = it.kindOfSport.name,

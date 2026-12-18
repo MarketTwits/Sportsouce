@@ -36,6 +36,13 @@ class StartCardsDesignTest {
             }.use { scene ->
                 scene.settle(); scene.assertUnboundedTextFits()
                 val textNodes = scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }
+                val listTitle = textNodes.first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == event.name } == true
+                }
+                val titleLayouts = mutableListOf<TextLayoutResult>()
+                assertTrue(listTitle.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(titleLayouts))
+                assertEquals(16.sp, titleLayouts.single().layoutInput.style.fontSize)
+                assertEquals(24.sp, titleLayouts.single().layoutInput.style.lineHeight)
                 val labels = setOf(startStatusCompactMessage(code), startStatusMessage(code))
                 val statuses = textNodes.filter { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text in labels } == true }
                     .sortedBy { it.positionInRoot.y }.map { it.parent!! }
@@ -55,7 +62,7 @@ class StartCardsDesignTest {
                 if (scale == 1f && width == 390) {
                     assertTrue(cards[1].size.height <= 330, "Review card should be more compact than the original 349 dp fixture")
                 }
-                cards.forEach { it.config[SemanticsActions.OnClick].action!!.invoke() }
+                cards.forEach { assertTrue(it.config[SemanticsActions.OnClick].action!!.invoke()) }
                 assertEquals(listOf(event, event), opened, "Both cards must return the unchanged event")
                 if (code == 3) scene.save("start-cards-${if (dark) "dark" else "light"}-${width}-${(scale * 100).toInt()}")
             }

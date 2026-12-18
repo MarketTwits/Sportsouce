@@ -38,6 +38,7 @@ val authorizedProfileModule = module {
                     ),
                     cache = UserProfileCache(),
                     registrations = get(),
+                    identity = get(),
                 )
             ),
             recentRepository = get(),

@@ -8,7 +8,12 @@ object ScheduleReducer : Reducer<State, Message> {
         Message.Loading -> copy(isLoading = true, error = null)
         is Message.Failed -> copy(isLoading = false, error = msg.error)
         is Message.Loaded -> {
-            val selected = selectedWorkoutId?.takeIf { id -> msg.schedules.any { it.workoutId == id } }
+            val selectedGroup = allSchedules.firstOrNull { it.workoutId == selectedWorkoutId }?.publicGroupId
+            val selected = if (selectedGroup != null) {
+                msg.schedules.firstOrNull { it.publicGroupId == selectedGroup }?.workoutId
+            } else {
+                selectedWorkoutId?.takeIf { id -> msg.schedules.any { it.workoutId == id } }
+            }
             copy(isLoading = false, error = null, allSchedules = msg.schedules, selectedWorkoutId = selected,
                 schedules = msg.schedules.filter { selected == null || it.workoutId == selected })
         }

@@ -11,7 +11,7 @@ fun openImageFileDialog(onFileSelected: (File) -> Unit) {
     input.type = "file"
     input.accept = "image/*"
     input.onchange = {
-        val file = input.files?.item(0) as? File
+        val file = input.files?.item(0)
         if (file != null) {
             onFileSelected(file)
         }

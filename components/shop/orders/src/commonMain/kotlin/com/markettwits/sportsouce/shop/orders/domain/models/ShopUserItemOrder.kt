@@ -4,7 +4,7 @@ data class ShopUserItemOrder(
     val brand: String,
     val code: String,
     val description: String,
-    val discountPrice: Int,
+    val discountPrice: Int?,
     val id: String,
     val images: List<String>,
     val model: String,

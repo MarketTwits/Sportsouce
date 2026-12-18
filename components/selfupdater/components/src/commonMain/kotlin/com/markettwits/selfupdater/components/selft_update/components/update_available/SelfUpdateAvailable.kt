@@ -14,7 +14,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.LocalDarkOrLightTheme
 
 @Composable
@@ -37,7 +36,7 @@ fun SelfUpdateAvailable(modifier: Modifier = Modifier, isAvailable: Boolean) {
             text = if (isAvailable) UpdatesAvailabelTitle else UpdatesDontAvailabelTitle,
             color = MaterialTheme.colorScheme.onPrimary,
             textAlign = TextAlign.Center,
-            fontFamily = FontNunito.bold(),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
             fontSize = 18.sp
         )
         Text(
@@ -45,7 +44,7 @@ fun SelfUpdateAvailable(modifier: Modifier = Modifier, isAvailable: Boolean) {
             text = if (isAvailable) UpdatesAvailabelDescription else UpdatesDontAvailabelDescription,
             color = MaterialTheme.colorScheme.onPrimary,
             textAlign = TextAlign.Center,
-            fontFamily = FontNunito.regular(),
+            style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp
         )
     }

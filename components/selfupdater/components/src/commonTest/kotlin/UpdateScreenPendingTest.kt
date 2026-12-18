@@ -1,5 +1,7 @@
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.markettwits.version.InstallSource
 import com.markettwits.selfupdater.api.SelfUpdaterApi
+import com.markettwits.version.ApplicationVersion
 import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
 import com.markettwits.selfupdater.components.notification.model.NewAppVersion
 import com.markettwits.selfupdater.models.SelfUpdateResult
@@ -21,6 +23,9 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateScreenPendingTest {
+    private fun factory(updater: SelfUpdaterApi) =
+        SelfUpdateStoreFactory(DefaultStoreFactory(), updater, ApplicationVersion("1.6.0"))
+
     @Test
     fun reopeningPreparedApkRestoresItsReleaseNotesWithoutAnotherNetworkCheck() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -36,11 +41,13 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), api).create(null)
+            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), api, ApplicationVersion("1.6.0", "10421", InstallSource.GooglePlay)).create(null)
             store.init(); runCurrent()
             assertTrue(store.state.readyToInstall)
             assertEquals("1.6.1.10422", store.state.newAppInfo?.version)
             assertEquals("Saved release notes", store.state.newAppInfo?.description)
+            assertEquals("1.6.0 (10421)", store.state.installedVersion)
+            assertEquals(InstallSource.GooglePlay, store.state.installSource)
             assertEquals(1, checks)
             store.dispose()
         } finally { Dispatchers.resetMain() }
@@ -84,7 +91,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init(); runCurrent()
             store.accept(SelfUpdateStore.Intent.OnClickInstall); runCurrent()
             assertTrue(store.state.installerOpening)
@@ -113,7 +120,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             runCurrent()
             assertTrue(store.state.readyToInstall)
@@ -148,7 +155,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -178,7 +185,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -202,7 +209,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -232,7 +239,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -263,7 +270,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(NewAppVersion("1.6.1", "notes"))
+            val store = factory(updater).create(NewAppVersion("1.6.1", "notes"))
             store.init()
             runCurrent()
             assertEquals(0, checks)
@@ -289,7 +296,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(NewAppVersion("1.6.1", "notes"))
+            val store = factory(updater).create(NewAppVersion("1.6.1", "notes"))
             store.init()
             runCurrent()
             assertEquals(1, checks)
@@ -309,7 +316,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(NewAppVersion("1.6.1", "old notes"))
+            val store = factory(updater).create(NewAppVersion("1.6.1", "old notes"))
             store.init()
             runCurrent()
             assertTrue(store.state.updatesAvailable)
@@ -334,7 +341,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -367,7 +374,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             store.accept(com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore.Intent.ScreenResumed)
             runCurrent()
@@ -424,7 +431,7 @@ class UpdateScreenPendingTest {
                 override fun getInstallSourceName() = "GitHub"
                 override fun isSelfUpdateCanManualCheck() = true
             }
-            val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+            val store = factory(updater).create(null)
             store.init()
             runCurrent()
             assertTrue(store.state.isLoading)
@@ -452,7 +459,7 @@ class UpdateScreenPendingTest {
                     override fun getInstallSourceName() = "GitHub"
                     override fun isSelfUpdateCanManualCheck() = true
                 }
-                val store = SelfUpdateStoreFactory(DefaultStoreFactory(), updater).create(null)
+                val store = factory(updater).create(null)
                 store.init()
                 runCurrent()
                 assertFalse(store.state.isLoading)

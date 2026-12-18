@@ -30,7 +30,7 @@ kotlin {
             implementation(projects.components.core.intent.impl)
             implementation(projects.components.core.errors)
             implementation(projects.components.core.log)
-            implementation(libs.compottie)
+            implementation(projects.components.core.buildConfig)
             implementation(libs.koin.core)
             implementation(libs.bundles.decompose.compose)
             implementation(libs.bundles.mviKotlin)

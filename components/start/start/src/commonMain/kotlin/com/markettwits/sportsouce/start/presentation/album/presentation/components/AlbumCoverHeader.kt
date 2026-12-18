@@ -1,20 +1,15 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.CoverBackdrop
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -39,6 +34,7 @@ import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.rememberSauceEntrance
 import com.markettwits.sportsouce.start.presentation.album.domain.StartAlbumDetails
 
 /** The cover is part of the grid's scroll, rather than a second independently scrolling surface. */
@@ -63,31 +59,31 @@ internal fun AlbumCoverBackground(url: String, height: Dp, offset: () -> Float, 
         translationY = -offset()
         alpha = 1f - albumCoverPinnedAlpha(progress())
     }.clipToBounds().background(SauceTheme.colors.surfaceSubtle)) {
-        if (url.isNotBlank()) AlbumImage(url, AlbumImageSize.Cover, Modifier.fillMaxSize(), error = { _, _ -> })
-        // The middle scrim supports long titles; the bottom dissolves into the photo grid.
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .24f)))
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = .3f), .28f to Color.Transparent, 1f to Color.Transparent)))
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().fillMaxHeight(.55f)
-            .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = .25f), Color.Transparent))))
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp)
-            .background(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background))))
+        CoverBackdrop(url) { tint, onColor ->
+            if (url.isNotBlank()) AlbumImage(
+                url, AlbumImageSize.Cover, Modifier.fillMaxSize(), error = { _, _ -> }, onCoverColor = onColor,
+            )
+            // The middle scrim supports long titles; the bottom dissolves into the photo grid.
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .24f)))
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = .3f), .28f to Color.Transparent, 1f to Color.Transparent)))
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().fillMaxHeight(.55f)
+                .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = .25f), Color.Transparent))))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp).drawWithCache {
+                val fade = Brush.verticalGradient(
+                    0f to tint.value.copy(alpha = 0f),
+                    .62f to tint.value.copy(alpha = .62f),
+                    1f to background,
+                )
+                onDrawBehind { drawRect(fade) }
+            })
+        }
     }
 }
 
 @Composable
 internal fun AlbumCoverCaption(album: StartAlbumDetails, height: Dp, offset: () -> Float, progress: () -> Float, loading: Boolean = false, stretch: () -> Float = { 0f }) {
-    var appeared by rememberSaveable(album.name, album.startName) { mutableStateOf(false) }
-    val entrance = remember(album.name, album.startName) { Animatable(if (appeared) 1f else 0f) }
-    LaunchedEffect(loading, album.name, album.startName) {
-        if (!loading) {
-            if (appeared) entrance.snapTo(1f)
-            else {
-                appeared = true
-                entrance.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
-            }
-        }
-    }
+    val entrance = rememberSauceEntrance(album.name to album.startName, ready = !loading)
     val density = LocalDensity.current
     val focusRadius = with(density) { 4.dp.toPx() }
     BoxWithConstraints(Modifier.fillMaxWidth().height(height).graphicsLayer {
@@ -130,7 +126,7 @@ internal fun AlbumCoverCaption(album: StartAlbumDetails, height: Dp, offset: () 
                 }
                 Row(Modifier.graphicsLayer { alpha = ((entrance.value - .25f) / .75f).coerceIn(0f, 1f) },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp), tint = Color.White.copy(alpha = .85f))
+                    Icon(SauceIcons.LibraryPhoto, null, Modifier.size(16.dp), tint = Color.White.copy(alpha = .85f))
                     Text("${album.photosCount} фото", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .85f))
                 }
             }
@@ -147,7 +143,7 @@ internal fun AlbumCoverToolbar(title: String, progress: () -> Float, hasCover: B
         Row(Modifier.fillMaxWidth().windowInsetsPadding(photoViewerHostInsets().only(WindowInsetsSides.Top))
             .heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = goBack, modifier = Modifier.size(48.dp), shape = CircleShape) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = foreground)
+                Icon(SauceIcons.Back, "Назад", tint = foreground)
             }
             val titleAlpha = if (hasCover) albumCoverTitleAlpha(progress()) else 1f
             Text(title, Modifier.weight(1f).padding(horizontal = 8.dp).graphicsLayer {
@@ -155,7 +151,7 @@ internal fun AlbumCoverToolbar(title: String, progress: () -> Float, hasCover: B
             }.semantics { if (titleAlpha < .5f) hideFromAccessibility() },
                 style = MaterialTheme.typography.titleMedium, color = foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (onShare != null) IconButton(onClick = onShare, modifier = Modifier.size(48.dp), shape = CircleShape) {
-                Icon(Icons.Outlined.Share, "Поделиться альбомом", tint = foreground)
+                Icon(SauceIcons.Share, "Поделиться альбомом", tint = foreground)
             }
         }
     }

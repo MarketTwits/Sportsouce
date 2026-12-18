@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.catalog.presentation.store
 
-import app.cash.paging.cachedIn
+import androidx.paging.cachedIn
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.sportsouce.shop.catalog.domain.ShopCatalogRepository
 import com.markettwits.sportsouce.shop.catalog.presentation.store.ShopCatalogStore.*

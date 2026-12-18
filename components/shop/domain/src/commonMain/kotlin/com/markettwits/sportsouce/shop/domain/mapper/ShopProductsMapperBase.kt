@@ -12,7 +12,7 @@ class ShopProductsMapperBase : ShopProductsMapper {
     private fun convertToShopItem(productsRemoteRow: Product): ShopItem {
 
         return ShopItem(
-            id = productsRemoteRow. id,
+            id = productsRemoteRow.id,
             code = productsRemoteRow.code,
             price = calculatePrice(
                 price = productsRemoteRow.price,
@@ -21,7 +21,6 @@ class ShopProductsMapperBase : ShopProductsMapper {
             visual = calculateVisual(productsRemoteRow),
             options = calculateOptions(productsRemoteRow),
             quantity = productsRemoteRow.quantity,
-            fullPathUrl = "$DEFAULT_SHOP_PRODUCT_PATH${productsRemoteRow.id}",
             categories = productsRemoteRow.categories.map {
                 ShopItem.Category(id = it.id, title = it.title)
             }
@@ -40,7 +39,7 @@ class ShopProductsMapperBase : ShopProductsMapper {
     private fun calculateVisual(product: Product): ShopItem.Visual =
         ShopItem.Visual(
             imageUrl = product.images?.map { it.file?.fullPath ?: "" } ?: emptyList(),
-            description = product.description,
+            description = product.description.orEmpty(),
             displayName = product.shopDisplayName ?: product.name
         )
 
@@ -68,7 +67,4 @@ class ShopProductsMapperBase : ShopProductsMapper {
         }
     }
 
-    private companion object{
-        private const val DEFAULT_SHOP_PRODUCT_PATH = "https://shop.sportsauce.ru/product/"
-    }
 }

@@ -7,9 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.markettwits.activityholder.CurrentActivityHolder
 import com.markettwits.selfupdater.api.SelfUpdaterSourceApi
@@ -68,7 +68,7 @@ class SelfUpdaterThirdParty(
         val version = ReleaseVersion.fromTag(release.version)
             ?: return SelfUpdateResult.Error(IllegalArgumentException("Invalid release version"))
         if (context.getPackageInfo().buildNumber() >= version.buildNumber) return SelfUpdateResult.NoUpdates
-        if (release.androidDownloadMetadata() == null) {
+        if (downloadMetadata(release) == null) {
             return SelfUpdateResult.Error(IllegalArgumentException("Invalid APK metadata"))
         }
         if (!manual) return SelfUpdateResult.SelfUpdateReady(release.version, release.description, releaseId = release.version)
@@ -88,10 +88,16 @@ class SelfUpdaterThirdParty(
         return install(pending)
     }
 
+    private fun downloadMetadata(release: SelfUpdate): ApkDownloadMetadata? {
+        val localFeed = updateParser as? LocalDevUpdateFeed
+        return if (localFeed == null) release.androidDownloadMetadata()
+        else release.androidDownloadMetadata(localFeed::packageUrl)
+    }
+
     private suspend fun startDownload(release: SelfUpdate): SelfUpdateResult = withContext(Dispatchers.Main.immediate) {
         mutex.withLock {
             if (readPending() != null) return@withLock SelfUpdateResult.DownloadInProgress
-            val metadata = release.androidDownloadMetadata()
+            val metadata = downloadMetadata(release)
                 ?: return@withLock SelfUpdateResult.Error(IllegalArgumentException("Invalid APK metadata"))
             val expectedName = metadata.fileName
 
@@ -128,7 +134,9 @@ class SelfUpdaterThirdParty(
                 // The saved record is incomplete or invalid. Do not use its path,
                 // and do not report "no updates" for a broken operation.
                 val id = runCatching { preferences.getLong("id", -1) }.getOrDefault(-1)
-                if (id >= 0) runCatching { manager.remove(id) }
+                if (id >= 0) {
+                    val _ = runCatching { manager.remove(id) }
+                }
                 unregisterReceiver()
                 preferences.edit().clear().commit()
                 val error = IllegalStateException("Saved update download is invalid")
@@ -151,7 +159,7 @@ class SelfUpdaterThirdParty(
                     is ApkFileVerification.Unreadable -> return@withLock failPending(pending, "Saved APK verification failed")
                 }
                 // Handle a crash after persisting ready but before removing the DownloadManager job.
-                runCatching { manager.remove(pending.id) }
+                val _ = runCatching { manager.remove(pending.id) }
                 unregisterReceiver()
                 return@withLock presentReady(pending)
             }
@@ -241,7 +249,7 @@ class SelfUpdaterThirdParty(
             if (!writePending(ready)) error("Unable to save the verified update")
             // The verified APK and ready state are already durable; DownloadManager cleanup
             // failure must not discard them. Reconciliation will retry cleanup later.
-            runCatching { manager.remove(pending.id) }
+            val _ = runCatching { manager.remove(pending.id) }
             unregisterReceiver()
             return presentReady(ready)
         } catch (cancelled: CancellationException) {
@@ -340,8 +348,7 @@ class SelfUpdaterThirdParty(
     private fun registerReceiver() {
         if (receiverRegistered) return
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-        else @Suppress("UnspecifiedRegisterReceiverFlag") context.registerReceiver(receiver, filter)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
     }
 
@@ -374,14 +381,14 @@ class SelfUpdaterThirdParty(
     }
 
     private fun clearPending(pending: PendingDownload) {
-        runCatching { manager.remove(pending.id) }
+        val _ = runCatching { manager.remove(pending.id) }
         unregisterReceiver()
         preferences.edit().clear().commit()
         lastReadyVersion = null
         inAppNotificationStorage.addNotification(InAppNotification.SelfUpdateCleared(pending.version))
         // DownloadManager normally deletes its file on remove, but the job may
         // already be gone. The name was validated when restoring the record.
-        runCatching { downloadFile(pending.name).delete() }
+        val _ = runCatching { downloadFile(pending.name).delete() }
         File(File(context.filesDir, "self-updater"), pending.name).delete()
         File(File(context.filesDir, "self-updater"), "${pending.name}.part.apk").delete()
     }

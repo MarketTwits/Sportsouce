@@ -1,8 +1,5 @@
 package com.markettwits.sportsouce.shop.filter.presentation.components.filter
 
-import com.markettwits.core_ui.items.theme.SauceTheme
-
-
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,16 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.checkbox.SauceAppliedFilterChip
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopCategoryItem
 import com.markettwits.sportsouce.shop.filter.domain.models.ShopOptionInfo
 
@@ -31,13 +27,7 @@ internal fun ShopFilterSelectedParams(
     onClickCategory: (ShopCategoryItem) -> Unit,
     onClickOptionValue: (ShopOptionInfo.Value) -> Unit,
 ) {
-    val selectedCategory =
-        if (selectedCategoriesPath.isNotEmpty()) {
-            selectedCategoriesPath.filter { it.children.isNotEmpty() }
-            selectedCategoriesPath.last()
-        } else {
-            null
-        }
+    val selectedCategory = selectedCategoriesPath.lastOrNull()
 
     val isShow = selectedCategoriesPath.isNotEmpty() || selectedOptions.isNotEmpty()
 
@@ -69,12 +59,10 @@ internal fun ShopFilterSelectedParams(
 
 @Composable
 private fun ShopCategoryItem(modifier: Modifier = Modifier, title: String, onClick: () -> Unit) {
-    androidx.compose.material3.InputChip(selected = true, onClick = onClick,
-        modifier = modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp),
-        label = { Text(title, style = MaterialTheme.typography.labelLarge) },
-        trailingIcon = { Icon(Icons.Default.Close, "Снять фильтр $title", Modifier.size(18.dp)) },
-        shape = com.markettwits.core_ui.items.theme.SauceShapes.badge,
-        colors = androidx.compose.material3.InputChipDefaults.inputChipColors(
-            selectedContainerColor = SauceTheme.colors.actionSoft, selectedLabelColor = SauceTheme.colors.onActionSoft,
-            selectedTrailingIconColor = SauceTheme.colors.onActionSoft))
+    SauceAppliedFilterChip(
+        label = title,
+        onClick = onClick,
+        modifier = modifier.padding(horizontal = 4.dp).semantics { contentDescription = "Снять фильтр $title" },
+        trailingContent = { Icon(SauceIcons.Close, contentDescription = null, modifier = Modifier.size(14.dp)) },
+    )
 }

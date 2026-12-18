@@ -24,6 +24,9 @@ internal fun LocalDate.clubMonthGrid(): List<LocalDate> {
 internal fun LocalDate.clubMovePeriod(view: ClubCalendarView, direction: Int): LocalDate =
     if (view == ClubCalendarView.Month) plus(direction, DateTimeUnit.MONTH) else plus(direction * 7, DateTimeUnit.DAY)
 internal fun List<Schedule>.clubSessions(date: LocalDate): List<Schedule> =
-    filter { it.weekday.trim().equals(clubWeekdays[date.dayOfWeek.ordinal], ignoreCase = true) }
+    filter { schedule ->
+        schedule.date?.let { it == date.toString() }
+            ?: schedule.weekday.trim().equals(clubWeekdays[date.dayOfWeek.ordinal], ignoreCase = true)
+    }
         .sortedWith(compareBy<Schedule> { it.startDate.replace('.', ':').substringBefore(':').toIntOrNull() ?: 24 }
             .thenBy { it.startDate.replace('.', ':').substringAfter(':', "0").toIntOrNull() ?: 0 }.thenBy { it.id })

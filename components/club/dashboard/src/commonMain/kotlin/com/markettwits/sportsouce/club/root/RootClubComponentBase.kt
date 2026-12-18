@@ -27,7 +27,7 @@ class RootClubComponentBase(
     componentContext: ComponentContext,
     private val pop: () -> Unit,
 ) : ComponentContext by componentContext, RootClubComponent {
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

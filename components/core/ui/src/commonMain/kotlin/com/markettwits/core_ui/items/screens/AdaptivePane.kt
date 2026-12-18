@@ -2,32 +2,33 @@ package com.markettwits.core_ui.items.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.window.calculateWindowSizeClass
-import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
+import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
+import com.markettwits.core_ui.items.window.currentWindowSizeClass
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun AdaptivePane(
     modifier: Modifier = Modifier,
-    windowSizeClass: WindowSizeClass = calculateWindowSizeClass(),
+    windowSizeClass: WindowSizeClass = currentWindowSizeClass(),
     backgroundColor: Color = Color.Transparent,
     fillHeight: Boolean = true,
     content: @Composable (BoxScope) -> Unit
 ) {
-    val screenWidth = rememberScreenSizeInfo().wDP
-    val maxWidth = when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Compact -> Dp.Unspecified
-        WindowWidthSizeClass.Medium -> (screenWidth * 0.8f).coerceAtMost(800.dp)
-        WindowWidthSizeClass.Expanded -> (screenWidth * 0.7f).coerceAtMost(1350.dp)
+    val screenWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val maxWidth = when {
+        windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND) ->
+            (screenWidth * 0.7f).coerceAtMost(1350.dp)
+        windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND) ->
+            (screenWidth * 0.8f).coerceAtMost(800.dp)
         else -> Dp.Unspecified
     }
 

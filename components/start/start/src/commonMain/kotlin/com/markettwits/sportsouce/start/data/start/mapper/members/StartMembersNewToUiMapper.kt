@@ -13,7 +13,8 @@ class StartMembersNewToUiMapper {
                 id = first.id,
                 name = first.name,
                 surname = first.surname,
-                distance = first.distanceRelation?.name.orEmpty(),
+                distance = first.distanceRelation?.name.orEmpty().trim(),
+                distanceId = first.distanceRelation?.id,
                 team = first.team.orEmpty(),
                 group = first.ageGroup?.name.orEmpty(),
                 city = first.city.orEmpty()
@@ -27,7 +28,8 @@ class StartMembersNewToUiMapper {
                         surname = member.surname
                     )
                 },
-                distance = first.distanceRelation?.name.orEmpty(),
+                distance = first.distanceRelation?.name.orEmpty().trim(),
+                distanceId = first.distanceRelation?.id,
                 team = first.team.orEmpty(),
                 group = first.ageGroup?.name.orEmpty(),
                 city = first.city.orEmpty()

@@ -1,14 +1,16 @@
 package com.markettwits.sportsouce.shop.item.presentation.store
 
-import app.cash.paging.cachedIn
+import androidx.paging.cachedIn
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.sportsouce.shop.item.domain.ShopItemRepository
 import com.markettwits.sportsouce.shop.item.presentation.store.ShopItemPageStore.*
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 class ShopItemPageExecutor(
     private val repository: ShopItemRepository,
@@ -17,30 +19,26 @@ class ShopItemPageExecutor(
 ) : CoroutineExecutor<Intent, Unit, State, Message, Label>() {
     private var requestedItemId = productId
     private var loadJob: Job? = null
+    private var similarCategoryId: Int? = null
+    private var similarJob: Job? = null
 
     override fun executeIntent(intent: Intent) {
         when (intent) {
             is Intent.OnClickOption -> launch(intent.itemId)
             is Intent.OnClickGoBack -> publish(Label.GoBack)
-            is Intent.OnClickRetry -> launch(requestedItemId)
+            is Intent.OnClickRetry -> launch(requestedItemId, refreshSimilar = true)
             is Intent.OnClickAddToFavorite -> TODO()
-            is Intent.OnClickShare -> state().shopItem?.let {
-                intentAction.sharePlainText(it.fullPathUrl)
-            }
+            is Intent.OnClickShare -> state().shopItem?.fullPathUrl?.takeIf(String::isNotBlank)?.let(intentAction::sharePlainText)
             is Intent.OnClickProduct -> publish(Label.PushProduct(intent.item))
         }
     }
 
     override fun executeAction(action: Unit) {
-        val item = state().shopItem
-        if (item != null){
-            Message.Loaded(item = item, emptyList())
-        }
+        state().shopItem?.categories?.firstOrNull()?.id?.let { loadSimilarProducts(it) }
         launch(productId)
-        loadSimilarProducts(item?.categories?.firstOrNull()?.id)
     }
 
-    private fun launch(itemId: String) {
+    private fun launch(itemId: String, refreshSimilar: Boolean = false) {
         loadJob?.cancel()
         requestedItemId = itemId
         loadJob = scope.launch {
@@ -51,7 +49,7 @@ class ShopItemPageExecutor(
                 onSuccess = {
                     dispatch(Message.Loaded(item = it.first, shopItemOptions = it.second))
                     publish(Label.UpdateItem(it.first))
-                    loadSimilarProducts(it.first.categories.firstOrNull()?.id)
+                    loadSimilarProducts(it.first.categories.firstOrNull()?.id, refreshSimilar)
                 }, onFailure = {
                     dispatch(Message.Failed(it.mapToSauceError()))
                 }
@@ -59,11 +57,14 @@ class ShopItemPageExecutor(
         }
     }
 
-    private fun loadSimilarProducts(categoryId: Int?) {
-        dispatch(
-            Message.SimilarProductsLoaded(
-                repository.similarProducts(categoryId).cachedIn(scope)
-            )
-        )
+    private fun loadSimilarProducts(categoryId: Int?, refresh: Boolean = false) {
+        if (!refresh && similarJob?.isActive == true && similarCategoryId == categoryId) return
+
+        // cachedIn keeps collecting after the UI switches to another product variant.
+        similarJob?.cancel()
+        val job = SupervisorJob(scope.coroutineContext[Job])
+        similarJob = job
+        similarCategoryId = categoryId
+        dispatch(Message.SimilarProductsLoaded(repository.similarProducts(categoryId).cachedIn(scope + job)))
     }
 }

@@ -8,7 +8,6 @@ import kotlin.time.ExperimentalTime
  */
 class BaseTimeMapper : TimeMapper {
 
-    @OptIn(ExperimentalTime::class)
     override fun mapTime(timePattern: TimePattern, time: String): String {
         val localDateTime = if (time.length == 10) {
             LocalDate.parse(time).atTime(0, 0)
@@ -45,7 +44,6 @@ class BaseTimeMapper : TimeMapper {
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     override fun mapTime(timePattern: TimePattern, time: Long?): String {
         if (time == null) return ""
 
@@ -81,7 +79,6 @@ class BaseTimeMapper : TimeMapper {
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     override fun mapTimeToCloud(timePattern: TimePattern, time: String): String {
         val localDateTime = when (timePattern) {
             is TimePattern.Full -> {

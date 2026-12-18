@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.news.news_list.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.news.common.model.NewsCategory
 import com.markettwits.sportsouce.news.common.model.NewsHashtag

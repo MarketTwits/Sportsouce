@@ -30,6 +30,7 @@ class ProfileSizesDesignTest {
                 assertEquals(5, fields.size)
                 val clothing = fields.single { "Размер одежды" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
                 clothing.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("L"))
+                scene.settle()
                 assertEquals(ProfileSizesStore.Intent.Edit(ProfileSizeField.Clothing, "L"), events.last())
                 state.value = state.value.copy(data = original.copy(clothingSize = "L"))
                 scene.settle()

@@ -2,8 +2,6 @@ package com.markettwits.core_ui.items.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -23,6 +21,7 @@ import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
 import com.markettwits.core_ui.items.components.textField.DropDownSpinnerStage
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +36,7 @@ class FieldLayoutTest {
                 Column {
                     BoundlessTextFieldBase(value = "Поиск по названию", onValueChange = {})
                     BoundlessTextFieldBase(value = "Поиск по названию", onValueChange = {},
-                        trailingIcon = { Icon(Icons.Default.Search, null, Modifier.size(24.dp)) })
+                        trailingIcon = { Icon(SauceIcons.Search, null, Modifier.size(24.dp)) })
                 }
             }
         }.use { scene ->
@@ -45,7 +44,7 @@ class FieldLayoutTest {
             val fields = scene.nodes().filter { it.config.contains(SemanticsProperties.EditableText) }
             val widths = fields.map { node ->
                 val result = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result)
+                assertEquals(true, node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(result))
                 result.single().size.width
             }
             assertEquals(2, widths.size)

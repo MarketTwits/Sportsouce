@@ -18,6 +18,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         commonMain.dependencies {
+            api(projects.components.starts.startsFavorites)
             implementation(projects.components.bottombar)
             implementation(projects.components.auth.authService)
             implementation(projects.components.starts.starts)

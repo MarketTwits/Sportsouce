@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.club.cloud
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
 import com.markettwits.core_cloud.provider.JsonProviderBase
+import com.markettwits.sportsouce.club.cloud.api.ClubPublicApi
 import com.markettwits.sportsouce.club.cloud.api.SportSauceClubsNetworkApiBase
 import com.markettwits.sportsouce.club.cloud.models.workout.registration.WorkoutRegistrationRequestRemote
 import io.ktor.client.HttpClient
@@ -17,6 +18,34 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class ClubApiContractTest {
+    @Test fun publicClubReadsUseVersionedEndpointsAndKeepDatesAndPrices() = runTest {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals(HttpMethod.Get, request.method)
+            val payload = when (request.url.encodedPath) {
+                "/club/v1/public/catalog" -> """{"apiVersion":"1","groups":[{"id":"group-1","name":"Бег","sport":"Бег"}],"offers":[{"groupId":"group-1","title":"Разовое занятие","price":1499.50,"currency":"RUB"}]}"""
+                "/club/v1/public/schedule" -> {
+                    assertEquals("2026-12-01", request.url.parameters["from"])
+                    assertEquals("2026-12-31", request.url.parameters["to"])
+                    """{"sessions":[{"id":"session-1","groupId":"group-1","groupName":"Бег","sport":"Бег","title":"Манеж","startsAt":"2026-12-10T09:30:00+07:00","location":null}]}"""
+                }
+                else -> error("Unexpected endpoint ${request.url.encodedPath}")
+            }
+            respond(payload, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }) { expectSuccess = true; defaultRequest { url("https://api-dev.sportsauce.ru/") } }
+        try {
+            val api = ClubPublicApi(object : HttpClientProvider {
+                override fun provide(loggerEnabled: Boolean) = client
+                override fun json() = JsonProviderBase().provide()
+            })
+            val catalog = api.catalog()
+            assertEquals(catalog.groups.single().id, catalog.offers.single().groupId)
+            assertEquals(1499.5, catalog.offers.single().price)
+            val session = api.sessions("2026-12-01", "2026-12-31").single()
+            assertEquals("2026-12-10T09:30:00+07:00", session.startsAt)
+            assertNull(session.location)
+        } finally { client.close() }
+    }
+
     @Test fun groupedSubscriptionsAllowAnUnassignedSportAndPreserveTheWholeCatalog() = runTest {
         val json = JsonProviderBase().provide()
         val subscriptions = listOf(
@@ -25,7 +54,7 @@ class ClubApiContractTest {
             "17" to "null", "18" to "14"
         )
         fun subscription(id: String, sport: String) = """{"id":$id,"name":"Абонемент $id","type":"Группа","description":"<p>Тренировки</p>","price":4000,"discount":null,"color":"green","maxAmount":null,"kindOfSportId":$sport,"workoutId":13,"isPriseDependsOnCount":false,"createdAt":"2024-11-04T02:20:37.000Z","updatedAt":"2026-10-24T01:53:49.000Z"}"""
-        val response = """[{"id":13,"type":"Беговые тренировки","subscriptions":[${subscriptions.joinToString { (id, sport) -> subscription(id, sport) }}]},{"id":9,"type":"Функциональный тренинг","subscriptions":[]}]"""
+        val response = """[{"id":13,"type":"Беговые тренировки","icon":{"id":17,"path":"images/","name":"run.jpg"},"subscriptions":[${subscriptions.joinToString { (id, sport) -> subscription(id, sport) }}]},{"id":9,"type":"Функциональный тренинг","subscriptions":[]}]"""
         val client = HttpClient(MockEngine { request ->
             assertEquals(HttpMethod.Get, request.method)
             assertEquals("/subscription/grouped", request.url.encodedPath)
@@ -37,6 +66,8 @@ class ClubApiContractTest {
                 override fun json() = json
             })
             val groups = api.subscription()
+            assertEquals("images/run.jpg", groups.first().icon?.url)
+            assertNull(groups.last().icon)
             val items = groups.first().subscriptions!!
             assertEquals(subscriptions.map { it.first.toInt() }, items.map { it.id })
             assertEquals(setOf(11, 14, 23, 17), items.filter { it.kindOfSportId == null }.map { it.id }.toSet())

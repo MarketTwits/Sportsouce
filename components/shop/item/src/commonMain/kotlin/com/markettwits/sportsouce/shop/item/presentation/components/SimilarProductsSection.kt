@@ -1,30 +1,30 @@
 package com.markettwits.sportsouce.shop.item.presentation.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
-import com.markettwits.sportsouce.shop.item.presentation.components.similar.ShopItemSimilarCard
 import com.markettwits.sportsouce.shop.item.presentation.components.similar.ShopItemSimilarShimmerCard
-import kotlin.math.min
 
 fun LazyListScope.similarProductsItems(
     items: LazyPagingItems<ShopItem>,
     columns: Int,
     onClickItem: (ShopItem) -> Unit,
 ) {
-    val isInitialLoading = items.loadState.refresh is LoadStateLoading && items.itemCount == 0
+    val isInitialLoading = items.loadState.refresh is LoadState.Loading && items.itemCount == 0
+
+    if (!isInitialLoading && items.itemCount == 0) return
 
     item {
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
             text = "Похожие товары",
             style = MaterialTheme.typography.titleMedium,
             color = SauceTheme.colors.textPrimary,
@@ -32,15 +32,21 @@ fun LazyListScope.similarProductsItems(
     }
 
     if (isInitialLoading) {
-        items(2) { rowIndex ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                repeat(columns) {
-                    ShopItemSimilarShimmerCard(modifier = Modifier.weight(1f))
+        item(key = "similar-loading") {
+            SauceSkeletonGroup(contentDescription = "Загрузка похожих товаров") {
+                Column {
+                    repeat(2) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium / 2),
+                            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)
+                        ) {
+                            repeat(columns) {
+                                ShopItemSimilarShimmerCard(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -51,21 +57,19 @@ fun LazyListScope.similarProductsItems(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium / 2),
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)
             ) {
                 for (columnIndex in 0 until columns) {
                     val itemIndex = rowIndex * columns + columnIndex
                     if (itemIndex < items.itemCount) {
                         items[itemIndex]?.let { shopItem ->
-                            ShopItemSimilarCard(
+                            ShopProductCard(
                                 modifier = Modifier.weight(1f),
                                 shopItem = shopItem,
                                 onItemClick = { onClickItem(it) }
                             )
-                        } ?: Box(modifier = Modifier.weight(1f)) {
-                            ShopItemSimilarShimmerCard()
-                        }
+                        } ?: Spacer(Modifier.weight(1f))
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
                     }
@@ -73,19 +77,5 @@ fun LazyListScope.similarProductsItems(
             }
         }
 
-        if (items.loadState.append is LoadStateLoading) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    repeat(min(columns, 3)) {
-                        ShopItemSimilarShimmerCard(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
     }
 }

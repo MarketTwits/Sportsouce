@@ -11,7 +11,7 @@ class ShopCartCatalogComponentBase(
     private val onClickCartHolder : () -> Unit
 ) : ShopCartCatalogComponent, ComponentContext by componentContext {
 
-    private val store = instanceKeeper.getOrCreate { storeFactory.create() }
+    private val store = instanceKeeper.getOrCreate(ShopCartCatalogComponentBase::class) { storeFactory.create() }
 
     override val state: StateFlow<ShopCartCatalogComponent.State> = store.state
 

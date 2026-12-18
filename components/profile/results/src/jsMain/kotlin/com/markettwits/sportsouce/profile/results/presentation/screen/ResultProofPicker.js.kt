@@ -10,12 +10,12 @@ import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 
 @Composable
-internal actual fun rememberResultProofPicker(onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
+internal actual fun rememberResultProofPicker(imagesOnly: Boolean, onResult: (ResultProofFile?, String?) -> Unit): () -> Unit {
     val callback by rememberUpdatedState(onResult)
     var disposed by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { disposed = true } }
     return {
-        val input = (document.createElement("input") as HTMLInputElement).apply { type = "file"; accept = ".pdf,image/*" }
+        val input = (document.createElement("input") as HTMLInputElement).apply { type = "file"; accept = if (imagesOnly) "image/*" else ".pdf,image/*" }
         input.onchange = {
             input.files?.get(0)?.let { file ->
                 if (file.size.toDouble() > MAX_PROOF_BYTES) callback(null, "Файл больше 10 МБ")

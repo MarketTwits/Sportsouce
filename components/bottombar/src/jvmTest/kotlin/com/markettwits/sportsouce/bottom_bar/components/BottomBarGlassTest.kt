@@ -20,6 +20,7 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll a
 import androidx.compose.material3.Text
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,6 +50,63 @@ import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomBarGlassTest {
+    @Test
+    fun labelsTransitionWithSelectionWithoutChangingTabBounds() {
+        val items = defaultMenuItems()
+        val from = items.first()
+        val to = items.last()
+        var selected by mutableStateOf(from.bottomBarConfiguration)
+        ImageComposeScene(width = 390, height = 100, density = Density(1f, 2f)) {
+            SauceTheme(darkTheme = false) {
+                BottomNavigation(items = items, selectedTab = selected, showLabels = true, onSelect = { selected = it })
+            }
+        }.use { scene ->
+            scene.settle()
+            val bounds = scene.tabs().map { it.boundsInRoot }
+            val labelBounds = listOf(from, to).map { scene.text(it.title).boundsInRoot }
+            fun labelPixels(): List<List<Int>> {
+                val image = scene.render(time).use { frame ->
+                    frame.encodeToData()!!.use { ImageIO.read(ByteArrayInputStream(it.bytes)) }
+                }
+                return labelBounds.map { rect ->
+                    (rect.top.toInt() until rect.bottom.toInt()).flatMap { y ->
+                        (rect.left.toInt() until rect.right.toInt()).map { x -> image.getRGB(x, y) }
+                    }
+                }
+            }
+
+            val start = labelPixels()
+            selected = to.bottomBarConfiguration
+            Snapshot.sendApplyNotifications()
+            val initial = labelPixels()
+            assertTrue(start == initial,
+                "Selecting a tab must begin from the previous appearance of both labels")
+
+            repeat(2) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            time += 64_000_000L
+            val middle = labelPixels()
+            scene.settle()
+            val end = labelPixels()
+            assertTrue(middle.indices.all { middle[it] != start[it] && middle[it] != end[it] },
+                "The old and new labels must both animate through an intermediate appearance")
+            assertEquals(bounds, scene.tabs().map { it.boundsInRoot })
+            assertEquals(labelBounds, listOf(from, to).map { scene.text(it.title).boundsInRoot })
+            val active = scene.tabs().last()
+            assertTrue(active.config[SemanticsProperties.Selected])
+            assertTrue(active.config[SemanticsActions.OnClick].action!!.invoke())
+            repeat(4) {
+                time += 16_000_000L
+                scene.render(time).close()
+            }
+            assertNotEquals(end.last().hashCode(), labelPixels().last().hashCode(), "Retapping should pulse the active label")
+            scene.settle()
+            assertTrue(end == labelPixels(), "The pulse must return to the same selected appearance")
+        }
+    }
+
     @Test
     fun desktopRailSpacesAndRoundsTheTabs() {
         for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
@@ -85,7 +143,7 @@ class BottomBarGlassTest {
                 assertNotEquals(railColor, image.getRGB(x + 18, y + 4), "The selection fill must stay visible")
                 scene.save("wide-navigation-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.assertLabelsFit()
-                tabs.last().config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(tabs.last().config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertEquals(BottomBarConfiguration.Profile, selected)
                 assertTrue(scene.tabs().last().config[SemanticsProperties.Selected])
@@ -132,7 +190,7 @@ class BottomBarGlassTest {
             val viewport = scene.nodes().single {
                 it.config.contains(SemanticsActions.ScrollBy) && it.config.contains(SemanticsProperties.CollectionInfo)
             }
-            viewport.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10_000f)
+            assertTrue(viewport.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10_000f))
             scene.settle()
             for (showRail in listOf(true, false)) {
                 railVisible = showRail
@@ -177,8 +235,8 @@ class BottomBarGlassTest {
                 backdrop = Color(0xFF4386E2); scene.settle()
                 assertTrue(rgbDifference(before, scene.bitmap().getRGB(195, y)) > 8,
                     "The composited backdrop must follow the scrolling content: kind=$kind dark=$dark")
-                scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f)
+                val scroll = scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f))
                 scene.settle()
                 backdrop = Color(0xFFE26C48); scene.settle()
                 assertTrue(rgbDifference(scene.bitmap().getRGB(195, y), before) < 8,
@@ -214,8 +272,8 @@ class BottomBarGlassTest {
             backdrop = Color(0xFF4386E2); scene.settle()
             assertTrue(rgbDifference(before, scene.bitmap().getRGB(195, y)) > 8,
                 "Nested Scaffold must not clip away the background sampled by root glass")
-            scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+            val scroll = scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
             scene.settle()
             assertTrue(scene.text("NESTED_LAST").boundsInRoot.bottom <= scene.tabs().first().boundsInRoot.top)
             scene.save("root-glass-nested-scaffold")
@@ -441,7 +499,8 @@ class BottomBarGlassTest {
             scene.settle()
             val scroll = scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
             assertEquals(844f, scroll.boundsInRoot.bottom, "The viewport must extend under the bar")
-            scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f); scene.settle()
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+            scene.settle()
             val last = scene.text("LAST_ITEM")
             assertTrue(last.boundsInRoot.height > 0f)
             assertTrue(last.boundsInRoot.bottom <= scene.tabs().first().boundsInRoot.top)
@@ -514,8 +573,8 @@ class BottomBarGlassTest {
                 scene.sendPointerEvent(PointerEventType.Press, noticeCenter)
                 scene.sendPointerEvent(PointerEventType.Release, noticeCenter)
                 assertEquals(1, notificationClicks, "The overlay must retain its touch target")
-                scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                val scroll = scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 assertTrue(scene.text("NOTIFICATION_LAST_ITEM").boundsInRoot.bottom <= tabsBefore.first().top - 48f,
                     "The last item must scroll clear of both notification and navigation")
@@ -545,7 +604,7 @@ class BottomBarGlassTest {
     private fun ImageComposeScene.assertLabelsFit() {
         nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }.forEach { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             val layout = layouts.single()
             assertFalse(layout.hasVisualOverflow,
                 "Clipped content: ${layout.layoutInput.text}, size=${layout.size}, width=${layout.didOverflowWidth}, height=${layout.didOverflowHeight}")

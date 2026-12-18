@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.starts.albums
 
-import app.cash.paging.*
+import androidx.paging.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -32,6 +33,50 @@ import kotlin.test.*
 class AlbumCardLayoutTest {
     @BeforeTest fun installMainDispatcher() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @AfterTest fun resetMainDispatcher() { Dispatchers.resetMain() }
+
+    @Test fun archiveSearchKeepsEditingAndFilterActionsAccessibleOnNarrowScreens() {
+        var query by mutableStateOf("")
+        val changes = mutableListOf<String>()
+        var filters = 0
+        var backs = 0
+        ImageComposeScene(width = 320, height = 220, density = Density(1f, 1.5f)) {
+            SauceTheme(darkTheme = true) {
+                AlbumsSearchBar(
+                    query = query,
+                    withFilter = true,
+                    onQueryChanged = { query = it; changes.add(it) },
+                    onFilters = { filters++ },
+                    onBack = { backs++ },
+                )
+            }
+        }.use { scene ->
+            fun settle() {
+                val time = System.nanoTime()
+                repeat(8) { scene.render(time + it * 100_000_000L).close() }
+            }
+            fun nodes() = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            fun action(label: String) {
+                val button = nodes().single { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue(button.size.width >= 48 && button.size.height >= 48)
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
+            }
+            settle()
+            val editor = nodes().single { it.config.contains(SemanticsActions.SetText) }
+            assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Трейл")))
+            settle()
+            assertEquals("Трейл", query)
+            action("Очистить поиск")
+            settle()
+            assertEquals(listOf("Трейл", ""), changes)
+            assertEquals("", nodes().single { it.config.contains(SemanticsProperties.EditableText) }
+                .config[SemanticsProperties.EditableText].text)
+            action("Фильтры")
+            action("Назад")
+            assertEquals(1, filters)
+            assertEquals(1, backs)
+        }
+    }
+
     @Test fun archiveFiltersAndAlbumCardFitSmallScreensInBothThemes() {
         for ((width, scale) in listOf(390 to 1f, 320 to 1.5f)) for (dark in listOf(false, true)) {
             var opened = false
@@ -50,11 +95,14 @@ class AlbumCardLayoutTest {
                 val cardTitle = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("Фотографии с трейла") } }
                 var card = cardTitle
                 while (!card.config.contains(SemanticsActions.OnClick)) card = checkNotNull(card.parent)
-                card.config[SemanticsActions.OnClick].action!!.invoke(); assertTrue(opened)
+                assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
+                assertTrue(opened)
                 assertTrue(card.size.height >= 48)
-                nodes.forEach { node ->
+                for (node in nodes) {
+                    if (node.config.contains(SemanticsProperties.EditableText)) continue
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    if (!getTextLayout(layouts)) continue
                     layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                         assertFalse(it.didOverflowHeight, "Clipped text: ${it.layoutInput.text}")
                     }
@@ -81,12 +129,14 @@ class AlbumCardLayoutTest {
                     var node = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
                     while (!node.config.contains(SemanticsActions.OnClick)) node = checkNotNull(node.parent)
                     assertTrue(node.size.height >= 48)
-                    node.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
                 }
                 assertEquals(listOf(AlbumsFilterStore.Intent.Reset, AlbumsFilterStore.Intent.Apply), events)
-                nodes.forEach { node ->
+                for (node in nodes) {
+                    if (node.config.contains(SemanticsProperties.EditableText)) continue
+                    val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    if (!getTextLayout(layouts)) continue
                     layouts.forEach { assertFalse(it.didOverflowHeight, "Clipped filter text: ${it.layoutInput.text}") }
                 }
             }
@@ -103,7 +153,7 @@ class AlbumCardLayoutTest {
         for (width in listOf(320, 800, 1120)) for (dark in listOf(false, true)) {
             var selected: StartAlbumsItem.Album? = null
             val flow = flowOf(PagingData.from(listOf(firstStart, secondStart),
-                sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false))))
+                sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))
             val component = object : StartsAlbumsComponent {
                 override val state = MutableStateFlow(StartsAlbumsStore.State(items = flow))
                 override fun obtainEvent(intent: StartsAlbumsStore.Intent) {
@@ -146,7 +196,7 @@ class AlbumCardLayoutTest {
                         assertTrue(third.boundsInRoot.top > first.boundsInRoot.bottom)
                     }
                 }
-                second.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(second.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(albums[1], selected)
                 scene.render(System.nanoTime() + 2_000_000_000L).use { image -> image.encodeToData()!!.use { data ->
                     File("build/design-system/albums-grid-${if (dark) "dark" else "light"}-$width.png").apply { parentFile.mkdirs(); writeBytes(data.bytes) }
@@ -154,5 +204,60 @@ class AlbumCardLayoutTest {
             }
         }
     }
+
+    @Test
+    fun emptyFilteredAndErrorStatesOfferActionsAndSummaryResetsYear() {
+        val events = mutableListOf<StartsAlbumsStore.Intent>()
+        val emptyFlow = flowOf(
+            PagingData.from(
+                emptyList<StartAlbumsItem>(),
+                sourceLoadStates = LoadStates(
+                    refresh = LoadState.NotLoading(true),
+                    prepend = LoadState.NotLoading(true),
+                    append = LoadState.NotLoading(true),
+                ),
+            ),
+        )
+        val state = MutableStateFlow(StartsAlbumsStore.State(year = 2025, items = emptyFlow))
+        val component = object : StartsAlbumsComponent {
+            override val state = state
+            override fun obtainEvent(intent: StartsAlbumsStore.Intent) {
+                events += intent
+            }
+        }
+        ImageComposeScene(width = 400, height = 760) {
+            SauceTheme(darkTheme = false) {
+                StartsAlbumsScreen(component)
+            }
+        }.use { scene ->
+            repeat(12) { scene.render(System.nanoTime() + it * 100_000_000L).close() }
+            val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            val summary = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Год: 2025" } }
+            val searchField = nodes.first { it.config.contains(SemanticsProperties.EditableText) }
+            assertTrue(summary.boundsInRoot.top > searchField.boundsInRoot.bottom)
+            var resetEmpty = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Сбросить фильтры" } }
+            while (!resetEmpty.config.contains(SemanticsActions.OnClick)) resetEmpty = checkNotNull(resetEmpty.parent)
+            assertTrue(resetEmpty.config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(StartsAlbumsStore.Intent.SelectYear(null) in events)
+
+            state.value = StartsAlbumsStore.State(
+                items = flowOf(
+                    PagingData.from(
+                        emptyList(),
+                        sourceLoadStates = LoadStates(
+                            refresh = LoadState.Error(IllegalStateException("network")),
+                            prepend = LoadState.NotLoading(true),
+                            append = LoadState.NotLoading(true),
+                        ),
+                    ),
+                ),
+            )
+            repeat(12) { scene.render(System.nanoTime() + it * 100_000_000L).close() }
+            val errorNodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            assertTrue(errorNodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Не удалось загрузить фотоархив" } })
+            assertTrue(errorNodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Повторить" } })
+        }
+    }
+
     private fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
 }

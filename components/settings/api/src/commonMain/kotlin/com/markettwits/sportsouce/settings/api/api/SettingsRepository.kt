@@ -9,5 +9,5 @@ interface SettingsRepository {
 }
 
 interface MutableSettingsRepository : SettingsRepository {
-    suspend fun updateSettings(settings: ApplicationSettings)
+    suspend fun updateSettings(transform: (ApplicationSettings) -> ApplicationSettings)
 }

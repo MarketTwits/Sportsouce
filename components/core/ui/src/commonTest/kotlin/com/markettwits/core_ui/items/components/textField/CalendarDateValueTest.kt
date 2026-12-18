@@ -1,11 +1,11 @@
 package com.markettwits.core_ui.items.components.textField
 
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.toTextFieldBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class CalendarDateValueTest {
     @Test
@@ -25,20 +25,15 @@ class CalendarDateValueTest {
     }
 
     @Test
-    fun dateInputOffsetsRemainValidForEveryPartialValueAndSeparator() {
+    fun dateOutputAddsSeparatorsWithoutChangingTheStoredDigits() {
         val raw = "29022024"
-        assertEquals("29.02.2024", CalendarInputTransformation.filter(AnnotatedString(raw)).text.text)
         for (length in 0..8) {
-            val result = CalendarInputTransformation.filter(AnnotatedString(raw.take(length)))
-            val mapping = result.offsetMapping
-            val positions = (0..length).map { mapping.originalToTransformed(it) }
-            assertEquals(positions.sorted(), positions)
-            for (offset in 0..length) {
-                val transformed = mapping.originalToTransformed(offset)
-                assertTrue(transformed in 0..result.text.length)
-                assertEquals(offset, mapping.transformedToOriginal(transformed))
-            }
-            for (offset in 0..result.text.length) assertTrue(mapping.transformedToOriginal(offset) in 0..length)
+            val digits = raw.take(length)
+            val state = TextFieldState(digits)
+            val buffer = state.toTextFieldBuffer()
+            with(CalendarDateOutput) { buffer.transformOutput() }
+            assertEquals(calendarInputText(digits), buffer.toString())
+            assertEquals(digits, state.text.toString())
         }
     }
 }

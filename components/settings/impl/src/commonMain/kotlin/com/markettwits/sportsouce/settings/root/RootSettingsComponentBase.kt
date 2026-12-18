@@ -1,11 +1,6 @@
 package com.markettwits.sportsouce.settings.root
 
 import com.arkivanov.decompose.ComponentContext
-import com.arkivanov.decompose.router.slot.ChildSlot
-import com.arkivanov.decompose.router.slot.SlotNavigation
-import com.arkivanov.decompose.router.slot.activate
-import com.arkivanov.decompose.router.slot.childSlot
-import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.childStack
@@ -29,7 +24,7 @@ class RootSettingsComponentBase(
 ) : RootSettingsComponent, HandleSettingsMenu,
     ComponentContext by componentContext {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 
@@ -42,17 +37,6 @@ class RootSettingsComponentBase(
     override fun popBackStack() {
         stackNavigation.pop()
     }
-
-    private val slotNavigation = SlotNavigation<RootSettingsComponent.SlotConfig>()
-
-    override val childSlot: Value<ChildSlot<*, RootSettingsComponent.SlotChild>> =
-        childSlot(
-            source = slotNavigation,
-            serializer = RootSettingsComponent.SlotConfig.serializer(),
-            handleBackButton = true,
-            childFactory = ::childSlot
-        )
-
 
     override val childStack: Value<ChildStack<*, RootSettingsComponent.StackChild>> =
         childStack(
@@ -77,6 +61,16 @@ class RootSettingsComponentBase(
                 )
             )
 
+            RootSettingsComponent.StackConfig.ChangeTheme -> RootSettingsComponent.StackChild.ChangeTheme(
+                ChangeThemeComponentBase(
+                    componentContext = componentContext,
+                    storeFactory = scope.get(),
+                    pop = stackNavigation::pop,
+                )
+            )
+
+            RootSettingsComponent.StackConfig.DataAndCache -> RootSettingsComponent.StackChild.DataAndCache(scope.get())
+
             RootSettingsComponent.StackConfig.SelfUpdate -> RootSettingsComponent.StackChild.SelfUpdate(
                 SelfUpdateComponentBase(
                     componentContext = componentContext,
@@ -87,22 +81,12 @@ class RootSettingsComponentBase(
             )
         }
 
-    private fun childSlot(
-        config: RootSettingsComponent.SlotConfig,
-        componentContext: ComponentContext
-    ): RootSettingsComponent.SlotChild =
-        when (config) {
-            RootSettingsComponent.SlotConfig.ChangeTheme -> RootSettingsComponent.SlotChild.ChangeTheme(
-                ChangeThemeComponentBase(
-                    componentContext = componentContext,
-                    storeFactory = scope.get(),
-                    pop = slotNavigation::dismiss
-                )
-            )
-        }
+    override fun openDataAndCacheScreen() {
+        stackNavigation.pushNew(RootSettingsComponent.StackConfig.DataAndCache)
+    }
 
     override fun openChangeThemeScreen() {
-        slotNavigation.activate(RootSettingsComponent.SlotConfig.ChangeTheme)
+        stackNavigation.pushNew(RootSettingsComponent.StackConfig.ChangeTheme)
     }
 
     override fun openCheckUpdatesScreen() {

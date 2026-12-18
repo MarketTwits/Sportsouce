@@ -1,22 +1,17 @@
 package com.markettwits.sportsouce.start.presentation.result.components
 
-import com.markettwits.core_ui.items.components.topbar.sauceTopBarContainerColor
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.sportsouce.start.presentation.common.components.AppliedStartFilter
+import com.markettwits.sportsouce.start.presentation.common.components.StartAppliedFiltersRow
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.DropDownSpinnerStage
@@ -35,7 +30,7 @@ fun StartMemberMemberResultsTopbar(
     component: StartMemberResultsComponent? = null,
     modifier: Modifier = Modifier,
 ) {
-    val isWideScreen = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
+    val isWideScreen = windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     MemberResultsTopBar(
         modifier = modifier.fillMaxWidth(),
@@ -62,52 +57,41 @@ private fun MemberResultsTopBar(
     component: StartMemberResultsComponent? = null,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = sauceTopBarContainerColor(),
-        shadowElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 8.dp)
-                .fillMaxWidth(),
-        ) {
-            StartMemberResultsSearchBar(
-                modifier = Modifier.statusBarsPadding(),
-                query = state.filterState.searchQuery,
-                onValueChange = { onIntent(StartMemberResultsStore.Intent.OnChangeQuery(it)) },
-                onClickGoBack = { onIntent(StartMemberResultsStore.Intent.OnClickGoBack) },
-                onClickBrush = { onIntent(StartMemberResultsStore.Intent.OnClickBrushQuery) },
-                filterCount = getActiveFiltersCount(state.filterState),
-                onFilter = if (!isWideScreen) ({ onIntent(StartMemberResultsStore.Intent.OnToggleFilterDialog) }) else null,
-            )
+    Column(modifier.fillMaxWidth()) {
+        StartMemberResultsSearchBar(
+            query = state.filterState.searchQuery,
+            onValueChange = { onIntent(StartMemberResultsStore.Intent.OnChangeQuery(it)) },
+            onClickGoBack = { onIntent(StartMemberResultsStore.Intent.OnClickGoBack) },
+            onClickBrush = { onIntent(StartMemberResultsStore.Intent.OnClickBrushQuery) },
+            filterCount = getActiveFiltersCount(state.filterState),
+            onFilter = if (!isWideScreen) ({ onIntent(StartMemberResultsStore.Intent.OnToggleFilterDialog) }) else null,
+        )
 
-            if (isWideScreen) {
-                WideScreenFilters(
-                    state = state,
-                    onIntent = onIntent,
-                )
-            }
-
-            val groups = state.filterState.groupFilters.getSelectedGroups()
-            val distances = state.filterState.distanceFilters.getSelectDistance()
-            val genders = state.filterState.genderFilters.getSelectedGenders()
-
-            SelectedFiltersPane(
-                selectedGroups = groups,
-                selectedDistance = distances,
-                selectedGenders = genders,
-                onClickGroup = {
-                    onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
-                },
-                onClickDistance = { distance ->
-                    onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(distance))
-                },
-                onClickGender = {
-                    onIntent(StartMemberResultsStore.Intent.OnGenderFilterToggle(it.name))
-                }
+        if (isWideScreen) {
+            WideScreenFilters(
+                state = state,
+                onIntent = onIntent,
             )
         }
+
+        val groups = state.filterState.groupFilters.getSelectedGroups()
+        val distances = state.filterState.distanceFilters.getSelectDistance()
+        val genders = state.filterState.genderFilters.getSelectedGenders()
+
+        SelectedFiltersPane(
+            selectedGroups = groups,
+            selectedDistance = distances,
+            selectedGenders = genders,
+            onClickGroup = {
+                onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
+            },
+            onClickDistance = { distance ->
+                onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(distance))
+            },
+            onClickGender = {
+                onIntent(StartMemberResultsStore.Intent.OnGenderFilterToggle(it.name))
+            }
+        )
     }
 }
 
@@ -125,22 +109,20 @@ private fun WideScreenFilters(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DistanceDropDownFilter(
+            if (state.filterState.distanceFilters.isNotEmpty()) DistanceDropDownFilter(
                 selectedDistanceFilter = state.filterState.distanceFilters.getSelectDistance(),
                 distances = state.filterState.distanceFilters,
                 onChoseDistance = {
                     onIntent(StartMemberResultsStore.Intent.OnDistanceFilterToggle(it))
                 }
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            GroupsDropdownFilter(
+            if (state.filterState.groupFilters.isNotEmpty()) GroupsDropdownFilter(
                 groups = state.filterState.groupFilters,
                 onChoseGroupFilter = {
                     onIntent(StartMemberResultsStore.Intent.OnGroupFilterToggle(it.name))
                 }
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            GendersDropDownFilter(
+            if (state.filterState.genderFilters.isNotEmpty()) GendersDropDownFilter(
                 modifier = Modifier,
                 genders = state.filterState.genderFilters,
                 onChoseGenderFilter = {
@@ -229,35 +211,18 @@ private fun SelectedFiltersPane(
     onClickDistance: (DistanceFilter) -> Unit,
     onClickGender: (GenderFilter) -> Unit,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        selectedDistance?.let { selectedDistance ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickDistance(selectedDistance) },
-                label = selectedDistance.name
-            )
+    val filters = buildList {
+        selectedDistance?.let { distance ->
+            add(AppliedStartFilter("distance:${distance.name}", distance.name) { onClickDistance(distance) })
         }
         selectedGroups.forEach { group ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickGroup(group) },
-                label = group.name
-            )
+            add(AppliedStartFilter("group:${group.name}", group.name) { onClickGroup(group) })
         }
         selectedGenders.forEach { gender ->
-            FilterChipBase(
-                modifier = Modifier.widthIn(max = 260.dp),
-                selected = true,
-                onClick = { onClickGender(gender) },
-                label = gender.name
-            )
+            add(AppliedStartFilter("gender:${gender.name}", gender.name) { onClickGender(gender) })
         }
     }
+    StartAppliedFiltersRow(filters, modifier)
 }
 
 fun getActiveFiltersCount(filterState: FilterState): Int {

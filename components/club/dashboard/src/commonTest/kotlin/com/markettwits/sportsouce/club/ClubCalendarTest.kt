@@ -5,6 +5,15 @@ import kotlinx.datetime.*
 import kotlin.test.*
 
 class ClubCalendarTest {
+    @Test fun datedSessionsAppearOnlyOnTheirActualDayAlongsideRecurringSessions() {
+        val date = LocalDate(2026, 10, 20)
+        val recurring = session(49, 13, "Бег")
+        val dated = session(50, 13, "Бег").copy(date = date.toString())
+        val sessions = listOf(recurring, dated)
+        assertEquals(setOf(49, 50), sessions.clubSessions(date).map { it.id }.toSet())
+        assertEquals(listOf(49), sessions.clubSessions(date.plus(7, DateTimeUnit.DAY)).map { it.id })
+    }
+
     @Test fun recurringWeekMatchesWebsiteAcrossMonthAndYearBoundaries() {
         val week = LocalDate(2026, 10, 20).clubWeek()
         assertEquals(LocalDate(2026, 10, 19), week.first())

@@ -4,7 +4,6 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.core.time.BaseTimeMapper
 import com.markettwits.core.time.TimeMapper
-import com.markettwits.crashlitics.api.di.crashlyticsModule
 import com.markettwits.sportsouce.auth.service.api.authDataSourceModule
 import com.markettwits.sportsouce.shop.cloud.di.sportSauceShopCloudModule
 import com.markettwits.sportsouce.shop.orders.data.ShopUserOrdersRepositoryBase
@@ -16,7 +15,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val shopUserOrdersModule = module {
-    includes(authDataSourceModule, sportSauceShopCloudModule,crashlyticsModule)
+    includes(authDataSourceModule, sportSauceShopCloudModule)
 
     singleOf(::ShopUserOrdersRepositoryBase) bind ShopUserOrdersRepository::class
     singleOf(::ShopUserOrdersStoreFactory)

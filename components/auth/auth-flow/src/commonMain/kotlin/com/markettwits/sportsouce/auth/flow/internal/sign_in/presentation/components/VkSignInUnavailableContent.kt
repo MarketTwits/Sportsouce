@@ -2,8 +2,6 @@ package com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.compo
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,7 +15,9 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -39,10 +39,10 @@ internal fun VkSignInUnavailableContent(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
     ) {
         Box(
-            Modifier.size(48.dp).clip(SauceShapes.button).background(colors.surfaceSubtle),
+            Modifier.size(SauceSizes.touchTarget).clip(SauceShapes.button).background(colors.surfaceSubtle),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24.dp),
+            Icon(SauceIcons.InfoCircle, contentDescription = null, modifier = Modifier.size(SauceSizes.icon),
                 tint = colors.textSecondary)
         }
         Text(

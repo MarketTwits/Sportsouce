@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionCard
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderSectionHeading
@@ -27,6 +26,7 @@ import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.cloud.model.registrations.*
@@ -128,6 +128,8 @@ private fun FindRegistrationsForm(state: State, component: RegistrationManagemen
         onClick = { component.submit(Command.Attach(selected)) })
 }
 
+private val correctionYearInput = digitsOnlyInput(4)
+
 @Composable
 private fun CorrectionForm(member: com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember, busy: Boolean, submit: (Command) -> Unit) {
     var name by rememberSaveable { mutableStateOf(member.name) }
@@ -146,7 +148,9 @@ private fun CorrectionForm(member: com.markettwits.sportsouce.profile.registrati
         Modifier.fillMaxWidth(), "Год рождения", year, isEnabled = !busy, isError = !validYear,
         errorMessage = if (!validYear) "Укажите год четырьмя цифрами" else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-    ) { year = it.filter(Char::isDigit).take(4) }
+        inputTransformation = correctionYearInput,
+        onValueChange = { year = it },
+    )
     OutlinedTextFieldBase(Modifier.fillMaxWidth(), "Причина (необязательно)", reason, isEnabled = !busy,
         singleLine = false, maxLines = 4) { reason = it }
     SauceButton("Отправить запрос", enabled = name.isNotBlank() && surname.isNotBlank() && validYear && changed,
@@ -297,7 +301,7 @@ internal fun InlineRegistrationError(message: String, title: String? = null) {
         color = colors.container, contentColor = colors.content, shape = SauceShapes.field) {
         Row(Modifier.padding(SauceSpacing.medium), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(20.dp))
+            Icon(SauceIcons.AlertCircle, null, Modifier.size(20.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(message, style = MaterialTheme.typography.bodyMedium)

@@ -16,11 +16,12 @@ class IntentActionJVM : IntentAction {
     }
 
     override fun openPhone(phone: String) {
+        val number = phone.dialNumber() ?: return
         if (Desktop.isDesktopSupported()) {
             val desktop = Desktop.getDesktop()
             if (desktop.isSupported(Desktop.Action.BROWSE)) {
                 try {
-                    val uri = URI("tel:$phone")
+                    val uri = URI("tel:$number")
                     desktop.browse(uri)
                 } catch (e: Exception) {
                     e.printStackTrace()

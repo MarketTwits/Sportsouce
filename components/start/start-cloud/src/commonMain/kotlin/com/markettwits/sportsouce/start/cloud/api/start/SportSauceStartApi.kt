@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.start.cloud.api.start
 
 import com.markettwits.sportsouce.start.cloud.model.refund.StartRefundRulesRemote
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Reply
@@ -11,9 +12,9 @@ import com.markettwits.sportsouce.start.cloud.model.donation.StartDonationCheckR
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote
 import com.markettwits.sportsouce.start.cloud.model.filters.StartOrganizersRemote
 import com.markettwits.sportsouce.start.cloud.model.kindofsport.KindOfSportRemote
-import com.markettwits.sportsouce.start.cloud.model.members.StartMember
+import com.markettwits.sportsouce.start.cloud.model.members.StartMemberItem
 import com.markettwits.sportsouce.start.cloud.model.members.StartMembersRemote
-import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultV1
+import com.markettwits.sportsouce.start.cloud.model.result.v1.StartMemberResultRowsV1
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMembersResultRowsV2
 import com.markettwits.sportsouce.start.cloud.model.seasons.StartSeasonsRemote
 import com.markettwits.sportsouce.start.cloud.model.start.StartParticipantInfoRemote
@@ -37,8 +38,7 @@ interface SportSauceStartApi {
 
     suspend fun filters(startId: Int): FiltersRemote
 
-    @Deprecated("Use membersFiltered(startId, ...) with server-side filtering and sorting")
-    suspend fun members(startId: Int): List<StartMember>
+    suspend fun legacyMembers(startId: Int): List<StartMemberItem>
 
     suspend fun membersFiltered(
         startId: Int,
@@ -47,6 +47,7 @@ interface SportSauceStartApi {
         maxResultCount: Int = 20,
         distances: List<Int> = emptyList(),
         genders: List<String> = emptyList(),
+        groups: List<Int> = emptyList(),
         sorting: String? = null,
     ): StartMembersRemote
 
@@ -55,7 +56,7 @@ interface SportSauceStartApi {
         startId: Int,
         filterText: String = "",
         sorting: String = "result asc",
-    ): List<StartMemberResultV1>
+    ): StartMemberResultRowsV1
 
     suspend fun membersResultsAnalyze(
         startId: Int,
@@ -80,6 +81,9 @@ interface SportSauceStartApi {
     suspend fun comments(startId: Int): List<Comment>
 
     suspend fun writeComment(startCommentRequest: StartCommentRequest, token: String): Comment
+
+    /** Creates or updates the signed-in author's review for the given start. */
+    suspend fun saveReview(review: StartReviewRequest, token: String)
 
     suspend fun writeSubComment(subComment: StartSubCommentRequest, token: String): Reply
 }

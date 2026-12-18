@@ -39,6 +39,7 @@ val startModule = module {
         startsRecentModule,
         startsCommonModule,
         authDataSourceModule,
+        com.markettwits.sportsouce.profile.results.di.resultHistoryModule,
         crashlyticsModule,
         intentActionModule
     )

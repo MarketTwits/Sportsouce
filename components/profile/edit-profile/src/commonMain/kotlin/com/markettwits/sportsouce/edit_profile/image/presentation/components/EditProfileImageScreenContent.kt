@@ -19,6 +19,7 @@ import com.markettwits.core_ui.items.components.dialog.SauceDialogContent
 import com.markettwits.core_ui.items.components.progress.CircularProgressIndicatorBase
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.image.presentation.store.EditProfileImageStore
 import kotlinx.coroutines.delay
 
@@ -30,7 +31,7 @@ fun EditProfileImageScreenContent(
 ) {
     val colors = SauceTheme.colors
     SauceDialogContent(
-        title = "Изменить фото профиля",
+        title = ProfileSectionTitle.Photo,
         actions = { SauceButton("Отмена", dismiss, variant = SauceButtonVariant.Text) },
     ) {
         Surface(

@@ -14,6 +14,8 @@ fun ShopFilterScreen(
     component: ShopFilterComponent,
     onClickApplyFilter: () -> Unit,
     onClickGoBack: (() -> Unit)? = null,
+    sidePanel: Boolean = false,
+    keyboardActive: Boolean = true,
 ) {
     val state by component.state.collectAsState()
 
@@ -24,6 +26,8 @@ fun ShopFilterScreen(
     ShopFilterContent(
         modifier = modifier,
         state = state,
+        sidePanel = sidePanel,
+        keyboardActive = keyboardActive,
         onClickGoBack = handleGoBack,
         onClickReset = {
             component.obtainEvent(ShopFilterStore.Intent.OnClickResetFilter)

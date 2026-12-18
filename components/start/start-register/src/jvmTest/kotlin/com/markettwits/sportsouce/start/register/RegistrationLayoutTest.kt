@@ -46,6 +46,11 @@ class RegistrationLayoutTest {
                 scene.settle()
                 val actions = scene.targets().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
                 assertTrue(actions.size >= 7)
+                val labels = actions.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue("Оплатить 3 000 ₽" in labels)
+                assertTrue("Отправить заявку без оплаты" in labels)
+                assertTrue("Вперёд" in labels)
+                assertTrue("Зарегистрироваться" in labels)
                 for (button in actions) {
                     assertEquals(16f, button.boundsInRoot.left, 0.5f)
                     assertEquals(304f, button.boundsInRoot.right, 0.5f)

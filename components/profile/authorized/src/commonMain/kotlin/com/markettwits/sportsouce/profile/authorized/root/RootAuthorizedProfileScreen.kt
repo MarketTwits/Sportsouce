@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.authorized.root
 
-import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
+import com.markettwits.core_ui.items.components.navigation.PosterStackChildren
 import com.markettwits.sportsouce.notification.impl.presentation.screen.NotificationScreen
 
 import androidx.compose.runtime.collectAsState
@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import com.markettwits.sportsouce.profile.results.presentation.screen.MyResultsScreen
 import com.markettwits.sportsouce.start.presentation.result.screen.StartMemberResultsScreen
 import androidx.compose.runtime.getValue
-import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.club.root.RootClubScreen
 import com.markettwits.sportsouce.edit_profile.root.RootEditProfileScreen
 import com.markettwits.sportsouce.edit_profile.social_network.presentation.screen.ProfileSocialNetworkScreen
@@ -26,12 +25,14 @@ import com.markettwits.sportsouce.profile.authorized.receipts.ReceiptDocumentScr
 @Composable
 fun RootAuthorizedProfileScreen(component: RootAuthorizedProfileComponent) {
 
-    val childStack by component.childStack.subscribeAsState()
     val unread by component.notifications.unreadCount.collectAsState()
 
-    com.arkivanov.decompose.extensions.compose.stack.Children(
-        stack = childStack,
-        animation = sauceStackAnimation(component, component::popBackStack)
+    PosterStackChildren(
+        stack = component.childStack,
+        owner = component,
+        onBack = component::popBackStack,
+        isList = { it is RootAuthorizedProfileComponent.Child.StartsFavorites },
+        isDetail = { it is RootAuthorizedProfileComponent.Child.Start },
     ) {
         when (val child = it.instance) {
             is RootAuthorizedProfileComponent.Child.Inbox -> NotificationScreen(child.component)

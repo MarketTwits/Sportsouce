@@ -17,6 +17,7 @@ internal fun AdditionalFieldInput(
     field: StartRegistrationAdditionalField,
     value: String,
     modifier: Modifier = Modifier,
+    errorMessage: String? = null,
     placeholder: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onValueChange: ((String) -> Unit)? = null,
@@ -25,6 +26,7 @@ internal fun AdditionalFieldInput(
     SauceTextField(
         label = field.labelWithPrice() + if (field.isOptional) "" else " *",
         value = value,
+        errorMessage = errorMessage,
         modifier = modifier.fillMaxWidth(),
         placeholder = placeholder,
         readOnly = onValueChange == null,

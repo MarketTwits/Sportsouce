@@ -1,11 +1,13 @@
 package com.markettwits.sportsouce.starts.popular.presentation.components
 
-import androidx.compose.animation.core.tween
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,9 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 
 
@@ -35,7 +39,8 @@ internal fun StartsPopularContent(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh
     ) {
-        LazyColumn(
+        SauceLazyColumn(
+            scrollToTop = true,
             verticalArrangement = Arrangement.Center,
             modifier = modifier
         ) {
@@ -44,7 +49,7 @@ internal fun StartsPopularContent(
             }
             itemsIndexed(items) { index: Int, item: StartsListItem ->
                 Row(
-                    modifier = Modifier.animateItem(fadeInSpec = tween(600)),
+                    modifier = Modifier.animateItem(fadeInSpec = SauceMotion.feedback(), placementSpec = SauceMotion.resize(), fadeOutSpec = SauceMotion.exit()),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
@@ -52,7 +57,7 @@ internal fun StartsPopularContent(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             text = (index + 1).toString(),
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -64,16 +69,36 @@ internal fun StartsPopularContent(
                             modifier = Modifier.padding(horizontal = 10.dp),
                             text = "Просмотры : ${item.views}",
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontFamily = FontNunito.bold(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
                         )
                         StartCardV2(
                             start = item,
+                            posterList = "popular",
                             onItemClick = { startId ->
                                 onClick(startId)
                             }
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+internal fun PopularStartsSkeleton() {
+    SauceSkeletonRegion(active = true, contentDescription = "Загрузка популярных стартов") { reveal ->
+        SauceLazyColumn(userScrollEnabled = false) {
+            item { StartsPopularInfo(Modifier.padding(10.dp)) }
+            if (reveal != null) items(8) {
+                Row(reveal, verticalAlignment = Alignment.CenterVertically) {
+                    SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.padding(horizontal = 10.dp).width(10.dp))
+                    Column {
+                        SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.padding(horizontal = 10.dp).fillMaxWidth(.36f))
+                        StartCardSkeleton()
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.news.common
 
+import com.markettwits.buildkonfig.sportsauceEnvironment
 import com.markettwits.core.time.BaseTimeMapper
 import com.markettwits.core.time.TimeMapper
 import com.markettwits.sportsouce.news.cloud.sportSauceNewsNetworkModule
@@ -11,7 +12,7 @@ import org.koin.dsl.module
 
 val newsCommonModule = module {
     includes(sportSauceNewsNetworkModule)
-    singleOf(::NetworkNewsMapper)
+    single { NetworkNewsMapper(get(), sportsauceEnvironment.apiBaseUrl) }
     singleOf(::BaseTimeMapper) bind TimeMapper::class
     singleOf(::NewsRepositoryBase) bind NewsRepository::class
 }

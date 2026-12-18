@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.theme.LocalSauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceTheme
 import dev.chrisbanes.haze.*
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -19,6 +21,10 @@ private val LocalPhotoViewerBackdrop = staticCompositionLocalOf<HazeState?> { nu
 /** Capture the album, including its toolbar, without capturing the viewer's photo or controls. */
 @Composable
 fun SaucePhotoViewerBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (LocalSauceEffects.current == SauceEffects.Minimal) {
+        Box(modifier, content = content)
+        return
+    }
     val state = rememberHazeState()
     CompositionLocalProvider(LocalPhotoViewerBackdrop provides state) {
         Box(modifier.hazeSource(state), content = content)
@@ -31,14 +37,15 @@ internal fun photoViewerBackdropState(): HazeState? = LocalPhotoViewerBackdrop.c
 @Composable
 internal fun PhotoViewerBackdropLayer(state: HazeState?, progress: Float, modifier: Modifier = Modifier) {
     val background = SauceTheme.colors.background
-    val material = if (state != null) {
-        val style = remember(background) {
+    val effects = LocalSauceEffects.current
+    val material = if (state != null && effects != SauceEffects.Minimal) {
+        val style = remember(background, effects) {
             HazeBlurStyle {
                 backgroundColor(background)
                 colorEffects(listOf(HazeColorEffect.tint(background.copy(alpha = .84f))))
-                blurRadius(36.dp)
+                blurRadius(if (effects == SauceEffects.Full) 36.dp else 12.dp)
                 noiseFactor(.01f)
-                fallbackColorEffect(HazeColorEffect.tint(background.copy(alpha = .98f)))
+                fallbackColorEffect(HazeColorEffect.tint(background))
             }
         }
         Modifier.hazeBlur(HazeInput.Sources(state), style)

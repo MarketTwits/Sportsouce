@@ -22,7 +22,7 @@ class RootRegistrationsComponentBase(
     private val pop: () -> Unit,
     initialOrder: StartOrderInfo? = null,
 ) : RootRegistrationsComponent, ComponentContext by context {
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

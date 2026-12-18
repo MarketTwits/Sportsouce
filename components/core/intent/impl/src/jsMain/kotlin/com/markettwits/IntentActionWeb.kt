@@ -22,7 +22,8 @@ class IntentActionWeb : IntentAction {
     }
 
     override fun openPhone(phone: String) {
-        window.open("tel:${phone.filter { it.isDigit() }}", "_self")
+        val number = phone.dialNumber() ?: return
+        window.open("tel:$number", "_self")
     }
 
     override fun shareImage(byteArray: ByteArray, filename: String) {

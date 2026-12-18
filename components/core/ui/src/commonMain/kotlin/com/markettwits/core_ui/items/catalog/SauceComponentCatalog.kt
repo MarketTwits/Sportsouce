@@ -2,8 +2,8 @@ package com.markettwits.core_ui.items.catalog
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 import androidx.compose.material3.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,6 +12,14 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.list.SauceActionRow
+import com.markettwits.core_ui.items.components.list.SauceListGroup
+import com.markettwits.core_ui.items.components.menu.SauceActionMenu
+import com.markettwits.core_ui.items.components.menu.SauceActionMenuItem
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.components.navigation.SauceComposerInput
+import com.markettwits.core_ui.items.components.navigation.SauceComposerReply
 import com.markettwits.core_ui.items.components.selection.SauceCheckboxRow
 import com.markettwits.core_ui.items.components.selection.SauceRadioRow
 import com.markettwits.core_ui.items.components.selection.SauceScrollableTabs
@@ -27,12 +35,23 @@ import com.markettwits.core_ui.items.components.timer.screens.TimerDialog
 import com.markettwits.core_ui.items.components.timer.screens.rememberTimerPage
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
 import com.markettwits.core_ui.items.theme.*
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
+import kotlinx.coroutines.launch
 
 /** A real Compose catalog for reviewing shared components without network or feature state. */
 @Composable
-fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean = false) {
+fun SauceComponentCatalog(
+    darkTheme: Boolean = false,
+    initialSheetOpen: Boolean = false,
+    blurEnabled: Boolean = true,
+    interactionsOnly: Boolean = false,
+) {
     var dark by remember(darkTheme) { mutableStateOf(darkTheme) }
+    var blur by remember(blurEnabled) { mutableStateOf(blurEnabled) }
     SauceTheme(darkTheme = dark) {
         var name by remember { mutableStateOf("") }
         var phone by remember { mutableStateOf("+7 (913) 456-78-90") }
@@ -45,13 +64,33 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
         var showSheet by remember { mutableStateOf(initialSheetOpen) }
         var showDialog by remember { mutableStateOf(false) }
         var showTimer by remember { mutableStateOf(false) }
+        var showActionMenu by remember { mutableStateOf(false) }
+        var composerText by remember { mutableStateOf("") }
+        var composerReplyActive by remember { mutableStateOf(true) }
+        var composerIsQuestion by remember { mutableStateOf(false) }
+        var composerSending by remember { mutableStateOf(false) }
         val timer = rememberTimerPage()
         var message by remember { mutableStateOf("") }
         val colors = SauceTheme.colors
+        val scroll = rememberScrollState()
+        val scope = rememberCoroutineScope()
+        val scrollToTopVisible = rememberScrollToTopVisibility(
+            scrolledPastThreshold = scroll.value > with(LocalDensity.current) { SauceSizes.fieldMinHeight.roundToPx() },
+            isScrollInProgress = scroll.isScrollInProgress,
+        )
+        ObserveTabReselect { scroll.animateScrollTo(0) }
         val largeText = LocalDensity.current.fontScale > 1.3f
+        CompositionLocalProvider(
+            LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                reduceTransparency = !blur,
+                reducedTransparencyFallbackColor = colors.surface,
+            ),
+            LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(blur) },
+        ) {
         Surface(color = colors.background, contentColor = colors.textPrimary) {
+            Box(Modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                modifier = Modifier.fillMaxSize().sauceVerticalScroll(scroll).padding(SauceSpacing.extraLarge),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (largeText) {
@@ -62,15 +101,36 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
                             style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = dark, onCheckedChange = { dark = it })
                     }
-                } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("SportSauce", style = MaterialTheme.typography.headlineMedium)
-                        Text("Компоненты · ${if (dark) "тёмная" else "светлая"} тема", color = colors.textMuted,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Размытие панелей", modifier = Modifier.weight(1f), color = colors.textMuted,
                             style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = blur, onCheckedChange = { blur = it })
                     }
-                    Switch(checked = dark, onCheckedChange = { dark = it })
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("SportSauce", style = MaterialTheme.typography.headlineMedium)
+                            Text("Компоненты · ${if (dark) "тёмная" else "светлая"} тема", color = colors.textMuted,
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Switch(checked = dark, onCheckedChange = { dark = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (blur) "Размытие панелей включено" else "Режим без размытия",
+                            modifier = Modifier.weight(1f),
+                            color = colors.textMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Switch(checked = blur, onCheckedChange = { blur = it })
+                    }
                 }
                 BaseDivider()
+                if (interactionsOnly) {
+                    CatalogTitle("Действия со стартом и оценки")
+                    CatalogStartActionsAndReviews()
+                    return@Column
+                }
                 CatalogTitle("Действия")
                 SauceButton("Зарегистрироваться", onClick = { message = "Действие выполнено" })
                 if (largeText) {
@@ -128,7 +188,123 @@ fun SauceComponentCatalog(darkTheme: Boolean = false, initialSheetOpen: Boolean 
                 SauceButton("Открыть нижнюю панель", onClick = { showSheet = true }, variant = SauceButtonVariant.Outlined)
                 SauceButton("Выбрать время", onClick = { showTimer = true }, variant = SauceButtonVariant.Outlined)
                 Text("Брендовый акцент", color = colors.brand, style = MaterialTheme.typography.labelMedium)
+                CatalogTitle("Группы строк и меню действий")
+                SauceListGroup(title = "Настройки") {
+                    item {
+                        SauceActionRow(
+                            title = "Тёмная тема",
+                            onClick = { dark = !dark },
+                            icon = SauceIcons.Night,
+                            value = if (dark) "Включена" else "Выключена",
+                        )
+                    }
+                    item {
+                        SauceActionRow(
+                            title = "Очистить кеш",
+                            onClick = { message = "Кеш очищен" },
+                            icon = SauceIcons.Database,
+                            value = "14.2 МБ",
+                        )
+                    }
+                    item {
+                        SauceActionRow(
+                            title = "Уведомления",
+                            onClick = { message = "Открыты уведомления" },
+                            icon = SauceIcons.Notifications,
+                            count = "3",
+                        )
+                    }
+                }
+                Box {
+                    SauceButton(
+                        title = "Открыть меню действий",
+                        onClick = { showActionMenu = true },
+                        variant = SauceButtonVariant.Soft,
+                    )
+                    SauceActionMenu(
+                        expanded = showActionMenu,
+                        onDismissRequest = { showActionMenu = false },
+                        items = listOf(
+                            SauceActionMenuItem(
+                                title = "Редактировать",
+                                onClick = { message = "Редактирование" },
+                                icon = SauceIcons.Edit,
+                            ),
+                            SauceActionMenuItem(
+                                title = "Поделиться",
+                                onClick = { message = "Ссылка скопирована" },
+                                icon = SauceIcons.Share,
+                            ),
+                            SauceActionMenuItem(
+                                title = "Удалить",
+                                onClick = { showDialog = true },
+                                icon = SauceIcons.Delete,
+                                destructive = true,
+                            ),
+                        ),
+                    )
+                }
+                CatalogTitle("Поиск, фильтры и состояния списка")
+                OnBackgroundCard {
+                    SauceSearchFlowScenario(Modifier.fillMaxWidth().height(if (largeText) 760.dp else 540.dp))
+                }
+                CatalogTitle("Действия со стартом и оценки")
+                CatalogStartActionsAndReviews()
+                SauceIconCatalog(Modifier.fillMaxWidth().height(if (largeText) 712.dp else 536.dp))
+                CatalogTitle("Панель комментариев и отзывов")
+                OnBackgroundCard { inner ->
+                    Column(inner.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChipBase(
+                                selected = composerReplyActive,
+                                onClick = { composerReplyActive = !composerReplyActive },
+                                label = "Режим ответа",
+                            )
+                            FilterChipBase(
+                                selected = composerSending,
+                                onClick = { composerSending = !composerSending },
+                                label = "Отправка",
+                            )
+                        }
+                        SauceComposerInput(
+                            value = composerText,
+                            onValueChange = { composerText = it },
+                            onSend = {
+                                message = it
+                                composerText = ""
+                            },
+                            isSending = composerSending,
+                            maxLength = 140,
+                            reply = if (composerReplyActive) {
+                                SauceComposerReply(
+                                    author = "Анна",
+                                    onCancel = { composerReplyActive = false },
+                                )
+                            } else {
+                                null
+                            },
+                            header = {
+                                SauceCheckboxRow(
+                                    checked = composerIsQuestion,
+                                    enabled = !composerSending,
+                                    onCheckedChange = { composerIsQuestion = it },
+                                    label = { Text("Нужен ответ администратора", style = MaterialTheme.typography.bodyMedium) },
+                                )
+                            },
+                        )
+                    }
+                }
             }
+            ScrollToTopBabButton(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(SauceSpacing.large),
+                visible = scrollToTopVisible,
+                onClick = { scope.launch { scroll.animateScrollTo(0) } },
+            )
+            }
+        }
         }
         if (showSheet) DefaultModalBottomSheet(title = "Выберите дистанцию", onDismissRequest = { showSheet = false }) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

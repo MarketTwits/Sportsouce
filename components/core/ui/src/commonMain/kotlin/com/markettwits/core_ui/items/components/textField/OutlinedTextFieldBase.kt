@@ -1,12 +1,12 @@
 package com.markettwits.core_ui.items.components.textField
 
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.VisualTransformation
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Compatibility API: all existing form fields now use the shared SauceTextField foundation. */
@@ -24,9 +24,10 @@ fun OutlinedTextFieldBase(
     placeholder: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    suffix: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    inputTransformation: InputTransformation? = null,
     readOnly: Boolean = false,
     onClick: (() -> Unit)? = null,
     errorMessage: String? = null,
@@ -49,9 +50,10 @@ fun OutlinedTextFieldBase(
         placeholderContent = placeholder,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
-        visualTransformation = visualTransformation,
+        suffix = suffix,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+        onKeyboardAction = onKeyboardAction,
+        inputTransformation = inputTransformation,
     )
 }
 

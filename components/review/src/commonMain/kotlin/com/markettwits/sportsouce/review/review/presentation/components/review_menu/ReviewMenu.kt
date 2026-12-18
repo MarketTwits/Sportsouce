@@ -1,128 +1,160 @@
 package com.markettwits.sportsouce.review.review.presentation.components.review_menu
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.theme.SauceShapes
-import com.markettwits.core_ui.items.theme.SauceSpacing
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
+import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.*
+import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
+
+@Immutable
+internal data class ReviewShortcut(val destination: ReviewDestination, val title: String, val icon: ImageVector)
+
+internal val reviewShortcuts = listOf(
+    ReviewShortcut(ReviewDestination.Popular, "Популярные", SauceIcons.Flame),
+    ReviewShortcut(ReviewDestination.News, "Новости", SauceIcons.Article),
+    ReviewShortcut(ReviewDestination.Club, "Клуб", SauceIcons.Users),
+    ReviewShortcut(ReviewDestination.Albums, "Фотоархив", SauceIcons.LibraryPhoto),
+    ReviewShortcut(ReviewDestination.Shop, "Магазин", SauceIcons.ShoppingBag),
+)
 
 @Composable
-fun ReviewMenu(modifier: Modifier = Modifier, onClick: (Int) -> Unit) {
-    val menuItems = menu()
-    val haptics = LocalHapticFeedback.current
-    val select: (Int) -> Unit = {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        onClick(it)
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .wrapContentSize()
-            .padding(horizontal = 10.dp)
-            .padding(vertical = SauceSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        for (i in menuItems.indices step 2) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ReviewMenuButton(
-                    title = menuItems[i].title,
-                    icon = menuItems[i].icon,
-                    accentColor = menuItems[i].accentColor,
-                    backgroundColor = menuItems[i].backgroundColor,
-                    shape = reviewMenuShape(i, menuItems.size),
-                    onClick = { select(menuItems[i].id) },
-                    modifier = Modifier.weight(1f)
-                )
-                if (i + 1 < menuItems.size) {
-                    ReviewMenuButton(
-                        title = menuItems[i + 1].title,
-                        icon = menuItems[i + 1].icon,
-                        accentColor = menuItems[i + 1].accentColor,
-                        backgroundColor = menuItems[i + 1].backgroundColor,
-                        shape = reviewMenuShape(i + 1, menuItems.size),
-                        onClick = { select(menuItems[i + 1].id) },
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
+internal fun ReviewMenu(
+    modifier: Modifier = Modifier,
+    items: List<ReviewShortcut> = reviewShortcuts,
+    onClick: (ReviewDestination) -> Unit,
+) {
+    if (items.isEmpty()) return
+    val haptics = rememberSauceHaptics()
+    Layout(
+        modifier = modifier.fillMaxWidth().padding(horizontal = SauceSpacing.small, vertical = SauceSpacing.medium),
+        content = {
+            items.forEach { item ->
+                key(item.destination) {
+                    ShortcutButton(item) {
+                        haptics.selection()
+                        onClick(item.destination)
+                    }
                 }
+            }
+        },
+    ) { buttons, constraints ->
+        val gap = (SauceSpacing.extraSmall * fontScale.coerceAtLeast(1f)).roundToPx()
+        val rowGap = SauceSpacing.large.roundToPx()
+        val width = constraints.maxWidth
+        // Measure the actual labels, including the user's font scale. Prefer 3+3 over 5+1.
+        val minimums = buttons.map { it.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(width) }
+        val groups = (1..buttons.size).firstNotNullOf { rowCount ->
+            val perRow = buttons.size / rowCount
+            val remainder = buttons.size % rowCount
+            List(rowCount) { row ->
+                val start = row * perRow + minOf(row, remainder)
+                val count = perRow + if (row < remainder) 1 else 0
+                start until start + count
+            }.takeIf { rows ->
+                rows.all { row -> row.sumOf { minimums[it] } + gap * (row.count() - 1) <= width }
+            }
+        }
+        val maxCell = (SauceSizes.fieldMinHeight * 2).roundToPx()
+        val rows = groups.map { indices ->
+            // Reserve wider labels first, sharing the remaining space equally between shorter ones.
+            var free = width - gap * (indices.count() - 1)
+            val widths = IntArray(indices.count())
+            indices.sortedByDescending { minimums[it] }.forEachIndexed { index, i ->
+                val ideal = minOf(free / (widths.size - index), maxCell)
+                val cell = maxOf(ideal, minimums[i])
+                widths[i - indices.first()] = cell
+                free -= cell
+            }
+            indices.mapIndexed { index, i -> buttons[i].measure(Constraints.fixedWidth(widths[index])) }
+        }
+        val height = rows.sumOf { row -> row.maxOf { it.height } } + rowGap * (rows.size - 1)
+        layout(width, constraints.constrainHeight(height)) {
+            var y = 0
+            rows.forEach { row ->
+                var x = (width - row.sumOf { it.width } - gap * (row.size - 1)) / 2
+                row.forEach { button ->
+                    button.placeRelative(x, y)
+                    x += button.width + gap
+                }
+                y += row.maxOf { it.height } + rowGap
             }
         }
     }
 }
 
-/** Only the exposed corners of the two-column menu carry the large card radius. */
-internal fun reviewMenuShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = SauceShapes.card.topStart
-    val inner = androidx.compose.foundation.shape.CornerSize(SauceSpacing.extraSmall)
-    val isLastInLeftColumn = index % 2 == 0 && index + 2 >= count
-    val isLastInRightColumn = index % 2 == 1 && index + 2 >= count
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        topEnd = if (index == 1 || count == 1) outer else inner,
-        bottomStart = if (isLastInLeftColumn) outer else inner,
-        bottomEnd = if (isLastInRightColumn || index == count - 1) outer else inner,
+@Composable
+private fun ShortcutButton(item: ReviewShortcut, onClick: () -> Unit) {
+    val colors = SauceTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val hovered by source.collectIsHoveredAsState()
+    val minimal = LocalSauceEffects.current == SauceEffects.Minimal
+    val scale by animateFloatAsState(
+        targetValue = when {
+            minimal -> 1f
+            pressed -> .91f
+            hovered -> 1.05f
+            else -> 1f
+        },
+        animationSpec = if (pressed) SauceMotion.press() else SauceMotion.feedback(),
+        label = "shortcutScale",
     )
+    val shape = SauceShapes.field
+    val tint = when {
+        pressed -> .19f
+        hovered -> .12f
+        else -> .04f
+    }
+    val base = lerp(colors.surfaceRaised, colors.action, tint)
+    Column(
+        modifier = Modifier.clickable(source, indication = null, role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+    ) {
+        Box(
+            modifier = Modifier.size(SauceSizes.touchTarget)
+                .sauceFocusOutline(source, shape, colors.action)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .then(
+                    if (minimal) Modifier.background(base, shape)
+                    else Modifier.background(
+                        Brush.linearGradient(listOf(lerp(base, colors.surface, .58f), base, lerp(base, colors.action, .05f))),
+                        shape,
+                    ).border(SauceSpacing.extraSmall / 4, colors.action.copy(alpha = .09f), shape)
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(item.icon, contentDescription = null, tint = colors.action, modifier = Modifier.size(SauceSizes.icon))
+        }
+        Text(
+            modifier = Modifier.fillMaxWidth(),
+            text = item.title,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            color = if (pressed || hovered) colors.action else colors.textPrimary,
+        )
+    }
 }
-private fun menu() = listOf<ReviewMenuItem>(
-    ReviewMenuItem(
-        0,
-        "Популярные",
-        Icons.Filled.LocalFireDepartment,
-        accentColor = Color(0xFFFF5E2B),
-        backgroundColor = Color(0xFFF5E5E4),
-    ),
-    ReviewMenuItem(
-        1,
-        "Новости",
-        Icons.AutoMirrored.Filled.Article,
-        accentColor = Color(0xFF2D93E6),
-        backgroundColor = Color(0xFFDDECF9),
-    ),
-    ReviewMenuItem(
-        2,
-        "Клуб",
-        Icons.Filled.TableChart,
-        accentColor = Color(0xFFA24AC7),
-        backgroundColor = Color(0xFFEBDDF4),
-    ),
-    ReviewMenuItem(
-        3,
-        "Фотоархив",
-        Icons.Filled.PhotoLibrary,
-        accentColor = Color(0xFF0F9D95),
-        backgroundColor = Color(0xFFD9ECEE),
-    ),
-    ReviewMenuItem(
-        4,
-        "Магазин",
-        Icons.Filled.ShoppingCart,
-        accentColor = Color(0xFF4CAF57),
-        backgroundColor = Color(0xFFDDEADE),
-    )
-)
-
-@Immutable
-data class ReviewMenuItem(
-    val id: Int,
-    val title: String,
-    val icon: ImageVector,
-    val accentColor: Color,
-    val backgroundColor: Color,
-)

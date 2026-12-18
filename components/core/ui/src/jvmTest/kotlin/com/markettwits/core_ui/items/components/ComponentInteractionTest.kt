@@ -27,10 +27,19 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalComposeUiApi::class)
 class ComponentInteractionTest {
     @Test
-    fun regularAndMediumLoadDistinctRealFontOutlines() {
-        val regular = renderText(FontWeight.Normal) { FontRoboto.regular() }
-        val medium = renderText(FontWeight.Medium) { FontRoboto.medium() }
-        assertTrue(!regular.contentEquals(medium), "400 and 500 must load distinct real outlines")
+    fun themeLoadsDistinctOutlinesForEveryBundledWeight() {
+        val samples = mutableListOf<ByteArray>()
+        fun checkFace(weight: FontWeight, face: @Composable () -> FontFamily) {
+            val sample = renderText(weight) { FontRoboto.family() }
+            assertTrue(sample.contentEquals(renderText(weight, face)), "Wrong face for $weight")
+            assertTrue(samples.none { it.contentEquals(sample) }, "Duplicate outlines for $weight")
+            samples += sample
+        }
+        checkFace(FontWeight.Normal) { FontRoboto.regular() }
+        checkFace(FontWeight.Medium) { FontRoboto.medium() }
+        checkFace(FontWeight.SemiBold) { FontRoboto.semiBold() }
+        checkFace(FontWeight.Bold) { FontRoboto.bold() }
+        checkFace(FontWeight.ExtraBold) { FontRoboto.extraBold() }
     }
 
     private fun renderText(weight: FontWeight, family: @Composable () -> FontFamily): ByteArray {
@@ -59,7 +68,7 @@ class ComponentInteractionTest {
                     SauceButton("Обычная", onClick = { clicks++ })
                     SauceButton("Недоступна", onClick = { clicks++ }, enabled = false)
                     SauceButton("Загрузка", onClick = { clicks++ }, loading = true)
-                    ButtonContentBase(title = "Сохранение", onClick = { clicks++; Unit }, isEnabled = false, isLoading = true)
+                    ButtonContentBase(title = "Сохранение", onClick = { clicks++ }, isEnabled = false, isLoading = true)
                 }
             }
         }.use { scene ->

@@ -1,10 +1,14 @@
 package com.markettwits.sportsouce.start.presentation.comments.components
 
-import androidx.compose.animation.AnimatedVisibility
-import kotlin.math.roundToInt
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.imageRequestCrossfade
+
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material3.Icon
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.buttons.SauceButton
@@ -19,7 +23,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.Dp
+import com.markettwits.sportsouce.start.presentation.start.component.ReplyData
+import com.markettwits.sportsouce.start.presentation.start.component.toReplyData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,14 +42,17 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import coil3.compose.SubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.ClickableText
-import com.markettwits.core_ui.items.theme.FontNunito
-import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.domain.StartItem
+import com.markettwits.sportsouce.start.domain.LEGACY_REVIEW_SCALE
+import com.markettwits.sportsouce.start.domain.ReviewCriterionScore
+import com.markettwits.sportsouce.start.presentation.start.components.StartSectionHeading
+import com.markettwits.sportsouce.start.presentation.start.components.asRatingText
 
 
 @Composable
@@ -54,41 +65,47 @@ fun StartCommentsCompactPanel(
     onClickShowReplies: (Int) -> Unit,
     onClickTextField: () -> Unit,
 ) {
+    if (!comments.postingAvailable && comments.rows.isEmpty()) return
     Column(modifier = modifier) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Комментарии", style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
+            Text("Комментарии", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
             if (comments.rows.isNotEmpty()) {
                 SauceButton("Все · ${comments.rows.size}", onClickViewAll,
                     variant = SauceButtonVariant.Text, fillWidth = false)
             }
         }
 
-        Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = SauceSpacing.large), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
             if (comments.rows.isNotEmpty()) {
                 val displayComments = comments.rows.take(maxComments)
                 displayComments.forEach {
-                    StartCommentCard(
-                        modifier = Modifier,
-                        userImageUrl = it.user.photo ?: "",
-                        userName = "${it.user.surname} ${it.user.name}",
-                        commentCreateDate = it.createdAt,
-                        message = it.comment,
-                        isQuestion = it.isQuestion,
-                        isAnswered = it.isAnswered,
-                        isReview = it.isReview,
-                        averageScore = it.averageScore,
-                        onClickReply = {
-                            onClickReply(it.user.name, it.id)
-                        },
-                        replies = it.replies,
-                        showRepliesButton = false,
-                        onClickShowReplies = { onClickShowReplies(it.id) }
-                    )
+                    key(it.id) {
+                        StartCommentCard(
+                            modifier = Modifier,
+                            userImageUrl = it.user.photo ?: "",
+                            userName = "${it.user.surname} ${it.user.name}",
+                            commentCreateDate = it.createdAt,
+                            message = it.comment,
+                            isQuestion = it.isQuestion,
+                            isAnswered = it.isAnswered,
+                            isReview = it.isReview,
+                            averageScore = it.averageScore,
+                            reviewScale = it.reviewScale,
+                            reviewCriteria = it.reviewCriteria,
+                            replyAvailable = comments.postingAvailable,
+                            onClickReply = {
+                                onClickReply(it.user.name, it.id)
+                            },
+                            replies = it.replies,
+                            showRepliesButton = false,
+                            onClickShowReplies = { onClickShowReplies(it.id) }
+                        )
+                    }
                 }
             } else {
                 Text(
@@ -96,22 +113,23 @@ fun StartCommentsCompactPanel(
                         .align(Alignment.CenterHorizontally)
                         .padding(vertical = 16.dp),
                     text = "Комментариев пока нет",
-                    fontSize = 15.sp,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = SauceTheme.colors.textSecondary
                 )
             }
         }
-        StartCommentTextField(
-            modifier = Modifier.padding(top = 8.dp),
-            isLoading = false,
-            mode = com.markettwits.sportsouce.start.presentation.start.component.CommentMode.Base,
-            readOnly = true,
-            onClickTextField = onClickTextField,
-            onClickCloseReply = {},
-            sendComment = {}
-        )
+        if (comments.postingAvailable) {
+            StartCommentTextField(
+                modifier = Modifier.padding(top = 8.dp),
+                isLoading = false,
+                mode = com.markettwits.sportsouce.start.presentation.start.component.CommentMode.Base,
+                readOnly = true,
+                onClickTextField = onClickTextField,
+                onClickCloseReply = {},
+                sendComment = {}
+            )
+        }
     }
 }
 
@@ -131,11 +149,16 @@ internal fun StartCommentCard(
     isAnswered: Boolean = false,
     isReview: Boolean = false,
     averageScore: Double? = null,
+    reviewScale: Int = LEGACY_REVIEW_SCALE,
+    reviewCriteria: List<ReviewCriterionScore> = emptyList(),
+    replyAvailable: Boolean = true,
     isAdminAnswer: Boolean = false,
     actionsEnabled: Boolean = true,
+    continuation: List<ReplyData> = emptyList(),
 ) {
     var showReply by rememberSaveable { mutableStateOf(false) }
     var showAvatar by rememberSaveable { mutableStateOf(false) }
+    var showCriteria by rememberSaveable { mutableStateOf(false) }
     val colors = SauceTheme.colors
     val avatarAnchor = remember(userImageUrl) { PhotoTransitionAnchor() }
     if (showAvatar && userImageUrl.isNotBlank()) {
@@ -148,7 +171,7 @@ internal fun StartCommentCard(
     var repliesButtonHeight by remember { mutableIntStateOf(0) }
 
     OnBackgroundCard(modifier) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium)) {
             Column(
                 Modifier.fillMaxWidth().drawBehind {
                     if (hasReplies && headerHeight > 0 && actionsHeight > 0 && repliesButtonHeight > 0) {
@@ -168,18 +191,19 @@ internal fun StartCommentCard(
                         }
                     }
                 },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
             ) {
-                Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                     if (userImageUrl.isNotBlank()) {
                         SubcomposeAsyncImage(
-                            model = userImageUrl,
+                            model = imageRequestCrossfade(userImageUrl),
                             contentDescription = "Фото: $userName",
-                            modifier = Modifier.size(36.dp).clip(CircleShape)
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceSubtle)
                                 .then(avatarAnchor.modifier(CircleShape)).clickable { showAvatar = true },
                             onSuccess = { avatarAnchor.updatePainter(it.painter) },
                             contentScale = ContentScale.Crop,
-                            loading = { SauceSkeleton(Modifier.fillMaxSize(), CircleShape) },
+                            loading = {},
+                            onError = { avatarAnchor.updatePainter(null) },
                             error = { EmptyAvatar() },
                         )
                     } else EmptyAvatar()
@@ -189,9 +213,9 @@ internal fun StartCommentCard(
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(start = if (hasReplies) 46.dp else 0.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                     if (isQuestion || isReview || isAdminAnswer) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                             if (isQuestion) {
                                 SauceStatusBadge("Вопрос", tone = if (isAnswered) SauceStatusTone.Success else SauceStatusTone.Warning, showIndicator = false)
                                 SauceStatusBadge(if (isAnswered) "Есть ответ" else "Ждёт ответа",
@@ -201,21 +225,47 @@ internal fun StartCommentCard(
                             if (isAdminAnswer) SauceStatusBadge("Администратор", tone = SauceStatusTone.Success, showIndicator = false)
                             if (isReview) {
                                 SauceStatusBadge("Отзыв", showIndicator = false)
-                                averageScore?.takeIf { it.isFinite() && it > 0 }?.let {
-                                    SauceStatusBadge("★ ${((it.coerceAtMost(5.0) * 10).roundToInt() / 10.0)}", tone = SauceStatusTone.Warning, showIndicator = false)
+                                averageScore?.takeIf { it in 1.0..reviewScale.toDouble() }?.let {
+                                    SauceStatusBadge("★ ${it.asRatingText()}/$reviewScale", tone = SauceStatusTone.Warning, showIndicator = false)
                                 }
                             }
                         }
                     }
                     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.action, colors.actionSoft)) {
-                        SelectionContainer {
-                            ClickableText(text = message, fontSize = 14.sp, lineHeight = 21.sp,
-                                fontFamily = FontNunito.regular(), color = colors.textPrimary)
+                        CommentBody(message)
+                        continuation.forEachIndexed { index, reply ->
+                            HorizontalDivider(color = colors.border)
+                            val previousDate = continuation.getOrNull(index - 1)?.createdAt ?: commentCreateDate
+                            if (reply.createdAt != previousDate) {
+                                Text(reply.createdAt, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                            }
+                            CommentBody(reply.commentText)
+                        }
+                    }
+                    if (isReview && reviewCriteria.isNotEmpty()) {
+                        StartSectionHeading(
+                            title = "Оценки по критериям",
+                            titleStyle = MaterialTheme.typography.bodyMedium,
+                            expanded = showCriteria,
+                            onClick = { showCriteria = !showCriteria },
+                        )
+                        SauceExpansion(showCriteria) {
+                            Column(Modifier.fillMaxWidth().background(colors.surfaceSubtle, SauceShapes.field)
+                                .padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                                reviewCriteria.forEach { criterion ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                                        Text(criterion.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.textSecondary)
+                                        Text("${criterion.score.asRatingText()}/$reviewScale",
+                                            style = MaterialTheme.typography.labelLarge, color = colors.action)
+                                    }
+                                }
+                            }
                         }
                     }
                     if (!isReply) {
                         FlowRow(Modifier.fillMaxWidth().onSizeChanged { actionsHeight = it.height }, horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                             if (replies.isNotEmpty()) {
                                 SauceButton(
                                     modifier = Modifier.onSizeChanged { repliesButtonHeight = it.height },
@@ -230,19 +280,18 @@ internal fun StartCommentCard(
                                     },
                                 )
                             }
-                            SauceButton("Ответить", onClickReply, variant = SauceButtonVariant.Text, enabled = actionsEnabled, fillWidth = false)
+                            if (replyAvailable) {
+                                SauceButton("Ответить", onClickReply, variant = SauceButtonVariant.Text, enabled = actionsEnabled, fillWidth = false)
+                            }
                         }
                     }
                 }
             }
-            AnimatedVisibility(showReply && showRepliesButton && !isReply) {
-                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    replies.forEach { reply ->
-                        StartCommentCard(
-                            userImageUrl = reply.user.photo.orEmpty(), userName = "${reply.user.surname} ${reply.user.name}".trim(),
-                            commentCreateDate = reply.createdAt, message = reply.comment, isReply = true,
-                            isAdminAnswer = reply.isAdminAnswer, onClickReply = {},
-                        )
+            SauceExpansion(showReply && showRepliesButton && !isReply) {
+                val groups = remember(replies) { replies.map { it.toReplyData() }.replyGroups() }
+                Column(Modifier.padding(top = SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                    groups.forEachIndexed { index, group ->
+                        StartReplyGroup(group, last = index == groups.lastIndex, gap = SauceSpacing.small)
                     }
                 }
             }
@@ -251,9 +300,87 @@ internal fun StartCommentCard(
 }
 
 @Composable
+private fun CommentBody(message: String) {
+    SelectionContainer {
+        ClickableText(text = message, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textPrimary)
+    }
+}
+
+// Older payloads may lack a user id. Matching display names alone cannot establish authorship.
+internal fun List<ReplyData>.replyGroups(): List<List<ReplyData>> {
+    val groups = mutableListOf<MutableList<ReplyData>>()
+    for (reply in this) {
+        val group = groups.lastOrNull()
+        if (group != null && reply.userId > 0 && group.first().userId == reply.userId &&
+            group.first().isAdminAnswer == reply.isAdminAnswer) {
+            group.add(reply)
+        } else groups.add(mutableListOf(reply))
+    }
+    return groups
+}
+
+@Composable
+internal fun StartReplyGroup(group: List<ReplyData>, last: Boolean, gap: Dp) {
+    val first = group.first()
+    val line = SauceTheme.colors.action.copy(alpha = .32f)
+    val inset = SauceSpacing.extraLarge
+    Box(Modifier.fillMaxWidth().drawBehind {
+        val x = SauceSpacing.small.toPx()
+        val y = (SauceSpacing.medium + 18.dp).toPx()
+        val bend = SauceSpacing.small.toPx()
+        val path = Path().apply {
+            moveTo(x, -gap.toPx())
+            lineTo(x, y - bend)
+            quadraticTo(x, y, x + bend, y)
+            lineTo(inset.toPx(), y)
+            if (!last) {
+                moveTo(x, y - bend)
+                lineTo(x, size.height)
+            }
+        }
+        drawPath(path, line, style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round))
+    }.padding(start = inset)) {
+        StartCommentCard(
+            userImageUrl = first.userPhoto, userName = first.userName,
+            commentCreateDate = first.createdAt, message = first.commentText,
+            isReply = true, isAdminAnswer = first.isAdminAnswer, onClickReply = {},
+            continuation = group.drop(1),
+        )
+    }
+}
+
+@Composable
 private fun EmptyAvatar() {
     Box(Modifier.size(36.dp).background(SauceTheme.colors.surfaceSubtle, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(Icons.Default.PersonOutline, contentDescription = null,
+        Icon(SauceIcons.User, contentDescription = null,
             modifier = Modifier.size(20.dp), tint = SauceTheme.colors.textMuted)
+    }
+}
+
+@Composable
+internal fun StartCommentSkeleton(replyAvailable: Boolean) {
+    val type = MaterialTheme.typography
+    OnBackgroundCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                SauceSkeleton(Modifier.size(36.dp), SauceShapes.button)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.63f))
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.4f))
+                }
+            }
+            Column {
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.94f))
+                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.58f))
+            }
+            if (replyAvailable) {
+                Box(Modifier.height(SauceSizes.touchTarget), contentAlignment = Alignment.CenterStart) {
+                    SauceSkeletonLine(type.labelMedium, Modifier.fillMaxWidth(.26f))
+                }
+            }
+        }
     }
 }

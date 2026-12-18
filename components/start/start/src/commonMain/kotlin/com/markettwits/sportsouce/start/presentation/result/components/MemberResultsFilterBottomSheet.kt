@@ -27,7 +27,7 @@ internal fun ResultFiltersContent(state: StartMemberResultsStore.State, onIntent
         if (getActiveFiltersCount(state.filterState) > 0) SauceButton("Сбросить фильтры",
             { onIntent(StartMemberResultsStore.Intent.OnClickBrush) }, variant = SauceButtonVariant.Text, fillWidth = false)
         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item {
+            if (state.filterState.distanceFilters.isNotEmpty()) item {
                 StartListFilterSection("Дистанция") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         state.filterState.distanceFilters.forEach { distance ->
@@ -37,7 +37,7 @@ internal fun ResultFiltersContent(state: StartMemberResultsStore.State, onIntent
                     }
                 }
             }
-            item {
+            if (state.filterState.groupFilters.isNotEmpty()) item {
                 StartListFilterSection("Группы") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         state.filterState.groupFilters.forEach { group ->
@@ -47,7 +47,7 @@ internal fun ResultFiltersContent(state: StartMemberResultsStore.State, onIntent
                     }
                 }
             }
-            item {
+            if (state.filterState.genderFilters.isNotEmpty()) item {
                 StartListFilterSection("Пол") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         state.filterState.genderFilters.forEach { gender ->

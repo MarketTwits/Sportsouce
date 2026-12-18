@@ -1,5 +1,6 @@
 package com.markettwits.selfupdater.components.selft_update.store.store
 
+import com.markettwits.version.InstallSource
 import com.markettwits.selfupdater.models.UpdateTarget
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.selfupdater.components.notification.model.NewAppVersion
@@ -10,6 +11,8 @@ import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdat
 interface SelfUpdateStore : Store<Intent, State, Label> {
     data class State(
         val updateTarget: UpdateTarget = UpdateTarget.Android,
+        val installedVersion: String = "",
+        val installSource: InstallSource? = null,
         val isLoading: Boolean = false,
         val isSuccess: Boolean = false,
         val installerOpening: Boolean = false,

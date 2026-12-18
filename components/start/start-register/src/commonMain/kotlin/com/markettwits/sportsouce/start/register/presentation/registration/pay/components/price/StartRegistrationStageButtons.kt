@@ -2,16 +2,16 @@ package com.markettwits.sportsouce.start.register.presentation.registration.pay.
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.sportsouce.start.register.presentation.registration.common.components.RegistrationActions
 import com.markettwits.core_ui.items.theme.SauceSpacing
-import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.extensions.formatPrice
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.register.domain.StartRegType
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationPriceResult
@@ -44,13 +44,13 @@ fun StartRegistrationStagePage.Pay.ButtonContent(
             ReRegistrationInfoBanner(modifier = Modifier.padding(horizontal = SauceSpacing.large))
         }
         RegistrationActions(
-            primaryTitle = when (price) {
+            primaryTitle = when (val amount = price) {
                 StartRegistrationPriceResult.Empty -> null
                 StartRegistrationPriceResult.Free -> "Зарегистрироваться"
-                is StartRegistrationPriceResult.Value -> "Оплатить"
+                is StartRegistrationPriceResult.Value -> "Оплатить ${amount.totalPrice.formatPrice()} ₽"
             },
             onPrimaryClick = if (price is StartRegistrationPriceResult.Free) onClickSave else onClickPay,
-            secondaryTitle = if (price is StartRegistrationPriceResult.Value) "Сохранить" else null,
+            secondaryTitle = if (price is StartRegistrationPriceResult.Value) "Отправить заявку без оплаты" else null,
             onSecondaryClick = onClickSave,
             onBackClick = onClickGoBack,
             loading = loading,
@@ -71,7 +71,7 @@ private fun ReRegistrationInfoBanner(
             width = 1.dp,
             color = SauceTheme.colors.warning.content
         ),
-        shape = Shapes.medium
+        shape = SauceShapes.card
     ) {
         Row(
             modifier = Modifier
@@ -82,7 +82,7 @@ private fun ReRegistrationInfoBanner(
         ) {
             Icon(
                 modifier = Modifier.size(24.dp),
-                imageVector = Icons.Filled.Sync,
+                imageVector = SauceIcons.Refresh,
                 contentDescription = "Перерегистрация",
                 tint = SauceTheme.colors.warning.content
             )

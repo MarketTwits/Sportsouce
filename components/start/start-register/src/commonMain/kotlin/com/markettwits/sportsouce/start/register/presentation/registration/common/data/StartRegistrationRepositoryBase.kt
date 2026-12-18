@@ -29,7 +29,7 @@ class StartRegistrationRepositoryBase(
 ) : StartRegistrationRepository {
 
     override suspend fun isRegisterAvailable(): Result<Unit> = runCatching {
-        authService.sharedUser().getOrThrow()
+        val _ = authService.sharedUser().getOrThrow()
     }
 
     override suspend fun registerOnStart(

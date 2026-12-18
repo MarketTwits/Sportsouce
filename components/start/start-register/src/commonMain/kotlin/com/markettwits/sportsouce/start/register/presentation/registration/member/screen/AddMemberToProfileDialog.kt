@@ -8,11 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.textField.PersonFieldHints
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidEmail
 import com.markettwits.sportsouce.start.register.presentation.registration.member.domain.isValidPhone
 
@@ -46,7 +46,7 @@ internal fun AddMemberToProfileDialog(
             Text(
                 text = "Добавить участника в профиль",
                 color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold()
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
             )
         },
         text = {
@@ -61,14 +61,14 @@ internal fun AddMemberToProfileDialog(
                         modifier = Modifier.padding(10.dp),
                         text = "Заполните недостающие данные",
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontFamily = FontNunito.medium()
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Кем приходится участник?",
                     color = MaterialTheme.colorScheme.tertiary,
-                    fontFamily = FontNunito.semiBoldBold()
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(Modifier.selectableGroup()) {
@@ -83,7 +83,7 @@ internal fun AddMemberToProfileDialog(
                     Text(
                         text = dialogErrorMessage,
                         color = MaterialTheme.colorScheme.error,
-                        fontFamily = FontNunito.semiBoldBold()
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
@@ -92,11 +92,12 @@ internal fun AddMemberToProfileDialog(
                     Text(
                         text = "Для сохранения в профиль заполните контакты",
                         color = MaterialTheme.colorScheme.tertiary,
-                        fontFamily = FontNunito.semiBoldBold()
+                        style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextFieldBase(
                         label = "Почта",
+                        placeholder = { Text(PersonFieldHints.Email) },
                         value = email,
                         isError = isEmailInvalid,
                         supportingText = if (isEmailInvalid) {
@@ -104,7 +105,7 @@ internal fun AddMemberToProfileDialog(
                                 Text(
                                     text = "Введите корректный email",
                                     color = MaterialTheme.colorScheme.error,
-                                    fontFamily = FontNunito.medium()
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         } else null,
@@ -113,6 +114,7 @@ internal fun AddMemberToProfileDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinePhoneTextFiled(
                         label = "Номер телефона",
+                        placeholder = PersonFieldHints.Phone,
                         value = phone,
                         isError = isPhoneInvalid,
                         supportingText = if (isPhoneInvalid) {
@@ -120,7 +122,7 @@ internal fun AddMemberToProfileDialog(
                                 Text(
                                     text = "Введите корректный номер телефона",
                                     color = MaterialTheme.colorScheme.error,
-                                    fontFamily = FontNunito.medium()
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         } else null,

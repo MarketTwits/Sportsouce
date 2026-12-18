@@ -5,8 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,17 +21,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.image.imageRequestCrossfade
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.series.StartRelatedKind
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
@@ -117,7 +113,7 @@ internal fun StartSeriesPanel(
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.action,
                         )
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.action)
+                        Icon(SauceIcons.Next, null, Modifier.size(20.dp), tint = colors.action)
                     }
                 }
             }
@@ -168,15 +164,7 @@ private fun StartTimelineEntry(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
         ) {
-            val placeholder = DefaultImages.EmptyImageStart()
-            AsyncImage(
-                model = imageRequestCrossfade(item.image),
-                contentDescription = null,
-                placeholder = placeholder,
-                error = placeholder,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 48.dp, height = 72.dp).clip(SauceShapes.badge),
-            )
+            SauceCoverImage(item.image, Modifier.size(width = 48.dp, height = 72.dp).clip(SauceShapes.badge))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 Text(item.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary)
@@ -192,7 +180,7 @@ private fun StartTimelineEntry(
                 }
             }
             if (!isCurrent) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.textMuted)
+                Icon(SauceIcons.Next, null, Modifier.size(20.dp), tint = colors.textMuted)
             }
         }
     }

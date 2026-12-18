@@ -1,13 +1,15 @@
 package com.markettwits.core_ui.items.image
 
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.Image
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +28,7 @@ import coil3.request.ImageRequest
 import coil3.decode.DataSource
 import coil3.memory.MemoryCache
 import com.markettwits.core_ui.items.components.progress.shimmer
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -42,14 +45,16 @@ fun AlbumImage(
         Box(Modifier.matchParentSize().shimmer().background(SauceTheme.colors.surfaceSubtle))
     },
     error: @Composable BoxScope.(hasPreview: Boolean, retry: () -> Unit) -> Unit = { hasPreview, _ ->
-        if (!hasPreview) Icon(Icons.Outlined.ImageNotSupported, "Фото недоступно",
+        if (!hasPreview) Icon(SauceIcons.PhotoOff, "Фото недоступно",
             Modifier.align(Alignment.Center).size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)
     },
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),
     alignment: Alignment = Alignment.Center,
     loadOriginal: Boolean = false,
     raceOriginal: Boolean = false,
+    onCoverColor: ((Color) -> Unit)? = null,
 ) {
+    val lightweight = useLightweightWebEffects() && (size == AlbumImageSize.Grid || size == AlbumImageSize.Filmstrip)
     val context = LocalPlatformContext.current
     var retained by remember(url) { mutableStateOf(initialPainter?.let { AlbumPreview(it, false) }) }
     var lastSuccessPainter by remember(url) { mutableStateOf<Painter?>(null) }
@@ -71,14 +76,22 @@ fun AlbumImage(
     val main = rememberAlbumImageLoad(url, size, placeholderKey, loadOriginal, imageLoader, raceOriginal = raceOriginal)
     val mainState = main.state
     val success = mainState as? AsyncImagePainter.State.Success
+    if (size == AlbumImageSize.Cover && onCoverColor != null) {
+        val density = LocalDensity.current
+        val direction = LocalLayoutDirection.current
+        // Never sample the temporary thumbnail or a cached placeholder.
+        LaunchedEffect(url, success?.painter) {
+            onCoverColor(success?.painter?.dominantImageColor(density, direction) ?: Color.Unspecified)
+        }
+    }
     // The original can arrive before the proxy's fade finishes. Fade from that image, never back to the tiny preview.
     val transitionPreview = remember(target, success?.painter) { lastSuccessPainter?.let { AlbumPreview(it, false) } }
     val cachedPreview = (mainState as? AsyncImagePainter.State.Loading)?.painter
     val reveal = remember(target, success?.painter) { Animatable(0f) }
     val previewReveal = remember(url) { Animatable(if (initialPainter != null) 1f else 0f) }
-    LaunchedEffect(target, success) {
+    LaunchedEffect(target, success, lightweight) {
         if (success != null) {
-            if (success.result.dataSource == DataSource.MEMORY_CACHE) reveal.snapTo(1f)
+            if (lightweight || success.result.dataSource == DataSource.MEMORY_CACHE) reveal.snapTo(1f)
             else reveal.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
             // Keep the previous preview behind the new image for the entire fade.
             retained = AlbumPreview(success.painter, false)
@@ -111,9 +124,9 @@ fun AlbumImage(
         (success?.painter ?: loaded?.painter)?.let(currentOnPainter)
     }
     val fallback = transitionPreview ?: retained ?: initialPainter?.let { AlbumPreview(it, false) }
-    LaunchedEffect(url, fallback) {
+    LaunchedEffect(url, fallback, lightweight) {
         if (fallback != null) {
-            if (fallback.immediate) previewReveal.snapTo(1f)
+            if (lightweight || fallback.immediate) previewReveal.snapTo(1f)
             else previewReveal.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
         }
     }
@@ -122,7 +135,7 @@ fun AlbumImage(
             (fallback == null || previewReveal.value < 1f) && (success == null || reveal.value < 1f)) loading()
         if (fallback != null && (success == null || reveal.value < 1f)) Image(fallback.painter, null,
             Modifier.fillMaxSize().graphicsLayer { alpha = previewReveal.value }
-                .then(if (fallback.blurred) Modifier.blur(6.dp) else Modifier), contentScale = contentScale,
+                .then(if (fallback.blurred && !lightweight) Modifier.blur(6.dp) else Modifier), contentScale = contentScale,
             alignment = alignment)
         if (success != null) Image(success.painter, null, Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value },
             contentScale = contentScale, alignment = alignment)

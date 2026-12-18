@@ -9,6 +9,6 @@ internal class SignInUseCaseBase(
     override suspend fun signIn(email: String, password: String): Result<User> =
         authDataSource.logIn(
             emailOrPhone = email,
-            password = password.trim()
+            password = password
         )
 }

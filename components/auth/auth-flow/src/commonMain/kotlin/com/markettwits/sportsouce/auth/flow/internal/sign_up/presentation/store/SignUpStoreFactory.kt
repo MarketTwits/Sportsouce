@@ -17,6 +17,7 @@ import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUp
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.validation.SignUpValidation
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.use_case.SignUpUseCase
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStoreFactory.Msg.*
+import com.markettwits.sportsouce.auth.service.api.RegistrationOutcome
 import kotlinx.coroutines.launch
 
 internal class SignUpStoreFactory(
@@ -46,6 +47,7 @@ internal class SignUpStoreFactory(
             val failed: Boolean,
         ) : Msg
         data object Loading : Msg
+        data object ProfilePending : Msg
         data class LoadFailed(val message: String) : Msg
     }
 
@@ -53,15 +55,28 @@ internal class SignUpStoreFactory(
         CoroutineExecutor<SignUpStore.Intent, Unit, SignUpStore.State, Msg, SignUpStore.Label>() {
         override fun executeIntent(intent: SignUpStore.Intent) {
             if (state().isLoading && intent != SignUpStore.Intent.OnConsumedEvent) return
+            if (state().profilePending && intent !in listOf(
+                    SignUpStore.Intent.RetryProfile, SignUpStore.Intent.OnClickBack, SignUpStore.Intent.OnConsumedEvent
+                )) return
             when (intent) {
+                SignUpStore.Intent.RetryProfile -> {
+                    if (!state().profilePending) return
+                    dispatch(Loading)
+                    scope.launch {
+                        useCase.retryProfile().fold(
+                            onSuccess = { openProfile(state().statement) },
+                            onFailure = { dispatch(LoadFailed(it.mapToSauceError().mapToString())) },
+                        )
+                    }
+                }
                 is SignUpStore.Intent.OnClickRegister -> {
                     register(state().statement)
                 }
 
-                is SignUpStore.Intent.ChangeValue -> dispatch(OnValueChanged(
-                    intent.statement,
-                    validation.errors(intent.statement, state().validatedStages),
-                ))
+                is SignUpStore.Intent.ChangeValue -> {
+                    val statement = intent.update(state().statement)
+                    dispatch(OnValueChanged(statement, validation.errors(statement, state().validatedStages)))
+                }
                 is SignUpStore.Intent.OnConsumedEvent -> dispatch(OnConsumedEvent)
                 is SignUpStore.Intent.OnClickNext -> {
                     val stage = state().currentStage
@@ -78,6 +93,10 @@ internal class SignUpStoreFactory(
                 }
 
                 is SignUpStore.Intent.OnClickBack -> {
+                    if (state().profilePending) {
+                        publish(SignUpStore.Label.OnClickBack)
+                        return
+                    }
                     val currentStage = state().currentStage
                     val previousStage = when (currentStage) {
                         SignUpStage.FIRST -> {
@@ -91,8 +110,12 @@ internal class SignUpStoreFactory(
                     dispatch(OnUpdateStage(previousStage))
                 }
 
-                is SignUpStore.Intent.OnClickSignIn -> publish(SignUpStore.Label.OpenSignIn)
+                is SignUpStore.Intent.OnClickSignIn -> publish(SignUpStore.Label.OpenSignIn())
             }
+        }
+
+        private fun openProfile(statement: SignUpStatement) {
+            publish(SignUpStore.Label.OpenProfile(statement.phone, statement.password))
         }
 
         private fun register(statement: SignUpStatement) {
@@ -105,12 +128,11 @@ internal class SignUpStoreFactory(
             scope.launch {
                 useCase.registry(statement).fold(
                     onSuccess = {
-                        publish(
-                            SignUpStore.Label.OpenProfile(
-                                phone = statement.phone,
-                                password = statement.password
-                            )
-                        )
+                        when (it) {
+                            RegistrationOutcome.Authenticated -> openProfile(statement)
+                            RegistrationOutcome.SignInRequired -> publish(SignUpStore.Label.OpenSignIn(statement.email.trim()))
+                            RegistrationOutcome.ProfilePending -> dispatch(ProfilePending)
+                        }
                     }, onFailure = {
                         exceptionTracker.reportException(it, key = "sign_up")
                         dispatch(LoadFailed(it.mapToSauceError().mapToString()))
@@ -128,7 +150,8 @@ internal class SignUpStoreFactory(
                     event = triggered(EventContent(false, msg.message))
                 )
 
-                is Loading -> copy(isLoading = true)
+                is Loading -> copy(isLoading = true, event = consumed())
+                ProfilePending -> copy(isLoading = false, profilePending = true)
                 is OnValueChanged -> copy(statement = msg.statement, errors = msg.errors)
                 is Validated -> copy(
                     errors = msg.errors,

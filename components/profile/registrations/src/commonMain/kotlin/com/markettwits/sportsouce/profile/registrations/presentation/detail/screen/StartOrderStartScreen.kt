@@ -1,8 +1,9 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.screen
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -11,7 +12,8 @@ import androidx.compose.material3.SnackbarHostState
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
+import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.components.selection.SauceFloatingTabsBox
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
@@ -21,6 +23,7 @@ import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.component.StartOrderComponent
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.start.StartOrderTabRow
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.LocalOrderDetailTopPadding
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderMembersTab
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderOverviewTab
 import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.OrderPaymentTab
@@ -66,9 +69,8 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
     val registrationOptions = managementState?.optionPreviews?.get(order.id)
     val manageOptions = management?.let { manager -> { manager.accept(Intent.Open(Sheet.Options(order))) } }
     val pagerState = rememberStartOrderPagerState(order)
-    val coroutineScope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val inheritedBottomPadding = LocalScrollContentBottomPadding.current
 
     LaunchedEffect(state.refreshError) {
         state.refreshError?.let { message ->
@@ -79,37 +81,37 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
 
     Scaffold(
         topBar = {
-            TopBarWithClip(title = order.id.takeIf { it > 0 }?.let { "Регистрация № $it" } ?: "Детали регистрации") {
+            val title = if (pagerState.settledPage == 0 || order.id <= 0) "Детали регистрации" else "Регистрация № ${order.id}"
+            TopBarWithClip(title = title) {
                 component.obtainEvent(StartOrderStore.Intent.Dismiss)
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SauceSnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
-        ) {
-            StartOrderTabRow(
-                pagerState = pagerState,
-                orderInfo = order,
-                priceResult = state.startPriceResult,
-                coroutineScope = coroutineScope
-            )
-            CompositionLocalProvider(
-                LocalScrollContentBottomPadding provides inheritedBottomPadding + paddingValues.calculateBottomPadding(),
-            ) {
-                AdaptivePane {
-                    PullToRefreshScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = {
-                            management?.accept(Intent.LoadParticipantContext)
-                            management?.accept(Intent.ReloadPreviews)
-                            component.obtainEvent(StartOrderStore.Intent.RefreshOrder(userInitiated = true))
-                        },
-                    ) {
+        SauceFloatingTabsBox(
+            modifier = Modifier.fillMaxSize(),
+            topBarPadding = paddingValues.calculateTopPadding(),
+            tabs = {
+                StartOrderTabRow(
+                    pagerState = pagerState,
+                    orderInfo = order,
+                    priceResult = state.startPriceResult,
+                )
+            },
+        ) { topContentPadding ->
+            AdaptivePane {
+                PullToRefreshScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    isRefreshing = state.isRefreshing,
+                    indicatorCenterY = topContentPadding + 24.dp,
+                    onRefresh = {
+                        management?.accept(Intent.LoadParticipantContext)
+                        management?.accept(Intent.ReloadPreviews)
+                        component.obtainEvent(StartOrderStore.Intent.RefreshOrder(userInitiated = true))
+                    },
+                ) {
+                    CompositionLocalProvider(LocalOrderDetailTopPadding provides topContentPadding) {
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.fillMaxSize(),
@@ -120,6 +122,11 @@ fun StartOrderStartScreen(component: StartOrderComponent) {
                                     price = state.startPriceResult,
                                     options = registrationOptions,
                                     optionsError = managementState?.optionPreviewErrors?.get(order.id),
+                                    onCalendarError = {
+                                        scope.launch {
+                                            snackbarHostState.showSauceSnackbar("Не удалось открыть календарь", tone = SauceSnackbarTone.Error)
+                                        }
+                                    },
                                     onOpenStart = order.startId.takeIf { it > 0 }?.let { id ->
                                         { component.obtainEvent(StartOrderStore.Intent.OnClickStart(id)) }
                                     },

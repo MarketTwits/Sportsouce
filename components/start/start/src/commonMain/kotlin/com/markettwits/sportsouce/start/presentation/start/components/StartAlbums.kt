@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +19,7 @@ import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
 import com.markettwits.core_ui.items.theme.*
@@ -90,7 +88,7 @@ internal fun StartAlbumPreview(album: StartItem.Album, modifier: Modifier = Modi
                 Surface(Modifier.align(Alignment.BottomStart).padding(10.dp), shape = SauceShapes.badge, color = colors.surface.copy(alpha = .94f)) {
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp), tint = colors.textSecondary)
+                        Icon(SauceIcons.LibraryPhoto, null, Modifier.size(16.dp), tint = colors.textSecondary)
                         Text("${album.photos.size} фото",
                             Modifier.width(IntrinsicSize.Max),
                             style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
@@ -101,7 +99,7 @@ internal fun StartAlbumPreview(album: StartItem.Album, modifier: Modifier = Modi
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(album.name.ifBlank { "Фотоальбом" }, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     minLines = if (reserveTitleSpace) titleLines else 1, maxLines = titleLines, overflow = TextOverflow.Ellipsis, color = colors.textPrimary)
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(20.dp), tint = colors.action)
+                Icon(SauceIcons.Forward, null, Modifier.size(20.dp), tint = colors.action)
             }
         }
     }

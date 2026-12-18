@@ -19,6 +19,10 @@ dependencyResolutionManagement {
     }
 }
 
+val sportsauceEnvironment = providers.gradleProperty("sportsauce.env").orElse("prod").get()
+require(sportsauceEnvironment == "dev" || sportsauceEnvironment == "prod") {
+    "sportsauce.env must be dev or prod"
+}
 rootProject.name = "Sportsouce"
 includeBuild("build-logic")
 

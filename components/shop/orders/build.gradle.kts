@@ -23,7 +23,6 @@ kotlin {
             implementation(projects.components.shop.cloud)
             implementation(projects.components.shop.domain)
             implementation(projects.components.shop.order)
-            implementation(projects.components.analytics.crashlytics)
             implementation(projects.components.auth.authService)
             implementation(projects.components.core.intent.composable)
         }

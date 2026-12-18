@@ -45,7 +45,7 @@ fun MemberEditScreen(component: MemberEditComponent) {
         AdaptivePane(modifier = Modifier.fillMaxSize().padding(padding)) {
             val error = state.loadError
             when {
-                state.isLoading -> MembersLoadingContent()
+                state.isLoading && error == null -> MembersLoadingContent()
                 error != null -> error.SauceErrorScreen(
                     onClickRetry = { component.obtainEvent(MemberEditStore.Intent.Retry) },
                 )

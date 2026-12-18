@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.news.news_list.store
 
-import app.cash.paging.*
+import androidx.paging.*
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
@@ -128,8 +128,6 @@ class NewsStoreFactory(
                     .onSuccess { categories ->
                         dispatch(Msg.CategoriesLoaded(categories = categories))
                     }
-                dispatch(Msg.HashtagsLoaded(createHashtagsFlow()))
-                reloadNews()
             }
         }
 

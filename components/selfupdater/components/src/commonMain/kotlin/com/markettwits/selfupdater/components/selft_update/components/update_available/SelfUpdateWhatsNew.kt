@@ -26,9 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
-import com.markettwits.core_ui.items.theme.FontNunito
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -50,21 +49,21 @@ internal fun SelfUpdateWhatsNew(
                 text = "Что нового: ",
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 14.sp,
-                fontFamily = FontNunito.bold()
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight)
             )
             Pulsating {
                 Box(
                     modifier = Modifier
                         .size(16.dp)
                         .clip(CircleShape)
-                        .background(SportSouceColor.SportSouceRegistryOpenGreen.copy(alpha = 0.3f))
+                        .background(SauceTheme.colors.success.content.copy(alpha = 0.3f))
                 ) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(SportSouceColor.SportSouceRegistryOpenGreen)
+                            .background(SauceTheme.colors.success.content)
                     )
                 }
             }

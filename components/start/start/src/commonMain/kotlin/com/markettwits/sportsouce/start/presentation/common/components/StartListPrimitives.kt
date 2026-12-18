@@ -1,14 +1,15 @@
 package com.markettwits.sportsouce.start.presentation.common.components
 
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
-import com.markettwits.core_ui.items.components.progress.shimmer
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,13 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.textField.BoundlessTextFieldBase
+import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
+import com.markettwits.core_ui.items.components.topbar.SauceTopBarFilterButton
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -39,34 +38,17 @@ internal fun StartListSearchBar(
     onFilter: (() -> Unit)? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(modifier = Modifier.size(48.dp), onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = SauceTheme.colors.textPrimary)
-        }
-        BoundlessTextFieldBase(
-            modifier = Modifier.weight(1f).semantics { contentDescription = "Поиск участника" },
-            value = query,
-            onValueChange = onQueryChange,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            placeholder = { Text("Поиск", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
-                color = SauceTheme.colors.textMuted) },
-            trailingIcon = if (query.isNotEmpty()) ({
-                IconButton(modifier = Modifier.size(48.dp), onClick = onClear) { Icon(Icons.Default.Close, "Очистить поиск", tint = SauceTheme.colors.textSecondary) }
-            }) else null,
-        )
-        if (onFilter != null) {
-            BadgedBox(badge = {
-                if (filterCount > 0) Badge(containerColor = SauceTheme.colors.action, contentColor = SauceTheme.colors.onAction) {
-                    Text(filterCount.toString(), style = MaterialTheme.typography.labelSmall)
-                }
-            }) {
-                IconButton(modifier = Modifier.size(48.dp), onClick = onFilter) {
-                    Icon(Icons.Default.FilterList, "Фильтры", tint = SauceTheme.colors.textPrimary)
-                }
-            }
-        }
-    }
+    SauceSearchBar(
+        modifier = modifier,
+        query = query,
+        placeholder = "Поиск",
+        searchLabel = "Поиск участника",
+        onQueryChange = onQueryChange,
+        onBack = onBack,
+        onClear = onClear,
+        onSearch = { keyboard?.hide() },
+        actions = { if (onFilter != null) SauceTopBarFilterButton(onClick = onFilter, count = filterCount) },
+    )
 }
 
 @Composable
@@ -105,17 +87,76 @@ internal fun StartListFilterSection(title: String, content: @Composable () -> Un
 
 @Composable
 internal fun StartListRowShimmer(modifier: Modifier = Modifier, result: Boolean = false) {
-    com.markettwits.core_ui.items.components.cards.OnBackgroundCard(modifier = modifier) {
-        Column(Modifier.fillMaxWidth().padding(12.dp).shimmer(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.fillMaxWidth(0.7f).height(20.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
-            Box(Modifier.fillMaxWidth(0.5f).height(16.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
-            if (result) Box(Modifier.fillMaxWidth().height(36.dp).background(SauceTheme.colors.surfaceSubtle, com.markettwits.core_ui.items.theme.SauceShapes.badge))
+    val type = MaterialTheme.typography
+    StartListCard(modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(SauceSpacing.medium)) {
+            val inline = maxWidth >= SauceSizes.touchTarget + 180.dp * LocalDensity.current.fontScale
+            val place: @Composable () -> Unit = {
+                Column(Modifier.width(SauceSizes.touchTarget), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                    SauceSkeleton(Modifier.fillMaxWidth().height(sauceSkeletonLineHeight(type.titleMedium) + SauceSpacing.large), SauceShapes.field)
+                    SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth())
+                }
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+                if (result && !inline) place()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
+                    if (result && inline) place()
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                        SauceSkeletonLine(type.titleSmall, Modifier.fillMaxWidth(.78f))
+                        if (result) {
+                            SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.56f))
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                SauceSkeleton(Modifier.size(SauceSpacing.large), SauceShapes.button)
+                                SauceSkeletonLine(type.bodyMedium, Modifier.fillMaxWidth(.52f))
+                            }
+                        }
+                    }
+                    SauceSkeleton(Modifier.size(SauceSizes.icon), SauceShapes.button)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SauceSkeleton(Modifier.fillMaxWidth(.34f).height(sauceSkeletonLineHeight(type.labelMedium) + SauceSpacing.small))
+                    if (!result) SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.44f))
+                }
+                if (result) {
+                    HorizontalDivider(color = SauceTheme.colors.border)
+                    Column {
+                        SauceSkeletonLine(type.titleLarge, Modifier.fillMaxWidth(.57f))
+                        SauceSkeletonLine(type.bodySmall, Modifier.fillMaxWidth(.32f))
+                    }
+                }
+            }
         }
     }
 }
 
-/** A raised list surface, sharing the same treatment in the list and its detail sheet. */
+@Composable
+internal fun StartListSkeleton(
+    modifier: Modifier,
+    label: String,
+    showCount: Boolean,
+    row: @Composable () -> Unit,
+) {
+    SauceSkeletonGroup(modifier.fillMaxSize(), contentDescription = label) {
+        SauceLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = false,
+            contentPadding = PaddingValues(
+                start = SauceSpacing.large, end = SauceSpacing.large, top = SauceSpacing.small,
+                bottom = WindowInsets.navigationBars.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding() + SauceSpacing.large,
+            ),
+            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+        ) {
+            if (showCount) item {
+                SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.padding(vertical = SauceSpacing.small).fillMaxWidth(.44f))
+            }
+            items(10) { row() }
+        }
+    }
+}
+
 @Composable
 internal fun StartListCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     OnBackgroundCard(modifier.shadow(2.dp, SauceShapes.card), onClick = onClick) { content() }

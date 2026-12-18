@@ -1,23 +1,27 @@
 package com.markettwits.sportsouce.start.search.search.presentation.components.inner
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
+import com.markettwits.core_ui.items.components.buttons.SauceIconButton
+import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSizes
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
 fun SearchHistoryColumn(
@@ -26,27 +30,30 @@ fun SearchHistoryColumn(
     onClick: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    Column(
-        modifier
+    val queries = remember(items) { items.distinct() }
+    SauceLazyColumn(
+        modifier = modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(horizontal = SauceSpacing.small, vertical = SauceSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
     ) {
-        if (items.isNotEmpty()) {
+        if (queries.isNotEmpty()) item {
             Text(
-                modifier = Modifier
-                    .align(Alignment.Start)
-                    .padding(10.dp),
-                text = "НЕДАВНИЕ",
-                color = MaterialTheme.colorScheme.outline,
-                fontFamily = FontNunito.bold(),
-                fontSize = 14.sp,
-                overflow = TextOverflow.Visible
+                modifier = Modifier.padding(horizontal = SauceSpacing.small).semantics { heading() },
+                text = "Недавние запросы",
+                color = SauceTheme.colors.textSecondary,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
-        items.forEach { item ->
+        items(queries, key = { it }) { query ->
             SearchHistoryItem(
-                modifier = Modifier.align(Alignment.Start),
-                value = item,
-                onClick = { onClick(it) },
-                onDelete = { onDelete(it) }
+                modifier = Modifier.animateItem(
+                    fadeInSpec = SauceMotion.feedback(),
+                    placementSpec = SauceMotion.resize(),
+                    fadeOutSpec = SauceMotion.exit(),
+                ),
+                value = query,
+                onClick = onClick,
+                onDelete = onDelete,
             )
         }
     }
@@ -54,43 +61,43 @@ fun SearchHistoryColumn(
 
 @Composable
 private fun SearchHistoryItem(
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
     value: String,
     onClick: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick(value) },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.AccessTime,
-            contentDescription = "time",
-            tint = MaterialTheme.colorScheme.tertiary
-        )
-        Text(
-            text = value,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontFamily = FontNunito.semiBoldBold(),
-            fontSize = 16.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = { onDelete(value) }
+    val colors = SauceTheme.colors
+    val iconSize = SauceSizes.icon - SauceSpacing.extraSmall
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SauceClickTarget(
+            modifier = Modifier.weight(1f),
+            onClick = { onClick(value) },
         ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "delete",
-                tint = MaterialTheme.colorScheme.outline
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(SauceSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(SauceSpacing.section).background(colors.actionSoft, SauceShapes.button),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SauceIcons.History, null, Modifier.size(iconSize), tint = colors.onActionSoft)
+                }
+                Text(
+                    text = value,
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        SauceIconButton(
+            onClick = { onDelete(value) },
+            label = "Удалить запрос «$value»",
+        ) {
+            Icon(SauceIcons.Close, null, Modifier.size(iconSize), tint = colors.textMuted)
         }
     }
 }

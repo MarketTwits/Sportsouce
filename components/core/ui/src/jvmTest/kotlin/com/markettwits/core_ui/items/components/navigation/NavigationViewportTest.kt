@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -15,6 +16,35 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class NavigationViewportTest {
+    @Test
+    fun fullHeightPosterGridRestoresLastCardAboveFloatingDock() {
+        var list by mutableStateOf(true)
+        ImageComposeScene(390, 844) {
+            val viewport = remember { NavigationViewport() }
+            val saved = rememberSaveableStateHolder()
+            Box(Modifier.fillMaxSize().onGloballyPositioned { viewport.update(it, 104) }) {
+                CompositionLocalProvider(LocalNavigationViewport provides viewport, LocalRestoreDockPadding provides true) {
+                    if (list) saved.SaveableStateProvider("starts") {
+                        SauceLazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize()) {
+                            items(12, key = { it }) { Text("Item $it", Modifier.height(180.dp)) }
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+            scene.settle()
+            val last = scene.text("Item 11").boundsInRoot
+            assertEquals(740f, last.bottom)
+            list = false
+            scene.settle()
+            list = true
+            scene.settle()
+            assertEquals(last, scene.text("Item 11").boundsInRoot)
+        }
+    }
+
     @Test
     fun everyVerticalPrimitiveExtendsNestedViewportsAndKeepsItsLastItemAboveNavigation() {
         for (kind in 0..3) for (scale in listOf(1f, 2f)) {
@@ -44,7 +74,8 @@ class NavigationViewportTest {
                 scene.settle()
                 val scroll = scene.scrolls().single()
                 assertEquals(844f, scroll.boundsInRoot.bottom, "kind=$kind font=$scale")
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f); scene.settle()
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+                scene.settle()
                 val last = scene.text("Item ${if (kind < 2) 29 else 59}")
                 assertTrue(last.boundsInRoot.height > 0f)
                 assertTrue(last.boundsInRoot.bottom <= 740f, "Last item hidden: kind=$kind bounds=${last.boundsInRoot}")
@@ -97,7 +128,8 @@ class NavigationViewportTest {
                 scene.settle()
                 assertEquals(684f, scene.scrolls().single().boundsInRoot.bottom)
                 assertEquals(740f, scene.text("FOOTER").boundsInRoot.bottom)
-                scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f); scene.settle()
+                assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+                scene.settle()
                 assertTrue(scene.text("LAST").boundsInRoot.bottom <= 684f)
             }
         }
@@ -114,7 +146,8 @@ class NavigationViewportTest {
             }
         }.use { scene ->
             scene.settle()
-            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 600f); scene.settle()
+            assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 600f))
+            scene.settle()
             val before = scene.scrolls().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
             overlap = 0; scene.settle()
             assertEquals(844f, scene.scrolls().single().boundsInRoot.bottom)

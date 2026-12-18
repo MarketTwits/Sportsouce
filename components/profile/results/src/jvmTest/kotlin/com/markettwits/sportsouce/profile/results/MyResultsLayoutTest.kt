@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.profile.results
 
+import com.markettwits.core_ui.items.theme.LightSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -9,7 +12,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
+import androidx.paging.*
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.results.domain.*
 import com.markettwits.sportsouce.profile.results.presentation.actions.*
@@ -36,7 +39,73 @@ class MyResultsLayoutTest {
     )
     private fun loaded() = MyResultsStore.State(summary = ResultsSummary(6, 6, 2025, listOf(category)), summaryLoading = false,
         category = category.key, comparison = ResultComparison.Group, progress = ResultProgress(points = points), count = 40,
-        feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadStateNotLoading(false), LoadStateNotLoading(false), LoadStateNotLoading(false)))))
+        feed = flowOf(PagingData.from(rows, sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false)))))
+
+    @Test fun posterUsesOnlyKnownDistancesAndConfirmedFinishes() {
+        val record = rows.first().copy(category = category.key, startId = 270, resultSeconds = 2196.24)
+        val card = assertNotNull(record.poster(listOf(category)))
+        assertTrue(card.isBest)
+        assertEquals("5 км", record.copy(distance = "5 км_М").poster(emptyList())?.distance)
+        assertEquals("3:40", card.pace)
+        assertEquals("7 / 200", card.overall)
+        assertEquals("2", card.group)
+        assertEquals("4:00", racePace(1200.0, "5000 м"))
+        assertEquals("5:00", racePace(2010.0, "6,7 км"))
+        assertNull(racePace(1200.0, "Эстафета 4 × 5 км"))
+        assertNull(raceSeconds("00:72:00"))
+        assertNull(record.copy(kind = "pending").poster(listOf(category)))
+        assertNull(record.copy(status = "dnf").poster(listOf(category)))
+        assertFalse(record.copy(startId = 9).poster(listOf(category))!!.isBest)
+    }
+
+    @Test fun artworkHasStableDimensionsAndContentAcrossThemes() {
+        val poster = rows.first().poster(emptyList())!!.copy(time = "01:12:40.16", athlete = "Иван Петров",
+            isBest = true, title = "Кросс трейл Альбатрос — осенний старт на горнолыжном комплексе")
+        for ((index, colors) in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors).withIndex()) {
+            for (story in listOf(false, true)) {
+                ImageComposeScene(324, if (story) 576 else 324, density = Density(1f, 2f)) {
+                    SauceTheme(colors = colors, darkTheme = index != 0) {
+                        PosterFrame(story, Modifier.fillMaxWidth()) { ResultPosterArt(poster, index % 2, story) }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    scene.checkText()
+                    val labels = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+                    assertTrue(labels.containsAll(listOf(poster.time, "Личный рекорд", "В группе", "Темп / км")))
+                    scene.save("result-poster-$index-$story")
+                }
+            }
+        }
+    }
+
+    @Test fun progressComparesOnlyEarlierFinishesAtTheSameDistance() {
+        val mixed = listOf(points[0], points[1].copy(category = "run:5000"), points[2])
+        assertNull(mixed.previousResultDelta(1))
+        assertEquals(-41.86, assertNotNull(mixed.previousResultDelta(2)), .001)
+        assertNull(mixed.previousResultDelta(0))
+    }
+
+    @Test fun selectingAYearFiltersBothViewsLocally() {
+        val history = points + points.last().copy(key = "new", year = 2026, date = "2026-01-02", startName = "Зимний старт")
+        var state by mutableStateOf(loaded().copy(progress = ResultProgress(points = history)))
+        ImageComposeScene(390, 1050) {
+            SauceTheme(darkTheme = true) {
+                ResultsProgressCard(state) { intent ->
+                    assertIs<MyResultsStore.Intent.Table>(intent)
+                    state = state.copy(table = true)
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            scene.click("2025")
+            scene.click("Таблица")
+            fun labels() = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { label -> label.text } }
+            assertTrue("Результатов за 2025 год — 3" in labels())
+            assertFalse("Зимний старт" in labels())
+            scene.click("Все годы")
+            assertTrue("Зимний старт" in labels())
+        }
+    }
 
     @Test fun summaryProgressAndHistoryAdaptToPhonesTabletsAndLargeFonts() {
         for (dark in listOf(false, true)) for ((width, scale) in listOf(390 to 1f, 320 to 2f, 800 to 1f)) {
@@ -60,6 +129,27 @@ class MyResultsLayoutTest {
             ImageComposeScene(390, 1500) { SauceTheme(darkTheme = true) {
                 ResultsProgressCard(loaded().copy(progress = ResultProgress(points = points), table = table)) {}
             } }.use { scene -> scene.settle(); scene.checkText() }
+        }
+    }
+
+    @Test fun requestsShowOneEmptyMessageAndKeepErrorsSeparate() {
+        for (dark in listOf(false, true)) {
+            val state = mutableStateOf(ResultsActionStore.State(ResultsAction.Requests))
+            ImageComposeScene(320, 800, density = Density(1f, 1.6f)) {
+                SauceTheme(darkTheme = dark) { ResultsActionContent(state.value, emptyList()) {} }
+            }.use { scene ->
+                fun labels() = scene.nodes().flatMap {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { label -> label.text }
+                }
+                scene.settle()
+                scene.checkText()
+                assertTrue("Запросов пока нет" in labels())
+                assertFalse("Возможные совпадения" in labels())
+                state.value = state.value.copy(loadError = "Не удалось загрузить запросы")
+                scene.settle()
+                assertFalse("Запросов пока нет" in labels())
+                assertTrue("Повторить попытку" in labels())
+            }
         }
     }
 
@@ -142,18 +232,25 @@ class MyResultsLayoutTest {
     private fun ImageComposeScene.click(text: String) {
         var node = nodes().first { text in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() || it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == text } }
         while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
-        node.config[SemanticsActions.OnClick].action!!.invoke(); settle()
-    }
-    private fun ImageComposeScene.scroll(by: Float) {
-        nodes().firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }?.config?.get(SemanticsActions.ScrollBy)?.action?.invoke(0f, by)
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
         settle()
     }
-    private fun ImageComposeScene.checkText() = nodes().forEach { node ->
-        val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-        layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
-            assertFalse(layout.didOverflowHeight, layout.layoutInput.text.text)
-            for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 1f, "Clipped: ${layout.layoutInput.text.text}")
+    private fun ImageComposeScene.scroll(by: Float) {
+        val scroll = nodes().firstOrNull { it.config.contains(SemanticsActions.ScrollBy) }
+            ?.config?.get(SemanticsActions.ScrollBy)?.action
+        if (scroll != null) assertTrue(scroll(0f, by))
+        settle()
+    }
+    private fun ImageComposeScene.checkText() {
+        for (node in nodes()) {
+            if (node.config.contains(SemanticsProperties.EditableText)) continue
+            val getTextLayout = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+            val layouts = mutableListOf<TextLayoutResult>()
+            if (!getTextLayout(layouts)) continue
+            layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
+                assertFalse(layout.didOverflowHeight, "Clipped \"${layout.layoutInput.text.text}\" at ${layout.size}")
+                for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 1f, "Clipped: ${layout.layoutInput.text.text}")
+            }
         }
     }
     private fun ImageComposeScene.save(name: String) { render(time + 100_000_000L).use { frame ->

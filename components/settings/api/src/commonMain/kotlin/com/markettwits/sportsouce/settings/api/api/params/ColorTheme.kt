@@ -8,6 +8,9 @@ sealed interface ColorTheme {
     data object DarkTheme : ColorTheme
 
     @Serializable
+    data object DeepBlack : ColorTheme
+
+    @Serializable
     data object LightTheme : ColorTheme
 
     @Serializable

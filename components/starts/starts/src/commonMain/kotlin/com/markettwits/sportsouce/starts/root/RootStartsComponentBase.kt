@@ -27,7 +27,7 @@ class RootStartsComponentBase(
     override val notifications: NotificationApi,
 ) : RootStartsComponent, ComponentContext by componentContext {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 

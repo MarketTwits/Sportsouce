@@ -17,6 +17,50 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TeamRegistrationLayoutTest {
+    @Test fun newParticipantHasExamplesAndManualCityEntry() {
+        var statement by mutableStateOf(base())
+        var showErrors by mutableStateOf(false)
+        ImageComposeScene(width = 390, height = 1600) {
+            SauceTheme {
+                Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
+                    MemberScreenContent(userNumber = 0, statement = statement, members = emptyList(), showRequiredErrors = showErrors,
+                        onValueChanged = { statement = it }, isAddToProfileEnabled = false, onClickAddToProfile = {})
+                }
+            }
+        }.use { scene ->
+            scene.settle()
+            fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
+            fun nodes() = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+            val hints = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            assertTrue(hints.containsAll(listOf("Иван", "Иванов", "Иванович", "ДД.ММ.ГГГГ", "name@example.ru",
+                "+7 (900) 123-45-67", "Выберите город", "Выберите команду")), hints.toString())
+            assertFalse("Заполните имя" in hints)
+            scene.render(System.nanoTime() + 2_000_000_000L).use { image ->
+                image.encodeToData()!!.use { data -> File("build/design-system/participant-hints.png")
+                    .apply { parentFile.mkdirs(); writeBytes(data.bytes) } }
+            }
+            fun enter(label: String, value: String) {
+                val field = nodes().first { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                    it.config.contains(SemanticsActions.SetText) }
+                assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(value)))
+                scene.settle()
+            }
+            showErrors = true
+            scene.settle()
+            assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.Error) == "Заполните имя" })
+            showErrors = false
+            scene.settle()
+            enter("Фамилия", "ёжов")
+            assertEquals("Ёжов", statement.surname)
+            var toggle = nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "В списке нет моего города" } }
+            while (!toggle.config.contains(SemanticsActions.OnClick)) toggle = checkNotNull(toggle.parent)
+            assertTrue(toggle.config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
+            enter("Город", "Томск")
+            assertEquals("Томск", statement.city)
+        }
+    }
+
     @Test fun namesakesAreDistinguishableAndTheSelectedTeamBadgeFitsBothThemesAndLargeText() {
         val team = emptyProfileMember.copy(name = "Дмитрий", surname = "Сергеев", birthday = "17.01.1972", gender = "Мужской",
             city = "Новосибирск", team = "СпортСоюз", email = "runner@example.test", phone = "79000000001",
@@ -58,6 +102,29 @@ class TeamRegistrationLayoutTest {
             }
         }
     }
+    @Test
+    fun selfRegistrationUsesOneBirthdayAndHidesRedundantActions() {
+        val self = base().copy(
+            participantSource = ProfileMember.Source.Self,
+            name = "Алексей", surname = "Белов", birthday = "12.08.2005", age = "21",
+            sex = "Мужской", city = "Томск", team = "Лично",
+        )
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 2f)) {
+            ImageComposeScene(width = 320, height = 2200, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    MemberScreenContent(userNumber = 0, statement = self, members = emptyList(),
+                        onValueChanged = {}, isAddToProfileEnabled = false, onClickAddToProfile = {})
+                }
+            }.use { scene ->
+                scene.settle()
+                val labels = scene.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue("Участник 1" in labels)
+                assertTrue("21 год" in labels)
+                assertFalse(labels.any { it in listOf("Добавить в профиль", "Возраст", "Имя заполнено", "Дата заполнена") })
+            }
+        }
+    }
+
     private fun base() = StartStatement(StartStatement.UserId.WithoutId, 491, "", "", "", "0", "", "", "", "", "", "", 0,
         cities = emptyList(), teams = emptyList(), sexList = emptyList(), members = emptyList(), paymentDisabled = false,
         yearDiscountApplied = false, distanceTitle = "Ретро кросс")

@@ -1,13 +1,12 @@
 package com.markettwits.cahce
 
 interface CacheManager {
-    suspend fun getCacheSize(): Long
-    suspend fun clearCache(): Boolean
-    fun formatCacheSize(sizeInBytes: Long): String
+    suspend fun measure(): CachedFiles
+    suspend fun clear()
 }
 
-expect class CacheManagerImpl() : CacheManager {
-    override suspend fun getCacheSize(): Long
-    override suspend fun clearCache(): Boolean
-    override fun formatCacheSize(sizeInBytes: Long): String
-}
+data class CachedFiles(val dataBytes: Long, val temporaryBytes: Long)
+
+const val IMAGE_CACHE_DIRECTORY = "coil3_disk_cache"
+
+expect fun createCacheManager(): CacheManager?

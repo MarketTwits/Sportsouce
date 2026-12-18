@@ -1,42 +1,45 @@
 package com.markettwits.sportsouce.start.presentation.album.presentation.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.LazyPagingItems
-import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
+import androidx.paging.*
+import androidx.paging.compose.LazyPagingItems
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonModifier
+import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
-import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.start.presentation.album.domain.AlbumPhoto
 import com.markettwits.sportsouce.start.presentation.album.domain.StartAlbumDetails
 import com.markettwits.sportsouce.start.presentation.album.presentation.store.StartAlbumStore
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -50,14 +53,15 @@ internal fun AlbumTagFilters(tags: List<String>, selected: Set<String>, onToggle
 
 @Composable
 private fun AlbumTagChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, shape = CircleShape, border = null,
-        modifier = Modifier.heightIn(min = 48.dp),
-        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
-        leadingIcon = { Icon(if (selected) Icons.Outlined.Check else Icons.Outlined.Tag, null, Modifier.size(18.dp)) },
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = SauceTheme.colors.surfaceSubtle, labelColor = SauceTheme.colors.textSecondary,
-            iconColor = SauceTheme.colors.textMuted, selectedContainerColor = SauceTheme.colors.actionSoft,
-            selectedLabelColor = SauceTheme.colors.onActionSoft, selectedLeadingIconColor = SauceTheme.colors.onActionSoft))
+    FilterChipBase(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        maxLines = 1,
+        leadingIcon = {
+            Icon(if (selected) SauceIcons.Check else SauceIcons.Hash, null, Modifier.size(14.dp))
+        },
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -71,11 +75,11 @@ internal fun PagedAlbumContent(
     overscroll: AlbumOverscrollEffect = remember { AlbumOverscrollEffect() },
     onEvent: (StartAlbumStore.Intent) -> Unit = {},
 ) {
-    val pageError = listOf(photos.loadState.refresh, photos.loadState.append, photos.loadState.prepend).any { it is LoadStateError }
-    val refreshing = photos.loadState.refresh is LoadStateLoading
+    val pageError = listOf(photos.loadState.refresh, photos.loadState.append, photos.loadState.prepend).any { it is LoadState.Error }
+    val refreshing = photos.loadState.refresh is LoadState.Loading
     val loading = albumState.isLoading || refreshing
-    val endReached = (photos.loadState.append as? LoadStateNotLoading)?.endOfPaginationReached == true
-    val bounceReady = !loading && albumState.error == null && photos.loadState.refresh is LoadStateNotLoading &&
+    val endReached = (photos.loadState.append as? LoadState.NotLoading)?.endOfPaginationReached == true
+    val bounceReady = !loading && albumState.error == null && photos.loadState.refresh is LoadState.NotLoading &&
         (photos.itemCount > 0 || endReached)
     var selectedIndex by rememberSaveable(albumState.photos) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
@@ -87,7 +91,12 @@ internal fun PagedAlbumContent(
     val systemBarInsets = photoViewerHostInsets()
     val bottomPadding = systemBarInsets.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding() +
         if (selectionMode) 100.dp else 0.dp
-    val loadingMetadata = albumState.album == null && albumState.isLoading
+    val loadingMetadata = albumState.album == null && albumState.isLoading && albumState.error == null
+    val placeholder = rememberSauceSkeletonModifier(
+        loading = (loadingMetadata || (loading && photos.itemCount == 0)) &&
+            albumState.error == null && photos.loadState.refresh !is LoadState.Error,
+        requestKey = albumState.selectedTags,
+    )
     val album = albumState.album ?: if (loadingMetadata) StartAlbumDetails(
         "Фотоальбом", "", "", 0, emptyList(), albumState.images.firstOrNull().orEmpty()) else null
     val hasTags = !album?.tags.isNullOrEmpty()
@@ -115,7 +124,7 @@ internal fun PagedAlbumContent(
             val captionHeight = coverHeight - toolbarHeight - if (hasTags) 25.dp else 0.dp
             val noticeModifier = Modifier.fillMaxWidth().onSizeChanged { noticeHeight = it.height }
             val columns = with(AlbumGridCells) { with(density) { calculateCrossAxisCellSizes(maxWidth.roundToPx(), 1.dp.roundToPx()) } }
-            val cells = if (loading && photos.itemCount == 0) 12 else photos.itemCount
+            val cells = if (placeholder != null && photos.itemCount == 0) 12 else photos.itemCount
             val rows = (cells + columns.size - 1) / columns.size
             val rowsHeight = with(density) { ((columns.firstOrNull() ?: 0) * rows).toDp() } + (rows - 1).coerceAtLeast(0).dp
             // A short or empty filtered result still leaves enough scroll range to keep the cover collapsed.
@@ -149,7 +158,13 @@ internal fun PagedAlbumContent(
                         verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         if (album != null) {
                             item(key = "cover", span = { GridItemSpan(maxLineSpan) }, contentType = "cover") {
-                                AlbumCoverCaption(album, captionHeight, offset, progress, loadingMetadata, stretch)
+                                if (loadingMetadata && placeholder == null) {
+                                    Spacer(Modifier.height(captionHeight))
+                                } else {
+                                    Box(if (loadingMetadata) placeholder ?: Modifier else Modifier) {
+                                        AlbumCoverCaption(album, captionHeight, offset, progress, loadingMetadata, stretch)
+                                    }
+                                }
                             }
                             if (hasTags) item(key = "tags", span = { GridItemSpan(maxLineSpan) }, contentType = "tags") {
                                 Spacer(Modifier.height(with(density) { filtersHeight.toDp() }))
@@ -158,24 +173,32 @@ internal fun PagedAlbumContent(
                                 val count = albumState.filteredCount?.let { "$it фото" }
                                     ?: if (albumState.selectedTags.isEmpty()) "${album.photosCount} фото" else "Поиск фотографий…"
                                 Box(Modifier.fillMaxWidth().onSizeChanged { countHeight = it.height }.background(SauceTheme.colors.background).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                    if (loadingMetadata) SauceSkeleton(Modifier.width(72.dp).height(18.dp))
-                                    else Text(count, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
+                                    if (loadingMetadata) {
+                                        if (placeholder != null) SauceSkeleton(placeholder.width(72.dp).height(18.dp))
+                                        else Spacer(Modifier.height(18.dp))
+                                    } else Text(count, style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
                                 }
                             }
                         }
                         when {
-                            loading && photos.itemCount == 0 -> items(12, contentType = { "shimmer" }) {
-                                SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
+                            placeholder != null && photos.itemCount == 0 -> items(12, contentType = { "shimmer" }) {
+                                SauceSkeleton(placeholder.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
                             }
                             albumState.error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 AlbumPhotoNotice("Не удалось открыть альбом", albumState.error, "Повторить", onRetry, noticeModifier)
                             }
-                            photos.loadState.refresh is LoadStateError && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
+                            photos.loadState.refresh is LoadState.Error && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 AlbumPhotoNotice("Не удалось загрузить фотографии", "Проверьте соединение и повторите попытку.", "Повторить", photos::retry, noticeModifier)
                             }
                             !loading && photos.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 if (albumState.selectedTags.isEmpty()) AlbumEmptyCard(noticeModifier)
-                                else AlbumPhotoNotice("Фото не найдены", "Попробуйте выбрать другие теги.", "Все фото", onClear, noticeModifier)
+                                else SauceEmptyState(
+                                    title = "Фото не найдены",
+                                    description = "Попробуйте выбрать другие теги.",
+                                    modifier = noticeModifier,
+                                    illustration = SauceEmptyIllustration.Photos,
+                                    primaryAction = SauceStateAction("Сбросить теги", onClear, SauceButtonVariant.Outlined),
+                                )
                             }
                         }
                         items(photos.itemCount, key = { index -> "photo-$index" }, contentType = { "photo" }) { index ->
@@ -184,10 +207,7 @@ internal fun PagedAlbumContent(
                                     onLongClick = { onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) }) {
                                     if (selectionMode) onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) else selectedIndex = index
                                 }
-                            } ?: SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
-                        }
-                        if (photos.loadState.append is LoadStateLoading && photos.itemSnapshotList.placeholdersAfter == 0) items(4, contentType = { "shimmer" }) {
-                            SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(1f), shape = AlbumPhotoShape)
+                            } ?: Spacer(Modifier.fillMaxWidth().aspectRatio(1f))
                         }
                         if (album != null && fillHeight > 0.dp) item(key = "fill", span = { GridItemSpan(maxLineSpan) }, contentType = "fill") {
                             Spacer(Modifier.height(fillHeight))
@@ -224,7 +244,8 @@ internal fun PagedAlbumContent(
             )
             AlbumScrollbar(gridState, scrollbarLayout, overscroll, with(density) { maxHeight.toPx() },
                 topPadding = with(density) { pinnedHeaderHeight.toDp() } + 8.dp, bottomPadding = bottomPadding + 8.dp,
-                modifier = Modifier.fillMaxSize(), enabled = photos.itemCount > 0 && !selectionMode && albumState.exportProgress == null)
+                modifier = Modifier.fillMaxSize(), enabled = photos.itemCount > 0 && !selectionMode && albumState.exportProgress == null,
+                canPullAtStart = bounceReady, canPullAtEnd = bounceReady && endReached)
             if (pageError && photos.itemCount > 0) OnBackgroundCard(
                 Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomPadding + 12.dp),
             ) {
@@ -257,7 +278,7 @@ internal fun PagedAlbumContent(
                 withFrameNanos { }; withFrameNanos { }
                 sources[index]
             },
-            appendError = photos.loadState.append is LoadStateError, onRetry = photos::retry,
+            appendError = photos.loadState.append is LoadState.Error, onRetry = photos::retry,
             onPageChanged = { index ->
                 // Prefetch before the viewer reaches the last loaded photo.
                 if (index in 0 until photos.itemCount) photos[index]
@@ -274,11 +295,11 @@ internal fun PagedAlbumContent(
 
 @Composable
 private fun AlbumPhotoNotice(title: String, description: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    OnBackgroundCard(modifier) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-            SauceButton(action, onAction, variant = SauceButtonVariant.Outlined)
-        }
-    }
+    SauceErrorMessage(
+        modifier = modifier,
+        title = title,
+        description = description,
+        retryLabel = action,
+        onClickRetry = onAction,
+    )
 }

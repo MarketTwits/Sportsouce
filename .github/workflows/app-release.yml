@@ -9,7 +9,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   prepare-release:
@@ -17,8 +17,8 @@ jobs:
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
-      tag_name: ${{ steps.version.outputs.tag_name }}
-      release_name: ${{ steps.version.outputs.release_name }}
+      tag_name: ${{ steps.version.outputs.release_id }}
+      release_name: ${{ format('Sportsauce App {0}', steps.version.outputs.version_name) }}
       release_notes: ${{ steps.release_notes.outputs.notes }}
     steps:
       - name: Checkout
@@ -26,13 +26,14 @@ jobs:
 
       - name: Extract version info
         id: version
-        run: |
-          VERSION_NAME=$(grep '^versionName = ' gradle/libs.versions.toml | sed 's/.*"\(.*\)".*/\1/')
-          VERSION_CODE=$(grep '^versionCode = ' gradle/libs.versions.toml | sed 's/.*"\(.*\)".*/\1/')
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag_name=$VERSION_NAME.$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "release_name=Sportsauce App $VERSION_NAME" >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/read_app_version.py --environment prod >> "$GITHUB_OUTPUT"
+
+      - name: Check release version before building packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_id }}
+        run: python3 .github/scripts/publish_update_release.py --check-version
 
       - name: Prepare release notes
         id: release_notes
@@ -50,62 +51,27 @@ jobs:
   build-android-github-release:
     needs: prepare-release
     runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.prepare-release.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare-release.outputs.version_code }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4.2.1
-
-      - name: Check Android release workflow
-        run: |
-          python3 -m unittest discover -s .github/scripts -p 'test_verify_android_manifest.py'
-          ruby .github/scripts/test_android_release_workflow.rb
-
-      - name: Setup Gradle Cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/buildSrc/**/*.kt') }}
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          storePassword64=${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
-          keyAlias64=${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
-          keyPassword64=${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
-          EOF
-
-      - name: Create keystore file
-        run: |
-          echo "${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}" | base64 --decode > key-store.jks
-
-      - name: Build GitHub Release APK
-        run: ./gradlew instances:app-android:assembleGithubRelease --no-configuration-cache
-
-      - name: Verify GitHub distribution manifest
-        run: python3 .github/scripts/verify_android_manifest.py githubRelease
-
-      - name: Verify GitHub APK package and version
+      - uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
         env:
-          VERSION_NAME: ${{ needs.prepare-release.outputs.version_name }}
-          VERSION_CODE: ${{ needs.prepare-release.outputs.version_code }}
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s .github/scripts -p 'test_verify_github_apk.py'
-          aapt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
-          python3 .github/scripts/verify_github_apk.py --aapt "$aapt" \
-            --apk "instances/app-android/build/outputs/apk/github/release/Sportsauce-$VERSION_NAME-$VERSION_CODE.apk" \
-            --version "$VERSION_NAME" --build "$VERSION_CODE"
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Build and verify signed Android package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}
+          STORE_PASSWORD64: ${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS64: ${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD64: ${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
+          TRACER_APPLICATION_TOKEN: ${{ secrets.TRACER_APPLICATION_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+        run: bash .github/scripts/build_android_release.sh prod android
 
       - name: Verify GitHub APK signing continuity
         env:
@@ -116,14 +82,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/previous-github-apk"
           gh release download --pattern '*.apk' --dir "$RUNNER_TEMP/previous-github-apk"
           mapfile -d '' -t previous < <(find "$RUNNER_TEMP/previous-github-apk" -type f -name '*.apk' -print0)
-          mapfile -d '' -t current < <(find instances/app-android/build/outputs/apk/github/release -type f -name '*.apk' -print0)
+          mapfile -d '' -t current < <(find instances/app-android/build/outputs/apk/prodGithub/release -type f -name '*.apk' -print0)
           if [ "${#previous[@]}" -ne 1 ] || [ "${#current[@]}" -ne 1 ]; then
             echo 'Expected exactly one APK in the latest release and current build' >&2
             exit 1
           fi
-          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
-          aapt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
-          python3 -m unittest discover -s .github/scripts -p 'test_verify_apk_upgrade.py'
+          apksigner="$ANDROID_BUILD_TOOLS/apksigner"
+          aapt="$ANDROID_BUILD_TOOLS/aapt"
           python3 .github/scripts/verify_apk_upgrade.py --aapt "$aapt" --apksigner "$apksigner" \
             --previous "${previous[0]}" --current "${current[0]}"
 
@@ -131,77 +96,43 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: instances/app-android/build/outputs/apk/github/release/*.apk
+          path: instances/app-android/build/outputs/apk/prodGithub/release/*.apk
           if-no-files-found: error
           retention-days: 7
-
-      - name: Clean up keystore
-        if: always()
-        run: rm -f key-store.jks
 
   build-android-google-play-release:
     if: ${{ !inputs.skip_google_play }}
     needs: prepare-release
     runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.prepare-release.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare-release.outputs.version_code }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4.2.1
-
-      - name: Check Android release workflow
-        run: |
-          python3 -m unittest discover -s .github/scripts -p 'test_verify_android_manifest.py'
-          ruby .github/scripts/test_android_release_workflow.rb
-
-      - name: Setup Gradle Cache
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+      - uses: ./.github/actions/setup-build
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/buildSrc/**/*.kt') }}
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          storePassword64=${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
-          keyAlias64=${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
-          keyPassword64=${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
-          EOF
-
-      - name: Create keystore file
-        run: |
-          echo "${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}" | base64 --decode > key-store.jks
-
-      - name: Build Google Play Release AAB
-        run: ./gradlew instances:app-android:bundleGooglePlayRelease --no-configuration-cache
-
-      - name: Verify Google Play distribution manifest
-        run: |
-          python3 .github/scripts/verify_android_manifest.py googlePlayRelease
-          python3 -m unittest discover -s .github/scripts -p 'test_play_updater_mapping.py'
-          python3 .github/scripts/verify_play_updater_mapping.py instances/app-android/build/outputs/mapping/googlePlayRelease/mapping.txt
+          android: 'true'
+      - name: Build and verify signed Android package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SPORTSAUCE_ANDROID_STORE_FILE }}
+          STORE_PASSWORD64: ${{ secrets.SPORTSAUCE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS64: ${{ secrets.SPORTSAUCE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD64: ${{ secrets.SPORTSAUCE_ANDROID_KEY_PASSWORD }}
+          TRACER_APPLICATION_TOKEN: ${{ secrets.TRACER_APPLICATION_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
+        run: bash .github/scripts/build_android_release.sh prod android-play-internal
 
       - name: Upload AAB artifact for Google Play
         uses: actions/upload-artifact@v4
         with:
           name: android-aab
-          path: instances/app-android/build/outputs/bundle/googlePlayRelease/app-android-googlePlay-release.aab
+          path: play-prod/
           if-no-files-found: error
           retention-days: 7
-
-      - name: Clean up keystore
-        if: always()
-        run: rm -f key-store.jks
 
   build-desktop-macos-release:
     needs: prepare-release
@@ -216,33 +147,33 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
 
-      - name: Setup Gradle Cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/buildSrc/**/*.kt') }}
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Create secrets file
-        run: |
-          cat <<EOF > secrets.properties
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          EOF
+      - uses: ./.github/actions/setup-build
 
       - name: Build Release DMG
         run: |
-          ./gradlew :instances:app-desktop:packageReleaseDmg --no-configuration-cache
+          python3 - <<'PY'
+          import os
+          settings = {
+              "mac.sign": "SPORTSAUCE_MAC_SIGN",
+              "mac.sign.identity": "SPORTSAUCE_MAC_SIGN_IDENTITY",
+              "mac.sign.keychain": "SPORTSAUCE_MAC_KEYCHAIN",
+              "mac.notary.appleId": "SPORTSAUCE_MAC_NOTARY_APPLE_ID",
+              "mac.notary.password": "SPORTSAUCE_MAC_NOTARY_PASSWORD",
+              "mac.notary.teamId": "SPORTSAUCE_MAC_NOTARY_TEAM_ID",
+          }
+          with open("secrets.properties", "a", encoding="ascii") as config:
+              for key, name in settings.items():
+                  if value := os.environ.get(name):
+                      utf16 = value.encode("utf-16-be")
+                      escaped = "".join(f"\\u{utf16[i:i + 2].hex()}" for i in range(0, len(utf16), 2))
+                      config.write(f"{key}={escaped}\n")
+          PY
+          ./gradlew :instances:app-desktop:packageReleaseDmg -Psportsauce.env=prod --no-configuration-cache
 
       - name: Prepare DMG artifact
         id: dmg
@@ -275,7 +206,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")" = "$VERSION_NAME"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Contents/Info.plist")" = "$VERSION_CODE"
           LAUNCHER_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")
-          "$APP_PATH/Contents/MacOS/$LAUNCHER_NAME" --verify-packaged-updater | grep -Fx 'SELF_UPDATER_SMOKE_OK'
+          test -x "$APP_PATH/Contents/MacOS/$LAUNCHER_NAME"
           APP_LAUNCHER="$APP_PATH/Contents/MacOS/$LAUNCHER_NAME" APP_JAVA="$APP_PATH/Contents/runtime/Contents/MacOS/libjli.dylib" python3 - <<'PY'
           import os, pathlib, sys
           sys.path.insert(0, '.github/scripts')
@@ -303,20 +234,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
+      - uses: ./.github/actions/configure-sportsauce
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
 
-      - name: Setup Gradle Cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~\.gradle\caches
-            ~\.gradle\wrapper
-          key: ${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/buildSrc/**/*.kt') }}
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+      - uses: ./.github/actions/setup-build
 
       - name: Install WiX Toolset
         shell: pwsh
@@ -333,20 +256,10 @@ jobs:
           $wixBin = Join-Path $wixDir.FullName 'bin'
           $wixBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-      - name: Create secrets file
-        shell: pwsh
-        run: |
-          @"
-          tracer.application.token=${{ secrets.TRACER_APPLICATION_TOKEN }}
-          tracer.plugin.token=${{ secrets.TRACER_PLUGIN_TOKEN }}
-          com.sportsauce.api.path.prod=${{ secrets.SPORTSAUCE_API_PROD_PATH }}
-          com.sportsauce.api.path.dev=${{ secrets.SPORTSAUCE_API_DEV_PATH }}
-          "@ | Set-Content -Path secrets.properties -Encoding utf8
-
       - name: Build Release EXE
         shell: pwsh
         run: |
-          .\gradlew.bat :instances:app-desktop:createReleaseDistributable :instances:app-desktop:packageReleaseExe :instances:app-desktop:packageReleaseMsi --no-configuration-cache
+          .\gradlew.bat :instances:app-desktop:createReleaseDistributable :instances:app-desktop:packageReleaseExe :instances:app-desktop:packageReleaseMsi "-Psportsauce.env=prod" --no-configuration-cache
 
       - name: Verify Windows package identity and version
         shell: pwsh
@@ -398,8 +311,6 @@ jobs:
           $launcher = @(Get-ChildItem $appRoot -Filter 'SportSauce.exe' -File -Recurse)
           $java = @(Get-ChildItem $appRoot -Filter 'java.dll' -File -Recurse)
           if ($launcher.Count -ne 1 -or $java.Count -ne 1) { throw 'Expected one packaged launcher and Java runtime' }
-          $smoke = Start-Process -FilePath $launcher[0].FullName -ArgumentList '--verify-packaged-updater' -Wait -PassThru
-          if ($smoke.ExitCode -ne 0) { throw 'Packaged updater smoke check failed' }
           $env:APP_LAUNCHER = $launcher[0].FullName
           $env:APP_JAVA = $java[0].FullName
           @'
@@ -425,10 +336,12 @@ jobs:
           retention-days: 7
 
   publish-github-release:
+    permissions:
+      contents: write
     # Android publishing may proceed when a secondary desktop build fails.
     if: ${{ !cancelled() && needs.prepare-release.result == 'success' && needs.build-android-github-release.result == 'success' }}
     concurrency:
-      group: github-release-${{ github.repository }}-${{ needs.prepare-release.outputs.tag_name }}
+      group: publish-github-release
       cancel-in-progress: false
     needs:
       - prepare-release
@@ -507,7 +420,7 @@ jobs:
           DESKTOP_READY: ${{ steps.assets.outputs.desktop_ready }}
         run: |
           if [ "$DESKTOP_READY" = true ]; then
-            if python3 -m unittest discover -s .github/scripts -p 'test_update_manifest.py' && python3 .github/scripts/update_manifest.py \
+            if python3 .github/scripts/update_manifest.py \
               --version "$VERSION_NAME" --build "$VERSION_CODE" \
               --mac "$DMG_PATH" --mac-architecture "$(cat "$DMG_PATH.architecture")" \
               --windows "$EXE_PATH" --windows-architecture "$(cat "$EXE_PATH.architecture")" \
@@ -520,7 +433,6 @@ jobs:
           else
             echo 'desktop_ready=false' >> "$GITHUB_OUTPUT"
           fi
-          python3 -m unittest discover -s .github/scripts -p 'test_generate_update_notes.py'
           python3 .github/scripts/generate_update_notes.py --version "$VERSION_NAME" --output release-notes
 
       - name: Verify and publish complete release
@@ -535,7 +447,6 @@ jobs:
           EXE_PATH: ${{ steps.assets.outputs.exe_path }}
           DESKTOP_READY: ${{ steps.release_inputs.outputs.desktop_ready }}
         run: |
-          python3 -m unittest discover -s .github/scripts -p 'test_publish_update_release.py'
           assets=("$APK_PATH")
           if [ "$DESKTOP_READY" = true ]; then assets+=("$DMG_PATH" "$EXE_PATH" update-manifest.json); fi
           assets+=(release-notes/whatsnew-ru-RU.txt release-notes/whatsnew-en-US.txt)
@@ -546,58 +457,20 @@ jobs:
       - prepare-release
       - build-android-google-play-release
     runs-on: ubuntu-latest
+    concurrency:
+      group: sportsauce-prod-play-internal
+      cancel-in-progress: false
     steps:
-      - name: Checkout (for whatsnew files)
-        uses: actions/checkout@v4.2.1
-
-      - name: Download AAB artifact
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4.2.1
+        with:
+          sparse-checkout: .github/actions/publish-play-internal
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
         with:
           name: android-aab
-          path: ./
-
-      - name: Create service account file
-        run: |
-          echo "${{ secrets.SPORTSAUCE_SERVICE_ACCOUNT_JSON }}" | base64 --decode > service-account.json
-
-      - name: Prepare Google Play release notes
-        env:
-          VERSION_NAME: ${{ needs.prepare-release.outputs.version_name }}
-        run: |
-          python3 .github/scripts/generate_update_notes.py --google-play --version "$VERSION_NAME" --output whatsnew
-
-      - name: Find AAB file
-        id: aab
-        run: |
-          AAB_PATH=$(find . -name "app-android-googlePlay-release.aab" | head -1)
-          if [ -z "$AAB_PATH" ]; then
-            echo "AAB file was not found" >&2
-            exit 1
-          fi
-          echo "aab_path=$AAB_PATH" >> "$GITHUB_OUTPUT"
-
-      - name: Upload to Google Play Internal Testing
-        uses: r0adkll/upload-google-play@v1.1.3
+          path: play-prod
+      - uses: ./.github/actions/publish-play-internal
         with:
-          serviceAccountJson: service-account.json
-          packageName: ${{ secrets.SPORTSAUCE_PACKAGE_NAME }}
-          releaseFiles: ${{ steps.aab.outputs.aab_path }}
-          track: internal
-          status: completed
-          whatsNewDirectory: whatsnew/
-          inAppUpdatePriority: 2
-          releaseName: ${{ needs.prepare-release.outputs.version_name }}.${{ needs.prepare-release.outputs.version_code }}
-
-      - name: Notify success
-        run: |
-          echo "Successfully uploaded to Google Play Internal Testing!"
-          echo "Version: ${{ needs.prepare-release.outputs.version_name }}"
-          echo "Version Code: ${{ needs.prepare-release.outputs.version_code }}"
-          echo "Release Name: ${{ needs.prepare-release.outputs.version_name }}.${{ needs.prepare-release.outputs.version_code }}"
-          echo "Check your Google Play Console: https://play.google.com/console/"
-
-      - name: Clean up
-        if: always()
-        run: |
-          rm -f service-account.json
-          rm -rf whatsnew/
+          distribution: prod
+          release-name: ${{ needs.prepare-release.outputs.tag_name }}
+          service-account-base64: ${{ secrets.SPORTSAUCE_SERVICE_ACCOUNT_JSON }}

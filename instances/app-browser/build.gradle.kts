@@ -1,8 +1,11 @@
+import com.markettwits.sportsouce.extensions.appVersion
+import com.markettwits.sportsouce.extensions.sportsauceEnvironmentName
 import groovy.json.JsonOutput
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
+    alias(libs.plugins.kotlin.kmp.convention) apply false
     kotlin("multiplatform")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -30,16 +33,25 @@ abstract class GenerateWebDeploymentMetadata : DefaultTask() {
     }
 }
 
+val environment = project.sportsauceEnvironmentName
+val applicationVersion = project.appVersion(environment)
+val isDevWeb = environment == "dev"
+val webPort = if (isDevWeb) 8081 else 8080
+val faviconName = if (isDevWeb) "sportsauce-dev.svg" else "favicon.png"
+val faviconType = if (isDevWeb) "image/svg+xml" else "image/png"
+
 val generateWebDeploymentMetadata = tasks.register<GenerateWebDeploymentMetadata>("generateWebDeploymentMetadata") {
-    sequence.set(providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").map(String::toLong))
-    versionName.set(libs.versions.versionName)
-    buildNumber.set(libs.versions.versionCode.map(String::toLong))
+    val deploymentSequence = if (isDevWeb) providers.provider { 0L }
+        else providers.environmentVariable("SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE").orElse("0").map(String::toLong)
+    sequence.set(deploymentSequence)
+    versionName.set(applicationVersion.name)
+    buildNumber.set(applicationVersion.code.toLong())
     notesDirectory.set(rootProject.layout.projectDirectory.dir(".github/whatsnew"))
     destination.set(layout.buildDirectory.dir("generated/webDeployment"))
 }
 
 kotlin {
-    js(IR) {
+    js {
         useEsModules()
         browser {
             commonWebpackConfig {
@@ -62,17 +74,52 @@ kotlin {
         implementation(libs.bundles.decompose.compose)
         implementation(libs.koin.core)
         implementation(projects.components.core.koin)
+        implementation(projects.components.core.buildConfig)
         implementation(project.dependencies.enforcedPlatform(libs.jetbrains.kotlinWrappers.kotlinWrappersBom))
         implementation(libs.kotlin.browser)
     }
 }
 
+tasks.named<Copy>("jsProcessResources") {
+    if (isDevWeb) {
+        exclude("favicon.png")
+        from(layout.projectDirectory.file("src/dev/resources/sportsauce-dev.svg"))
+    }
+    val faviconParameters = mapOf("faviconName" to faviconName, "faviconType" to faviconType)
+    filesMatching("index.html") { expand(faviconParameters) }
+}
+
 tasks.withType<KotlinWebpack>().configureEach {
+    if (name == "jsBrowserDevelopmentRun") {
+        devServerProperty.set((devServerProperty.orNull ?: KotlinWebpackConfig.DevServer()).copy(port = webPort))
+    }
+
     mode = when {
         name.contains("development", ignoreCase = true) -> KotlinWebpackConfig.Mode.DEVELOPMENT
         name.contains("production", ignoreCase = true) ||
                 name.contains("distribution", ignoreCase = true) -> KotlinWebpackConfig.Mode.PRODUCTION
 
         else -> mode
+    }
+}
+
+// Compose fetches both resources as bytes. Preload only webpack's hashed copy of Skiko.
+if (!isDevWeb) {
+    tasks.named<Sync>("jsBrowserDistribution") {
+        doLast {
+            val root = destinationDir
+            val wasm = root.listFiles().orEmpty().singleOrNull {
+                it.isFile && it.name.matches(Regex("[a-f0-9]+[.]wasm"))
+            }
+            val font = root.resolve("composeResources/sportsouce.components.core.ui.generated.resources/font/roboto_regular.ttf")
+            val tags = listOfNotNull(wasm, font.takeIf { it.isFile }).joinToString("") {
+                val path = it.relativeTo(root).invariantSeparatorsPath
+                """        <link rel="preload" as="fetch" href="$path" crossorigin>
+"""
+            }
+            val index = root.resolve("index.html")
+            val html = index.readText()
+            index.writeText(html.replace("    </head>", "${tags}    </head>"))
+        }
     }
 }

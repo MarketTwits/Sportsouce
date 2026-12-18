@@ -1,84 +1,47 @@
 package com.markettwits.sportsouce.news.news_list.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.components.progress.shimmer
-import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
+import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.theme.SauceShapes
+import com.markettwits.core_ui.items.theme.SauceSpacing
 
 @Composable
 fun NewsFeedItemShimmer(modifier: Modifier = Modifier) {
-    val isDarkTheme = isSystemInDarkTheme()
-    val baseColor = if (isDarkTheme) {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-    }
-    val shimmerPeak = if (isDarkTheme) {
-        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.22f)
-    } else {
-        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f)
-    }
-
-    OnBackgroundCard(
-        modifier = modifier
-            .fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
-        ),
-        shape = Shapes.medium
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .sizeIn(minHeight = 220.dp)
-                    .background(baseColor)
-                    .shimmer(
-                        tiltAngle = 30,
-                        durationMillis = 900,
-                        gradientColors = listOf(
-                            baseColor,
-                            shimmerPeak,
-                            baseColor,
-                        )
+    OnBackgroundCard(modifier, shape = SauceShapes.field) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val layout = NewsCardLayout(maxWidth)
+            val type = MaterialTheme.typography
+            val title = type.bodyMedium.copy(fontSize = layout.titleFontSize, fontWeight = type.headlineSmall.fontWeight)
+            val body = type.bodyMedium.copy(fontSize = layout.bodyFontSize, lineHeight = layout.bodyLineHeight)
+            val badge = type.bodyMedium.copy(fontSize = layout.badgeFontSize, fontWeight = type.headlineSmall.fontWeight)
+            Column {
+                Box {
+                    SauceSkeleton(Modifier.fillMaxWidth().aspectRatio(layout.imageRatio), RectangleShape)
+                    SauceSkeleton(
+                        Modifier.padding(layout.badgePadding).fillMaxWidth(.32f)
+                            .height(sauceSkeletonLineHeight(badge) + SauceSpacing.large),
+                        SauceShapes.field,
                     )
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                    .height(24.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(baseColor)
-                    .shimmer(durationMillis = 900)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .height(18.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(baseColor)
-                    .shimmer(durationMillis = 900)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.4f)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .height(18.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(baseColor)
-                    .shimmer(durationMillis = 900)
-            )
+                }
+                Column(Modifier.fillMaxWidth().padding(layout.textPadding)) {
+                    SauceSkeletonLine(title, Modifier.fillMaxWidth(.95f))
+                    SauceSkeletonLine(title, Modifier.fillMaxWidth(.68f))
+                    Column(Modifier.padding(top = 6.dp)) {
+                        SauceSkeletonLine(body, Modifier.fillMaxWidth())
+                        SauceSkeletonLine(body, Modifier.fillMaxWidth(.8f))
+                    }
+                    SauceSkeletonLine(type.bodyMedium.copy(fontSize = layout.bodyFontSize),
+                        Modifier.padding(top = 10.dp).fillMaxWidth(.34f))
+                }
+            }
         }
     }
 }

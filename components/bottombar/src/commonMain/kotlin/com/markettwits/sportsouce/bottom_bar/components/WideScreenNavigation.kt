@@ -6,14 +6,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.theme.SauceShapes
@@ -44,12 +42,14 @@ internal fun WideScreenNavigation(
         ) {
             items.forEach { item ->
                 val selected = item.bottomBarConfiguration == selectedTab
-                val foreground = if (selected) colors.action else colors.textSecondary
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = if (showLabels) 84.dp else 68.dp)
-                        .navigationTab(item, selected, itemShape) { onSelect(item.bottomBarConfiguration) },
-                    contentAlignment = Alignment.Center,
-                ) {
+                NavigationTab(
+                    item = item,
+                    selected = selected,
+                    shape = itemShape,
+                    onClick = { onSelect(item.bottomBarConfiguration) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = if (showLabels) 84.dp else 68.dp),
+                ) { progress ->
+                    val foreground = lerp(colors.textSecondary, colors.action, progress.value)
                     if (selected) {
                         Box(
                             Modifier.align(Alignment.CenterStart).padding(start = SauceSpacing.extraSmall)
@@ -65,14 +65,7 @@ internal fun WideScreenNavigation(
                         CompositionLocalProvider(LocalContentColor provides foreground) {
                             NavigationIcon(item, selected, showLabels, profilePhotoUrl, size = 28.dp)
                             if (showLabels) {
-                                Text(
-                                    item.title,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = foreground,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                )
+                                NavigationTabLabel(item.title, MaterialTheme.typography.labelLarge, foreground, progress)
                             }
                         }
                     }

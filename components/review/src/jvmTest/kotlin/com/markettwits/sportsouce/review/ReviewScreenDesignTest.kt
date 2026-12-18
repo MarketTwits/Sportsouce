@@ -5,28 +5,46 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
+import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import com.markettwits.sportsouce.news.news_list.components.NewsItemCard
 import com.markettwits.sportsouce.review.review.domain.Review
+import com.markettwits.sportsouce.review.review.domain.ReviewPhotoAlbum
+import com.markettwits.sportsouce.review.review.presentation.ReviewDestination
 import com.markettwits.sportsouce.review.review.presentation.component.ReviewComponent
+import com.markettwits.sportsouce.review.review.presentation.components.review_menu.ReviewMenu
+import com.markettwits.sportsouce.review.review.presentation.components.review_menu.ReviewShortcut
+import com.markettwits.sportsouce.review.review.presentation.components.review_menu.reviewShortcuts
 import com.markettwits.sportsouce.review.review.presentation.screen.ReviewScreen
 import com.markettwits.sportsouce.review.review.presentation.store.ReviewStore
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 import kotlin.test.*
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ReviewScreenDesignTest {
@@ -35,6 +53,98 @@ class ReviewScreenDesignTest {
         "", "", emptyList())
     private val start = StartsListItem(315, "Кросс трейл Альбатрос", "", "20 сентября 2026", StartsListItem.StatusCode(3, ""),
         "", "albatros", "Новосибирск", false, "6 км, 12 км", views = 0)
+
+    @Test
+    fun shortcutIconsShareTheThemeAccentOnLegibleTilesInEachPalette() {
+        val palettes = listOf(sauceColors(false), sauceColors(true), DeepBlackSauceColors)
+        for (colors in palettes) for (effects in listOf(SauceEffects.Full, SauceEffects.Minimal)) {
+            val accent = colors.action
+            ImageComposeScene(780, 192, density = Density(2f)) {
+                SauceTheme(colors = colors, darkTheme = colors != palettes.first()) {
+                    SauceEffectsProvider(effects) {
+                        Column(Modifier.fillMaxSize().background(colors.background)) { ReviewMenu {} }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                scene.render(time + 1).use { frame ->
+                    val pixels = frame.toComposeImageBitmap().toPixelMap()
+                    reviewShortcuts.forEach { shortcut ->
+                        val bounds = scene.clickableForText(shortcut.title).boundsInRoot
+                        val x = bounds.center.x.toInt()
+                        val y = bounds.top.toInt()
+                        val iconPainted = (y + 24 until y + 72).any { row ->
+                            (x - 24 until x + 24).any { col -> pixels[col, row].toArgb() == accent.toArgb() }
+                        }
+                        assertTrue(iconPainted, shortcut.title)
+                        val fg = accent.luminance()
+                        val bg = pixels[x, y + 80].luminance()
+                        assertTrue((maxOf(fg, bg) + .05f) / (minOf(fg, bg) + .05f) >= 3f, shortcut.title)
+                    }
+                }
+                scene.save("review-monochrome-" + palettes.indexOf(colors) + "-" + effects.name)
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun shortcutsReflowWithoutClippingAndKeepTheirDestinationsWhenReordered() {
+        val extra = listOf(
+            ReviewShortcut(ReviewDestination.Sales, "Акции", SauceIcons.Tag),
+            ReviewShortcut(ReviewDestination.Merch, "Мерч", SauceIcons.ShoppingBag),
+        )
+        for ((width, count, scale) in listOf(
+            Triple(390, 5, 1f), Triple(350, 6, 1f), Triple(390, 7, 1f),
+            Triple(900, 7, 1f), Triple(320, 7, 2f),
+        )) {
+            val items = (reviewShortcuts + extra).take(count).reversed()
+            val opened = mutableListOf<ReviewDestination>()
+            ImageComposeScene(width, 900, density = Density(1f, scale)) {
+                SauceTheme(colors = DeepBlackSauceColors, darkTheme = true) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        Column(Modifier.fillMaxSize().background(DeepBlackSauceColors.background)) {
+                            ReviewMenu(items = items, onClick = { opened += it })
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val bounds = items.map { item ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(scene.text(item.title).config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                    val label = layouts.single()
+                    assertFalse(label.hasVisualOverflow, "$width: ${item.title}")
+                    val button = scene.clickableForText(item.title)
+                    assertEquals(Role.Button, button.config[SemanticsProperties.Role])
+                    button.boundsInRoot.also {
+                        assertTrue(it.left >= 0 && it.right <= width && it.width >= 48 && it.height >= 48, "$width: $it")
+                    }
+                }
+                val rows = bounds.groupBy { it.top }.values
+                rows.forEach { row ->
+                    assertTrue(row.zipWithNext().all { (left, right) -> left.right <= right.left })
+                }
+                if (scale == 1f) {
+                    val expected = when {
+                        width == 900 || count == 5 -> listOf(count)
+                        count == 6 -> listOf(3, 3)
+                        else -> listOf(4, 3)
+                    }
+                    assertEquals(expected, rows.map { it.size })
+                }
+                val target = items.first()
+                assertTrue(scene.clickableForText(target.title).config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                assertTrue(scene.clickableForText(target.title).config[SemanticsProperties.Focused])
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(listOf(target.destination), opened)
+                scene.save("review-shortcuts-$width-$count")
+            }
+        }
+    }
 
     @Test
     fun loadingKeepsMenuUsableAndRefreshPreservesContentWithoutSkeletons() {
@@ -51,7 +161,11 @@ class ReviewScreenDesignTest {
                     Palette(dark) { ReviewScreen(component, notification = {}) }
                 }
             }.use { scene ->
+                scene.advanceFrames(2)
+                assertTrue(scene.loadingLabels().isEmpty())
+                val initialMenuTop = scene.clickableForText("Популярные").boundsInRoot.top
                 scene.settle()
+                assertEquals(initialMenuTop, scene.clickableForText("Популярные").boundsInRoot.top, 2f)
                 assertEquals(setOf("Загрузка новостей", "Загрузка актуальных стартов"), scene.loadingLabels())
                 val menuTop = scene.clickableForText("Популярные").boundsInRoot.top
                 for (title in listOf("Популярные", "Новости", "Клуб", "Фотоархив", "Магазин")) {
@@ -59,7 +173,11 @@ class ReviewScreenDesignTest {
                     assertTrue(button.size.height >= 48)
                     assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 }
-                assertEquals((0..4).toList(), component.events.filterIsInstance<ReviewStore.Intent.OnClickMenu>().map { it.item })
+                assertEquals(
+                    listOf(ReviewDestination.Popular, ReviewDestination.News, ReviewDestination.Club,
+                        ReviewDestination.Albums, ReviewDestination.Shop),
+                    component.events.filterIsInstance<ReviewStore.Intent.OnClickMenu>().map { it.item },
+                )
                 assertEquals(List(5) { HapticFeedbackType.TextHandleMove }, feedback)
                 scene.save("review-loading-${if (dark) "dark" else "light"}-$width-${(scale * 100).toInt()}")
 
@@ -68,7 +186,7 @@ class ReviewScreenDesignTest {
                 assertTrue(scene.loadingLabels().isEmpty())
                 assertEquals(menuTop, scene.clickableForText("Популярные").boundsInRoot.top, 2f,
                     "News skeleton must reserve the loaded text height at font scale $scale")
-                scene.clickableForText(news.title).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.clickableForText(news.title).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(news, component.events.filterIsInstance<ReviewStore.Intent.OnClickNews>().single().news)
                 scene.save("review-loaded-${if (dark) "dark" else "light"}-$width-${(scale * 100).toInt()}")
 
@@ -88,7 +206,10 @@ class ReviewScreenDesignTest {
     fun newsDescriptionEndsWithEllipsisOnSecondLineAndGrowsWithFontScale() {
         for (scale in listOf(1f, 2f)) {
             ImageComposeScene(width = 300, height = 500, density = Density(1f, scale)) {
-                Palette(false) { NewsItemCard(newsInfo = news, cardWidth = 240.dp, onClick = {}) }
+                Palette(false) {
+                    val formattedNews = news.copy(fullDescription = news.fullDescription.replace("Приглашаем", "<strong>Приглашаем</strong>"))
+                    NewsItemCard(newsInfo = formattedNews, cardWidth = 240.dp, onClick = {})
+                }
             }.use { scene ->
                 scene.settle()
                 val description = scene.nodes().single { node ->
@@ -101,11 +222,54 @@ class ReviewScreenDesignTest {
                 val body = layouts.single()
                 scene.save("news-ellipsis-${(scale * 100).toInt()}")
                 assertEquals(2, body.lineCount)
+                assertEquals(FontWeight.Normal, body.layoutInput.style.fontWeight)
+                val firstWordWeight = body.layoutInput.text.spanStyles.last { it.start == 0 && it.item.fontWeight != null }
+                assertEquals(FontWeight.Normal, firstWordWeight.item.fontWeight)
                 assertEquals(TextOverflow.Ellipsis, body.layoutInput.overflow)
                 val renderedEnd = body.getLineEnd(1, visibleEnd = true)
                 assertTrue(renderedEnd in 1 until fullText.length)
                 assertEquals(fullText.substring(0, renderedEnd), body.layoutInput.text.text)
                 assertTrue(body.getLineBottom(1) <= body.size.height + 0.5f, "Both lines must fit at large font scale")
+            }
+        }
+    }
+
+    @Test
+    fun globalFailureTakesPriorityAndAlbumRetryOnlyAppearsAfterReviewLoads() {
+        val albumError = "Не удалось загрузить альбомы"
+        val albumTitle = "Фото со стартов"
+        val retry = "Повторить попытку"
+        val failure = SauceError.Connection(IllegalStateException("offline"))
+        for (dark in listOf(false, true)) {
+            val component = FakeReviewComponent()
+            ImageComposeScene(390, 900, density = Density(1f)) {
+                Palette(dark) { ReviewScreen(component, notification = {}) }
+            }.use { scene ->
+                fun render(state: ReviewStore.State): List<String> {
+                    component.value.value = state
+                    scene.settle()
+                    return scene.nodes().flatMap { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                    }
+                }
+                val pending = ReviewStore.State(isLoading = true, photoAlbumsFailed = true)
+                assertFalse(albumError in render(pending))
+                val offline = ReviewStore.State(error = failure, photoAlbumsFailed = true)
+                val messages = render(offline)
+                assertFalse(albumTitle in messages)
+                assertFalse(albumError in messages)
+                assertEquals(1, messages.count { it == retry })
+                assertTrue(scene.clickableForText(retry).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(ReviewStore.Intent.Launch(true), component.events.single())
+                assertFalse(albumTitle in render(ReviewStore.State(error = failure, photoAlbumsLoading = true)))
+
+                val cached = ReviewPhotoAlbum(27, "Юрманка трейл", "Фото", "17 октября 2026", 448, "")
+                assertTrue(cached.startName in render(offline.copy(photoAlbums = listOf(cached))))
+                val partial = render(ReviewStore.State(hasLoaded = true, photoAlbumsFailed = true))
+                assertFalse(retry in partial)
+                assertTrue(albumError in partial)
+                assertTrue(scene.clickableForText(albumError).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(ReviewStore.Intent.OnRetryPhotoAlbums, component.events.last())
             }
         }
     }

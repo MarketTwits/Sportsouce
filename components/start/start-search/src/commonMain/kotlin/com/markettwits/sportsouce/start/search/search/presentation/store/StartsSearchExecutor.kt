@@ -10,7 +10,8 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 class StartsSearchExecutor(private val repository: StartsSearchRepository) :
@@ -31,6 +32,10 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
 
             is Intent.OnDeleteHistoryItem -> {
                 onDeleteHistoryItem(intent.value)
+            }
+
+            is Intent.OnRestoreHistoryItem -> {
+                onRestoreHistoryItem(intent.value)
             }
 
             is Intent.OnFilterApply -> {
@@ -73,6 +78,13 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
         }
     }
 
+    private fun onRestoreHistoryItem(value: String) {
+        scope.launch {
+            repository.addToHistory(value)
+            dispatch(Message.RestoreHistoryItem(value))
+        }
+    }
+
     private fun onClickBrush(state: State) {
         dispatch(Message.Brush(state.filter.filterIsEmpty()))
         starts(state.sorted, state.filter, "")
@@ -101,12 +113,13 @@ class StartsSearchExecutor(private val repository: StartsSearchRepository) :
             dispatch(Message.ClearResults)
             return
         }
+        if (!debounce) dispatch(Message.Loading)
         searchJob = scope.launch {
-            if (debounce) delay(300L)
-            repository.search(filterUi, sorted, value)
-                .onStart {
-                    dispatch(Message.Loading)
-                }
+            if (debounce) {
+                delay(300L)
+                dispatch(Message.Loading)
+            }
+            flow { emitAll(repository.search(filterUi, sorted, value)) }
                 .catch {
                     dispatch(Message.InfoFailed(it.mapToSauceError()))
                 }.collect {

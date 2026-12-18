@@ -3,16 +3,13 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,7 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceButton
+import com.markettwits.core_ui.items.components.status.SauceStatusTone
+import com.markettwits.core_ui.items.components.navigation.bottomNavigationOverlap
+import com.markettwits.core_ui.items.components.navigation.excludeReservedBottomInset
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceStatusColors
@@ -35,10 +36,24 @@ import com.markettwits.sportsouce.profile.registrations.presentation.management.
 import com.markettwits.sportsouce.profile.registrations.presentation.management.unpaidAmount
 import com.markettwits.sportsouce.profile.registrations.presentation.management.unpaidOptions
 
+internal val LocalOrderDetailTopPadding = compositionLocalOf { 0.dp }
+
 @Composable
-internal fun OrderDetailPage(content: @Composable ColumnScope.() -> Unit) {
+internal fun OrderDetailPage(
+    systemBars: WindowInsets = WindowInsets.safeDrawing,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // The scroll viewport already reserves the dock, and wide layouts reserve the taskbar.
+    val systemBottom = systemBars.excludeReservedBottomInset().asPaddingValues().calculateBottomPadding()
+    val bottomInset = (systemBottom - bottomNavigationOverlap()).coerceAtLeast(0.dp)
+    val extraTop = LocalOrderDetailTopPadding.current
     Column(
-        Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()).padding(SauceSpacing.large),
+        Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState()).padding(
+            start = SauceSpacing.large,
+            top = if (extraTop > 0.dp) extraTop + SauceSpacing.medium else SauceSpacing.large,
+            end = SauceSpacing.large,
+            bottom = SauceSpacing.large + bottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
         content = content,
     )
@@ -81,27 +96,34 @@ internal fun OrderInfoLine(label: String, value: String) {
     }
 }
 
+internal fun StartOrderInfo.paymentTone(): SauceStatusTone = when {
+    isRefunded -> SauceStatusTone.Neutral
+    paymentCode == 3 || payment is StartOrderPaymentStatus.PaymentCancelled -> SauceStatusTone.Danger
+    inlinePaymentAvailable() || payment is StartOrderPaymentStatus.NotPaid ||
+        hasUnpaidOptions || paymentCode == 7 -> SauceStatusTone.Warning
+    payment is StartOrderPaymentStatus.Success || payment is StartOrderPaymentStatus.Free -> SauceStatusTone.Success
+    else -> SauceStatusTone.Neutral
+}
+
 @Composable
 internal fun RegistrationStatusBanner(
     order: StartOrderInfo,
     archived: Boolean = false,
     description: String? = null,
-    actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = SauceTheme.colors
-    val (title, palette, icon) = when {
-        order.isRefunded -> Triple("Возврат оформлен", colors.neutral, Icons.Outlined.Info)
-        archived -> Triple("Старт завершён", colors.neutral, Icons.Outlined.Info)
-        order.paymentCode == 3 || order.payment is StartOrderPaymentStatus.PaymentCancelled ->
-            Triple(order.payment.title, colors.danger, Icons.Outlined.Info)
-        order.inlinePaymentAvailable() || order.payment is StartOrderPaymentStatus.NotPaid ||
-            order.hasUnpaidOptions || order.paymentCode == 7 ->
-            Triple(order.payment.title, colors.warning, Icons.Outlined.Wallet)
-        order.payment is StartOrderPaymentStatus.Success || order.payment is StartOrderPaymentStatus.Free ->
-            Triple(order.payment.title, colors.success, Icons.Outlined.CheckCircle)
-        else -> Triple(order.payment.title, colors.neutral, Icons.Outlined.Info)
+    val title = when {
+        order.isRefunded -> "Возврат оформлен"
+        archived -> "Старт завершён"
+        else -> order.payment.title
     }
-    OrderDetailNotice(title, palette, icon, description, actions)
+    val (palette, icon) = when (if (archived) SauceStatusTone.Neutral else order.paymentTone()) {
+        SauceStatusTone.Neutral -> colors.neutral to SauceIcons.InfoCircle
+        SauceStatusTone.Danger -> colors.danger to SauceIcons.InfoCircle
+        SauceStatusTone.Warning -> colors.warning to SauceIcons.Wallet
+        SauceStatusTone.Success -> colors.success to SauceIcons.CircleCheck
+    }
+    OrderDetailNotice(title, palette, icon, description, actions = null)
 }
 
 @Composable
@@ -114,7 +136,7 @@ internal fun RegistrationOptionsDueBanner(
     OrderDetailNotice(
         title = "К оплате за дополнительные опции",
         palette = SauceTheme.colors.warning,
-        icon = Icons.Outlined.Wallet,
+        icon = SauceIcons.Wallet,
         description = description,
         actions = {
             val unpaid = options?.unpaidOptions.orEmpty()

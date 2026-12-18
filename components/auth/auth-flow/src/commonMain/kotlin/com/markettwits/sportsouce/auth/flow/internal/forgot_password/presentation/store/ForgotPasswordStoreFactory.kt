@@ -12,12 +12,12 @@ internal class ForgotPasswordStoreFactory(
     private val storeFactory: StoreFactory,
     private val useCase: ForgotPasswordUseCase
 ) {
-    fun create(): ForgotPasswordStore = ForgotPasswordStoreImpl()
-    private inner class ForgotPasswordStoreImpl :
+    fun create(email: String = ""): ForgotPasswordStore = ForgotPasswordStoreImpl(email)
+    private inner class ForgotPasswordStoreImpl(email: String) :
         ForgotPasswordStore,
         Store<Intent, State, Label> by storeFactory.create(
             name = "ForgotPasswordStore",
-            initialState = State(),
+            initialState = State(email = email),
             bootstrapper = SimpleBootstrapper(Unit),
             executorFactory = { ForgotPasswordExecutor(useCase) },
             reducer = ForgotPasswordReducer

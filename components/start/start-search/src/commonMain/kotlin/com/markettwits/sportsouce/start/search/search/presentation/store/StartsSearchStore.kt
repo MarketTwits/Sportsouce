@@ -16,7 +16,8 @@ interface StartsSearchStore : Store<Intent, State, Label> {
         val starts: List<StartsListItem> = emptyList(),
         val searchHistory: List<String> = emptyList(),
         val filter: StartFilterUi = StartFilterUi(emptyList()),
-        val sorted: StartFilter.Sorted = StartFilter.Sorted.Popular
+        val sorted: StartFilter.Sorted = StartFilter.Sorted.Popular,
+        val isDebouncing: Boolean = false,
     )
 
     sealed interface Intent {
@@ -25,6 +26,7 @@ interface StartsSearchStore : Store<Intent, State, Label> {
         data class ChangeTextFiled(val value: String) : Intent
         data class OnClickHistoryItem(val value: String) : Intent
         data class OnDeleteHistoryItem(val value: String) : Intent
+        data class OnRestoreHistoryItem(val value: String) : Intent
         data class OnClickStart(val startItem: StartsListItem) : Intent
         data object OnClickBack : Intent
         data object OnClickFilter : Intent
@@ -42,6 +44,7 @@ interface StartsSearchStore : Store<Intent, State, Label> {
         data class FilterApply(val filter: StartFilterUi, val sorted: StartFilter.Sorted) : Message
         data class Brush(val brushWithItems: Boolean) : Message
         data class DeleteHistoryItem(val value: String) : Message
+        data class RestoreHistoryItem(val value: String) : Message
     }
 
     sealed interface Label {

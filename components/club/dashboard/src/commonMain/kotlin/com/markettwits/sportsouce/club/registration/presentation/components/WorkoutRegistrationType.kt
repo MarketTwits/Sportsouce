@@ -19,5 +19,5 @@ fun WorkoutRegistrationType(
         is RegistrationType.Trainer -> registrationType.trainerName
         is RegistrationType.Workout -> registrationType.workoutName
     }
-    if (text.isNotBlank()) Text(text, modifier, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.textPrimary)
+    if (text.isNotBlank()) Text(text, modifier, style = MaterialTheme.typography.titleSmall, color = SauceTheme.colors.action)
 }

@@ -107,7 +107,7 @@ class UserRegistrationsMapperBase(
             id = memberResult.id,
             memberStartId = memberResult.memberStartId,
             userName = memberResult.name ?: "",
-            place = memberResult.place ?: 999,
+            place = memberResult.place ?: 0,
             result = memberResult.result ?: "",
             sex = memberResult.sex ?: "",
             shift = memberResult.shift ?: "",

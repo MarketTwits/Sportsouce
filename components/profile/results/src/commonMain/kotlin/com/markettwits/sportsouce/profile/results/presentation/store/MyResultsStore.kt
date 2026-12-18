@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.profile.results.presentation.store
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.arkivanov.mvikotlin.core.store.Store
 import com.markettwits.sportsouce.profile.results.domain.*
 import kotlinx.coroutines.flow.Flow

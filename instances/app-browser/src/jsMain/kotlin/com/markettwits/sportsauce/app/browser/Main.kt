@@ -1,5 +1,10 @@
 package com.markettwits.sportsauce.app.browser
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.markettwits.core_ui.items.theme.LocalWebRendering
+import com.markettwits.buildkonfig.BuildKonfig
+import com.markettwits.buildkonfig.SportsauceEnvironment
+import com.markettwits.buildkonfig.SportsauceRuntime
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.arkivanov.decompose.DefaultComponentContext
@@ -15,21 +20,23 @@ import org.jetbrains.skiko.wasm.onWasmReady
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    SportsauceRuntime.initialize(SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT))
     val lifecycle = LifecycleRegistry()
     val componentContext = DefaultComponentContext(lifecycle = lifecycle)
     InitStorageForWeb()
-    initKoin {
-        val root = RootComponentBase(componentContext)
-        val theme = ThemeComponentBase(componentContext)
-        lifecycle.attachToDocument()
-        onWasmReady {
-            ComposeViewport(document.body ?: return@onWasmReady) {
-                PreloadFontResources({
-                    SportSauceTheme(theme) {
+    initKoin()
+    val root = RootComponentBase(componentContext)
+    val theme = ThemeComponentBase(componentContext)
+    lifecycle.attachToDocument()
+    onWasmReady {
+        ComposeViewport(document.body ?: return@onWasmReady) {
+            PreloadFontResources({
+                SportSauceTheme(theme) {
+                    CompositionLocalProvider(LocalWebRendering provides true) {
                         RootContent(root)
                     }
-                })
-            }
+                }
+            })
         }
     }
 }

@@ -1,10 +1,15 @@
 package com.markettwits.sportsouce.start.data.start
 
-import app.cash.paging.Pager
-import app.cash.paging.PagingConfig
-import app.cash.paging.PagingData
-import app.cash.paging.flatMap
-import app.cash.paging.map
+import com.markettwits.sportsouce.starts.common.domain.StartStatus
+import com.markettwits.sportsouce.profile.results.domain.MyResult
+import com.markettwits.sportsouce.start.presentation.result.model.*
+import com.markettwits.sportsouce.profile.results.domain.MyResultsRepository
+import com.markettwits.sportsouce.profile.results.domain.resultDate
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.flatMap
+import androidx.paging.map
 import com.markettwits.core.errors.api.throwable.mapToSauceError
 import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core.log.LogTagProvider
@@ -12,9 +17,12 @@ import com.markettwits.core.log.errorLog
 import com.markettwits.core.log.infoLog
 import com.markettwits.core_ui.items.extensions.retryRunCatchingAsync
 import com.markettwits.sportsouce.auth.service.api.AuthDataSource
+import com.markettwits.sportsouce.auth.service.api.requiresSignIn
 import com.markettwits.sportsouce.start.cloud.api.start.SportSauceStartApi
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.members.StartMember
 import com.markettwits.sportsouce.start.cloud.model.result.v2.StartMemberResultV2
 import com.markettwits.sportsouce.start.cloud.model.start.StartRemote
@@ -35,9 +43,12 @@ import com.markettwits.sportsouce.starts.recent.domain.StartRecentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import com.markettwits.sportsouce.start.cloud.model.filters.FiltersRemote as CloudFiltersRemote
 
 internal class StartRepositoryBase(
@@ -46,6 +57,7 @@ internal class StartRepositoryBase(
     private val startMapper: StartRemoteToUiMapper,
     private val startsService: SportSauceStartsApi,
     private val cache: StartMemoryCache,
+    private val history: MyResultsRepository,
     private val favoritesRepository: StartFavoritesRepository,
     private val recentRepository: StartRecentRepository,
 ) : StartRepository, LogTagProvider {
@@ -109,14 +121,50 @@ internal class StartRepositoryBase(
         favoritesRepository.isStartInFavorite(numericStartId).getOrThrow()
     }
 
-    override suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult> {
+    override suspend fun raceEvent(startId: Int): RaceEvent {
+        cache.get(startId)?.getOrNull()?.let { return RaceEvent(it.title, it.startData, it.image) }
+        return when (val event = startService.start(startId.toString())) {
+            is StartRemoteNew -> RaceEvent(event.name, resultDate(event.startDate), event.posterLinkFile?.fullPath.orEmpty())
+            is StartRemoteOld -> with(event.startData) { RaceEvent(name, resultDate(startDate), posterLinkFile?.fullPath.orEmpty()) }
+        }
+    }
+
+    override suspend fun personalProtocol(startId: Int): PersonalProtocol {
+        val userId = authService.cachedUserId().getOrNull() ?: return PersonalProtocol()
+        val surname = authService.sharedUser().getOrNull()?.surname.orEmpty()
+        val mine = runCatching {
+            var offset = 0
+            val matches = mutableListOf<MyResult>()
+            do {
+                val page = history.feed(offset, 50)
+                if (page.rows.isEmpty()) break
+                page.rows.filterTo(matches) { it.startId == startId && it.kind == "result" }
+                offset += page.rows.size
+            } while (offset < page.count && matches.isEmpty())
+            matches
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
+        val categories = if (mine.isEmpty()) emptyList() else runCatching {
+            history.summary().categories
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
+        if (authService.cachedUserId().getOrNull() != userId) return PersonalProtocol()
+        return PersonalProtocol(surname, mine, categories)
+    }
+
+    override suspend fun startMembersResult(startId: Int, maxResultCount: Int): List<MemberResult> =
+        loadProtocol(startId, maxResultCount, allowLegacy = true)
+
+    private suspend fun loadProtocol(startId: Int, maxResultCount: Int, allowLegacy: Boolean): List<MemberResult> {
         return runCatching {
             val response = startService.membersResultsAnalyze(
                 startId = startId,
                 page = 1,
                 maxResultCount = maxResultCount
             )
-            startMapper.mapR2(response.rows)
+            if (allowLegacy && response.count == 0 && response.rows.isEmpty()) {
+                legacyProtocol(startId, maxResultCount)
+            } else {
+                startMapper.mapR2(response.rows).rankedProtocol(startId, response.count)
+            }
         }.onFailure {
             if (it is CancellationException) throw it
             errorLog { "Fail to fetch start members result ${it.message}" }
@@ -132,10 +180,15 @@ internal class StartRepositoryBase(
 
     override suspend fun startComments(startId: Int): Result<StartItem.Comments> =
         retryRunCatchingAsync {
-            val value = startService.comments(startId)
-            val comments = startMapper.map(value)
+            val comments = coroutineScope {
+                val start = async { startService.start(startId.toString()) }
+                val rows = async { discussionComments(startId) }
+                startMapper.mapComments(start.await(), rows.await())
+            }
             cache.get(startId)?.getOrNull()?.let { cached ->
-                cache.set(key = startId, value = Result.success(cached.copy(commentsRemote = comments)))
+                cache.set(key = startId, value = Result.success(cached.copy(
+                    commentsRemote = comments, reviewState = comments.reviewSummary ?: cached.reviewState,
+                )))
             }
             comments
         }
@@ -170,16 +223,98 @@ internal class StartRepositoryBase(
     private suspend fun launches(startId: String): Result<StartItem> = runCatching {
         val result = withContext(Dispatchers.Default) {
             val startData = startService.start(startId)
-            val actualStartId = startData.id
-            val members = async { safeCallStartMembers(actualStartId) }
-            val albums = async { startService.albums(actualStartId) }
-            val comments = async { startService.comments(actualStartId) }
-            val results = async { startMembersResult(actualStartId, 10000) }
-            startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
+            when (startData) {
+                is StartRemoteOld -> loadLegacy(startData)
+                is StartRemoteNew -> {
+                    val members = async { safeCallStartMembers(startData.id) }
+                    val albums = async { startService.albums(startData.id) }
+                    val comments = async { discussionComments(startData.id) }
+                    val results = async {
+                        loadProtocol(startData.id, 10_000, allowLegacy = startData.startStatus.code == StartStatus.ENDED.id)
+                    }
+                    startMapper.map(startData, members.await(), results.await(), albums.await(), comments.await())
+                }
+            }
         }
-        cache.set(key = result.id, value = Result.success(result))
+        if (result.legacy?.loadError == null) cache.set(key = result.id, value = Result.success(result))
         result
     }.onFailure { if (it is CancellationException) throw it }
+
+    private suspend fun legacyProtocol(startId: Int, limit: Int): List<MemberResult> {
+        val page = startService.membersResults(limit, startId)
+        return startMapper.mapR1(page.rows).rankedProtocol(startId, page.count)
+    }
+
+    private suspend fun loadLegacy(start: StartRemoteOld): StartItem = coroutineScope {
+        val id = start.startData.id
+        val comments = async { archiveRequest { discussionComments(id) } }
+        val albums = async { archiveRequest { startService.albums(id) } }
+        val roster = async { archiveRequest { startService.legacyMembers(id) } }
+        val protocol = async { archiveRequest { legacyProtocol(id, 10_000) } }
+        val members = roster.await()
+        val results = protocol.await()
+        val item = startMapper.map(
+            startRemote = start,
+            startMembers = emptyList(),
+            legacyMembers = members.getOrNull().orEmpty(),
+            startMemberResults = results.getOrNull().orEmpty(),
+            startAlbum = albums.await().getOrNull().orEmpty(),
+            commentsRemote = comments.await().getOrNull(),
+        )
+        item.copy(legacy = item.legacy?.copy(loadError = members.exceptionOrNull() ?: results.exceptionOrNull()))
+    }
+
+    private suspend fun <T> archiveRequest(block: suspend () -> T): Result<T> =
+        runCatching { block() }.onFailure { if (it is CancellationException) throw it }
+
+    override suspend fun legacyMembers(startId: Int): Result<List<StartMembersUi.Single>> = archiveRequest {
+        // After process recreation the navigation stack has only the ID and the schema.
+        cache.get(startId)?.getOrNull()?.takeIf { it.legacy != null }?.startMembersUi
+            ?.filterIsInstance<StartMembersUi.Single>()
+            ?: withContext(Dispatchers.Default) { startMapper.mapLegacyMembers(startService.legacyMembers(startId)) }
+    }
+
+    private suspend fun discussionComments(startId: Int): List<Comment>? =
+        try {
+            startService.comments(startId)
+        } catch (e: ClientRequestException) {
+            when (e.response.status) {
+                HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.Gone -> null
+                else -> throw e
+            }
+        }
+
+    override suspend fun currentReviewAuthorId(): Int? =
+        authService.cachedUserId().onFailure { if (it is CancellationException) throw it }
+            .getOrNull()?.takeIf { it > 0 }
+
+    override suspend fun saveReview(
+        startId: Int,
+        authorId: Int,
+        comment: String,
+        scores: List<StartReviewGrade>,
+    ): CommentUiState = try {
+        if (currentReviewAuthorId() != authorId) {
+            CommentUiState.AuthorizationRequired
+        } else {
+            val token = authService.updateToken().getOrThrow()
+            if (currentReviewAuthorId() != authorId) {
+                CommentUiState.AuthorizationRequired
+            } else {
+                startService.saveReview(StartReviewRequest(
+                    comment = comment,
+                    startId = startId.toString(),
+                    criteria = scores.map { StartReviewRequest.Criterion(it.title, it.score) },
+                ), token)
+                CommentUiState.Success
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (e.requiresSignIn()) CommentUiState.AuthorizationRequired
+        else CommentUiState.Error(e.mapToSauceError().mapToString())
+    }
 
     override suspend fun writeComment(
         startId: Int,
@@ -213,14 +348,14 @@ internal class StartRepositoryBase(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (e.requiresStartSignIn()) CommentUiState.AuthorizationRequired
+            if (e.requiresSignIn()) CommentUiState.AuthorizationRequired
             else CommentUiState.Error(e.mapToSauceError().mapToString())
         }
     }
 
     private suspend fun safeCallStartMembers(startId: Int): List<StartMember> {
         return kotlin.runCatching {
-            startService.members(startId)
+            startService.membersFiltered(startId = startId, maxResultCount = 1000).rows
         }.fold(onSuccess = { it }
         ) {
             if (it is CancellationException) throw it
@@ -281,7 +416,7 @@ internal class StartRepositoryBase(
         return pager.flow.map { pagingData ->
             pagingData.map { item ->
                 val memberResult = startMapper.mapR2(listOf(item)).first()
-                Pair(memberResult, pagingSource.getTotalCount())
+                Pair(memberResult.copy(startId = startId), pagingSource.getTotalCount())
             }
         }
     }

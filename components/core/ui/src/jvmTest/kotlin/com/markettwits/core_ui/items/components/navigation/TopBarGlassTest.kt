@@ -17,18 +17,67 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.graphics.Color
 import java.io.ByteArrayInputStream
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.components.toolbar.*
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.*
 import java.io.File
 import javax.imageio.ImageIO
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TopBarGlassTest {
+    @Test
+    fun toolbarAndPinnedSectionMatchTheCanvasAtRestAndAfterAColorChange() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (reduced in listOf(false, true)) {
+                var canvas by mutableStateOf(palette.background)
+                var host: SauceTopBarState? = null
+                ImageComposeScene(390, 320, density = Density(1f, 1.8f)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        CompositionLocalProvider(
+                            LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(reduceTransparency = reduced)
+                        ) {
+                            SauceScaffold(containerColor = canvas, topBar = {
+                                host = LocalSauceTopBar.current
+                                TopBarBase(title = "Новости", isStatusBarHandle = false, goBack = {})
+                            }) { padding ->
+                                Column(Modifier.fillMaxSize().padding(padding)) {
+                                    SauceTopBarSection { Spacer(Modifier.fillMaxWidth().height(48.dp)) }
+                                    SauceLazyColumn(Modifier.fillMaxSize()) { items(20) { Spacer(Modifier.height(60.dp).fillMaxWidth()) } }
+                                }
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val original = assertNotNull(host)
+                    val back = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Назад") == true }
+                    assertTrue(back.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    for (color in listOf(palette.background, palette.actionSoft)) {
+                        canvas = color
+                        scene.settle()
+                        assertSame(original, host)
+                        assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                        val image = scene.renderImage()
+                        val body = image.getRGB(375, 260)
+                        assertEquals(color.toArgb(), body)
+                        for (y in 0..120) {
+                            assertTrue(rgbDifference(body, image.getRGB(375, y)) <= 3,
+                                "Unexpected toolbar stripe at y=$y on $color, reduced=$reduced")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun allScrollPrimitivesRevealRealContentThroughGlassAcrossAncestorClips() {
         for (dark in listOf(false, true)) for (kind in 0..3) {
@@ -55,16 +104,54 @@ class TopBarGlassTest {
                 val before = scene.renderImage().getRGB(370, 28)
                 val scroll = scene.scrolls().single()
                 // Ancestor clipping still bounds touch/semantics; glass samples the retained underlay.
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f))
                 scene.settle()
-                val after = scene.renderImage().getRGB(370, 28)
+                val scrolledImage = scene.renderImage()
+                val after = scrolledImage.getRGB(370, 28)
                 assertTrue(rgbDifference(before, after) > 15, "Glass must sample scrolling content even with ancestor clipping: kind=$kind dark=$dark before=$before after=$after")
-                assertEquals(toolbar, scene.text("Панель").boundsInRoot)
                 val destination = File("build/reports/topbar-glass/${if (dark) "dark" else "light"}-$kind.png")
-                destination.parentFile.mkdirs(); ImageIO.write(scene.renderImage(), "png", destination)
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                destination.parentFile.mkdirs(); ImageIO.write(scrolledImage, "png", destination)
+                val edgeDifference = rgbDifference(scrolledImage.getRGB(370, 55), scrolledImage.getRGB(370, 56))
+                assertTrue(edgeDifference < 35, "The fade must cross the body clip without a seam: kind=$kind dark=$dark difference=$edgeDifference")
+                assertEquals(toolbar, scene.text("Панель").boundsInRoot)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 assertTrue(scene.text("Item 39").boundsInRoot.bottom <= 700f)
+            }
+        }
+    }
+
+    @Test
+    fun subtitleSharesTheGlassAndKeepsTheScrollViewportFlushWithTheToolbar() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 390, height = 400) {
+                SauceTheme(darkTheme = dark) {
+                    SauceScaffold(topBar = {
+                        TopBarBase(
+                            title = "ДУТ",
+                            isStatusBarHandle = false,
+                            subtitle = { Text("Шаг 1 из 2", style = androidx.compose.material3.MaterialTheme.typography.labelMedium) },
+                            goBack = {},
+                        )
+                    }) { padding ->
+                        Box(Modifier.fillMaxSize().padding(padding)) {
+                            Column(Modifier.fillMaxSize().sauceVerticalScroll(rememberScrollState())) {
+                                repeat(20) { RowItem(it) }
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val subtitle = scene.text("Шаг 1 из 2").boundsInRoot
+                assertTrue(scene.text("ДУТ").boundsInRoot.bottom <= subtitle.top)
+                assertTrue(subtitle.bottom <= 56f)
+                assertEquals(56f, scene.text("Item 0").boundsInRoot.top, 1f)
+                val before = scene.renderImage().getRGB(370, 36)
+                assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 160f))
+                scene.settle()
+                assertEquals(subtitle, scene.text("Шаг 1 из 2").boundsInRoot)
+                assertTrue(rgbDifference(before, scene.renderImage().getRGB(370, 36)) > 15)
             }
         }
     }
@@ -86,7 +173,8 @@ class TopBarGlassTest {
                 scene.settle()
                 val scroll = scene.scrolls().single()
                 assertTrue(scroll.boundsInRoot.top >= 0f)
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f); scene.settle()
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 200f))
+                scene.settle()
                 val a = scene.renderImage().getRGB(370, 28)
                 val position = scroll.config[SemanticsProperties.VerticalScrollAxisRange].value()
                 color = Color(0xFF3080FF); scene.settle()
@@ -114,7 +202,7 @@ class TopBarGlassTest {
             val pinned = scene.text("PINNED").boundsInRoot
             val footer = scene.text("FOOTER").boundsInRoot
             val before = scene.renderImage().getRGB(370, 28)
-            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f)
+            assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 300f))
             scene.settle()
             val image = scene.renderImage()
             assertEquals(Color.Blue.toArgb(), image.getRGB(370, 80), "Expanded content must not draw over filters")
@@ -126,15 +214,52 @@ class TopBarGlassTest {
     }
 
     @Test
-    fun fineDetailsBlurWhileFallbackKeepsToolbarGeometryAndInteractions() {
+    fun toolbarMaterialFadesIntoContentWithReducedTransparency() {
+        for (dark in listOf(false, true)) for (reduced in listOf(false, true)) {
+            val backdrop = if (dark) Color.White else Color.Black
+            ImageComposeScene(width = 390, height = 220) {
+                SauceTheme(darkTheme = dark) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                            reduceTransparency = reduced,
+                            reducedTransparencyFallbackColor = SauceTheme.colors.surface,
+                        ),
+                    ) {
+                        SauceScaffold(topBar = { TopBarBase(title = "Панель", isStatusBarHandle = false, goBack = {}) }) {
+                            SauceTopBarBackdrop(Modifier.fillMaxSize().background(backdrop)) {}
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val image = scene.renderImage()
+                val difference = listOf(28, 44, 53, 61, 65, 66).map { y ->
+                    rgbDifference(image.getRGB(370, y), backdrop.toArgb())
+                }
+                assertTrue(difference.first() > 350, "The title area must remain protected: $difference")
+                assertTrue(difference.zipWithNext().all { (above, below) -> above > below },
+                    "The material must progressively reveal the content: dark=$dark reduced=$reduced $difference")
+                assertTrue(difference[difference.lastIndex - 1] < 30, "The lower edge must merge with the content: $difference")
+                assertEquals(0, difference.last())
+            }
+        }
+    }
+
+    @Test
+    fun fineDetailsBlurAndReducedTransparencyKeepsToolbarGeometryAndInteractions() {
         for (dark in listOf(false, true)) {
-            var blur by mutableStateOf(true)
+            var reduced by mutableStateOf(false)
             var backCount = 0
             ImageComposeScene(width = 390, height = 220) {
                 SauceTheme(darkTheme = dark) {
-                    CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(blur) }) {
+                    CompositionLocalProvider(
+                        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
+                            reduceTransparency = reduced,
+                            reducedTransparencyFallbackColor = SauceTheme.colors.surface,
+                        ),
+                    ) {
                         SauceScaffold(topBar = { TopBarBase(title = "Панель", isStatusBarHandle = false, goBack = { backCount++ }) }) {
-                                SauceTopBarBackdrop(Modifier.fillMaxSize()) {
+                            SauceTopBarBackdrop(Modifier.fillMaxSize()) {
                                 Canvas(Modifier.fillMaxSize()) {
                                     repeat(195) { i -> drawRect(if (i % 2 == 0) Color.Black else Color.White,
                                         topLeft = Offset(i * 2f, 0f), size = Size(2f, size.height)) }
@@ -148,10 +273,18 @@ class TopBarGlassTest {
                 val toolbar = scene.text("Панель").boundsInRoot
                 val image = scene.renderImage()
                 val values = (340..355).map { image.getRGB(it, 28) and 255 }
-                assertTrue(values.max() - values.min() < 8, "Fine detail must be blurred: $values")
+                val bodyValues = (340..355).map { image.getRGB(it, 160) and 255 }
+                assertTrue(values.max() - values.min() < (bodyValues.max() - bodyValues.min()) / 10,
+                    "Glass must mute at least 90% of the contrast of fine detail: $values")
+                val fineDetailContrast = listOf(38, 48, 56, 70).map { y ->
+                    val samples = (340..355).map { image.getRGB(it, y) and 255 }
+                    samples.max() - samples.min()
+                }
+                assertTrue(fineDetailContrast.zipWithNext().all { (above, below) -> above < below },
+                    "Fine detail should return in stages below the toolbar: dark=$dark $fineDetailContrast")
                 assertTrue(rgbDifference(image.getRGB(340, 160), image.getRGB(342, 160)) > 700,
                     "Body must stay sharp")
-                blur = false; scene.settle()
+                reduced = true; scene.settle()
                 assertEquals(toolbar, scene.text("Панель").boundsInRoot)
                 val back = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Назад") == true }
                 scene.sendPointerEvent(PointerEventType.Press, back.boundsInRoot.center)

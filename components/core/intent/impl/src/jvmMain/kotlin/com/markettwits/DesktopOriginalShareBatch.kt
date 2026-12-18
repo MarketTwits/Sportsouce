@@ -4,13 +4,16 @@ import kotlinx.coroutines.*
 import java.awt.Desktop
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.nio.file.Files
 
 internal class DesktopOriginalShareBatch : OriginalShareBatch {
     private val directory = Files.createTempDirectory("sportsauce-originals-").toFile()
     override suspend fun download(url: String, index: Int, onBytes: (Long) -> Unit): OriginalShareFile = withContext(Dispatchers.IO) {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 30_000; readTimeout = 30_000 }
+        val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+            connectTimeout = 30_000
+            readTimeout = 30_000
+        }
         val partial = File(directory, "photo-$index.part")
         try {
             check(connection.responseCode in 200..299)

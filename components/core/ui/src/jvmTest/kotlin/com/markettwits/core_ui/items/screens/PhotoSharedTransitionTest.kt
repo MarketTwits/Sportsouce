@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -204,6 +205,67 @@ class PhotoSharedTransitionTest {
             frames(30)
             assertEquals(1, dismisses)
             assertEquals(2, returnedIndex)
+        }
+    }
+
+    @Test fun closeKeepsTheTransitionImageUntilTheHostHasDrawnTheRestoredThumbnail() {
+        val hostFrame = CompletableDeferred<Unit>()
+        val anchor = PhotoTransitionAnchor()
+        var open by mutableStateOf(false)
+        var request by mutableIntStateOf(0)
+        var waitingForHost = false
+        var thumbnailDrawn = false
+        val photoCenter = source.center
+        val previewColor = Color(0xFFF1B64E)
+        val fullImage = object : Painter() {
+            override val intrinsicSize = painter.intrinsicSize
+            override fun DrawScope.onDraw() = drawRect(Color.Cyan)
+        }
+        var time = System.nanoTime()
+        ImageComposeScene(width = 390, height = 900, density = Density(1f)) {
+            SauceTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize().background(Color.Magenta)) {
+                    Box(Modifier.offset(source.left.dp, source.top.dp).size(source.width.dp)
+                        .then(anchor.modifier()).drawWithContent {
+                            thumbnailDrawn = true
+                            drawContent()
+                        }.background(previewColor))
+                    SideEffect { anchor.updatePainter(painter) }
+                    if (open) {
+                        PhotoViewerContent(listOf(""), 0, null, 1, false, {}, {}, { open = false },
+                            transitionSource = anchor.snapshot()?.copy(painter = fullImage),
+                            prepareReturn = { anchor.snapshot() },
+                            closeRequest = request, awaitHostFrame = {
+                                waitingForHost = true
+                                hostFrame.await()
+                            }, painter = fullImage)
+                    }
+                }
+            }
+        }.use { scene ->
+            fun frame(): Color {
+                Snapshot.sendApplyNotifications()
+                time += 16_000_000L
+                return scene.render(time).use { it.toComposeImageBitmap().toPixelMap()[photoCenter.x.toInt(), photoCenter.y.toInt()] }
+            }
+
+            assertEquals(previewColor, frame())
+            open = true
+            repeat(40) { frame() }
+            thumbnailDrawn = false
+            request++
+            repeat(32) { frame() }
+            assertTrue(waitingForHost)
+            assertTrue(thumbnailDrawn)
+            assertTrue(open)
+            assertEquals(Color.Cyan, frame())
+            hostFrame.complete(Unit)
+            repeat(12) {
+                val pixel = frame()
+                assertTrue(pixel.green > .65f, "The thumbnail briefly disappeared: $pixel")
+            }
+            assertFalse(open)
+            assertEquals(previewColor, frame())
         }
     }
 

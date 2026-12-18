@@ -3,9 +3,12 @@ package com.markettwits.sportsouce.start.support.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.Modifier
-import com.markettwits.core_ui.items.event.EventContent
+import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.event.EventEffect
+import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.sportsouce.start.support.presentation.component.StartSupportComponent
 import com.markettwits.sportsouce.start.support.presentation.store.StartSupportStore
 
@@ -13,10 +16,10 @@ import com.markettwits.sportsouce.start.support.presentation.store.StartSupportS
 fun StartSupportScreen(
     modifier: Modifier = Modifier,
     component: StartSupportComponent,
-    onClickDismiss: () -> Unit,
-    event: (EventContent) -> Unit
 ) {
     val state by component.state.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    SauceSnackbarHost(snackbar)
     StartSupportPanel(
         modifier = modifier,
         state = state,
@@ -33,8 +36,6 @@ fun StartSupportScreen(
     EventEffect(event = state.eventWithContent, onConsumed = {
         component.obtainEvent(StartSupportStore.Intent.OnConsumedEvent)
     }) {
-        if (it.success) onClickDismiss()
-        else
-            event(EventContent(false, state.message))
+        snackbar.showSauceSnackbar(it)
     }
 }

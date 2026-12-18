@@ -46,7 +46,7 @@ SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE=1 ./gradlew :instances:app-browser:jsBrowserD
 - `createDistributable` и `createReleaseDistributable` завершились успешно. `--verify-packaged-updater` прошёл в обеих упакованных `.app`, включая минифицированную release-сборку и комплектный Java runtime (`SELF_UPDATER_SMOKE_OK`).
 - Production Web-дистрибутив успешно собран с минификацией. Итоговый `version.json` содержит sequence 1, версию 1.6.0, build 10421 и changelog ru/en; проверка порядка публикаций прошла. Повторная генерация ресурсов с configuration cache также прошла.
 
-Workflow Web-публикации теперь запускает браузерные тесты updater и JVM-тесты его UI/состояний перед сборкой и публикацией. Запуск самого GitHub Actions из локального окружения не выполнялся.
+Браузерные и JVM-тесты запускаются локально. В CI проверяются состав Web-сборки, метаданные версии и порядок публикаций. Локальная команда для проверки обновлений — `./gradlew :components:selfupdater:thirdparty:api:jsBrowserTest :components:selfupdater:components:jvmTest`.
 
 ## Русский changelog приложения
 

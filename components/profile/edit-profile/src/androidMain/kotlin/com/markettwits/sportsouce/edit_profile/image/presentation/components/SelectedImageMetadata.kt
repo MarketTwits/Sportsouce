@@ -4,11 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 
-internal data class SelectedImageMetadata(
-    val fileName: String?,
-    val contentType: String?,
-)
-
 internal fun Context.selectedImageMetadata(uri: Uri): SelectedImageMetadata {
     val contentType = contentResolver.getType(uri)
     var fileName: String? = null

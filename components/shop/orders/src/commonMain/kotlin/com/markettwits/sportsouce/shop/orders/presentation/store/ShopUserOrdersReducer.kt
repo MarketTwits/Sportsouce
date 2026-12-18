@@ -11,7 +11,6 @@ object ShopUserOrdersReducer : Reducer<State, Message> {
                 isLoading = false,
                 isSuccess = false,
                 sauceError = msg.sauceError,
-                items = emptyList()
             )
             is Message.Loaded -> copy(
                 items = msg.items,

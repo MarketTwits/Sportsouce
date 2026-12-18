@@ -7,9 +7,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import com.markettwits.core_ui.items.components.buttons.SauceButton
-import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core.errors.api.composable.SauceErrorMessage
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.domain.StartRefundRules
@@ -44,21 +44,21 @@ internal fun StartRefundRulesPanel(
                 }
             }
         }
-        if (loading) {
-            if (data == null) Column(
-                Modifier.fillMaxWidth().semantics {
-                    contentDescription = "Загрузка правил возврата"
-                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-                }, verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SauceSkeleton(Modifier.fillMaxWidth(.6f).height(36.dp))
-                repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(48.dp), SauceShapes.field) }
+        if (loading && !failed) {
+            if (data == null) SauceSkeletonGroup(contentDescription = "Загрузка правил возврата") {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SauceSkeleton(Modifier.fillMaxWidth(.6f).height(36.dp))
+                    repeat(3) { SauceSkeleton(Modifier.fillMaxWidth().height(48.dp), SauceShapes.field) }
+                }
             } else Text("Обновляем правила…", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
         }
         if (failed) {
-            Text(if (data == null) "Не удалось загрузить правила возврата." else "Не удалось обновить правила. Показана последняя загруженная версия.",
-                style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-            SauceButton("Повторить", onRetry, variant = SauceButtonVariant.Outlined, fillWidth = false)
+            SauceErrorMessage(
+                title = if (data == null) "Не удалось загрузить правила возврата" else "Не удалось обновить правила",
+                description = if (data == null) null else "Показана последняя загруженная версия.",
+                retryEnabled = !loading,
+                onClickRetry = onRetry,
+            )
         }
     }
 }

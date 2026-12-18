@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -21,6 +17,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.checkbox.CheckBoxBase
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -72,7 +69,7 @@ private fun <E> SelectorMenu(
             onOpen = { expanded = true },
             placeholder = placeholder,
             trailingIcon = {
-                Icon(if (expanded && enabled) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+                Icon(if (expanded && enabled) SauceIcons.CaretUp else SauceIcons.CaretDown,
                     contentDescription = null, modifier = Modifier.size(24.dp),
                     tint = if (enabled) colors.textSecondary else colors.disabledContent)
             },
@@ -108,7 +105,7 @@ private fun <E> SelectorMenu(
                         { CheckBoxBase(checked = checked, onValueChanged = null) }
                     } else null,
                     trailingIcon = if (!multiple && checked) {
-                        { Icon(Icons.Default.Check, contentDescription = null, tint = colors.action) }
+                        { Icon(SauceIcons.Check, contentDescription = null, tint = colors.action) }
                     } else null,
                     onClick = {
                         if (!multiple) expanded = false

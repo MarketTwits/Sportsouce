@@ -18,7 +18,8 @@ import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 import com.markettwits.sportsouce.edit_profile.social_network.presentation.component.EditProfileSocialNetworkComponent
 import com.markettwits.sportsouce.edit_profile.social_network.presentation.components.ProfileSocialNetworkContent
@@ -35,7 +36,7 @@ fun ProfileSocialNetworkScreen(component: EditProfileSocialNetworkComponent) {
     Scaffold(
         topBar = {
             TopBarWithClip(
-                title = "Социальные сети",
+                title = ProfileSectionTitle.SocialNetworks,
                 goBack = {
                     component.obtainEvent(EditProfileSocialNetworkStore.Intent.GoBack)
                 },
@@ -77,7 +78,7 @@ fun ProfileSocialNetworkScreen(component: EditProfileSocialNetworkComponent) {
                 }
             }
             if (state.isLoading && state.data == null) {
-                LoadingFullScreen(
+                SauceLoadingScreen(
                     modifier = Modifier.padding(top = padding.calculateTopPadding())
                 )
             }

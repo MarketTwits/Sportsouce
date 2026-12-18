@@ -79,13 +79,13 @@ class SupportSheetNavigationTest {
                     },
                 )
                 try {
-                    ImageComposeScene(390, 900) {
+                    ImageComposeScene(390, 900, coroutineContext = StandardTestDispatcher(testScheduler)) {
                         SauceTheme(darkTheme = dark) {
                             val active by stack.subscribeAsState()
                             Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
                                 Children(stack = stack, animation = stackAnimation(fade())) { child ->
                                     val support = child.instance.support
-                                    if (support != null) StartSupport(Modifier.padding(16.dp), support, eventContent = {},
+                                    if (support != null) StartSupport(Modifier.padding(16.dp), support,
                                         isActive = active.active.instance === child.instance)
                                     else Column { Text("Экран входа"); SauceButton("Назад", { navigation.pop() }) }
                                 }

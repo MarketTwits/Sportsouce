@@ -90,6 +90,58 @@ class ReviewRefreshTest {
         } finally { store.dispose(); Dispatchers.resetMain() }
     }
 
+    @Test fun demandPagingCoalescesRequestsAndKeepsPagesAcrossLateUpdates() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val first = CompletableDeferred<Unit>()
+        val late = CompletableDeferred<Unit>()
+        val requests = mutableListOf<Int>()
+        val repository = object : PagedReviewRepository {
+            override suspend fun review(forced: Boolean) = flow {
+                emit(Review(actualStarts = listOf(item(1))))
+                late.await()
+                emit(Review(actualStarts = listOf(item(2))))
+            }
+
+            override suspend fun loadArchive(offset: Int): List<StartsListItem> {
+                requests += offset
+                first.await()
+                if (requests.size == 2) error("offline")
+                return if (offset == 0) List(20) { item(it) } else listOf(item(19), item(20))
+            }
+        }
+        val store = factory(repository).create()
+        try {
+            store.accept(ReviewStore.Intent.Launch())
+            runCurrent()
+            assertTrue(requests.isEmpty())
+            fun page(offset: Int) {
+                store.accept(ReviewStore.Intent.OnLoadArchive(offset))
+                runCurrent()
+            }
+            page(0)
+            page(0)
+            first.complete(Unit)
+            runCurrent()
+            assertEquals(20, store.state.archiveOffset)
+            page(0)
+            page(20)
+            assertTrue(store.state.archiveFailed)
+            assertEquals(20, store.state.review.archiveStarts.size)
+            page(20)
+            assertFalse(store.state.archiveFailed)
+            assertNull(store.state.archiveOffset)
+            late.complete(Unit)
+            runCurrent()
+            page(20)
+            assertEquals(listOf(0, 20, 20), requests)
+            assertEquals(2, store.state.review.actualStarts.single().id)
+            assertEquals((0..20).toList(), store.state.review.archiveStarts.map { it.id })
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun item(id: Int) = StartsListItem(id, "Старт $id", "", "", StartsListItem.StatusCode(1, ""), "", "", "", false, "", views = 0)
     private fun factory(repo: ReviewRepository, albums: ReviewPhotoAlbumsRepository = object : ReviewPhotoAlbumsRepository {
         override fun albums() = flowOf(emptyList<ReviewPhotoAlbum>())

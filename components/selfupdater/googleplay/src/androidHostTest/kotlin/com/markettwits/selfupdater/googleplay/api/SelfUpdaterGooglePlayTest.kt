@@ -3,6 +3,7 @@ package com.markettwits.selfupdater.googleplay.api
 import android.app.Activity
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallErrorCode
@@ -66,7 +67,7 @@ class SelfUpdaterGooglePlayTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val fake = FakeAppUpdateManager(context)
             fake.setUpdateAvailable(100)
-            val updater = SelfUpdaterGooglePlay(context, Storage(), fake)
+            val updater = SelfUpdaterGooglePlay(Storage(), fake)
             assertEquals(SelfUpdateResult.Complete, updater.checkUpdate(false))
             assertTrue(fake.isImmediateFlowVisible)
             assertEquals(AppUpdateType.IMMEDIATE, fake.typeForUpdateInProgress)
@@ -87,7 +88,7 @@ class SelfUpdaterGooglePlayTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val fake = FakeAppUpdateManager(context)
             fake.setUpdateAvailable(100)
-            val updater = SelfUpdaterGooglePlay(context, Storage(), fake)
+            val updater = SelfUpdaterGooglePlay(Storage(), fake)
             assertFailsWith<IllegalStateException> { updater.checkUpdate(false) }
             assertEquals(false, fake.isImmediateFlowVisible)
             CurrentActivityHolder.onActivityResumed(activity)
@@ -111,16 +112,28 @@ class SelfUpdaterGooglePlayTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val fake = FakeAppUpdateManager(context)
             fake.setUpdateAvailable(100)
-            val updater = SelfUpdaterGooglePlay(context, Storage(), fake)
+            val storage = Storage()
+            val updater = SelfUpdaterGooglePlay(storage, fake)
             assertEquals(SelfUpdateResult.Complete, updater.checkUpdate(false))
             assertTrue(fake.isImmediateFlowVisible)
             fake.userRejectsUpdate()
             assertEquals(false, fake.isImmediateFlowVisible)
-            assertEquals(SelfUpdateResult.NoUpdates, updater.resumeUpdate())
+            val retry = SelfUpdateResult.SelfUpdateReady("", "", releaseId = "play:100")
+            assertEquals(retry, updater.resumeUpdate())
+            assertEquals(retry, updater.resumeUpdate())
+            assertEquals(retry, updater.checkUpdate(false))
+            assertTrue(storage.items.isEmpty())
             assertEquals(false, fake.isImmediateFlowVisible)
             assertEquals(SelfUpdateResult.Complete, updater.checkUpdate(true))
+            assertEquals(InAppNotification.SelfUpdateCleared("play:100"), storage.items.single())
             assertTrue(fake.isImmediateFlowVisible)
             assertEquals(AppUpdateType.IMMEDIATE, fake.typeForUpdateInProgress)
+            fake.userRejectsUpdate()
+            assertEquals(retry, updater.resumeUpdate())
+            fake.setUpdateNotAvailable()
+            assertEquals(SelfUpdateResult.NoUpdates, updater.resumeUpdate())
+            assertEquals(2, storage.items.size)
+            assertEquals(InAppNotification.SelfUpdateCleared("play:100"), storage.items.last())
         } finally {
             CurrentActivityHolder.onActivityPaused(activity)
             activityController.pause().stop().destroy()
@@ -138,12 +151,12 @@ class SelfUpdaterGooglePlayTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val fake = FakeAppUpdateManager(context)
             fake.setUpdateAvailable(100)
-            assertTrue(fake.startUpdateFlowForResult(fake.appUpdateInfo.result, AppUpdateType.FLEXIBLE, activity, 1))
+            assertTrue(fake.startUpdateFlowForResult(fake.appUpdateInfo.result, activity, AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE), 1))
             fake.userAcceptsUpdate()
             fake.downloadStarts()
             fake.downloadCompletes()
             val storage = Storage()
-            val updater = SelfUpdaterGooglePlay(context, storage, fake)
+            val updater = SelfUpdaterGooglePlay(storage, fake)
             assertEquals(SelfUpdateResult.ReadyToInstall, updater.resumeUpdate())
             assertEquals(SelfUpdateResult.ReadyToInstall, updater.resumeUpdate())
             assertEquals(1, storage.items.filterIsInstance<InAppNotification.SelfUpdateReady>().size)

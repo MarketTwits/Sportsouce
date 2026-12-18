@@ -3,20 +3,29 @@ package com.markettwits.sportsouce.starts.albums.presentation.screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import app.cash.paging.*
-import app.cash.paging.compose.*
-import com.markettwits.core_ui.items.components.buttons.SauceButton
+import androidx.paging.*
+import androidx.paging.compose.*
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.composable.rememberSauceError
+import com.markettwits.core.errors.api.throwable.mapToString
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
-import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
+import com.markettwits.core_ui.items.components.filter.SauceFilterSummaryBar
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
-import com.markettwits.core_ui.items.components.topbar.*
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
+import com.markettwits.core_ui.items.components.topbar.SauceScaffold
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.albums.domain.StartAlbumsItem
 import com.markettwits.sportsouce.starts.albums.presentation.component.StartsAlbumsComponent
@@ -29,86 +38,216 @@ fun StartsAlbumsScreen(component: StartsAlbumsComponent) {
     val focus = LocalFocusManager.current
     val items = state.items.collectAsLazyPagingItems()
     SauceScaffold(topBar = {
-        AlbumsSearchBar(state.filterText, state.year != null,
-            onQueryChanged = { component.obtainEvent(StartsAlbumsStore.Intent.Search(it)) },
-            onFilters = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
-            onBack = { component.obtainEvent(StartsAlbumsStore.Intent.Back) })
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            AlbumsSearchBar(
+                query = state.filterText,
+                withFilter = state.year != null,
+                filterCount = if (state.year != null) 1 else 0,
+                onQueryChanged = { component.obtainEvent(StartsAlbumsStore.Intent.Search(it)) },
+                onFilters = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) },
+                onBack = { component.obtainEvent(StartsAlbumsStore.Intent.Back) },
+            )
+            SauceExpansion(state.year != null) {
+                state.year?.let { year ->
+                    SauceFilterSummaryBar(
+                        summary = "Год: $year",
+                        activeCount = 1,
+                        onOpenFilters = {
+                            focus.clearFocus()
+                            component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters)
+                        },
+                        onReset = { component.obtainEvent(StartsAlbumsStore.Intent.SelectYear(null)) },
+                        modifier = Modifier.widthIn(max = 1350.dp),
+                    )
+                }
+            }
+        }
     }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 1350.dp).fillMaxSize()) {
-                if (state.year != null) SauceTopBarSection {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.markettwits.core_ui.items.components.checkbox.FilterChipBase(
-                            selected = true, label = "Год: ${state.year}",
-                            onClick = { component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters) })
-                        Spacer(Modifier.weight(1f))
-                        SauceButton("Сбросить", { component.obtainEvent(StartsAlbumsStore.Intent.SelectYear(null)) },
-                            variant = SauceButtonVariant.Text, fillWidth = false)
+        Box(
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(Modifier.widthIn(max = 1350.dp).fillMaxSize()) {
+                key(state.items) {
+                    StartsAlbumsContent(
+                        items = items,
+                        query = state.filterText,
+                        year = state.year,
+                        onResetFilter = { component.obtainEvent(StartsAlbumsStore.Intent.SelectYear(null)) },
+                        onClearQuery = { component.obtainEvent(StartsAlbumsStore.Intent.Search("")) },
+                        onOpenFilters = {
+                            focus.clearFocus()
+                            component.obtainEvent(StartsAlbumsStore.Intent.OpenFilters)
+                        },
+                    ) {
+                        focus.clearFocus()
+                        component.obtainEvent(StartsAlbumsStore.Intent.OpenAlbum(it))
                     }
                 }
-                key(state.items) { StartsAlbumsContent(items) {
-                    focus.clearFocus()
-                    component.obtainEvent(StartsAlbumsStore.Intent.OpenAlbum(it))
-                } }
             }
         }
     }
 }
 
 @Composable
-internal fun StartsAlbumsContent(items: LazyPagingItems<StartAlbumsItem>, onAlbum: (StartAlbumsItem.Album) -> Unit) {
-    val refreshing = items.loadState.refresh is LoadStateLoading
-    PullToRefreshScreen(Modifier.fillMaxSize(), isRefreshing = refreshing && items.itemCount > 0, onRefresh = items::refresh) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val gutter = 16.dp
-            val gap = 12.dp
-            val columns = ((maxWidth - gutter * 2 + gap) / (280.dp + gap)).toInt().coerceAtLeast(1)
-            val showStartInCard = columns > 1
-            SauceLazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+internal fun StartsAlbumsContent(
+    items: LazyPagingItems<StartAlbumsItem>,
+    query: String = "",
+    year: Int? = null,
+    onResetFilter: () -> Unit = {},
+    onClearQuery: () -> Unit = {},
+    onOpenFilters: () -> Unit = {},
+    onAlbum: (StartAlbumsItem.Album) -> Unit,
+) {
+    val refreshState = items.loadState.refresh
+    val appendState = items.loadState.append
+    val refreshing = refreshState is LoadState.Loading
+    val skeletonActive = refreshing && items.itemCount == 0
+    Column(Modifier.fillMaxSize()) {
+        PullToRefreshScreen(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            isRefreshing = refreshing && items.itemCount > 0,
+            onRefresh = items::refresh,
+        ) {
+            SauceSkeletonGroup(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(gutter),
-                verticalArrangement = Arrangement.spacedBy(gap),
-                horizontalArrangement = Arrangement.spacedBy(gap),
+                contentDescription = "Загрузка фотоархива",
+                active = skeletonActive,
             ) {
-                when {
-                    refreshing && items.itemCount == 0 -> items(maxOf(3, columns * 2), contentType = { "shimmer" }) {
-                        StartAlbumShimmer(showStartInCard)
-                    }
-                    items.loadState.refresh is LoadStateError && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        ArchiveNotice("Не удалось загрузить фотоархив", "Проверьте соединение и повторите попытку.", "Повторить", items::retry)
-                    }
-                    !refreshing && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        ArchiveNotice("Альбомов не найдено", "Попробуйте другое название старта или выберите другой год.")
+                val gridState = rememberLazyGridState()
+                ObserveTabReselect {
+                    if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
+                        gridState.animateScrollToItem(0)
                     }
                 }
-                for (index in 0 until items.itemCount) {
-                    val start = items.peek(index) ?: continue
-                    if (!showStartInCard) {
-                        item(key = "start-${start.id}", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
-                            items[index]?.let { StartAlbumGroupHeading(it, first = index == 0) }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val gutter = 16.dp
+                    val gap = 12.dp
+                    val columns = ((maxWidth - gutter * 2 + gap) / (280.dp + gap)).toInt().coerceAtLeast(1)
+                    val showStartInCard = columns > 1
+                    SauceLazyVerticalGrid(
+                        scrollToTop = true,
+                        columns = GridCells.Fixed(columns),
+                        state = gridState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(gutter),
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        when {
+                            refreshing && items.itemCount == 0 -> items(maxOf(3, columns * 2), contentType = { "shimmer" }) {
+                                StartAlbumShimmer(showStartInCard)
+                            }
+                            refreshState is LoadState.Error && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
+                                val error = refreshState.error.rememberSauceError()
+                                error.SauceErrorNotice(
+                                    title = "Не удалось загрузить фотоархив",
+                                    onClickRetry = items::retry,
+                                    showSupportAction = true,
+                                )
+                            }
+                            !refreshing && items.itemCount == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
+                                AlbumsEmptyCard(
+                                    query = query,
+                                    year = year,
+                                    onResetFilter = onResetFilter,
+                                    onClearQuery = onClearQuery,
+                                    onOpenFilters = onOpenFilters,
+                                    onRefresh = items::refresh,
+                                )
+                            }
+                        }
+                        if (refreshState is LoadState.Error && items.itemCount > 0) {
+                            item(key = "refresh-error", span = { GridItemSpan(maxLineSpan) }) {
+                                val error = refreshState.error.rememberSauceError()
+                                error.SauceErrorNotice(
+                                    title = "Не удалось обновить фотоархив",
+                                    description = "Загруженные альбомы сохранены. ${error.mapToString()}",
+                                    onClickRetry = items::retry,
+                                    compact = true,
+                                )
+                            }
+                        }
+                        for (index in 0 until items.itemCount) {
+                            val start = items.peek(index) ?: continue
+                            if (!showStartInCard) {
+                                item(key = "start-${start.id}", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                                    items[index]?.let { StartAlbumGroupHeading(it, first = index == 0) }
+                                }
+                            }
+                            items(start.albums.size, key = { "album-${start.id}-${start.albums[it].id}" }, contentType = { "album" }) { albumIndex ->
+                                val current = items[index]
+                                current?.albums?.getOrNull(albumIndex)?.let { album ->
+                                    StartAlbumCard(album, start = current.takeIf { showStartInCard }) { onAlbum(album) }
+                                }
+                            }
+                        }
+                        if (appendState is LoadState.Error) item(span = { GridItemSpan(maxLineSpan) }) {
+                            val error = appendState.error.rememberSauceError()
+                            error.SauceErrorNotice(
+                                title = "Не удалось загрузить следующие альбомы",
+                                onClickRetry = items::retry,
+                                compact = true,
+                            )
                         }
                     }
-                    items(start.albums.size, key = { "album-${start.id}-${start.albums[it].id}" }, contentType = { "album" }) { albumIndex ->
-                        val current = items[index]
-                        current?.albums?.getOrNull(albumIndex)?.let { album ->
-                            StartAlbumCard(album, start = current.takeIf { showStartInCard }) { onAlbum(album) }
-                        }
-                    }
-                }
-                if (items.loadState.refresh is LoadStateError && items.itemCount > 0) item(span = { GridItemSpan(maxLineSpan) }) {
-                    ArchiveNotice("Не удалось обновить фотоархив", "Загруженные альбомы сохранены.", "Повторить", items::retry)
-                }
-                if (items.loadState.append is LoadStateLoading) items(maxOf(2, columns), contentType = { "shimmer" }) {
-                    StartAlbumShimmer(showStartInCard)
-                }
-                if (items.loadState.append is LoadStateError) item(span = { GridItemSpan(maxLineSpan) }) {
-                    ArchiveNotice("Не удалось загрузить следующие альбомы", "Попробуйте ещё раз.", "Повторить", items::retry)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun AlbumsEmptyCard(
+    query: String,
+    year: Int?,
+    onResetFilter: () -> Unit,
+    onClearQuery: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val trimmedQuery = query.trim()
+    val (title, description, primary, secondary) = when {
+        year != null && trimmedQuery.isNotEmpty() -> AlbumsEmptySpec(
+            "Альбомов не найдено",
+            "По запросу «$trimmedQuery» за $year год альбомы не найдены.",
+            SauceStateAction("Сбросить фильтры", onResetFilter, SauceButtonVariant.Soft),
+            SauceStateAction("Очистить поиск", onClearQuery, SauceButtonVariant.Outlined),
+        )
+        year != null -> AlbumsEmptySpec(
+            "Альбомов за $year год не найдено",
+            "Сбросьте фильтр по году или выберите другой год.",
+            SauceStateAction("Сбросить фильтры", onResetFilter, SauceButtonVariant.Soft),
+            SauceStateAction("Выбрать год", onOpenFilters, SauceButtonVariant.Outlined),
+        )
+        trimmedQuery.isNotEmpty() -> AlbumsEmptySpec(
+            "Альбомов не найдено",
+            "Попробуйте другое название старта или выберите год в фильтрах.",
+            SauceStateAction("Очистить поиск", onClearQuery, SauceButtonVariant.Soft),
+            SauceStateAction("Выбрать год", onOpenFilters, SauceButtonVariant.Outlined),
+        )
+        else -> AlbumsEmptySpec(
+            "Фотоархив пока пуст",
+            "Обновите список, чтобы проверить новые альбомы.",
+            SauceStateAction("Обновить", onRefresh, SauceButtonVariant.Soft),
+            null,
+        )
+    }
+    SauceEmptyState(
+        title = title,
+        description = description,
+        illustration = SauceEmptyIllustration.Photos,
+        primaryAction = primary,
+        secondaryAction = secondary,
+    )
+}
+
+private data class AlbumsEmptySpec(
+    val title: String,
+    val description: String,
+    val primary: SauceStateAction,
+    val secondary: SauceStateAction?,
+)
 
 @Composable
 private fun StartAlbumGroupHeading(start: StartAlbumsItem, first: Boolean) {
@@ -117,18 +256,10 @@ private fun StartAlbumGroupHeading(start: StartAlbumsItem, first: Boolean) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(start.name, style = MaterialTheme.typography.titleLarge, color = SauceTheme.colors.textPrimary)
-        Text(listOf(start.date, "${start.albums.sumOf { it.photosCount }} фото").filter { it.isNotBlank() }.joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
-    }
-}
-
-@Composable
-private fun ArchiveNotice(title: String, description: String, action: String? = null, onAction: () -> Unit = {}) {
-    OnBackgroundCard {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = SauceTheme.colors.textPrimary)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = SauceTheme.colors.textSecondary)
-            if (action != null) SauceButton(action, onAction, variant = SauceButtonVariant.Outlined)
-        }
+        Text(
+            listOf(start.date, "${start.albums.sumOf { it.photosCount }} фото").filter { it.isNotBlank() }.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = SauceTheme.colors.textMuted,
+        )
     }
 }

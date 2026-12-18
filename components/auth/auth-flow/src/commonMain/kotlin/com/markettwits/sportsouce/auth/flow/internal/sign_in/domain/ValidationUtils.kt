@@ -2,126 +2,32 @@ package com.markettwits.sportsouce.auth.flow.internal.sign_in.domain
 
 object ValidationUtils {
 
-    // Email validation regex
     private val emailRegex = Regex(
-        "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+        """[a-zA-Z0-9_%+-]+(?:\.[a-zA-Z0-9_%+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}"""
     )
+    private val phonePattern = Regex("""(?:(?:\+?7|8)[ -]*)?(?:\([0-9]{3}\)|[0-9]{3})[ -]*[0-9]{3}[ -]*[0-9]{2}[ -]*[0-9]{2}""")
+    private val phoneCharacters = Regex("""\+?[0-9() -]+""")
 
-    // Phone number regex patterns
-    private val phoneDigitsRegex = Regex("[^0-9]")
-
-    /**
-     * Determines input type based on content
-     */
-    fun detectInputType(input: String): InputType {
-        if (input.isBlank()) return InputType.UNKNOWN
-
-        return when {
-            input.contains("@") -> InputType.EMAIL
-            input.any { it.isDigit() } || input.startsWith("+") -> InputType.PHONE
-            else -> InputType.UNKNOWN
-        }
+    fun detectInputType(input: String): InputType = when {
+        '@' in input -> InputType.EMAIL
+        phoneCharacters.matches(input.trim()) -> InputType.PHONE
+        else -> InputType.UNKNOWN
     }
 
-    /**
-     * Validates email format
-     */
-    fun validateEmail(email: String): ValidationResult {
-        return when {
-            email.isBlank() -> ValidationResult(false, "Введите email или номер телефона")
-            !emailRegex.matches(email) -> ValidationResult(false, "Введите корректный email")
-            else -> ValidationResult(true)
-        }
-    }
+    fun validateEmail(email: String): ValidationResult =
+        if (emailRegex.matches(email.trim())) ValidationResult(true)
+        else ValidationResult(false, "Введите почту в формате name@example.ru")
 
-    /**
-     * Validates phone number and returns formatted result
-     */
-    fun validatePhone(phone: String): ValidationResult {
-        val cleanPhone = cleanPhoneNumber(phone)
+    fun validatePhone(phone: String): ValidationResult =
+        if (phonePattern.matches(phone.trim())) ValidationResult(true)
+        else ValidationResult(false, "Проверьте номер телефона")
 
-        return when {
-            phone.isBlank() -> ValidationResult(false, "Введите email или номер телефона")
-            cleanPhone.length < 10 -> ValidationResult(false, "Введите корректный номер телефона")
-            cleanPhone.length > 11 -> ValidationResult(false, "Введите корректный номер телефона")
-            cleanPhone.length == 10 -> ValidationResult(true) // Will be formatted to 7XXXXXXXXXX
-            cleanPhone.length == 11 && (cleanPhone.startsWith("7") || cleanPhone.startsWith("8")) -> ValidationResult(
-                true
-            )
+    fun validatePassword(password: String): ValidationResult =
+        if (password.isBlank()) ValidationResult(false, "Введите пароль") else ValidationResult(true)
 
-            else -> ValidationResult(false, "Введите корректный номер телефона")
-        }
-    }
-
-    /**
-     * Validates password
-     */
-    fun validatePassword(password: String): ValidationResult {
-        return when {
-            password.isBlank() -> ValidationResult(false, "Пароль не может быть пустым")
-            else -> ValidationResult(true)
-        }
-    }
-
-    /**
-     * Formats phone number for display during input
-     */
-    fun formatPhoneForDisplay(phone: String): String {
-        val cleanPhone = cleanPhoneNumber(phone)
-
-        return when {
-            cleanPhone.isEmpty() -> ""
-            cleanPhone.length <= 1 -> "+7 ($cleanPhone"
-            cleanPhone.length <= 4 -> "+7 (${
-                cleanPhone.substring(
-                    0,
-                    minOf(3, cleanPhone.length)
-                )
-            }${if (cleanPhone.length > 3) ") ${cleanPhone.substring(3)}" else ""}"
-
-            cleanPhone.length <= 7 -> "+7 (${cleanPhone.substring(0, 3)}) ${cleanPhone.substring(3)}"
-            cleanPhone.length <= 9 -> "+7 (${cleanPhone.substring(0, 3)}) ${
-                cleanPhone.substring(
-                    3,
-                    6
-                )
-            }-${cleanPhone.substring(6)}"
-
-            else -> "+7 (${cleanPhone.substring(0, 3)}) ${cleanPhone.substring(3, 6)}-${
-                cleanPhone.substring(
-                    6,
-                    8
-                )
-            }-${cleanPhone.substring(8, minOf(10, cleanPhone.length))}"
-        }
-    }
-
-    /**
-     * Formats phone number for API (79130312312 format)
-     */
     fun formatPhoneForApi(phone: String): String {
-        val cleanPhone = cleanPhoneNumber(phone)
-
-        return when {
-            cleanPhone.length == 10 -> "7$cleanPhone"
-            cleanPhone.length == 11 && cleanPhone.startsWith("8") -> "7${cleanPhone.substring(1)}"
-            cleanPhone.length == 11 && cleanPhone.startsWith("7") -> cleanPhone
-            else -> cleanPhone
-        }
-    }
-
-    /**
-     * Removes all non-digit characters from phone number
-     */
-    private fun cleanPhoneNumber(phone: String): String {
-        return phone.replace(phoneDigitsRegex, "").let { cleaned ->
-            when {
-                cleaned.startsWith("8") && cleaned.length == 11 -> cleaned.substring(1)
-                cleaned.startsWith("7") && cleaned.length == 11 -> cleaned.substring(1)
-                cleaned.startsWith("7") && cleaned.length == 10 -> cleaned
-                else -> cleaned
-            }
-        }
+        require(validatePhone(phone).isValid)
+        return "7" + phone.filter(Char::isDigit).takeLast(10)
     }
 
     /**
@@ -133,9 +39,9 @@ object ValidationUtils {
             InputType.PHONE -> validatePhone(input)
             InputType.UNKNOWN -> {
                 if (input.isBlank()) {
-                    ValidationResult(false, "Введите email или номер телефона")
+                    ValidationResult(false, "Введите телефон или почту")
                 } else {
-                    ValidationResult(false, "Введите корректный email или номер телефона")
+                    ValidationResult(false, "Проверьте телефон или почту")
                 }
             }
         }

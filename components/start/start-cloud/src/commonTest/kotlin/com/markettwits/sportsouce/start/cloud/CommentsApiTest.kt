@@ -2,8 +2,10 @@ package com.markettwits.sportsouce.start.cloud
 
 import com.markettwits.core_cloud.provider.HttpClientProvider
 import com.markettwits.core_cloud.provider.JsonProviderBase
+import com.markettwits.core_cloud.provider.ServiceResponseException
 import com.markettwits.sportsouce.start.cloud.api.start.SportSauceStartApiBase
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartCommentRequest
+import com.markettwits.sportsouce.start.cloud.model.comments.request.StartReviewRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.request.StartSubCommentRequest
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Comment
 import com.markettwits.sportsouce.start.cloud.model.comments.response.Reply
@@ -44,7 +46,55 @@ class CommentsApiTest {
         val oldReply = json.decodeFromString<Reply>(reply.replace(",\"isAdminAnswer\":true", ""))
         assertFalse(oldReply.isAdminAnswer == true)
         val photo = """{"fullPath":"https://cdn.example/photo.jpg","id":9,"name":"photo.jpg","path":"https://cdn.example","lastModified":null,"original_name":null}"""
-        assertNotNull(json.decodeFromString<Comment>(comment().replace("\"photo\":null", "\"photo\":$photo")).user.photo)
+        assertNotNull(json.decodeFromString<Comment>(comment().replace("\"photo\":null", "\"photo\":$photo")).user?.photo)
+    }
+
+    @Test fun reviewCriteriaDecodeNumericAndStringScores() = runTest {
+        val response = """{"count":1,"rows":[${comment(",\"isReview\":true,\"averageScore\":\"6.29\",\"criteria\":[{\"title\":\"Трасса\",\"score\":6},{\"title\":\"Локация\",\"score\":\"5\"}]")}]}"""
+        withApi(response) { api ->
+            val row = api.comments(315).single()
+            assertEquals("6.29", row.averageScore)
+            assertEquals(listOf(6.0, 5.0), row.criteria.orEmpty().map { it.score })
+        }
+    }
+
+    @Test fun reviewUpsertUsesTheSamePostContractForCreationAndEditing() = runTest {
+        val grades = listOf(StartReviewRequest.Criterion("Трасса", 6), StartReviewRequest.Criterion("Локация", 8))
+        val initial = StartReviewRequest("Первый текст отзыва", "315", grades)
+        withApi("""{"id":172,"isReview":true}""") { it.saveReview(initial, "test-token") }
+        assertEquals("/comment", lastPath)
+        assertEquals(setOf("comment", "startId", "isReview", "criteria"), lastBody.keys)
+        assertEquals("315", lastBody.getValue("startId").jsonPrimitive.content)
+        assertTrue(lastBody.getValue("isReview").jsonPrimitive.boolean)
+        assertEquals(listOf(6, 8), lastBody.getValue("criteria").jsonArray.map { it.jsonObject.getValue("score").jsonPrimitive.int })
+        assertEquals(listOf("Трасса", "Локация"), lastBody.getValue("criteria").jsonArray.map {
+            it.jsonObject.getValue("title").jsonPrimitive.content
+        })
+
+        withApi("", HttpStatusCode.NoContent) { it.saveReview(initial.copy(comment = "Изменённый текст"), "test-token") }
+        assertEquals("/comment", lastPath)
+        assertEquals("Изменённый текст", lastBody.getValue("comment").jsonPrimitive.content)
+        assertFalse("id" in lastBody)
+    }
+
+    @Test fun aRejectedReviewInASuccessfulHttpResponseIsStillAFailure() = runTest {
+        val request = StartReviewRequest("Текст с комментарием", "315", listOf(StartReviewRequest.Criterion("Трасса", 5)))
+        withApi("""{"success":false,"message":"Отзывы на этот старт закрыты"}""") { api ->
+            val error = assertFailsWith<ServiceResponseException> { api.saveReview(request, "test-token") }
+            assertEquals("Отзывы на этот старт закрыты", error.userMessage)
+        }
+    }
+
+    @Test fun reviewsWithoutAccountDisplayDataStillDecode() = runTest {
+        val response = """{"count":1,"rows":[{"id":172,"createdAt":"2026-10-24T04:47:12.000Z","isReview":true,
+            "comment":"Отзыв","user":null,"personId":null,"replies":[$reply]}]}"""
+        withApi(response) { api ->
+            val row = api.comments(315).single()
+            assertTrue(row.isReview == true)
+            assertNull(row.personId)
+            assertNull(row.user)
+            assertNull(row.updatedAt)
+        }
     }
 
     @Test fun questionRequestUsesCurrentContractAndOnlyServerDecidesAuthorAndAnswerStatus() = runTest {
@@ -72,14 +122,18 @@ class CommentsApiTest {
 
     private var lastBody = JsonObject(emptyMap())
     private var lastPath = ""
-    private suspend fun withApi(response: String, block: suspend (SportSauceStartApiBase) -> Unit) {
+    private suspend fun withApi(
+        response: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+        block: suspend (SportSauceStartApiBase) -> Unit,
+    ) {
         val client = HttpClient(MockEngine { request ->
             lastPath = request.url.encodedPath
             if (request.method == HttpMethod.Post) {
                 assertEquals("Bearer test-token", request.headers[HttpHeaders.Authorization])
                 lastBody = json.parseToJsonElement((request.body as TextContent).text).jsonObject
             }
-            respond(response, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            respond(response, status = status, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }) {
             expectSuccess = true
             defaultRequest { url("https://api.example.test/") }

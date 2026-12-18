@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.start.cloud.model.comments.response
 
-import com.markettwits.sportsouce.start.cloud.model.start.fields.PosterLinkFile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -9,9 +8,12 @@ data class UserComment(
     @SerialName("id")
     val id: Int,
     @SerialName("name")
-    val name: String,
+    val name: String? = null,
     @SerialName("photo")
-    val photo: PosterLinkFile? = null,
+    val photo: CommentUserPhoto? = null,
     @SerialName("surname")
-    val surname: String
+    val surname: String? = null,
 )
+
+@Serializable
+data class CommentUserPhoto(val fullPath: String? = null)

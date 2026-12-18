@@ -3,8 +3,6 @@ package com.markettwits.sportsouce.profile.members.member_common.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.profile.members.member_common.domain.ProfileMember
@@ -47,7 +46,7 @@ fun MemberItemCard(
                     if (item.type.isNotBlank()) Text(item.type,
                         style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textMuted)
                 }
-                if (!full) Icon(Icons.Default.ChevronRight, contentDescription = null,
+                if (!full) Icon(SauceIcons.Next, contentDescription = null,
                     tint = SauceTheme.colors.textMuted, modifier = Modifier.size(20.dp))
             }
             if (item.identityKnown) {
@@ -81,14 +80,14 @@ fun MemberItemCard(
                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (item.birthday.isNotBlank()) MemberContact(Icons.Default.Cake, item.birthday)
+                    if (item.birthday.isNotBlank()) MemberContact(SauceIcons.Cake, item.birthday)
                     if (item.child) SauceStatusBadge("Ребёнок", showIndicator = false)
                 }
                 if (item.team.isNotBlank() || item.phone.isNotBlank() || item.email.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        if (item.team.isNotBlank()) MemberContact(Icons.Default.Groups, item.team)
-                        if (item.phone.isNotBlank()) MemberContact(Icons.Default.Phone, item.phone)
-                        if (item.email.isNotBlank()) MemberContact(Icons.Default.Email, item.email)
+                        if (item.team.isNotBlank()) MemberContact(SauceIcons.Users, item.team)
+                        if (item.phone.isNotBlank()) MemberContact(SauceIcons.Phone, item.phone)
+                        if (item.email.isNotBlank()) MemberContact(SauceIcons.Mail, item.email)
                     }
                 }
             }

@@ -48,7 +48,7 @@ fun ShopUserOrdersContent(
                 )
                 ShopUserOrdersLoadingContent(
                     modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-                    isLoading = isLoading,
+                    isLoading = isLoading && error == null,
                     isListEmpty = items.isEmpty()
                 )
             }

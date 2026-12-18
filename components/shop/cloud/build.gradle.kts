@@ -10,6 +10,9 @@ kotlin {
     }
 
     sourceSets{
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         commonMain.dependencies {
             api(libs.ktor.client.json)
             implementation(libs.koin.core)

@@ -25,7 +25,7 @@ fun Properties.propertyString(key: String): String {
         error("property $key is null")
     }
 
-    return property.toString()
+    return property
 }
 
 fun Properties.propertyInt(key: String, default: Int): Int {

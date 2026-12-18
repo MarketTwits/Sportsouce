@@ -18,6 +18,7 @@ kotlin {
     sourceSets.androidMain.dependencies { implementation(libs.compose.activity) }
 
     sourceSets.commonMain.dependencies {
+            implementation(projects.components.core.buildConfig)
         
         implementation(projects.components.auth.authService)
         implementation(projects.components.auth.authCloud)

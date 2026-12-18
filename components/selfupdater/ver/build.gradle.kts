@@ -10,6 +10,9 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.androidx.core)
+        }
         commonMain.dependencies {
             implementation(libs.koin.core)
             implementation(projects.components.core.buildConfig)

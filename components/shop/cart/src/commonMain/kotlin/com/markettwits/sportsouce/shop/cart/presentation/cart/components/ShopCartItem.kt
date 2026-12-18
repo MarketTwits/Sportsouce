@@ -1,8 +1,6 @@
 package com.markettwits.sportsouce.shop.cart.presentation.cart.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.commerce.*
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
 import com.markettwits.sportsouce.shop.cart.domain.ShopItemCart
@@ -29,11 +28,13 @@ internal fun ShopCartItem(modifier: Modifier = Modifier, shopCartItemCart: ShopI
             val menu: @Composable () -> Unit = {
                 Box {
                     IconButton({ expanded = true }, Modifier.size(SauceSizes.touchTarget)) {
-                        Icon(Icons.Default.MoreVert, "Действия с товаром", tint = SauceTheme.colors.textSecondary)
+                        Icon(SauceIcons.More, "Действия с товаром", tint = SauceTheme.colors.textSecondary)
                     }
                     ShopCartDropDownMenu(expanded = expanded, onClickDismiss = { expanded = false },
                         onClickDeleteItem = { expanded = false; onClickDelete(shopCartItemCart) },
-                        onClickShare = { expanded = false; intent.sharePlainText(item.fullPathUrl) },
+                        onClickShare = item.fullPathUrl.takeIf(String::isNotBlank)?.let { url ->
+                            { intent.sharePlainText(url) }
+                        },
                         onClickCopyArticul = { expanded = false; intent.copyToSystemBuffer(item.code) })
                 }
             }

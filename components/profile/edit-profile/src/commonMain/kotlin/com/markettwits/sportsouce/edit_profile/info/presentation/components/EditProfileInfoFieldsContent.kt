@@ -3,11 +3,8 @@ package com.markettwits.sportsouce.edit_profile.info.presentation.components
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
@@ -29,9 +26,11 @@ import com.markettwits.core_ui.items.components.topbar.TopBarWithClip
 import com.markettwits.core_ui.items.event.EventEffect
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.AdaptivePane
-import com.markettwits.core_ui.items.screens.LoadingFullScreen
+import com.markettwits.core_ui.items.screens.SauceLoadingScreen
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 import com.markettwits.sportsouce.edit_profile.info.domain.models.UserData
 import com.markettwits.sportsouce.edit_profile.info.presentation.store.EditProfileInfoStore
@@ -67,7 +66,7 @@ fun EditProfileInfoFieldsContent(
         modifier = modifier,
         topBar = {
             TopBarWithClip(
-                title = "Редактировать профиль",
+                title = ProfileSectionTitle.PersonalData,
                 goBack = onClickGoBack,
             )
         },
@@ -111,18 +110,18 @@ fun EditProfileInfoFieldsContent(
                                 value = user.name,
                                 onValueChange = { newValue -> onUserChange(user.copy(name = newValue)) },
                                 label = "Имя",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Name) },
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Person)
+                                    FieldLeadingIcon(SauceIcons.User)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Text,
                                     imeAction = ImeAction.Next
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onNext = {
-                                        surnameFocusRequester.requestFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    surnameFocusRequester.requestFocus()
+                                }
                             )
 
                             // Surname field with Next action
@@ -133,30 +132,32 @@ fun EditProfileInfoFieldsContent(
                                 value = user.surname,
                                 onValueChange = { newValue -> onUserChange(user.copy(surname = newValue)) },
                                 label = "Фамилия",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Surname) },
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Person)
+                                    FieldLeadingIcon(SauceIcons.User)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Text,
                                     imeAction = ImeAction.Next
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onNext = {
-                                        patronymicFocusRequester.requestFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    patronymicFocusRequester.requestFocus()
+                                }
                             )
 
                             OutlinedTextFieldBase(
                                 modifier = Modifier.padding(fieldPadding).focusRequester(patronymicFocusRequester),
                                 label = "Отчество (необязательно)",
+                                inputTransformation = PersonNameInput,
+                                placeholder = { Text(PersonFieldHints.Patronymic) },
                                 value = user.patronymic,
                                 onValueChange = { onUserChange(user.copy(patronymic = it)) },
-                                leadingIcon = { FieldLeadingIcon(Icons.Default.Person) },
+                                leadingIcon = { FieldLeadingIcon(SauceIcons.User) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = {
+                                onKeyboardAction = {
                                     focusManager.moveFocus(FocusDirection.Down)
-                                }),
+                                },
                             )
 
                             // Birthday field (calendar picker)
@@ -167,19 +168,18 @@ fun EditProfileInfoFieldsContent(
                                     OutlinedTextFieldBase(
                                         modifier = textFieldModifier,
                                         label = "День рождения",
+                                        placeholder = { Text(PersonFieldHints.Birthday) },
                                         value = user.birthday,
                                         isEnabled = false,
                                         leadingIcon = {
-                                            FieldLeadingIcon(Icons.Default.CalendarMonth)
+                                            FieldLeadingIcon(SauceIcons.CalendarMonth)
                                         },
                                         keyboardOptions = KeyboardOptions(
                                             imeAction = ImeAction.Next
                                         ),
-                                        keyboardActions = KeyboardActions(
-                                            onNext = {
-                                                phoneNumberFocusRequester.requestFocus()
-                                            }
-                                        )
+                                        onKeyboardAction = {
+                                            phoneNumberFocusRequester.requestFocus()
+                                        }
                                     ) {}
                                 },
                                 onValueChanged = { newValue ->
@@ -195,19 +195,18 @@ fun EditProfileInfoFieldsContent(
                                 value = user.phoneNumber,
                                 onValueChange = { newValue -> onUserChange(user.copy(phoneNumber = newValue)) },
                                 label = "Номер телефона",
+                                placeholder = PersonFieldHints.Phone,
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Phone)
+                                    FieldLeadingIcon(SauceIcons.Phone)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Phone,
                                     imeAction = ImeAction.Done
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        keyboardController?.hide()
-                                        focusManager.clearFocus()
-                                    }
-                                )
+                                onKeyboardAction = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
                             )
 
                             // Gender selection dropdown
@@ -222,10 +221,11 @@ fun EditProfileInfoFieldsContent(
                                 textFiled = {
                                     OutlinedTextFieldBase(
                                         label = "Пол",
+                                        placeholder = { Text(PersonFieldHints.Sex) },
                                         value = user.sex,
                                         isEnabled = false,
                                         leadingIcon = {
-                                            FieldLeadingIcon(Icons.Default.Person)
+                                            FieldLeadingIcon(SauceIcons.User)
                                         }
                                     ) {}
                                 }
@@ -237,9 +237,10 @@ fun EditProfileInfoFieldsContent(
                                 modifier = Modifier
                                     .padding(fieldPadding),
                                 label = "Город",
+                                placeholder = PersonFieldHints.City,
                                 value = user.city,
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.LocationOn)
+                                    FieldLeadingIcon(SauceIcons.Location)
                                 },
                                 items = state.cities
                                     .sortedBy { it.name }
@@ -254,9 +255,10 @@ fun EditProfileInfoFieldsContent(
                                 modifier = Modifier
                                     .padding(fieldPadding),
                                 label = "Команда",
+                                placeholder = PersonFieldHints.Team,
                                 value = user.team,
                                 leadingIcon = {
-                                    FieldLeadingIcon(Icons.Default.Groups)
+                                    FieldLeadingIcon(SauceIcons.Users)
                                 },
                                 items = state.teams
                                     .sortedBy { it.name }
@@ -271,7 +273,7 @@ fun EditProfileInfoFieldsContent(
                 }
             }
             if (state.isLoading && state.userData == null && state.error == null) {
-                LoadingFullScreen(modifier = Modifier.padding(top = paddingValues.calculateTopPadding()))
+                SauceLoadingScreen(modifier = Modifier.padding(top = paddingValues.calculateTopPadding()))
             }
             state.error?.SauceErrorScreen(
                 modifier = Modifier.fillMaxSize(),

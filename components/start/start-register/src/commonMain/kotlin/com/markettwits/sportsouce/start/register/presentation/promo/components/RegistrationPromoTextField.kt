@@ -2,14 +2,13 @@ package com.markettwits.sportsouce.start.register.presentation.promo.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.material3.MaterialTheme
 
@@ -41,7 +40,7 @@ fun RegistrationPromoTextField(
         },
         trailingIcon = {
             if (isError)
-                Icon(Icons.Filled.Error, null, tint = SauceTheme.colors.danger.content)
+                Icon(SauceIcons.AlertCircle, null, tint = SauceTheme.colors.danger.content)
         },
         maxLines = 1,
         singleLine = true,

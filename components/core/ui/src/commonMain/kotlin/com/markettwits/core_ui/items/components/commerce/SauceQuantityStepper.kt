@@ -4,9 +4,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +21,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -35,11 +33,11 @@ fun SauceQuantityStepper(count: Int, onDecrease: () -> Unit, onIncrease: () -> U
     Surface(modifier, shape = SauceShapes.field, color = SauceTheme.colors.surfaceSubtle) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             IconButton(onDecrease, enabled = canDecrease, modifier = Modifier.size(SauceSizes.touchTarget)) {
-                Icon(Icons.Default.Remove, "Уменьшить количество", tint = if (canDecrease) SauceTheme.colors.action else SauceTheme.colors.disabledContent)
+                Icon(SauceIcons.Remove, "Уменьшить количество", tint = if (canDecrease) SauceTheme.colors.action else SauceTheme.colors.disabledContent)
             }
             RollingQuantity(count)
             IconButton(onIncrease, enabled = canIncrease, modifier = Modifier.size(SauceSizes.touchTarget)) {
-                Icon(Icons.Default.Add, "Увеличить количество", tint = if (canIncrease) SauceTheme.colors.action else SauceTheme.colors.disabledContent)
+                Icon(SauceIcons.Add, "Увеличить количество", tint = if (canIncrease) SauceTheme.colors.action else SauceTheme.colors.disabledContent)
             }
         }
     }

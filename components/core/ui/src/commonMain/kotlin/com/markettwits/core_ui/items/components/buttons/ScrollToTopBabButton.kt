@@ -1,27 +1,66 @@
 package com.markettwits.core_ui.items.components.buttons
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.material3.Icon
-import com.markettwits.core_ui.items.theme.SauceTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceTheme
+import kotlinx.coroutines.delay
 
 @Composable
 fun ScrollToTopBabButton(
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     onClick: () -> Unit,
 ) {
-    FloatingActionButton(
+    AnimatedVisibility(
+        visible = visible,
         modifier = modifier,
-        onClick = onClick,
-        containerColor = SauceTheme.colors.surfaceRaised,
-        contentColor = SauceTheme.colors.action
+        enter = fadeIn(SauceMotion.feedback()) + scaleIn(SauceMotion.feedback(), initialScale = 0.85f),
+        exit = fadeOut(SauceMotion.exit()) + scaleOut(SauceMotion.exit(), targetScale = 0.85f),
     ) {
-        Icon(
-            imageVector = Icons.Default.KeyboardArrowUp,
-            contentDescription = "Прокрутить вверх"
-        )
+        SauceGlassIconButton(
+            onClick = onClick,
+            contentDescription = "Прокрутить вверх",
+        ) {
+            Icon(
+                imageVector = SauceIcons.Collapse,
+                contentDescription = null,
+                tint = SauceTheme.colors.action,
+            )
+        }
     }
+}
+
+/** Shows the scroll-to-top action while scrolling past threshold and auto-hides after idle time. */
+@Composable
+fun rememberScrollToTopVisibility(
+    scrolledPastThreshold: Boolean,
+    isScrollInProgress: Boolean,
+    idleHideMillis: Long = 2500L,
+): Boolean {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(scrolledPastThreshold, isScrollInProgress) {
+        if (!scrolledPastThreshold) {
+            visible = false
+        } else if (isScrollInProgress) {
+            visible = true
+        } else if (visible) {
+            delay(idleHideMillis)
+            visible = false
+        }
+    }
+    return visible
 }

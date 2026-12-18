@@ -26,7 +26,7 @@ class RootProfileComponentBase(
     private val onSignedOut: () -> Unit = {},
 ) : ComponentContext by componentContext, RootProfileComponent {
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 
@@ -37,6 +37,10 @@ class RootProfileComponentBase(
 
     override fun popBackStack() {
         navigation.pop()
+    }
+
+    override fun onTabHidden() {
+        (childStack.value.active.instance as? RootProfileComponent.Child.UnAuthProfile)?.component?.onTabHidden()
     }
 
     override val childStack =

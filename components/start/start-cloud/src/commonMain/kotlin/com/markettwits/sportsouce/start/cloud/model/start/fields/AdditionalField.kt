@@ -1,7 +1,15 @@
 package com.markettwits.sportsouce.start.cloud.model.start.fields
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 @Serializable
 data class AdditionalField(
@@ -37,4 +45,25 @@ data class AdditionalField(
     val uuid: String,
     @SerialName("description")
     val description: String? = null,
-)
+    @SerialName("images")
+    @Serializable(with = AdditionalFieldImagesSerializer::class)
+    val images: List<Image> = emptyList(),
+) {
+    @Serializable
+    data class Image(val fullPath: String)
+}
+
+private object AdditionalFieldImagesSerializer : KSerializer<List<AdditionalField.Image>> by additionalFieldImages {
+    override fun deserialize(decoder: Decoder): List<AdditionalField.Image> {
+        if (decoder !is JsonDecoder) return additionalFieldImages.deserialize(decoder)
+
+        // The distances endpoint serializes file IDs as a string. Only start details provide URLs.
+        val images = decoder.decodeJsonElement() as? JsonArray ?: return emptyList()
+        return images.mapNotNull { image ->
+            val path = (image as? JsonObject)?.get("fullPath") as? JsonPrimitive
+            path?.contentOrNull?.let { AdditionalField.Image(it) }
+        }
+    }
+}
+
+private val additionalFieldImages = ListSerializer(AdditionalField.Image.serializer())

@@ -12,7 +12,6 @@ import com.markettwits.core_ui.items.image.social_networks.IconTelegram
 import com.markettwits.core_ui.items.image.social_networks.IconVk
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
-import com.markettwits.core_ui.items.theme.SportSouceColor
 import com.markettwits.sportsouce.review.review.presentation.components.review_menu.ReviewMenuButton
 import com.markettwits.sportsouce.review.review.presentation.components.review_menu.reviewMenuShape
 
@@ -30,8 +29,8 @@ fun SocialNetwork(
             modifier = Modifier.weight(1f),
             title = "Мы ВКонтакте",
             icon = IconVk,
-            accentColor = SportSouceColor.VkIcon,
-            backgroundColor = SportSouceColor.VkIcon.copy(alpha = 0.08f).compositeOver(SauceTheme.colors.surface),
+            accentColor = SauceTheme.colors.vkBrand,
+            backgroundColor = SauceTheme.colors.vkBrand.copy(alpha = 0.08f).compositeOver(SauceTheme.colors.surface),
             shape = reviewMenuShape(0, 2),
             onClick = onClickVk,
         )
@@ -39,8 +38,8 @@ fun SocialNetwork(
             modifier = Modifier.weight(1f),
             title = "Мы в Telegram",
             icon = IconTelegram,
-            accentColor = SportSouceColor.TelegramIcon,
-            backgroundColor = SportSouceColor.TelegramIcon.copy(alpha = 0.08f).compositeOver(SauceTheme.colors.surface),
+            accentColor = SauceTheme.colors.telegramBrand,
+            backgroundColor = SauceTheme.colors.telegramBrand.copy(alpha = 0.08f).compositeOver(SauceTheme.colors.surface),
             shape = reviewMenuShape(1, 2),
             onClick = onClickTelegram,
         )

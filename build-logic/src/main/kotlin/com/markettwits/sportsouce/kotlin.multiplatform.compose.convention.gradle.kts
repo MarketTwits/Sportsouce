@@ -9,6 +9,15 @@ plugins {
     id("kotlin.multiplatform.convention")
 }
 
+// Compose 1.13 copies rather than syncs Android assets. On input changes, rebuild just
+// this task's generated Compose tree so deleted files cannot leak into subsequent APKs.
+tasks.matching { it.name == "copyAndroidMainComposeResourcesToAndroidAssets" }.configureEach {
+    doFirst {
+        val generated = outputs.files.singleFile.resolve("composeResources")
+        check(generated.deleteRecursively()) { "Could not clear generated Compose assets at $generated" }
+    }
+}
+
 kotlin {
     android {
         androidResources {
@@ -16,18 +25,12 @@ kotlin {
         }
     }
     sourceSets {
-        androidMain.dependencies {
-            implementation(libs.compose.ui.tooling.preview)
-        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
-            implementation(libs.compose.components.ui.tooling.preview)
-        }
-        jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.ui.tooling.preview)
         }
     }
 }

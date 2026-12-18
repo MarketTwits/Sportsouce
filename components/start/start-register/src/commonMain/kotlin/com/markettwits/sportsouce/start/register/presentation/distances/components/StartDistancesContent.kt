@@ -1,16 +1,13 @@
 package com.markettwits.sportsouce.start.register.presentation.distances.components
 
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -36,7 +33,6 @@ import com.markettwits.core_ui.items.components.topbar.TopBarBase
 import com.markettwits.core_ui.items.extensions.formatPrice
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Distance
 import com.markettwits.sportsouce.start.cloud.model.start.fields.DistinctDistance
@@ -93,7 +89,7 @@ private fun InfoCard() {
 
     var isShowMessage by rememberSaveable { mutableStateOf(true) }
 
-    AnimatedVisibility(isShowMessage) {
+    SauceExpansion(isShowMessage) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
@@ -115,7 +111,7 @@ private fun InfoCard() {
                     isShowMessage = false
                 }) {
                     Icon(
-                        Icons.Default.Close,
+                        SauceIcons.Close,
                         contentDescription = "Скрыть подсказку",
                         tint = SauceTheme.colors.textSecondary
                     )
@@ -171,6 +167,10 @@ private fun DistanceItem(
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                         color = SauceTheme.colors.textPrimary)
+                    item.description?.trim()?.takeIf { it.isNotEmpty() && !title.contains(it, ignoreCase = true) }?.let {
+                        Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
+                            color = SauceTheme.colors.textSecondary)
+                    }
                     if (item.stages.size > 1) Text("Этапов: ${item.stages.size}", Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall, color = SauceTheme.colors.textSecondary)
                 }
@@ -189,9 +189,8 @@ private fun DistanceItem(
                             Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                             color = if (enabled) SauceTheme.colors.textPrimary else SauceTheme.colors.textMuted)
                     }
-                    SauceButton(
-                        title = if (enabled) "Выбрать" else availability.label,
-                        enabled = enabled,
+                    if (enabled) SauceButton(
+                        title = "Выбрать",
                         fillWidth = false,
                         onClick = onClick,
                     )
@@ -219,11 +218,11 @@ private fun DistanceItem(
                         modifier = Modifier.weight(1f),
                         text = if (isExpanded) "Скрыть детали" else "Показать детали",
                         fontSize = 14.sp,
-                        fontFamily = FontNunito.medium(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = SauceTheme.colors.action
                     )
                     Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
+                        imageVector = SauceIcons.Expand,
                         contentDescription = null,
                         tint = SauceTheme.colors.action,
                         modifier = Modifier
@@ -233,13 +232,7 @@ private fun DistanceItem(
                 }
 
                 // Expandable additional info section
-                AnimatedVisibility(
-                    visible = isExpanded,
-                    enter = fadeIn(animationSpec = tween(300)) +
-                            expandVertically(animationSpec = tween(300)),
-                    exit = fadeOut(animationSpec = tween(300)) +
-                            shrinkVertically(animationSpec = tween(300))
-                ) {
+                SauceExpansion(isExpanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -254,13 +247,13 @@ private fun DistanceItem(
                             ) {
                                 Text(
                                     text = "Описание",
-                                    fontFamily = FontNunito.bold(),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                                     fontSize = 12.sp,
                                     color = SauceTheme.colors.textSecondary
                                 )
                                 HtmlText(
                                     text = item.detailedDescription.orEmpty(),
-                                    fontFamily = FontNunito.regular(),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     fontSize = 13.sp,
                                     color = SauceTheme.colors.textPrimary
                                 )
@@ -331,19 +324,19 @@ private fun DistanceFileCard(
             ) {
                 Text(
                     text = title,
-                    fontFamily = FontNunito.semiBoldBold(),
+                    style = MaterialTheme.typography.labelMedium,
                     fontSize = 12.sp,
                     color = SauceTheme.colors.textSecondary
                 )
                 Text(
                     text = fileName,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontSize = 13.sp,
                     color = SauceTheme.colors.textPrimary
                 )
             }
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = SauceIcons.Expand,
                 contentDescription = null,
                 tint = SauceTheme.colors.action,
                 modifier = Modifier

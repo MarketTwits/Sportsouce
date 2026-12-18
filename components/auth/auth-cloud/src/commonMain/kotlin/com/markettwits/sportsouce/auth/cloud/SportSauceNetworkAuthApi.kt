@@ -43,7 +43,9 @@ class SportSauceNetworkAuthApi(
             contentType(ContentType.Application.Json)
             setBody(mapOf("email" to email))
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось отправить письмо")
+        return json.decodeFromJsonElement(payload)
     }
 
     suspend fun register(signUpRequest: SignUpRequest): SignUpResponse {
@@ -51,7 +53,9 @@ class SportSauceNetworkAuthApi(
             contentType(ContentType.Application.Json)
             setBody(signUpRequest)
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось создать аккаунт")
+        return json.decodeFromJsonElement(payload)
     }
 
     suspend fun signIn(signInRequest: SignInRequest): SignInResponseSuccess {

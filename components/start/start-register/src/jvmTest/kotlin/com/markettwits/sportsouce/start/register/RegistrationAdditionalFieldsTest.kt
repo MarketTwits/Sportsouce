@@ -14,6 +14,12 @@ import com.markettwits.sportsouce.start.register.presentation.registration.commo
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.visibleAdditionalFieldAnswers
 import com.markettwits.sportsouce.start.register.presentation.registration.distance.component.StartDistanceFeature
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.StartRegistrationStagePage
+import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.models.StartRegistrationInfo
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.StartRegistrationPageStore
+import com.markettwits.sportsouce.start.register.presentation.registration.registration.store.hasRegistrationChanges
+import com.markettwits.sportsouce.start.register.presentation.registration.distance.components.fields.registrationTitle
+import com.markettwits.sportsouce.start.register.presentation.registration.pay.components.price.singlePaidOption
+import com.markettwits.sportsouce.start.register.domain.ageLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -22,26 +28,52 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+private val fieldJson = Json { explicitNulls = false }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistrationAdditionalFieldsTest {
     private val timeMapper = BaseTimeMapper()
-    private val fields = Json { explicitNulls = false }.decodeFromString<List<AdditionalField>>(
+    private val merchPhoto = "https://cdn.sportsauce.ru/live/merch.png"
+    private val fields = fieldJson.decodeFromString<List<AdditionalField>>(
         """[
            {"id":284,"uuid":"plan","name":"План на гонку","type":"Текст","description":"Пример: 24 круга или 100 км",
             "is_optional":false,"is_public":false,"options":[]},
            {"id":285,"uuid":"merch","name":"Мерч стартового пакета","type":"Синглселект",
             "description":"На фото показан пример мерча 2026 года","is_optional":false,"is_public":false,
+            "images":[{"id":13813,"fullPath":"$merchPhoto","extension":"png"}],
             "options":[{"id":372,"uuid":"tank","title":"Майка танк"},{"id":373,"uuid":"shirt","title":"Футболка"}],
             "dependent_fields":[{"id":286,"uuid":"size","name":"Размер","type":"Синглселект","parent_id":285,
               "is_optional":false,"is_public":false,"options":[{"id":377,"title":"M"}]}]}
         ]""",
     )
+
+    @Test
+    fun registrationUsesImageUrlsFromStartDetailsAndAcceptsDistanceImageIds() {
+        val merch = fields.last()
+        val encoded = fieldJson.encodeToJsonElement(merch).jsonObject
+        val restored = fieldJson.decodeFromJsonElement<AdditionalField>(encoded)
+        val distance = distance(distanceFields = listOf(restored), stageFields = listOf(restored))
+        assertEquals(listOf(merchPhoto), distance.answers.single().field.imageUrls)
+        assertEquals(listOf(merchPhoto), distance.stages.single().stage.additionalFields.single().field.imageUrls)
+
+        for (images in listOf("\"[13813]\"", "[13813]", "null", "[{\"fullPath\":\"\"}]")) {
+            val payload = JsonObject(encoded + ("images" to fieldJson.parseToJsonElement(images)))
+            val field = fieldJson.decodeFromJsonElement<AdditionalField>(payload)
+            val answer = distance(distanceFields = listOf(field)).answers.single().field
+            assertEquals(emptyList(), answer.imageUrls)
+            assertEquals(merch.options, answer.options)
+        }
+    }
 
     @Test
     fun merchSelectionRequiresSizeAndIncludesItInPriceAndRegistrationRequests() = runTest {
@@ -62,11 +94,22 @@ class RegistrationAdditionalFieldsTest {
             feature.onClickGoNext { completed = it }
             assertNull(completed)
 
+            assertEquals(286, feature.state.value.missingFields.single().fieldId)
             val size = visible.last()
             feature.onChangeAnswer(size.copy(answer = size.answer.copy(singleSelect = 377)), isDistanceAnswer = true)
             runCurrent()
             feature.onClickGoNext { completed = it }
+            assertTrue(feature.state.value.missingFields.isEmpty())
             val updatedDistance = assertNotNull(completed).distance
+            val priceOptions = merch.field.options.map { if (it.id == 372) it.copy(price = 50000) else it }
+            assertEquals("Майка танк (+500 ₽)", priceOptions.first().registrationTitle(priceOptions))
+            assertEquals("Футболка · Включено", priceOptions.last().registrationTitle(priceOptions))
+            val paid = updatedDistance.copy(answers = updatedDistance.answers.map {
+                if (it.field.id == 285) it.copy(field = it.field.copy(options = priceOptions)) else it
+            })
+            assertEquals("Майка танк · M", listOf(paid).singlePaidOption(50000))
+            assertNull(listOf(paid).singlePaidOption(20000))
+            assertNull(listOf(paid, paid).singlePaidOption(100000))
             for (withoutPayment in listOf(null, false)) {
                 val answers = outgoingAnswers(updatedDistance, withoutPayment)
                 assertEquals(listOf(284, 285, 286), answers.map { it.additionalFieldId })
@@ -143,6 +186,37 @@ class RegistrationAdditionalFieldsTest {
     }
 
     private fun List<StartRegistrationStatementAnswer>.visibleIds() = visibleAdditionalFieldAnswers().map { it.field.id }
+
+    @Test
+    fun onlyDraftEditsRequireExitConfirmation() {
+        val original = distance(distanceFields = fields)
+        val first = page(original)
+        val state = StartRegistrationPageStore.State(
+            stages = listOf(first),
+            registrationInfo = StartRegistrationInfo(1, "Старт", paymentType = "", isPaymentDisabled = false, regType = StartRegType.Default),
+            initialDistances = listOf(original),
+        )
+        assertTrue(!state.hasRegistrationChanges(first.copy(validationAttemptTick = 1)))
+        val edited = first.copy(distance = original.copy(answers = original.answers.map {
+            if (it.field.id == 284) it.copy(answer = it.answer.copy(string = "24")) else it
+        }))
+        assertTrue(state.hasRegistrationChanges(edited))
+        val cleared = first.copy(distance = original.copy(answers = original.answers.map {
+            if (it.field.id == 284) it.copy(answer = it.answer.copy(string = "")) else it
+        }))
+        assertTrue(!state.hasRegistrationChanges(cleared))
+        assertTrue(state.copy(stages = listOf(edited)).hasRegistrationChanges(null))
+        assertTrue(!state.copy(stages = listOf(edited)).hasRegistrationChanges(first))
+        val runner = original.stages.single()
+        val updated = runner.copy(statement = runner.statement.copy(name = "Денис"))
+        assertTrue(state.hasRegistrationChanges(first.copy(distance = original.copy(stages = listOf(updated)))))
+    }
+
+    @Test
+    fun ageUsesRussianPluralRules() {
+        assertEquals(listOf("1 год", "11 лет", "14 лет", "21 год", "22 года", "25 лет", "111 лет"),
+            listOf(1, 11, 14, 21, 22, 25, 111).map(::ageLabel))
+    }
 
     private fun outgoingAnswers(distance: StartRegistrationDistance, withoutPayment: Boolean? = null) =
         StartRegisterPriceMapper(timeMapper).mapPrice(null, 329, "", StartRegType.Default, withoutPayment, listOf(distance))

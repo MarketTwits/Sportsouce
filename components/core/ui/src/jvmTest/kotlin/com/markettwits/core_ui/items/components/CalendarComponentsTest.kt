@@ -131,8 +131,8 @@ class CalendarComponentsTest {
             scene.tap(toggle)
             settle(scene)
             fun enter(text: String) {
-                scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
-                    .config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+                assertEquals(true, scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
+                    .config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text)))
                 settle(scene)
             }
             enter("31022024")
@@ -142,6 +142,31 @@ class CalendarComponentsTest {
             assertTrue(!scene.button("ОК").config.contains(SemanticsProperties.Disabled))
             scene.tap(scene.button("ОК"))
             assertEquals("29.02.2024", result)
+        }
+    }
+
+    @Test
+    fun birthdayInputRejectsFutureDatesEvenWithinTheAllowedYearRange() {
+        ImageComposeScene(width = 440, height = 800) {
+            TestTheme(false) {
+                CalendarTextFiled(
+                    textFiled = { OutlinedTextFieldBase(it, "Дата", "", isEnabled = false, onValueChange = {}) },
+                    yearRange = 1925..2099,
+                    allowFutureDates = false,
+                    onValueChanged = { error("Future date was accepted") },
+                )
+            }
+        }.use { scene ->
+            settle(scene)
+            scene.open()
+            scene.tap(scene.nodes().first { it.config.contains(SemanticsActions.OnClick) &&
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Ввести дату") == true })
+            settle(scene)
+            val input = scene.nodes().first { it.config.contains(SemanticsActions.SetText) }
+            assertEquals(true, input.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("31122099")))
+            settle(scene)
+            assertTrue(scene.button("ОК").config.contains(SemanticsProperties.Disabled))
+            assertTrue(scene.nodes().any { "Дата не может быть в будущем" in it.texts() })
         }
     }
 

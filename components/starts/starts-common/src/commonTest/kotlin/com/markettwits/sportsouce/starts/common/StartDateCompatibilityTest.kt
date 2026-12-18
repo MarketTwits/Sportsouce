@@ -56,6 +56,24 @@ class StartDateCompatibilityTest {
         assertNull(start.dateRange)
     }
 
+    @Test fun shortDescriptionIsOptionalAndIndependentOfTheFullDescription() {
+        val fullDescription = "Подробная информация о старте."
+        val fields = json.parseToJsonElement(payload).jsonObject + ("description" to JsonPrimitive(fullDescription))
+        val start = map(JsonObject(fields + ("short_description" to JsonPrimitive("<p>Короткий анонс.</p>"))))
+        assertEquals("<p>Короткий анонс.</p>", start.shortDescription)
+        assertEquals(fullDescription, start.description)
+        assertEquals(start, json.decodeFromString<StartsListItem>(json.encodeToString(start)))
+
+        assertNull(map(JsonObject(fields)).shortDescription)
+        for (missing in listOf(JsonNull, JsonPrimitive("  "))) {
+            assertNull(map(JsonObject(fields + ("short_description" to missing))).shortDescription)
+        }
+        val oldCache = JsonObject(json.encodeToJsonElement(start).jsonObject - "shortDescription")
+        val restored = json.decodeFromJsonElement<StartsListItem>(oldCache)
+        assertNull(restored.shortDescription)
+        assertEquals(fullDescription, restored.description)
+    }
+
     @Test fun optionalEndDateAndOldCachedCardsRemainReadable() {
         val fields = json.parseToJsonElement(payload).jsonObject
         for (end in listOf(null, JsonNull, JsonPrimitive(""), JsonPrimitive("2026-10-17"), JsonPrimitive("invalid"))) {

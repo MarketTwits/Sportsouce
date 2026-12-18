@@ -1,34 +1,41 @@
 package com.markettwits.sportsouce.news.news_list.components
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.cash.paging.LoadStateError
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.compose.LazyPagingItems
-import com.markettwits.core.errors.api.throwable.mapToSauceError
-import com.markettwits.core.errors.api.throwable.mapToString
-import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.composable.rememberSauceError
 import com.markettwits.core_ui.items.components.checkbox.FilterChipBase
+import com.markettwits.core_ui.items.components.filter.SauceFilterSheet
+import com.markettwits.core_ui.items.components.list.SauceEmptyIllustration
+import com.markettwits.core_ui.items.components.list.SauceEmptyState
+import com.markettwits.core_ui.items.components.list.SauceStateAction
+import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll as verticalScroll
+import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.news.common.model.NewsHashtag
 
 @Composable
@@ -60,150 +67,114 @@ fun NewsHashtagsBottomSheet(
         }
     }
 
-    DefaultModalBottomSheet(
-        onDismissRequest = dismissSheet
+    SauceFilterSheet(
+        onDismissRequest = dismissSheet,
+        title = "Хештеги",
+        onReset = onClearAll,
+        resetEnabled = selectedHashtagId != null,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Хештеги",
-                color = MaterialTheme.colorScheme.tertiary,
-                fontFamily = FontNunito.bold(),
-                fontSize = 18.sp
-            )
-            if (selectedHashtagId != null) {
-                TextButton(onClick = onClearAll) {
-                    Text(
-                        text = "Сбросить",
-                        color = MaterialTheme.colorScheme.outline,
-                        fontFamily = FontNunito.regular(),
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
         OutlinedTextFieldBase(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             label = "Поиск хештега",
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null
+                    imageVector = SauceIcons.Search,
+                    contentDescription = null,
                 )
             },
             value = searchQuery,
             onValueChange = { searchQuery = it },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    keyboardController?.hide()
-                    focusManager.clearFocus(force = true)
-                },
-                onDone = {
-                    keyboardController?.hide()
-                    focusManager.clearFocus(force = true)
-                }
-            ),
+            onKeyboardAction = {
+                keyboardController?.hide()
+                focusManager.clearFocus(force = true)
+            },
         )
 
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 480.dp)
+                .heightIn(max = 420.dp),
         ) {
             val scrollState = rememberScrollState()
             LaunchedEffect(scrollState.value, scrollState.maxValue, hashtags.itemCount, normalizedQuery) {
                 if (
-                    normalizedQuery.isBlank()
-                    && hashtags.itemCount > 0
-                    && scrollState.maxValue > 0
-                    && scrollState.value >= scrollState.maxValue - 120
+                    normalizedQuery.isBlank() &&
+                    hashtags.itemCount > 0 &&
+                    scrollState.maxValue > 0 &&
+                    scrollState.value >= scrollState.maxValue - 120
                 ) {
                     hashtags[hashtags.itemCount - 1]
                 }
             }
 
-            when (val refreshState = hashtags.loadState.refresh) {
-                is LoadStateError -> {
-                    Column(
+            val refreshState = hashtags.loadState.refresh
+            when {
+                refreshState is LoadState.Error -> {
+                    refreshState.error.rememberSauceError().SauceErrorNotice(
+                        title = "Не удалось загрузить хештеги",
+                        onClickRetry = { hashtags.refresh() },
+                        compact = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = refreshState
-                                .error
-                                .mapToSauceError()
-                                .mapToString(),
-                            color = MaterialTheme.colorScheme.error,
-                            fontFamily = FontNunito.medium(),
-                            fontSize = 14.sp
-                        )
-                        TextButton(
-                            modifier = Modifier,
-                            onClick = { hashtags.refresh() }
-                        ) {
-                            Text(
-                                text = "Повторить",
-                                color = MaterialTheme.colorScheme.tertiary,
-                                fontFamily = FontNunito.bold(),
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
+                            .padding(vertical = SauceSpacing.small),
+                    )
                 }
 
-                is LoadStateLoading -> {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                refreshState is LoadState.Loading && hashtags.itemCount == 0 -> {
+                    SauceSkeletonGroup(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentDescription = "Загрузка хештегов",
+                        reserveSpace = true,
                     ) {
-                        repeat(12) { index ->
-                            NewsHashtagShimmerItem(
-                                modifier = Modifier.width(shimmerChipWidths[index % shimmerChipWidths.size])
-                            )
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = SauceSpacing.small),
+                            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                        ) {
+                            repeat(12) { index ->
+                                NewsHashtagShimmerItem(
+                                    modifier = Modifier.width(shimmerChipWidths[index % shimmerChipWidths.size]),
+                                )
+                            }
                         }
                     }
                 }
 
                 else -> {
                     if (hashtags.itemCount == 0) {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            text = "Хештеги не найдены",
-                            color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.regular(),
-                            fontSize = 14.sp
+                        SauceEmptyState(
+                            title = "Хештеги не найдены",
+                            description = "Попробуйте обновить список немного позже.",
+                            illustration = SauceEmptyIllustration.Search,
+                            primaryAction = SauceStateAction(
+                                label = "Повторить",
+                                onClick = { hashtags.refresh() },
+                            ),
+                            compact = true,
                         )
                     } else if (visibleHashtags.isEmpty()) {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            text = "По запросу ничего не найдено",
-                            color = MaterialTheme.colorScheme.outline,
-                            fontFamily = FontNunito.regular(),
-                            fontSize = 14.sp
+                        SauceEmptyState(
+                            title = "По запросу ничего не найдено",
+                            description = "Измените поисковый запрос или очистите строку поиска.",
+                            illustration = SauceEmptyIllustration.Search,
+                            primaryAction = SauceStateAction(
+                                label = "Очистить поиск",
+                                onClick = { searchQuery = "" },
+                            ),
+                            compact = true,
                         )
                     } else {
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .verticalScroll(scrollState)
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(vertical = SauceSpacing.small),
+                            horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                            verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                         ) {
                             visibleHashtags.forEach { hashtag ->
                                 FilterChipBase(
@@ -214,39 +185,17 @@ fun NewsHashtagsBottomSheet(
                                         onToggleHashtag(hashtag)
                                         dismissSheet()
                                     },
-                                    label = hashtag.name
+                                    label = hashtag.name,
                                 )
-                            }
-                            if (hashtags.loadState.append is LoadStateLoading && normalizedQuery.isBlank()) {
-                                repeat(4) { index ->
-                                    NewsHashtagShimmerItem(
-                                        modifier = Modifier.width(shimmerChipWidths[index % shimmerChipWidths.size])
-                                    )
-                                }
                             }
                             val appendState = hashtags.loadState.append
-                            if (appendState is LoadStateError && normalizedQuery.isBlank()) {
-                                Text(
-                                    text = "Ошибка загрузки",
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontFamily = FontNunito.medium(),
-                                    fontSize = 14.sp
-                                )
-                                Row(
+                            if (appendState is LoadState.Error && normalizedQuery.isBlank()) {
+                                appendState.error.rememberSauceError().SauceErrorNotice(
+                                    title = "Ошибка загрузки хештегов",
+                                    onClickRetry = { hashtags.retry() },
+                                    compact = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    TextButton(
-                                        onClick = { hashtags.retry() },
-                                        modifier = Modifier.align(Alignment.CenterVertically),
-                                    ) {
-                                        Text(
-                                            text = "Повторить",
-                                            color = MaterialTheme.colorScheme.error,
-                                            fontFamily = FontNunito.medium(),
-                                            fontSize = 14.sp
-                                        )
-                                    }
-                                }
+                                )
                             }
                         }
                     }

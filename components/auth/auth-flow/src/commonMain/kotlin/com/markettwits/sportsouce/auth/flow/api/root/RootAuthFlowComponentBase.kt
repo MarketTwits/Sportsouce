@@ -4,6 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.*
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
+import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore
+import com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.store.SignUpStore
 import com.markettwits.ComponentKoinContext
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.di.forgotPasswordModule
 import com.markettwits.sportsouce.auth.flow.internal.forgot_password.presentation.component.ForgotPasswordComponentBase
@@ -22,10 +24,21 @@ class RootAuthFlowComponentBase(
     private val navigation = StackNavigation<RootAuthFlowComponent.Config>()
 
     override fun popBackStack() {
+        val active = childStack.value.active.instance
+        if (active is RootAuthFlowComponent.Child.SignUp) {
+            active.component.obtainEvent(SignUpStore.Intent.OnClickBack)
+        } else {
+            navigation.pop()
+        }
+    }
+
+    private fun returnToLogin(email: String?) {
+        val login = childStack.value.backStack.lastOrNull()?.instance as? RootAuthFlowComponent.Child.SignIn
+        if (email != null) login?.component?.obtainEvent(SignInStore.Intent.AccountCreated(email))
         navigation.pop()
     }
 
-    private val koinContext = instanceKeeper.getOrCreate {
+    private val koinContext = instanceKeeper.getOrCreate(ComponentKoinContext::class) {
         ComponentKoinContext()
     }
 
@@ -48,6 +61,7 @@ class RootAuthFlowComponentBase(
         when (config) {
             is RootAuthFlowComponent.Config.ForgotPassword -> RootAuthFlowComponent.Child.ForgotPassword(
                 ForgotPasswordComponentBase(
+                    initialEmail = config.email,
                     componentContext = componentContext,
                     storeFactory = scope.get(),
                     pop = navigation::pop
@@ -62,7 +76,7 @@ class RootAuthFlowComponentBase(
                     toProfile = { goProfile() },
                     toBack = { goBack() },
                     toForgotPassword = {
-                        navigation.pushNew(RootAuthFlowComponent.Config.ForgotPassword)
+                        navigation.pushNew(RootAuthFlowComponent.Config.ForgotPassword(it))
                     }
                 )
             )
@@ -74,7 +88,7 @@ class RootAuthFlowComponentBase(
                     registeredCredentialSaver = scope.get(),
                     pop = navigation::pop,
                     profile = { goProfile() },
-                    signIn = { navigation.replaceAll(RootAuthFlowComponent.Config.SignIn) }
+                    signIn = ::returnToLogin
                 )
             )
         }

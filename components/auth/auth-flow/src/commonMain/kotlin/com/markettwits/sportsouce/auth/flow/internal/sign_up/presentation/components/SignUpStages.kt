@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -16,7 +15,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.components.textField.PersonNameInput
+import com.markettwits.core_ui.items.components.textField.PersonFieldHints
 import com.markettwits.core_ui.items.components.textField.CalendarTextFiled
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
@@ -32,7 +36,7 @@ fun SignUpStages(
     signUpStage: SignUpStage,
     statement: SignUpStatement,
     focusManager: FocusManager,
-    onValueChanged: (SignUpStatement) -> Unit,
+    onValueChanged: ((SignUpStatement) -> SignUpStatement) -> Unit,
     onNextStage: () -> Unit = {},
     onRegister: () -> Unit = {},
     errors: SignUpFieldErrors = SignUpFieldErrors(),
@@ -64,6 +68,7 @@ fun SignUpStages(
                 OutlinePhoneTextFiled(
                     modifier = modifier.bringIntoViewRequester(fieldPositions[0]),
                     label = "Телефон",
+                    placeholder = PersonFieldHints.Phone,
                     value = statement.phone,
                     errorMessage = errors.phone,
                     isEnabled = enabled,
@@ -71,14 +76,15 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Phone,
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(onNext = { emailFocusRequester.requestFocus() }),
+                    onKeyboardAction = { emailFocusRequester.requestFocus() },
                 ) {
-                    onValueChanged(statement.copy(phone = it))
+                    onValueChanged { current -> current.copy(phone = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
                     modifier = modifier.focusRequester(emailFocusRequester).bringIntoViewRequester(fieldPositions[1]),
                     label = "Почта",
+                    placeholder = { Text(PersonFieldHints.Email) },
                     value = statement.email,
                     errorMessage = errors.email,
                     isEnabled = enabled,
@@ -86,14 +92,12 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onNextStage()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onNextStage()
+                    }
                 ) {
-                    onValueChanged(statement.copy(email = it))
+                    onValueChanged { current -> current.copy(email = it) }
                 }
             }
 
@@ -101,55 +105,55 @@ fun SignUpStages(
                 OutlinedTextFieldBase(
                     modifier = modifier.bringIntoViewRequester(fieldPositions[2]),
                     label = "Имя",
+                    inputTransformation = PersonNameInput,
+                    placeholder = { Text(PersonFieldHints.Name) },
                     value = statement.name,
                     errorMessage = errors.name,
                     isEnabled = enabled,
                     keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            surnameFocusRequester.requestFocus()
-                        }
-                    )
+                    onKeyboardAction = {
+                        surnameFocusRequester.requestFocus()
+                    }
                 ) {
-                    onValueChanged(statement.copy(name = it))
+                    onValueChanged { current -> current.copy(name = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
                     modifier = modifier.focusRequester(surnameFocusRequester).bringIntoViewRequester(fieldPositions[3]),
                     label = "Фамилия",
+                    inputTransformation = PersonNameInput,
+                    placeholder = { Text(PersonFieldHints.Surname) },
                     value = statement.surname,
                     errorMessage = errors.surname,
                     isEnabled = enabled,
                     keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onNextStage()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                    }
                 ) {
-                    onValueChanged(statement.copy(surname = it))
+                    onValueChanged { current -> current.copy(surname = it) }
                 }
 
                 val sexList = listOf("Мужской", "Женский")
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
 
                 DropDownSpinner(
                     itemList = sexList,
                     selectedItem = statement.sex,
                     enabled = enabled,
                     onItemSelected = { _, item ->
-                        onValueChanged(statement.copy(sex = item))
+                        onValueChanged { current -> current.copy(sex = item) }
                     },
                     textFiled = {
                         OutlinedTextFieldBase(
                             modifier = modifier.bringIntoViewRequester(fieldPositions[4]),
                             label = "Пол",
+                            placeholder = { Text(PersonFieldHints.Sex) },
                             value = statement.sex,
                             errorMessage = errors.sex,
                             isEnabled = false
@@ -157,22 +161,24 @@ fun SignUpStages(
                     }
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SauceSpacing.large))
 
                 CalendarTextFiled(
                     modifier = modifier,
+                    allowFutureDates = false,
                     enabled = enabled,
                     textFiled = {
                         OutlinedTextFieldBase(
                             modifier = it.bringIntoViewRequester(fieldPositions[5]),
                             label = "Дата рождения",
+                            placeholder = { Text(PersonFieldHints.Birthday) },
                             value = statement.birthday,
                             errorMessage = errors.birthday,
                             isEnabled = false
                         ) {}
                     },
                     onValueChanged = {
-                        onValueChanged(statement.copy(birthday = it))
+                        onValueChanged { current -> current.copy(birthday = it) }
                     }
                 )
             }
@@ -188,15 +194,16 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Next
                     ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            repeatPasswordFocusRequester.requestFocus()
-                        }
-                    )
+                    onKeyboardAction = { repeatPasswordFocusRequester.requestFocus() }
                 ) {
-                    onValueChanged(statement.copy(password = it))
+                    onValueChanged { current -> current.copy(password = it) }
                 }
-                Spacer(Modifier.height(10.dp))
+                if (errors.password == null) {
+                    Spacer(Modifier.height(SauceSpacing.extraSmall))
+                    Text("От 6 символов, без пробелов", style = MaterialTheme.typography.bodySmall,
+                        color = SauceTheme.colors.textSecondary)
+                }
+                Spacer(Modifier.height(SauceSpacing.large))
                 OutlinePasswordTextField(
                     modifier = modifier.focusRequester(repeatPasswordFocusRequester).bringIntoViewRequester(fieldPositions[7]),
                     label = "Подтвердите пароль",
@@ -207,14 +214,12 @@ fun SignUpStages(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            onRegister()
-                        }
-                    )
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onRegister()
+                    }
                 ) {
-                    onValueChanged(statement.copy(repeatPassword = it))
+                    onValueChanged { current -> current.copy(repeatPassword = it) }
                 }
             }
         }

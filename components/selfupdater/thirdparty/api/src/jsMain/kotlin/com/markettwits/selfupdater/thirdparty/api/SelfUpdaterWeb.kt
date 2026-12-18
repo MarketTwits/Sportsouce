@@ -13,6 +13,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.w3c.dom.HTMLScriptElement
 
+private val deploymentJson = Json { ignoreUnknownKeys = true }
+
 /** Announces a deployment; checking and returning to the tab never reload the page. */
 class SelfUpdaterWeb internal constructor(
     private val currentSequence: Long,
@@ -66,7 +68,7 @@ internal suspend fun fetchWebDeployment(): WebDeployment {
             check(response.ok) { "Web deployment metadata is unavailable" }
             val text = response.text().await()
             require(text.length <= 131_072) { "Web deployment metadata is too large" }
-            Json { ignoreUnknownKeys = true }.decodeFromString<WebDeployment>(text)
+            deploymentJson.decodeFromString<WebDeployment>(text)
         } ?: error("Web deployment check timed out")
     } finally {
         // Timeout and a hidden/closed tab must not leave a detached fetch in flight.

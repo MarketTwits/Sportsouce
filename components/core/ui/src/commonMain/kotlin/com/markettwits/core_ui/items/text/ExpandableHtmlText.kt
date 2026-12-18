@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
+import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Collapses the rendered document, never an arbitrary substring of its HTML markup. */
@@ -26,9 +27,9 @@ fun ExpandableHtmlText(
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
     val hasImages = remember(text) { extractImageUrlsFromHtml(normalizeHtml(text)).isNotEmpty() }
-    Column(modifier.animateContentSize()) {
+    Column(modifier) {
         HtmlText(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().animateContentSize(SauceMotion.resize()),
             text = text,
             color = SauceTheme.colors.textPrimary,
             style = style,

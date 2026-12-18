@@ -6,6 +6,8 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStore
 import com.markettwits.sportsouce.auth.flow.internal.sign_in.presentation.store.SignInStoreFactory
+import com.arkivanov.essenty.lifecycle.doOnDestroy
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,7 +19,7 @@ class SignInScreenComponent(
     private val storeFactory: SignInStoreFactory,
     private val toSignUp: () -> Unit,
     private val toProfile: () -> Unit,
-    private val toForgotPassword: () -> Unit,
+    private val toForgotPassword: (String) -> Unit,
     private val toBack: () -> Unit,
 ) : SignInScreen, ComponentContext by context {
 
@@ -39,10 +41,12 @@ class SignInScreenComponent(
     }
 
     override fun forgotPassword() {
-        toForgotPassword()
+        val current = state.value
+        if (!current.isLoading) toForgotPassword(current.emailOrPhone.trim().takeIf { '@' in it }.orEmpty())
     }
 
     init {
+        lifecycle.doOnDestroy { scope.cancel() }
         scope.launch {
             store.labels.collect {
                 when (it) {

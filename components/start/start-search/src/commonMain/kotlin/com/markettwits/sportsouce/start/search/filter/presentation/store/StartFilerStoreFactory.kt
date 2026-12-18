@@ -62,6 +62,8 @@ internal class StartFilerStoreFactory(
                     dispatch(Msg.ChangeFilter(state().filter.copy(fromDate = intent.date)))
                 is StartFilterStore.Intent.SetToDate ->
                     dispatch(Msg.ChangeFilter(state().filter.copy(toDate = intent.date)))
+                is StartFilterStore.Intent.SetPeriod ->
+                    dispatch(Msg.ChangeFilter(state().filter.copy(fromDate = intent.from, toDate = intent.to)))
                 StartFilterStore.Intent.Apply -> {
                     val current = state()
                     if (!current.isLoading && !current.loadFailed && !current.filter.hasInvalidPeriod) {
@@ -74,7 +76,7 @@ internal class StartFilerStoreFactory(
         }
 
         override fun executeAction(action: Unit) {
-            if (state().filter.item(Key.Organizer) == null)
+            if (state().filter.item(Key.Organizer)?.list.isNullOrEmpty())
                 launch()
         }
 
@@ -152,7 +154,7 @@ private val sortOptions = listOf<Pair<StartFilter.Sorted, String>>(
     StartFilter.Sorted.LastBefore to "Сначала поздние",
 )
 
-private fun StartFilterUi.sortSelection(): StartFilter.Sorted {
+fun StartFilterUi.sortSelection(): StartFilter.Sorted {
     return when (val value = item(Key.Sort)?.selected?.firstOrNull()) {
         "Сначала актуальные" -> StartFilter.Sorted.FirstBefore
         "Сначала прошедшие" -> StartFilter.Sorted.LastBefore

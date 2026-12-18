@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.test.Test
@@ -23,6 +25,29 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PhotoViewerBackdropTest {
+    @Test
+    fun withoutBlurTheAlbumCannotShowThroughTheOpenViewer() {
+        var time = System.nanoTime()
+        ImageComposeScene(width = 160, height = 80) {
+            SauceTheme(darkTheme = true) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    val haze = rememberHazeState()
+                    Box(Modifier.fillMaxSize()) {
+                        Canvas(Modifier.fillMaxSize().hazeSource(haze)) {
+                            drawRect(Color.Black)
+                            drawRect(Color.White, size = Size(size.width / 2f, size.height))
+                        }
+                        PhotoViewerBackdropLayer(haze, 1f, Modifier.matchParentSize())
+                    }
+                }
+            }
+        }.use { scene ->
+            repeat(8) { time += 40_000_000; scene.render(time).close() }
+            val pixels = scene.render(time + 1).use { it.toComposeImageBitmap().toPixelMap() }
+            assertEquals(pixels[20, 40], pixels[140, 40], "Album details must be hidden without blur")
+        }
+    }
+
     @Test
     fun glassPreservesAlbumColorsWhileBlurringDetailsAndKeepingForegroundSharp() {
         var progress by mutableFloatStateOf(0f)

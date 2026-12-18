@@ -22,3 +22,22 @@ suspend fun SnackbarHostState.showSauceSnackbar(
     tone = if (event.success) SauceSnackbarTone.Success else SauceSnackbarTone.Error,
     duration = duration,
 )
+
+suspend fun SnackbarHostState.showUndoSnackbar(
+    message: String,
+    undoLabel: String = "Отменить",
+    duration: SnackbarDuration = SnackbarDuration.Short,
+    onUndo: () -> Unit,
+): SnackbarResult {
+    currentSnackbarData?.dismiss()
+    val result = showSauceSnackbar(
+        message = message,
+        tone = SauceSnackbarTone.Neutral,
+        duration = duration,
+        actionLabel = undoLabel,
+    )
+    if (result == SnackbarResult.ActionPerformed) {
+        onUndo()
+    }
+    return result
+}

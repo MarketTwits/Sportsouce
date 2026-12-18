@@ -17,7 +17,7 @@ class StartDistanceComponentBase(
     private val onGoNext: (StartRegistrationStagePage) -> Unit,
 ) : StartDistanceComponent, ComponentContext by componentContext {
 
-    private val feature = instanceKeeper.getOrCreate {
+    private val feature = instanceKeeper.getOrCreate(StartDistanceFeature::class) {
         StartDistanceFeature(
             innerState = innerState,
             onMessage = onMessage

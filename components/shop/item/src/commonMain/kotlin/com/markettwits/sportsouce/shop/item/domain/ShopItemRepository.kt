@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.item.domain
 
-import app.cash.paging.PagingData
+import androidx.paging.PagingData
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
 import com.markettwits.sportsouce.shop.item.domain.models.ShopExtraOptions
 import kotlinx.coroutines.flow.Flow

@@ -1,18 +1,14 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.filled.DownhillSkiing
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Pool
-import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.markettwits.core_ui.items.theme.SportSouceColor
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
 
+@Composable
 fun startKindOfSportsColor(kindOfSports: StartsListItem.KindOfSport): Color {
     return when (kindOfSports.name.lowercase()) {
         "велоспорт" -> Color(0xFFBA1EE5)
@@ -20,19 +16,38 @@ fun startKindOfSportsColor(kindOfSports: StartsListItem.KindOfSport): Color {
         "плавание" -> Color(0xFF00ACC1)
         "бег" -> Color(0xFF43A047)
         "гонка с препятствиями" -> Color(0xFFF4511E)
-        "лыжные гонки" -> SportSouceColor.SportSouceLighBlue
+        "лыжные гонки" -> SauceTheme.colors.action
         else -> Color.Gray
     }
 }
 
-fun startKindOfSportsIcon(kindOfSports: StartsListItem.KindOfSport): ImageVector {
-    return when (kindOfSports.name.lowercase()) {
-        "велоспорт" -> Icons.AutoMirrored.Filled.DirectionsBike
-        "триатлон" -> Icons.Default.Flag
-        "плавание" -> Icons.Default.Pool
-        "бег" -> Icons.AutoMirrored.Filled.DirectionsRun
-        "гонка с препятствиями" -> Icons.Default.Terrain
-        "лыжные гонки" -> Icons.Default.DownhillSkiing
-        else -> Icons.Default.Flag
+fun startKindOfSportsIcon(kindOfSports: StartsListItem.KindOfSport): ImageVector =
+    startSportIcon(kindOfSports.id, kindOfSports.name)
+
+// Archive records may lack a current discipline ID. Keep the display name for that fallback.
+fun startSportIcon(id: Int, name: String): ImageVector {
+    val sportId = if (id in knownSports) id else legacySports[name.trim().lowercase()]
+    return when (sportId) {
+        2 -> SauceIcons.CrossCountrySkiing
+        7 -> SauceIcons.ObstacleRace
+        9 -> SauceIcons.Running
+        14 -> SauceIcons.Swimming
+        15 -> SauceIcons.Triathlon
+        16 -> SauceIcons.Cycling
+        17 -> SauceIcons.Strength
+        18 -> SauceIcons.KidsGroup
+        else -> SauceIcons.OtherSport
     }
 }
+
+private val legacySports = mapOf(
+    "лыжные гонки" to 2,
+    "гонка с препятствиями" to 7,
+    "бег" to 9,
+    "плавание" to 14,
+    "триатлон" to 15,
+    "велоспорт" to 16,
+    "функциональный тренинг" to 17,
+    "детская группа" to 18,
+)
+private val knownSports = legacySports.values.toSet()

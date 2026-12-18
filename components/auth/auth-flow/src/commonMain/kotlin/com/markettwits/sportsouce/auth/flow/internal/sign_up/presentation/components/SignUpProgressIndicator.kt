@@ -1,104 +1,54 @@
 package com.markettwits.sportsouce.auth.flow.internal.sign_up.presentation.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.markettwits.core_ui.items.theme.FontNunito
+import androidx.compose.ui.semantics.*
+import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.auth.flow.internal.sign_up.domain.model.SignUpStage
 
 @Composable
-fun SignUpProgressIndicator(
-    modifier: Modifier = Modifier,
-    currentStage: SignUpStage,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Stage 1
-        StageIndicator(
-            stageNumber = 1,
-            isActive = currentStage.index >= 1,
-            isCompleted = currentStage.index > 1
-        )
-
-        // Connector line
-        ConnectorLine(isCompleted = currentStage.index > 1)
-
-        // Stage 2
-        StageIndicator(
-            stageNumber = 2,
-            isActive = currentStage.index >= 2,
-            isCompleted = currentStage.index > 2
-        )
-
-        // Connector line
-        ConnectorLine(isCompleted = currentStage.index > 2)
-
-        // Stage 3
-        StageIndicator(
-            stageNumber = 3,
-            isActive = currentStage.index >= 3,
-            isCompleted = false // Last stage is never "completed"
-        )
+internal fun SignUpProgressIndicator(currentStage: SignUpStage) {
+    val colors = SauceTheme.colors
+    val title = when (currentStage) {
+        SignUpStage.FIRST -> "Контакты"
+        SignUpStage.SECOND -> "О себе"
+        SignUpStage.THIRD -> "Пароль"
     }
-}
-
-@Composable
-private fun StageIndicator(
-    stageNumber: Int,
-    isActive: Boolean,
-    isCompleted: Boolean,
-) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(
-                color = when {
-                    isCompleted -> MaterialTheme.colorScheme.tertiary
-                    isActive -> MaterialTheme.colorScheme.tertiary
-                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                }
-            ),
-        contentAlignment = Alignment.Center
+    val step = currentStage.index
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            heading()
+            contentDescription = "$title. Шаг $step из 3"
+            liveRegion = LiveRegionMode.Polite
+        },
+        verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium),
     ) {
-        Text(
-            text = stageNumber.toString(),
-            fontFamily = FontNunito.bold(),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = when {
-                isCompleted || isActive -> MaterialTheme.colorScheme.onTertiary
-                else -> MaterialTheme.colorScheme.outline
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = colors.textPrimary, style = MaterialTheme.typography.headlineSmall)
+            Text("$step из 3", color = colors.action, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.background(colors.actionSoft, SauceShapes.button)
+                    .padding(horizontal = SauceSpacing.medium, vertical = SauceSpacing.extraSmall))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+            SignUpStage.entries.forEach { stage ->
+                val progress by animateFloatAsState(
+                    if (stage.index <= step) 1f else 0f, SauceMotion.resize(), label = "stepFill",
+                )
+                val color by animateColorAsState(
+                    if (stage.index < step) colors.action.copy(alpha = .50f) else colors.action,
+                    SauceMotion.feedback(), label = "stepColor",
+                )
+                Box(Modifier.weight(1f).height(SauceSpacing.extraSmall).clip(SauceShapes.button).background(colors.border)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(color, SauceShapes.button))
+                }
             }
-        )
+        }
     }
-}
-
-@Composable
-private fun ConnectorLine(
-    isCompleted: Boolean,
-) {
-    Box(
-        modifier = Modifier
-            .size(width = 40.dp, height = 2.dp)
-            .background(
-                color = if (isCompleted) {
-                    MaterialTheme.colorScheme.tertiary
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                }
-            )
-    )
 }

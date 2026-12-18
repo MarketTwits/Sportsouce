@@ -9,17 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.*
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
-import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.status.*
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.textField.digitsOnlyInput
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.profile.members.member_common.presentation.ConnectionLayout
+import com.markettwits.sportsouce.profile.members.member_common.presentation.MemberConnectionSkeletons
 import com.markettwits.sportsouce.profile.members.member_common.domain.MemberCandidate
 import com.markettwits.sportsouce.profile.members.member_common.domain.MemberConnectionRequest
 
@@ -34,6 +35,9 @@ fun MemberSearchScreen(component: MemberSearchComponent) {
     }
 }
 
+private val birthYearInput = digitsOnlyInput(4)
+private val profileIdInput = digitsOnlyInput(10)
+
 @Composable
 internal fun MemberSearchContent(
     state: MemberSearchState,
@@ -47,6 +51,7 @@ internal fun MemberSearchContent(
     onProfileId: (String) -> Unit,
 ) {
     SauceLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SauceSpacing.large),
+        scrollToTop = true,
         verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
         item(key = "form") {
             OnBackgroundCard {
@@ -58,9 +63,11 @@ internal fun MemberSearchContent(
                     OutlinedTextFieldBase(label = "Имя", value = state.name, isEnabled = state.sendingUserId == null,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), onValueChange = onName)
                     OutlinedTextFieldBase(label = "Год рождения", value = state.birthYear, isEnabled = state.sendingUserId == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onValueChange = onYear)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        inputTransformation = birthYearInput, onValueChange = onYear)
                     OutlinedTextFieldBase(label = "ID профиля (необязательно)", value = state.profileId, isEnabled = state.sendingUserId == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onValueChange = onProfileId)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        inputTransformation = profileIdInput, onValueChange = onProfileId)
                     SauceButton("Найти", onSearch, loading = state.loading, enabled = state.sendingUserId == null)
                 }
             }
@@ -76,11 +83,8 @@ internal fun MemberSearchContent(
             }
         } }
         when {
-            state.loading -> item(key = "loading") {
-                Column(Modifier.semantics { contentDescription = "Поиск участников"; progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-                    verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    repeat(2) { SauceSkeleton(Modifier.fillMaxWidth().height(128.dp)) }
-                }
+            state.loading && state.result == null && state.error == null -> item(key = "loading") {
+                MemberConnectionSkeletons(ConnectionLayout.Candidate)
             }
             state.result != null -> {
                 item(key = "result-label") {

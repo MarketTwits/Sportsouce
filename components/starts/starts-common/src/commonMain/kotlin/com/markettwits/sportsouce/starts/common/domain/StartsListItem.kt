@@ -23,6 +23,7 @@ data class StartsListItem(
     val startDate: String? = null,
     val hasAlbums: Boolean = false,
     val hasResults: Boolean = false,
+    val shortDescription: String? = null,
 ) {
     val displayDate: String get() = dateRange?.takeIf { it.isNotBlank() } ?: date
 

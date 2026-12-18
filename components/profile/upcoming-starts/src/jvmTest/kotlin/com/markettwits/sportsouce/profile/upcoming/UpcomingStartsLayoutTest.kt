@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.upcoming
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.SemanticsActions
@@ -9,6 +10,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.SauceTheme
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
 import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsStore.Content
 import com.markettwits.sportsouce.profile.upcoming.UpcomingStartsStore.Intent
@@ -23,6 +26,28 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalComposeUiApi::class)
 class UpcomingStartsLayoutTest {
+    @Test
+    fun countdownKeepsUnitsAndRegistrationActionTogether() {
+        val now = Instant.parse("2027-01-13T21:00:00Z")
+        val state = State(now, Content.Ready(upcomingRegistrations(listOf(order(1)))))
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 1.5f, 2f)) {
+            ImageComposeScene(width = 320, height = 1300, density = Density(1f, scale)) {
+                CompositionLocalProvider(LocalHazeBlurStyle provides HazeBlurStyle { blurEnabled(false) }) {
+                    SauceTheme(darkTheme = dark) { UpcomingStartsContent(state, 0, {}) }
+                }
+            }.use { scene ->
+                repeat(12) { scene.render(it * 100_000_000L).close() }
+                val nodes = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.descendants() }
+                val timer = assertNotNull(nodes.findText("18\u00A0дней 13\u00A0ч"))
+                val action = assertNotNull(nodes.findText("Моя регистрация"))
+                assertTrue(!timer.boundsInRoot.overlaps(action.boundsInRoot))
+                assertEquals(timer.actionNode().id, action.actionNode().id)
+                assertTrue(action.actionNode().config[SemanticsActions.RequestFocus].action!!.invoke())
+                if (scale > 1f) assertTrue(timer.boundsInRoot.bottom <= action.boundsInRoot.top)
+            }
+        }
+    }
+
     @Test
     fun paidHeroAndToolbarActionsAreAccessibleWithAnEarlierUnpaidStart() {
         val events = mutableListOf<Intent>()
@@ -40,7 +65,7 @@ class UpcomingStartsLayoutTest {
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Зимний забег 1" }
             })
             val countdown = nodes.firstOrNull { node ->
-                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "1 день" }
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "1\u00A0день" }
             }
             assertNotNull(countdown)
             assertNotNull(nodes.findText("Ожидают оплаты"))

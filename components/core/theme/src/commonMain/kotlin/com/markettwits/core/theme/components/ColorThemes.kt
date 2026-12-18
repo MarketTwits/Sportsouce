@@ -1,12 +1,7 @@
 package com.markettwits.core.theme.components
 
 import androidx.compose.material3.ColorScheme
-import com.markettwits.core_ui.items.theme.DarkSauceColors
-import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceColors
-
-internal val LightColorScheme = LightSauceColors.forLegacyScreens()
-internal val DarkColorScheme = DarkSauceColors.forLegacyScreens()
 
 /**
  * Existing screens use primary for surfaces, secondary for actions and tertiary for text.

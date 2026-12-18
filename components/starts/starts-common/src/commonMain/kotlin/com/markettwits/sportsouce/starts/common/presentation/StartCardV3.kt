@@ -3,24 +3,20 @@ package com.markettwits.sportsouce.starts.common.presentation
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -31,13 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
-import com.markettwits.core_ui.items.image.DefaultImages
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
-import com.markettwits.core_ui.items.text.HtmlText
-import com.markettwits.core_ui.items.theme.FontNunito
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.screens.rememberPosterOrigin
+import com.markettwits.core_ui.items.theme.SauceMotion
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
+import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
+import com.markettwits.core_ui.items.theme.saucePressFeedback
 import com.markettwits.core_ui.items.window.rememberScreenSizeInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -45,8 +44,10 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 fun StartCardV3(
     modifier: Modifier = Modifier,
     start: StartsListItem,
+    posterList: String? = null,
     onItemClick: (StartsListItem) -> Unit,
 ) {
+    val origin = posterList?.let { rememberPosterOrigin(it, start.id, start.image) }
     val screenInfo = rememberScreenSizeInfo()
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val isCompactScreen = screenInfo.wDP < 390.dp || largeText
@@ -55,15 +56,18 @@ fun StartCardV3(
     val overlayBadgeFontSize = MaterialTheme.typography.labelMedium.fontSize
     val organizer = start.organizers.firstOrNull { it.isMain } ?: start.organizers.firstOrNull()
     val organizerLogo = organizer?.photo?.fullPath?.takeIf { it.isNotBlank() }
-    val slotsText = start.slots.toSlotsText()
+    val slotsText = remember(start.slots) { start.slots.toSlotsText() }
 
+    val tint = rememberPosterTint(start.image)
+    val interactions = remember { MutableInteractionSource() }
     OnBackgroundCard(
+        interactionSource = interactions,
         modifier = modifier
             .fillMaxWidth()
-            .padding(10.dp),
-        onClick = { onItemClick(start) }
+            .padding(10.dp).saucePressFeedback(interactions),
+        onClick = { origin?.open { onItemClick(start) } ?: onItemClick(start) }
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().posterGlow(tint, landscape = true)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -75,18 +79,14 @@ fun StartCardV3(
                         shape = Shapes.medium
                     )
             ) {
-                AsyncImage(
-                    model = imageRequestCrossfade(start.image),
-                    filterQuality = FilterQuality.Medium,
+                SauceCoverImage(
+                    start.image,
+                    Modifier.fillMaxSize().then(origin?.anchor?.modifier(Shapes.medium) ?: Modifier),
                     contentDescription = start.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    placeholder = ColorPainter(MaterialTheme.colorScheme.primaryContainer),
-                    error = if (start.image.isEmpty()) {
-                        DefaultImages.EmptyImageStart()
-                    } else {
-                        ColorPainter(MaterialTheme.colorScheme.primaryContainer)
-                    }
+                    transitionAnchor = origin?.anchor,
+                    thumbnail = true,
+                    preview = origin?.preview,
+                    onCoverColor = tint?.let { state -> { state.value = it } },
                 )
 
                 Column(
@@ -95,7 +95,7 @@ fun StartCardV3(
                         .align(Alignment.BottomStart),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    StartStatusBadge(statusCode = start.statusCode.id, modifier = Modifier.heightIn(min = 32.dp), compact = isCompactScreen)
+                    CardStatus(statusCode = start.statusCode.id, compact = isCompactScreen)
 
                     StartCardV3ImageOverlayBadge(
                         text = start.displayDate,
@@ -104,7 +104,7 @@ fun StartCardV3(
                         icon = {
                             Icon(
                                 modifier = Modifier.size(13.dp),
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = SauceIcons.Clock,
                                 contentDescription = null,
                                 tint = SauceTheme.colors.textSecondary
                             )
@@ -129,7 +129,7 @@ fun StartCardV3(
                             {
                                 Icon(
                                     modifier = Modifier.size(13.dp),
-                                    imageVector = Icons.Default.Person,
+                                    imageVector = SauceIcons.User,
                                     contentDescription = null,
                                     tint = Color.White
                                 )
@@ -154,54 +154,46 @@ fun StartCardV3(
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
                             Row(
-                                modifier = Modifier.animateContentSize(),
+                                modifier = Modifier.animateContentSize(SauceMotion.resize()),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 AnimatedVisibility(
                                     visible = !isCompactScreen,
-                                    enter = fadeIn() + expandHorizontally(),
-                                    exit = fadeOut() + shrinkHorizontally()
+                                    enter = fadeIn(SauceMotion.feedback()) + expandHorizontally(SauceMotion.resize()),
+                                    exit = fadeOut(SauceMotion.exit()) + shrinkHorizontally(SauceMotion.feedback())
                                 ) {
                                     Text(
                                         text = organizer.name,
                                         color = Color.White,
-                                        fontFamily = FontNunito.medium(),
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
-                                if (organizerLogo != null) {
-                                    AsyncImage(
-                                        model = imageRequestCrossfade(organizerLogo),
-                                        contentDescription = organizer.name,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(Shapes.large)
-                                            .border(
-                                                width = 1.dp,
-                                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                                shape = Shapes.large
-                                            ),
-                                        contentScale = ContentScale.Crop,
-                                        placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                                        error = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(Shapes.large)
-                                            .background(SauceTheme.colors.brandContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
+                                Box(
+                                    modifier = Modifier.size(28.dp).clip(SauceShapes.button)
+                                        .background(SauceTheme.colors.brandContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    var unavailable by remember(organizerLogo) { mutableStateOf(organizerLogo == null) }
+                                    if (unavailable) {
                                         Icon(
                                             modifier = Modifier.size(16.dp),
-                                            imageVector = Icons.Default.Person,
+                                            imageVector = SauceIcons.User,
                                             contentDescription = null,
-                                            tint = SauceTheme.colors.onBrandContainer
+                                            tint = SauceTheme.colors.onBrandContainer,
+                                        )
+                                    } else {
+                                        AsyncImage(
+                                            model = imageRequestCrossfade(organizerLogo, thumbnail = true),
+                                            contentDescription = organizer.name,
+                                            modifier = Modifier.fillMaxSize()
+                                                .border(1.dp, SauceTheme.colors.border, SauceShapes.button),
+                                            contentScale = ContentScale.Crop,
+                                            onError = { unavailable = true },
                                         )
                                     }
                                 }
@@ -229,7 +221,7 @@ fun StartCardV3(
                                 backgroundColor = SauceTheme.colors.surfaceSubtle,
                                 contentColor = SauceTheme.colors.textSecondary,
                                 icon = {
-                                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null,
+                                    Icon(SauceIcons.LibraryPhoto, contentDescription = null,
                                         modifier = Modifier.size(14.dp), tint = SauceTheme.colors.textSecondary)
                                 },
                             )
@@ -240,7 +232,7 @@ fun StartCardV3(
                                 backgroundColor = SauceTheme.colors.surfaceSubtle,
                                 contentColor = SauceTheme.colors.textSecondary,
                                 icon = {
-                                    Icon(Icons.Outlined.EmojiEvents, contentDescription = null,
+                                    Icon(SauceIcons.Trophy, contentDescription = null,
                                         modifier = Modifier.size(14.dp), tint = SauceTheme.colors.textSecondary)
                                 },
                             )
@@ -292,17 +284,15 @@ fun StartCardV3(
                     ) {
                         Icon(
                             modifier = Modifier.size(14.dp),
-                            imageVector = Icons.Default.NearMe,
+                            imageVector = SauceIcons.Navigation,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )
-                        HtmlText(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = start.distance,
-                            style = MaterialTheme.typography.bodySmall,
+                        StartDistanceText(
+                            distance = start.distance,
+                            color = MaterialTheme.colorScheme.outline,
                             maxLines = if (isCompactScreen) 2 else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.outline
+                            showLinks = true,
                         )
                     }
                 }
@@ -311,7 +301,7 @@ fun StartCardV3(
                     icon = {
                         Icon(
                             modifier = Modifier.size(14.dp),
-                            imageVector = Icons.Default.LocationOn,
+                            imageVector = SauceIcons.Location,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )

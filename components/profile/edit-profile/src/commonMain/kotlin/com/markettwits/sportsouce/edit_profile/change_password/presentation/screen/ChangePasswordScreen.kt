@@ -16,6 +16,7 @@ import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarHost
 import com.markettwits.core_ui.items.components.snackbar.SauceSnackbarTone
 import com.markettwits.core_ui.items.extensions.showSauceSnackbar
 import com.markettwits.core_ui.items.screens.AdaptivePane
+import com.markettwits.sportsouce.edit_profile.ProfileSectionTitle
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.ChangePasswordTextField
 import com.markettwits.sportsouce.edit_profile.change_password.presentation.component.SaveChangesButton
 
@@ -26,7 +27,7 @@ fun ChangePasswordScreen(component: ChangePassword) {
     val focusManager = LocalFocusManager.current
     Scaffold(
         snackbarHost = { SauceSnackbarHost(snackbar) },
-        topBar = { TopBarWithClip(title = "Сменить пароль", goBack = component::back) },
+        topBar = { TopBarWithClip(title = ProfileSectionTitle.ChangePassword, goBack = component::back) },
         bottomBar = {
             AdaptivePane(fillHeight = false) {
                 SaveChangesButton(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -44,9 +45,9 @@ fun ChangePasswordScreen(component: ChangePassword) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         ChangePasswordTextField(value = state.currentPassword,
                             onValueChange = component::onCurrentPasswordChanged, label = "Старый пароль")
-                        ChangePasswordTextField(value = state.newPassword,
+                        ChangePasswordTextField(value = state.newPassword, newPassword = true,
                             onValueChange = component::onNewPasswordChanged, label = "Новый пароль")
-                        ChangePasswordTextField(value = state.newRepeatPassword,
+                        ChangePasswordTextField(value = state.newRepeatPassword, newPassword = true,
                             onValueChange = component::onNewPasswordRepeatChanged, label = "Повторите новый пароль")
                     }
                 }

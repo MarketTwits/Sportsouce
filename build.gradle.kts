@@ -1,5 +1,5 @@
-import org.jetbrains.kotlin.gradle.targets.js.npm.tasks.KotlinNpmInstallTask
-import org.jetbrains.kotlin.gradle.targets.js.npm.tasks.RootPackageJsonTask
+import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.DependencyCompatibilityExtension
 
 plugins {
     alias(libs.plugins.android.library) apply false
@@ -9,17 +9,21 @@ plugins {
     alias(libs.plugins.kotlin.kmp) apply false
 }
 
+// Coil 3.6.3 supports Compose 1.13 while declaring an older Skiko dependency.
+// Keep the exception scoped to the tested pair so dependency upgrades restore the check for Coil.
+if (libs.versions.coil.get() == "3.6.3" && libs.versions.compose.asProvider().get() == "1.13.0") {
+    allprojects {
+        pluginManager.withPlugin("org.jetbrains.compose") {
+            extensions.configure<ComposeExtension> {
+                extensions.configure<DependencyCompatibilityExtension> {
+                    exclude("io.coil-kt.coil3")
+                }
+            }
+        }
+    }
+}
+
 tasks.withType<Wrapper>().configureEach {
     distributionType = Wrapper.DistributionType.BIN
     gradleVersion = libs.versions.gradle.get()
-}
-
-// Kotlin/JS npm tasks still resolve configurations while the configuration cache is being written,
-// which triggers “Resolution of the configuration ... was attempted without an exclusive lock”
-// when the cache is enabled. Opt out of the cache for these tasks to keep JS runs stable.
-tasks.withType<KotlinNpmInstallTask>().configureEach {
-    notCompatibleWithConfigurationCache("Kotlin/JS npm resolution is not configuration-cache safe yet")
-}
-tasks.withType<RootPackageJsonTask>().configureEach {
-    notCompatibleWithConfigurationCache("Kotlin/JS npm resolution is not configuration-cache safe yet")
 }

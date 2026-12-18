@@ -3,9 +3,6 @@ package com.markettwits.sportsouce.profile.registrations.presentation.detail.com
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,18 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
-import com.markettwits.core_ui.items.components.progress.shimmer
-import com.markettwits.core_ui.items.extensions.noRippleClickable
-import com.markettwits.core_ui.items.image.DefaultImages
-import com.markettwits.core_ui.items.theme.FontNunito
+import com.markettwits.core_ui.items.components.buttons.sauceClickable
+import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 
@@ -48,7 +41,7 @@ fun OrderDetailCard(
                 )
             )
             .padding(20.dp)
-            .noRippleClickable(onClick = onClick),
+            .sauceClickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header with image and basic info
@@ -56,43 +49,7 @@ fun OrderDetailCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Event image
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(Shapes.medium)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            ) {
-                SubcomposeAsyncImage(
-                    model = orderInfo.image.takeIf { it.isNotEmpty() },
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(Shapes.medium),
-                    contentScale = ContentScale.Crop,
-                    loading = {
-                        Box(
-                            modifier = Modifier
-                                .size(120.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                                .shimmer(
-                                    tiltAngle = 30,
-                                    gradientColors = listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-                                        Color.Transparent,
-                                    )
-                                )
-                        )
-                    },
-                    error = {
-                        SubcomposeAsyncImageContent(
-                            modifier = Modifier.fillMaxSize(),
-                            painter = DefaultImages.EmptyImageStart()
-                        )
-                    }
-                )
-            }
+            SauceCoverImage(orderInfo.image, Modifier.size(120.dp).clip(SauceShapes.field))
 
             // Event title and basic info
             Column(
@@ -102,7 +59,7 @@ fun OrderDetailCard(
                 Text(
                     text = orderInfo.name,
                     fontSize = 18.sp,
-                    fontFamily = FontNunito.bold(),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -110,7 +67,7 @@ fun OrderDetailCard(
                 Text(
                     text = orderInfo.startTitle,
                     fontSize = 14.sp,
-                    fontFamily = FontNunito.medium(),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -124,13 +81,13 @@ fun OrderDetailCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DetailInfoCard(
-                icon = Icons.Default.CalendarToday,
+                icon = SauceIcons.Calendar,
                 title = "Дата старта",
                 value = orderInfo.dateStartPreview,
                 modifier = Modifier.weight(1f)
             )
             DetailInfoCard(
-                icon = Icons.Default.MonetizationOn,
+                icon = SauceIcons.Coin,
                 title = "Стоимость",
                 value = if (orderInfo.cost.isNotEmpty()) "${orderInfo.cost} ₽" else "Бесплатно",
                 modifier = Modifier.weight(1f)
@@ -194,7 +151,7 @@ private fun DetailInfoCard(
         Text(
             text = title,
             fontSize = 12.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -203,7 +160,7 @@ private fun DetailInfoCard(
         Text(
             text = value,
             fontSize = 14.sp,
-            fontFamily = FontNunito.semiBoldBold(),
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -225,13 +182,13 @@ private fun DetailRow(
         Text(
             text = label,
             fontSize = 14.sp,
-            fontFamily = FontNunito.medium(),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
         )
         Text(
             text = value,
             fontSize = 14.sp,
-            fontFamily = FontNunito.semiBoldBold(),
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onBackground
         )
     }

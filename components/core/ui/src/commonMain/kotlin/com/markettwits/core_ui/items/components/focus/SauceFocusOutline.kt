@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 
 /** Draw inside the control so focus stays visible in clipped rows without changing its size. */
 @Composable
-internal fun Modifier.sauceFocusOutline(
+fun Modifier.sauceFocusOutline(
     interactionSource: InteractionSource,
     shape: Shape,
     color: Color,
-    enabled: Boolean,
+    enabled: Boolean = true,
 ): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     return if (focused && enabled) drawWithContent {

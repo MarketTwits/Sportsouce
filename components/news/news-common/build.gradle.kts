@@ -10,6 +10,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.components.core.buildConfig)
             implementation(projects.components.core.time)
             implementation(projects.components.core.koin)
             implementation(projects.components.core.log)

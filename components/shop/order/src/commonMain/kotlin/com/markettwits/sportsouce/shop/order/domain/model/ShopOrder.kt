@@ -1,6 +1,6 @@
 package com.markettwits.sportsouce.shop.order.domain.model
 
-import com.markettwits.sportsouce.shop.order.domain.model.ShopOrderResult.Companion.BASE_ORDER_PAGE_URL
+import com.markettwits.buildkonfig.SportsauceRuntime
 
 data class ShopOrder(
     val cost: String,
@@ -15,4 +15,4 @@ data class ShopOrder(
 )
 
 fun ShopOrder.getOrderDetailUrl() : String =
-    "$BASE_ORDER_PAGE_URL=$internalId"
+    SportsauceRuntime.environment.websiteUrl("order/success?orderId=$internalId")

@@ -31,6 +31,17 @@ Android выбирает номер по окружению варианта с�
 
 **Режим `android-play-internal` публикует сборку в Google Play Internal testing.** Выбирайте его только для выпуска.
 
+## Android App Links
+
+Для каждого домена используйте файл своего окружения. На сервере оба файла должны называться `/.well-known/assetlinks.json`.
+
+| Домен | Файл в репозитории |
+|---|---|
+| `sportsauce.ru` | [assetlinks.json](../instances/app-android/assetlinks.json) |
+| `dev.sportsauce.ru` | [assetlinks.dev.json](../instances/app-android/assetlinks.dev.json) |
+
+В Dev-файле первый SHA-256 относится к подписанному APK из GitHub, второй — к приложению из Google Play. При смене подписи сверяйте первый с выводом `apksigner verify --print-certs` для APK, второй — с разделом **App signing → Digital Asset Links JSON** в Play Console. Ключ загрузки AAB сам по себе не определяет подпись приложения на устройстве.
+
 ## Язык списка изменений
 
 Публичный GitHub release body остаётся английским и формируется из `whatsnew-en-US`, как раньше. Это редакционный текст страницы GitHub; он не является запасным русским текстом приложения.

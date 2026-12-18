@@ -4,13 +4,18 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.LocalAutofillHighlightBrush
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -59,7 +64,7 @@ fun SauceTextField(
         return
     }
     val activation = textFieldActivationModifier(enabled, onClick)
-    SauceFieldFrame(modifier, label, enabled, invalid, errorText) { fieldModifier, interactions ->
+    SauceFieldFrame(modifier, label, enabled, invalid, errorText, hint) { fieldModifier, interactions ->
         FormTextFieldState(value, onValueChange, onKeyboardAction) { state, keyboardAction ->
             OutlinedTextField(
                 state = state,
@@ -69,7 +74,6 @@ fun SauceTextField(
                 isError = invalid,
                 label = null,
                 placeholder = placeholderSlot,
-                supportingText = hint,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
                 suffix = suffix,
@@ -93,12 +97,13 @@ internal fun SauceFieldFrame(
     enabled: Boolean,
     isError: Boolean,
     errorMessage: String?,
+    supportingText: (@Composable () -> Unit)? = null,
     editor: @Composable (Modifier, MutableInteractionSource) -> Unit,
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
+    Column(modifier) {
         // The editor carries the accessible name; the visible label must not be read twice.
         Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge,
             color = when {
@@ -107,10 +112,30 @@ internal fun SauceFieldFrame(
                 focused -> colors.action
                 else -> colors.textSecondary
             })
-        val fieldModifier = Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight).semantics {
-            contentDescription = label
-            if (errorMessage != null) error(errorMessage)
+        Spacer(Modifier.height(SauceSpacing.small))
+        val fieldModifier = Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight)
+            .clip(SauceShapes.field)
+            .semantics {
+                contentDescription = label
+                if (errorMessage != null) error(errorMessage)
+            }
+        // Foundation paints autofill over the entire editor, including Material's supporting slot.
+        // Keep the hint outside the clipped area so the tint stops at the bottom border.
+        val highlight = remember(colors.action) { SolidColor(colors.action.copy(alpha = .10f)) }
+        CompositionLocalProvider(LocalAutofillHighlightBrush provides highlight) {
+            editor(fieldModifier, interactions)
         }
-        editor(fieldModifier, interactions)
+        if (supportingText != null) {
+            val tint = when {
+                !enabled -> colors.disabledContent
+                isError -> colors.danger.content
+                else -> colors.textMuted
+            }
+            Box(Modifier.padding(horizontal = SauceSpacing.large).padding(top = SauceSpacing.extraSmall)) {
+                CompositionLocalProvider(LocalContentColor provides tint) {
+                    ProvideTextStyle(MaterialTheme.typography.bodySmall, supportingText)
+                }
+            }
+        }
     }
 }

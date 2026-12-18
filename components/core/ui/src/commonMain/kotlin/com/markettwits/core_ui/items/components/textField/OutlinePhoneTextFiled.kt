@@ -45,7 +45,8 @@ fun OutlinePhoneTextFiled(
         onValueChange = { onValueChange(formatRuPhoneInput(it)) },
         onKeyboardAction = onKeyboardAction,
     ) { state, keyboardAction ->
-        SauceFieldFrame(modifier, label, isEnabled, invalid, errorText) { fieldModifier, interactions ->
+        val hint = errorText?.let { message -> @Composable { Text(message) } } ?: supportingText
+        SauceFieldFrame(modifier, label, isEnabled, invalid, errorText, hint) { fieldModifier, interactions ->
             OutlinedTextField(
                 state = state,
                 modifier = fieldModifier.semantics { contentType = ContentType.PhoneNumber },
@@ -54,7 +55,6 @@ fun OutlinePhoneTextFiled(
                 placeholder = placeholder?.let { { Text(it) } },
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
-                supportingText = errorText?.let { message -> @Composable { Text(message) } } ?: supportingText,
                 isError = invalid,
                 inputTransformation = phoneInputTransformation,
                 outputTransformation = phoneOutputTransformation,

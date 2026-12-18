@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -22,9 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -161,30 +158,21 @@ internal fun CalendarDateDialog(
                                 calendarDateMillis(formatted, 1..9999) == null -> "Введите существующую дату"
                                 else -> "Выберите год с ${yearRange.first} по ${yearRange.last}"
                             }
-                            val interactions = remember { MutableInteractionSource() }
-                            val focused by interactions.collectIsFocusedAsState()
-                            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                                Text(
-                                    text = "Дата",
-                                    modifier = Modifier.clearAndSetSemantics {},
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = when {
-                                        errorMessage != null -> colors.danger.content
-                                        focused -> colors.action
-                                        else -> colors.textSecondary
-                                    },
-                                )
+                            SauceFieldFrame(
+                                modifier = Modifier.padding(horizontal = SauceSpacing.small),
+                                label = "Дата",
+                                enabled = true,
+                                isError = errorMessage != null,
+                                errorMessage = errorMessage,
+                                supportingText = { Text(errorMessage ?: "ДД.ММ.ГГГГ") },
+                            ) { fieldModifier, interactions ->
                                 OutlinedTextField(
                                     state = input,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = SauceSizes.fieldMinHeight).semantics {
-                                        contentDescription = "Дата"
-                                        if (errorMessage != null) error(errorMessage)
-                                    },
+                                    modifier = fieldModifier,
                                     isError = errorMessage != null,
                                     inputTransformation = CalendarDigitsInput,
                                     outputTransformation = CalendarDateOutput,
                                     placeholder = { Text("ДД.ММ.ГГГГ") },
-                                    supportingText = { Text(errorMessage ?: "ДД.ММ.ГГГГ", style = MaterialTheme.typography.bodySmall) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                     onKeyboardAction = { keyboard?.hide() },
                                     lineLimits = TextFieldLineLimits.SingleLine,

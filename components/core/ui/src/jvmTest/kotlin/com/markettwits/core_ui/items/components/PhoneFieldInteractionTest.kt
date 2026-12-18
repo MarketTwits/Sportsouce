@@ -10,24 +10,85 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.autofill.FillableData
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.textField.SaucePasswordField
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.components.textField.SauceTextField
+import com.markettwits.core_ui.items.theme.*
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class PhoneFieldInteractionTest {
+    @Test
+    fun autofillFollowsFieldShapeAndClearsOnEditInEveryPalette() {
+        fun assertColor(expected: Color, actual: Color) {
+            assertTrue(abs(expected.red - actual.red) < .01f && abs(expected.green - actual.green) < .01f &&
+                abs(expected.blue - actual.blue) < .01f, "Expected $expected, got $actual")
+        }
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var user by mutableStateOf("")
+            var password by mutableStateOf("")
+            var phone by mutableStateOf("")
+            ImageComposeScene(400, 520, density = Density(1f, 1.4f)) {
+                SauceTheme(colors, darkTheme = colors != LightSauceColors) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SauceTextField("Телефон или почта", user, { user = it }, supportingText = "Подсказка")
+                            SaucePasswordField("Пароль", password, { password = it })
+                            OutlinePhoneTextFiled(label = "Телефон", value = phone, onValueChange = { phone = it })
+                        }
+                    }
+                }
+            }.use { scene ->
+                fun fields() = scene.nodes().filter { it.config.contains(SemanticsProperties.EditableText) }
+                settle(scene)
+                assertEquals(3, fields().size)
+                assertTrue(scene.field().config[SemanticsActions.RequestFocus].action!!.invoke())
+                settle(scene)
+                fields().zip(listOf("test@example.org", "test-password", "89134567890")).forEach { (field, value) ->
+                    assertTrue(field.config[SemanticsActions.OnFillData].action!!.invoke(textAutofill(value)))
+                }
+                settle(scene)
+                val pixels = scene.render(System.nanoTime() + 2_000_000_000L).use { it.toComposeImageBitmap().toPixelMap() }
+                val expected = colors.action.copy(alpha = .10f).compositeOver(colors.surface)
+                fields().forEachIndexed { index, field ->
+                    val bounds = field.boundsInRoot
+                    val x = bounds.left.toInt() + 1
+                    val y = bounds.top.toInt() + 1
+                    assertColor(expected, pixels[x + 6, bounds.center.y.toInt()])
+                    for (edgeX in listOf(x, bounds.right.toInt() - 2)) {
+                        assertColor(colors.background, pixels[edgeX, y])
+                        assertColor(colors.background, pixels[edgeX, bounds.bottom.toInt() - 2])
+                    }
+                    if (index == 0) assertColor(colors.background, pixels[x + 6, bounds.bottom.toInt() + 6])
+                }
+                assertTrue(scene.field().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("edited")))
+                settle(scene)
+                val bounds = scene.field().boundsInRoot
+                scene.render(System.nanoTime() + 3_000_000_000L).use {
+                    assertColor(colors.surface, it.toComposeImageBitmap().toPixelMap()[bounds.left.toInt() + 7, bounds.center.y.toInt()])
+                }
+            }
+        }
+    }
+
     @Test
     fun formattedPasteAndDeletionInTheMiddleKeepThePhoneContract() {
         var value by mutableStateOf("")

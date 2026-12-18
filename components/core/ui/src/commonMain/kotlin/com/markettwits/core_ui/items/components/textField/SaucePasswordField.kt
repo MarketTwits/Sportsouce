@@ -42,13 +42,13 @@ fun SaucePasswordField(
     val invalid = isError || errorText != null
 
     FormTextFieldState(value, onValueChange, onKeyboardAction) { state, keyboardAction ->
-        SauceFieldFrame(modifier, label, enabled, invalid, errorText) { fieldModifier, interactions ->
+        val hint: (@Composable () -> Unit)? = errorText?.let { message -> { Text(message) } }
+        SauceFieldFrame(modifier, label, enabled, invalid, errorText, hint) { fieldModifier, interactions ->
             OutlinedSecureTextField(
                 state = state,
                 modifier = fieldModifier.semantics { contentType = autofillType },
                 enabled = enabled,
                 textStyle = MaterialTheme.typography.bodyLarge,
-                supportingText = errorText?.let { message -> { Text(message) } },
                 trailingIcon = {
                     IconButton(enabled = enabled, onClick = { visible = !visible }) {
                         Icon(

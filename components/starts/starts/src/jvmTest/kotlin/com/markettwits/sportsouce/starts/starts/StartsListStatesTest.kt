@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.starts.starts
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -381,6 +384,68 @@ class StartsListStatesTest {
                 scene.settle()
                 assertEquals(initial, scene.text(start.name)?.boundsInRoot)
             }
+        }
+    }
+
+    @Test
+    @OptIn(InternalComposeUiApi::class)
+    fun webCardsKeepPlainAndRichDistancesAndKeyboardFocusInAllThemes() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var start by mutableStateOf(sampleStart().copy(distance = "5 км / 10 км"))
+            val opened = mutableListOf<Int>()
+            ImageComposeScene(390, 844, density = Density(1f, 1.6f)) {
+                CompositionLocalProvider(LocalWebRendering provides true) {
+                    SauceEffectsProvider(SauceEffects.Minimal) {
+                        SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                            StartsScreenList(
+                                page = 0, state = StartsTabUiState(items = listOf(start)),
+                                onClickItem = { opened += it.id }, onClickRetry = {}, onLoadNext = {},
+                            )
+                        }
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                assertNotNull(scene.text("5 км / 10 км"))
+                val card = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) }
+                assertTrue(card.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                start = start.copy(distance = "<b>21 км</b>")
+                scene.settle()
+                assertNotNull(scene.text("21 км"))
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Focused) == true })
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(listOf(start.id), opened)
+            }
+        }
+    }
+
+    @Test
+    fun webInitialGridWaitsOnlyForTheSkeletonAndNeverDelaysData() {
+        var state by mutableStateOf(StartsTabUiState(isLoading = true))
+        ImageComposeScene(390, 844) {
+            CompositionLocalProvider(LocalWebRendering provides true) {
+                SauceTheme {
+                    StartsScreenList(
+                        page = StartsRepository.DEFAULT_STARTS_PAGE,
+                        state = state, onClickItem = {}, onClickRetry = {}, onLoadNext = {},
+                    )
+                }
+            }
+        }.use { scene ->
+            scene.render(time).close()
+            scene.render(time + 16_000_000L).close()
+            assertNull(scene.text("Стартуем вместе"))
+            state = StartsTabUiState(items = listOf(sampleStart()))
+            scene.render(time + 32_000_000L).close()
+            assertNotNull(scene.text(sampleStart().name))
+            assertNotNull(scene.text("Стартуем вместе"))
+            state = StartsTabUiState(isLoading = true)
+            scene.settle()
+            assertNotNull(scene.text("Стартуем вместе"))
+            assertNotNull(scene.description("Загрузка стартов"))
         }
     }
 

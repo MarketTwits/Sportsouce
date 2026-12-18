@@ -23,6 +23,8 @@ private val pages = listOf(
     3 to "Анонсы",
 )
 
+private val pageLabels = pages.map { it.second }
+
 @Composable
 internal fun TabBar(
     onPageChanged: (Int) -> Unit,
@@ -45,7 +47,7 @@ internal fun TabBar(
 
         SauceTopBarSection(Modifier.align(Alignment.TopCenter), floating = true) {
             SaucePagerTabs(
-                labels = pages.map { it.second },
+                labels = pageLabels,
                 pagerState = pagerState,
                 modifier = Modifier.onSizeChanged {
                     if (it.height > 0) tabBarHeight = with(density) { it.height.toDp() }

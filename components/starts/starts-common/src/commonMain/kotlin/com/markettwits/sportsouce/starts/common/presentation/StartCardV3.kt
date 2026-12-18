@@ -31,7 +31,6 @@ import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.rememberPosterOrigin
-import com.markettwits.core_ui.items.text.HtmlText
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -57,7 +56,7 @@ fun StartCardV3(
     val overlayBadgeFontSize = MaterialTheme.typography.labelMedium.fontSize
     val organizer = start.organizers.firstOrNull { it.isMain } ?: start.organizers.firstOrNull()
     val organizerLogo = organizer?.photo?.fullPath?.takeIf { it.isNotBlank() }
-    val slotsText = start.slots.toSlotsText()
+    val slotsText = remember(start.slots) { start.slots.toSlotsText() }
 
     val tint = rememberPosterTint(start.image)
     val interactions = remember { MutableInteractionSource() }
@@ -85,6 +84,7 @@ fun StartCardV3(
                     Modifier.fillMaxSize().then(origin?.anchor?.modifier(Shapes.medium) ?: Modifier),
                     contentDescription = start.name,
                     transitionAnchor = origin?.anchor,
+                    thumbnail = true,
                     preview = origin?.preview,
                     onCoverColor = tint?.let { state -> { state.value = it } },
                 )
@@ -188,7 +188,7 @@ fun StartCardV3(
                                         )
                                     } else {
                                         AsyncImage(
-                                            model = imageRequestCrossfade(organizerLogo),
+                                            model = imageRequestCrossfade(organizerLogo, thumbnail = true),
                                             contentDescription = organizer.name,
                                             modifier = Modifier.fillMaxSize()
                                                 .border(1.dp, SauceTheme.colors.border, SauceShapes.button),
@@ -288,13 +288,11 @@ fun StartCardV3(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )
-                        HtmlText(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = start.distance,
-                            style = MaterialTheme.typography.bodySmall,
+                        StartDistanceText(
+                            distance = start.distance,
+                            color = MaterialTheme.colorScheme.outline,
                             maxLines = if (isCompactScreen) 2 else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.outline
+                            showLinks = true,
                         )
                     }
                 }

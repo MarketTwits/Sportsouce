@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
@@ -269,6 +270,7 @@ private fun StartPoster(
             image,
             Modifier.fillMaxSize().then(origin?.anchor?.modifier(SauceShapes.card) ?: Modifier),
             transitionAnchor = origin?.anchor,
+            thumbnail = true,
             preview = origin?.preview,
             onCoverColor = onColor,
         )
@@ -402,14 +404,30 @@ fun StartLocationRow(place: String) {
 @Composable
 fun StartDistanceRow(distance: String, modifier: Modifier = Modifier) {
     if (distance.isNotBlank()) StartDetailRow(SauceIcons.Navigation, modifier) {
+        StartDistanceText(distance, SauceTheme.colors.textSecondary, maxLines = 2, showLinks = false)
+    }
+}
+
+@Composable
+internal fun StartDistanceText(distance: String, color: Color, maxLines: Int, showLinks: Boolean) {
+    val value = remember(distance) { distance.trim() }
+    val style = MaterialTheme.typography.bodySmall
+    // Keep entities, escaped values, whitespace normalization and rich markup in the HTML renderer.
+    val plain = LocalWebRendering.current && remember(value) {
+        "  " !in value && value.all { it.isLetterOrDigit() || it in " .,/+-–—():" }
+    }
+    if (plain) {
+        Text(value, Modifier.fillMaxWidth(), color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    } else {
         HtmlText(
-            text = distance.trim(),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 2,
+            modifier = Modifier.fillMaxWidth(),
+            text = value,
+            style = style,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
-            color = SauceTheme.colors.textSecondary,
+            color = color,
             showImages = false,
-            showLinks = false,
+            showLinks = showLinks,
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
 
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn as LazyColumn
@@ -27,7 +28,7 @@ fun StartsScreenContent(
         ) {
             items(items, key = { it.id }) {
                 StartCardV2(
-                    modifier = Modifier.animateItem(
+                    modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
                         fadeInSpec = SauceMotion.feedback(),
                         placementSpec = SauceMotion.resize(),
                         fadeOutSpec = SauceMotion.exit(),
@@ -43,7 +44,7 @@ fun StartsScreenContent(
         LazyColumn(modifier) {
             items(items, key = { it.id }) {
                 StartCardV2(
-                    modifier = Modifier.animateItem(
+                    modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
                         fadeInSpec = SauceMotion.feedback(),
                         placementSpec = SauceMotion.resize(),
                         fadeOutSpec = SauceMotion.exit(),

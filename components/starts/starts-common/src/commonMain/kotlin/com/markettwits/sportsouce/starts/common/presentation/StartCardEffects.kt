@@ -47,6 +47,10 @@ internal fun CardStatus(
     compact: Boolean,
     minHeight: Dp = 32.dp,
 ) {
+    if (useLightweightWebEffects()) {
+        StartStatusBadge(statusCode = statusCode, modifier = modifier.heightIn(min = minHeight), compact = compact)
+        return
+    }
     Crossfade(statusCode, modifier, animationSpec = SauceMotion.feedback(), label = "Start status") {
         StartStatusBadge(statusCode = it, modifier = Modifier.heightIn(min = minHeight), compact = compact)
     }

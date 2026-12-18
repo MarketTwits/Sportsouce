@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.starts.starts.presentation.components
 
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,6 +83,11 @@ internal fun StartsScreenList(
             (available * 2 - windowHeight).coerceIn(0.dp, available)
         } else 0.dp
         SauceSkeletonRegion(active = loading, contentDescription = "Загрузка стартов", requestKey = page) { reveal ->
+            // On web the empty grid competes with the first frame of the tab slide.
+            // Keep the filter interactive and show results or errors on their very first frame.
+            if (loading && reveal == null && filter == null && LocalWebRendering.current) {
+                return@SauceSkeletonRegion
+            }
             SauceLazyVerticalGrid(
                 scrollToTop = true,
                 modifier = Modifier.fillMaxSize(),
@@ -126,7 +132,7 @@ internal fun StartsScreenList(
                 }
 
                 if (reveal != null) {
-                    items(columns * 8, key = { "placeholder-$it" }) { StartCardSkeleton(reveal) }
+                    items(columns * 8, key = { "placeholder-$it" }, contentType = { "placeholder" }) { StartCardSkeleton(reveal) }
                 }
                 state.error?.takeUnless { showMessage }?.let { refreshError ->
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -143,7 +149,7 @@ internal fun StartsScreenList(
                     }
                 }
 
-                items(state.items, key = { it.id }) {
+                items(state.items, key = { it.id }, contentType = { "start" }) {
                     StartCardV2(
                         start = it,
                         posterList = "starts-$page",

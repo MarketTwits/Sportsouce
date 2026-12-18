@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.presentation.membres.components
 
+import androidx.paging.compose.itemContentType
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -47,7 +48,11 @@ internal fun StartMembersPagedList(
                 )
             }
         }
-        items(count = items.itemCount, key = { index -> index }) { index ->
+        items(
+            count = items.itemCount,
+            key = { index -> index },
+            contentType = items.itemContentType { it::class },
+        ) { index ->
             val item = items[index]
             if (item != null) {
                 itemContent(item)

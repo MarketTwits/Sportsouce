@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.shop.catalog.presentation.components
 
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
 import androidx.compose.animation.core.tween
 
@@ -54,7 +55,7 @@ fun ShopItemsBase(
             ) { index ->
                 items[index]?.let { shopItem ->
                     ShopItemCard(
-                        modifier = Modifier.animateItem(
+                        modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
                             fadeInSpec = tween(SauceMotion.feedbackMillis),
                             placementSpec = tween(SauceMotion.feedbackMillis, easing = SauceMotion.feedbackEasing),
                             fadeOutSpec = tween(SauceMotion.feedbackMillis),

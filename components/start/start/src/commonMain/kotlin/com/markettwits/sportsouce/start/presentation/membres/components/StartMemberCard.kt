@@ -26,9 +26,11 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 internal fun StartMemberCard(item: StartMembersUi, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth >= 700.dp * LocalDensity.current.fontScale
-        val identity = when (item) {
-            is StartMembersUi.Single -> "single:${item.id}"
-            is StartMembersUi.Team -> "team:${item.team}:${item.members.map { it.memberId }}:${item.distance}"
+        val identity = remember(item) {
+            when (item) {
+                is StartMembersUi.Single -> "single:${item.id}"
+                is StartMembersUi.Team -> "team:${item.team}:${item.members.map { it.memberId }}:${item.distance}"
+            }
         }
         var expanded by rememberSaveable(identity) { mutableStateOf(false) }
         val canExpand = !wide && item.city.isNotBlank()

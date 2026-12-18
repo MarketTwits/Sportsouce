@@ -16,7 +16,15 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
+import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
+import com.markettwits.core_ui.items.theme.DarkSauceColors
+import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.selfupdater.components.selft_update.component.SelfUpdateComponent
+import com.markettwits.version.InstallSource
+import com.markettwits.selfupdater.components.selft_update.components.appearance
+import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.selfupdater.components.selft_update.components.SelfUpdateContent
 import com.markettwits.selfupdater.components.selft_update.screen.SelfUpdateScreen
 import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStore
@@ -27,6 +35,63 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SelfUpdateScreenDesignTest {
+    @Test
+    fun distributionUsesTypedIcons() {
+        assertTrue(InstallSource.entries.all { it.appearance().name.isNotBlank() })
+        assertEquals(SauceIcons.GooglePlay, InstallSource.GooglePlay.appearance().icon)
+        assertEquals(SauceIcons.GitHub, InstallSource.GitHub.appearance().icon)
+        assertEquals(SauceIcons.Store, InstallSource.RuStore.appearance().icon)
+        assertEquals(SauceIcons.World, InstallSource.Web.appearance().icon)
+    }
+
+    @Test
+    fun onlyVersionIsShownWhenTheInstallerIsUnknown() {
+        for (dark in listOf(false, true)) {
+            ImageComposeScene(width = 390, height = 844, density = Density(1f, 1.5f)) {
+                SauceTheme(darkTheme = dark) {
+                    SelfUpdateContent("", "", false, false, false, false, false, null, "",
+                        {}, {}, {}, {}, installedVersion = "2.1.0-dev (10425)")
+                }
+            }.use { scene ->
+                repeat(4) { scene.render(System.nanoTime()).close() }
+                val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+                assertTrue(nodes.none { it.textContains("Источник установки") })
+                val version = nodes.single { it.textContains("2.1.0-dev (10425)") }.boundsInRoot
+                assertTrue(version.height > 0 && version.center.x in 194f..196f)
+                assertTrue(version.bottom < nodes.single { it.textContains("Проверить ещё раз") }.boundsInRoot.top)
+            }
+        }
+    }
+
+    @Test
+    fun installationDetailsStayAboveTheFocusableActionAndSeparateFromTheOffer() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (scale in listOf(1f, 1.8f)) {
+                ImageComposeScene(width = 390, height = 900, density = Density(1f, scale)) {
+                    SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                        SauceEffectsProvider(SauceEffects.Minimal) {
+                            SelfUpdateContent("2.2.0.10426", "", false, false, false, true, false, null, "",
+                                {}, {}, {}, {}, installedVersion = "2.1.0-dev (10425)", installSource = InstallSource.GooglePlay)
+                        }
+                    }
+                }.use { scene ->
+                    repeat(5) { scene.render(System.nanoTime()).close() }
+                    val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+                    val source = nodes.single { it.textContains("Google Play") }.boundsInRoot
+                    val version = nodes.single { it.textContains("2.1.0-dev (10425)") }.boundsInRoot
+                    val offer = nodes.single { it.textContains("Новая версия 2.2.0") }.boundsInRoot
+                    var button = nodes.single { it.textContains("Обновить сейчас") }
+                    while (!button.config.contains(SemanticsActions.RequestFocus)) button = checkNotNull(button.parent)
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    assertTrue(source.height > 0 && version.height > 0 && !source.overlaps(version),
+                        "scale=$scale source=$source version=$version")
+                    assertTrue(offer.bottom < source.top && version.bottom < button.boundsInRoot.top)
+                    assertTrue(button.boundsInRoot.bottom <= 900f)
+                }
+            }
+        }
+    }
+
     @Test
     fun primaryActionKeepsItsPositionWhileTheRootDockLeavesAndReturns() {
         val viewport = NavigationViewport()

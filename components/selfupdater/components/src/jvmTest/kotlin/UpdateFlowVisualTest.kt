@@ -3,6 +3,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.version.InstallSource
 import com.markettwits.selfupdater.components.selft_update.components.SelfUpdateContent
 import java.io.File
 import kotlin.test.*
@@ -17,7 +18,9 @@ class UpdateFlowVisualTest {
                 ImageComposeScene(width = width, height = height, density = Density(1f, scale)) {
                     SauceTheme(darkTheme = dark) {
                         SelfUpdateContent(
-                            currentVersion = if (state == "current") "" else "1.6.1.10422",
+                            installedVersion = "1.6.0-dev (10421)",
+                            installSource = InstallSource.GooglePlay,
+                            availableVersion = if (state == "current") "" else "1.6.1.10422",
                             changes = if (state == "current") "" else ("Исправления и улучшения.\n\n").repeat(20) + "Последнее изменение",
                             isLoading = state == "checking", isSuccess = false, isFailed = state == "error",
                             isUpdatesAvailable = state == "offer", informationalOnly = false,

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.selfupdater.models.UpdateTarget
 import com.markettwits.selfupdater.models.ReleaseVersion
+import com.markettwits.version.InstallSource
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
@@ -43,7 +44,7 @@ import com.mikepenz.markdown.model.NoOpImageTransformerImpl
 @Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun SelfUpdateContent(
-    currentVersion: String,
+    availableVersion: String,
     changes: String,
     isLoading: Boolean,
     isSuccess: Boolean,
@@ -64,12 +65,14 @@ internal fun SelfUpdateContent(
     onClickInstall: () -> Unit = {},
     installerOpening: Boolean = false,
     updateTarget: UpdateTarget = UpdateTarget.Android,
+    installedVersion: String = "",
+    installSource: InstallSource? = null,
 ) {
     val desktop = updateTarget == UpdateTarget.Desktop
     val web = updateTarget == UpdateTarget.Web || informationalOnly
     val webOffer = web && isUpdatesAvailable && !isLoading && !isFailed && pendingMessage == null
     val colors = SauceTheme.colors
-    val displayVersion = ReleaseVersion.fromTag(currentVersion)?.versionName ?: currentVersion
+    val displayVersion = ReleaseVersion.fromTag(availableVersion)?.versionName ?: availableVersion
     val displayedPercent = if (downloadPaused) downloadPercent else transferPercent ?: downloadPercent
     val active = downloadActive || (isLoading && transferPercent != null)
     val title = when {
@@ -108,11 +111,13 @@ internal fun SelfUpdateContent(
             },
         ) { padding ->
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(top = 56.dp), contentAlignment = Alignment.TopCenter) {
-                val compact = maxHeight < 480.dp
-                val showLogo = maxHeight >= 400.dp
+                val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val compact = maxHeight < 480.dp * fontScale
+                val showLogo = maxHeight >= 400.dp * fontScale
                 val heroSpace = (maxHeight * 0.06f).coerceIn(8.dp, 48.dp)
                 Column(
                     Modifier.widthIn(max = 600.dp).fillMaxWidth().sauceVerticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
                         .padding(horizontal = SauceSpacing.extraLarge, vertical = SauceSpacing.large),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraLarge),
@@ -169,7 +174,10 @@ internal fun SelfUpdateContent(
                             }
                         }
                     }
-                    Spacer(Modifier.height(SauceSpacing.large))
+                    Spacer(Modifier.weight(1f))
+                    if (installedVersion.isNotBlank()) {
+                        InstallationDetails(installSource, installedVersion, updateTarget)
+                    }
                 }
             }
         }

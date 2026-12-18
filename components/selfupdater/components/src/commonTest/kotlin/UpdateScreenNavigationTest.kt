@@ -5,6 +5,7 @@ import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.selfupdater.api.SelfUpdaterApi
+import com.markettwits.version.ApplicationVersion
 import com.markettwits.selfupdater.components.selft_update.component.SelfUpdateComponentBase
 import com.markettwits.selfupdater.components.selft_update.store.store.SelfUpdateStoreFactory
 import com.markettwits.selfupdater.models.SelfUpdateResult
@@ -29,7 +30,7 @@ class UpdateScreenNavigationTest {
                 override fun isSelfUpdateCanManualCheck() = true
             }
             BottomBarStorageImpl.show()
-            SelfUpdateComponentBase(DefaultComponentContext(lifecycle), SelfUpdateStoreFactory(DefaultStoreFactory(), api), null, {})
+            SelfUpdateComponentBase(DefaultComponentContext(lifecycle), SelfUpdateStoreFactory(DefaultStoreFactory(), api, ApplicationVersion("1.6.0")), null, {})
             lifecycle.resume(); runCurrent()
             assertFalse(BottomBarStorageImpl.state.value.showTopBar)
             lifecycle.stop(); runCurrent()

@@ -17,6 +17,7 @@ kotlin {
             implementation(projects.components.inappnotification.api)
             implementation(projects.components.inappnotification.impl)
             implementation(projects.components.selfupdater.api)
+            api(projects.components.selfupdater.ver)
             implementation(projects.components.selfupdater.impl)
             implementation(projects.components.selfupdater.thirdparty.api)
             implementation(projects.components.selfupdater.thirdparty.github)

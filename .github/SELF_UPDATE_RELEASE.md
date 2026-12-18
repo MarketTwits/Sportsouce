@@ -13,6 +13,24 @@ Android выбирает номер по окружению варианта с�
 
 Перед выпуском новой Dev-сборки увеличьте только `devVersionCode`. Выберите номер выше предыдущих Dev-сборок, включая APK у тестировщиков и AAB, уже загруженные в Play. Повторная сборка той же ревизии сохраняет номер. Подготовьте заметки в `.github/whatsnew/dev/`. Build Dev проверяет оба языка и включает в артефакт для Play только русский текст.
 
+## Общая сборка Android
+
+Android, Desktop и Web используют [setup-build](actions/setup-build/action.yml) для JDK 21 и Gradle. Для Android это действие дополнительно готовит SDK. [Скрипт сборки](scripts/build_android_release.sh) выбирает вариант, временно подключает подпись и Tracer, собирает пакет и проверяет его до сохранения артефакта. Секреты Dev и Prod передаются отдельно.
+
+| Пакет | Проверки перед передачей артефакта |
+|---|---|
+| GitHub APK | Манифест, окружение, App Links, Tracer, подпись, идентификатор пакета и версия. Prod также сверяет сертификат и номер с последним GitHub APK. |
+| Google Play AAB | Манифест, окружение, App Links, Tracer, наличие Play updater и отсутствие APK-установщика в R8 mapping, подпись и SHA-256 сертификата загрузки. |
+
+Только задания публикации вызывают [publish-play-internal](actions/publish-play-internal/action.yml). Они получают AAB и подготовленные заметки из одной сборки. Действие проверяет сервисный аккаунт и выбирает пакет по окружению. Для Dev это `com.markettwits.sportsouce.dev`, для Prod — `com.markettwits.sportsouce`. Оба используют трек `internal`. Значение `SPORTSAUCE_PACKAGE_NAME` больше не используется.
+
+В CI остаются проверки реальных настроек и результатов сборки. Наборы тестов, запуск интерфейса в Chrome и проверка поведения упакованного Desktop-приложения выполняются локально. Для проверки скриптов из корня проекта используйте
+
+```sh
+ruby .github/scripts/test_android_release_workflow.rb
+python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+```
+
 ## Порядок выпуска Prod
 
 1. В `gradle/libs.versions.toml` увеличьте `versionCode` и при необходимости измените `versionName`. Новый код должен быть выше предыдущих сборок Prod, включая внутреннее тестирование Play. Подготовьте `whatsnew-ru-RU` и `whatsnew-en-US` в `.github/whatsnew`.
@@ -25,7 +43,7 @@ Android выбирает номер по окружению варианта с�
 
 В **Actions → Build Dev → Run workflow** выберите ветку или тег и `platform = android-play-bundle`. Для ручного запуска файл `.github/workflows/build-dev.yml` должен присутствовать в основной ветке `dev`.
 
-Успешная проверка означает, что задания `prepare` и `android` прошли, а `deploy-dev-internal` пропущено. Сборка проверяет пакет `com.markettwits.sportsouce.dev`, версию, локализованное название «Спорт Союз Дев» / «SportSauce Dev», конфигурацию Tracer, отсутствие APK-установщика в манифесте и R8 mapping, подпись и сертификат Dev. Загрузка mapping в Tracer отключена. Данные сервисного аккаунта Play для проверки не нужны.
+Успешная проверка означает, что задания `prepare` и `android` прошли, а `deploy-dev-internal` пропущено. Сборка проверяет пакет `com.markettwits.sportsouce.dev`, версию, ссылку на `@string/app_name` в манифесте, конфигурацию Tracer, отсутствие APK-установщика в манифесте и R8 mapping, подпись и сертификат Dev. Загрузка mapping в Tracer отключена. Данные сервисного аккаунта Play для проверки не нужны.
 
 В сводке запуска указан SHA-256 файла AAB. Артефакт `dev-play-<SHA коммита>` хранится 7 дней и содержит подписанный `app-android-dev-googlePlay-release.aab` и `whatsnew/whatsnew-ru-RU`.
 

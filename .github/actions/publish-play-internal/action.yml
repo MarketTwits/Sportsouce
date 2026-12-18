@@ -1,0 +1,63 @@
+name: Publish Android bundle to internal testing
+description: Publish only the verified Play artifact for the selected distribution.
+inputs:
+  distribution:
+    description: dev or prod
+    required: true
+  release-name:
+    description: Release label for the selected distribution
+    required: true
+  service-account-base64:
+    description: Encoded Google Play service account
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate Play artifact and service account
+      id: target
+      shell: bash
+      env:
+        DISTRIBUTION: ${{ inputs.distribution }}
+        PLAY_KEY_BASE64: ${{ inputs.service-account-base64 }}
+      run: |
+        set -euo pipefail
+        case "$DISTRIBUTION" in
+          dev) package=com.markettwits.sportsouce.dev; priority=0 ;;
+          prod) package=com.markettwits.sportsouce; priority=2 ;;
+          *) echo "::error::Invalid Play distribution"; exit 1 ;;
+        esac
+        dir="play-$DISTRIBUTION"
+        aab="$dir/app-android-$DISTRIBUTION-googlePlay-release.aab"
+        test -s "$aab"
+        test -s "$dir/whatsnew/whatsnew-ru-RU"
+        if [[ "$DISTRIBUTION" == prod ]]; then
+          test -s "$dir/whatsnew/whatsnew-en-US"
+        fi
+        printf 'package=%s\npriority=%s\naab=%s\nnotes=%s\n' "$package" "$priority" "$aab" "$dir/whatsnew/" >> "$GITHUB_OUTPUT"
+        umask 077
+        key="$RUNNER_TEMP/play-account.json"
+        printf '%s' "$PLAY_KEY_BASE64" | base64 --decode > "$key"
+        jq -e '.type == "service_account" and (.client_email | type == "string") and (.private_key | startswith("-----BEGIN PRIVATE KEY-----"))' "$key" > /dev/null || {
+          echo "::error::Unexpected Google Play service account"
+          exit 1
+        }
+        account_hash=$(jq -jr '.client_email' "$key" | shasum -a 256 | cut -d ' ' -f1)
+        if [[ "$account_hash" != "4d4cc14aaf3909311165cb9787b6ed139b4ef0ca7a3c6b076dd6a8923996d46f" ]]; then
+          echo "::error::Google Play account differs from the verified release account"
+          exit 1
+        fi
+    - name: Publish to Internal testing
+      uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb # v1.1.3
+      with:
+        serviceAccountJson: ${{ runner.temp }}/play-account.json
+        packageName: ${{ steps.target.outputs.package }}
+        releaseFiles: ${{ steps.target.outputs.aab }}
+        whatsNewDirectory: ${{ steps.target.outputs.notes }}
+        inAppUpdatePriority: ${{ steps.target.outputs.priority }}
+        track: internal
+        status: completed
+        releaseName: ${{ inputs.release-name }}
+    - name: Remove Play credentials
+      if: always()
+      shell: bash
+      run: rm -f "$RUNNER_TEMP/play-account.json"

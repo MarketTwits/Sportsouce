@@ -20,7 +20,7 @@ import org.koin.dsl.koinApplication
 import java.nio.file.Files
 import java.security.MessageDigest
 
-/** Offline smoke check executed by CI through the actual packaged launcher and runtime. */
+/** Local offline smoke check through the packaged launcher and runtime. */
 internal fun verifyPackagedUpdater() {
     val app = koinApplication { modules(selfUpdateComponentModule) }
     try {

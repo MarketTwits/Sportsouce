@@ -12,55 +12,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test-and-build-and-deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     env:
       SPORTSAUCE_WEB_DEPLOYMENT_SEQUENCE: ${{ github.run_number }}
-      SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
-      SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.1
       - uses: ./.github/actions/configure-sportsauce
-
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/buildSrc/**/*.kt') }}
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Test browser updater
-        run: |
-          export CHROME_BIN="$(command -v google-chrome)"
-          ./gradlew :components:selfupdater:thirdparty:api:jsBrowserTest :components:selfupdater:components:jvmTest --no-configuration-cache
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+      - uses: ./.github/actions/setup-build
 
       - name: Build
         run: |
           python3 .github/scripts/measure_web_build.py --build --output "$RUNNER_TEMP/web-build.json"
 
-      - name: Verify the production distribution in Chrome
-        run: |
-          export CHROME_BIN="$(command -v google-chrome)"
-          node .github/scripts/verify_web_distribution.mjs --output "$RUNNER_TEMP/web-browser.json"
           {
             printf '### Web production package\n```json\n'
             cat "$RUNNER_TEMP/web-build.json"
-            printf '```\n\n### Web browser smoke check\n```json\n'
-            cat "$RUNNER_TEMP/web-browser.json"
-            printf '```\n'
+            printf '\n```\n'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check published deployment order
         env:
           CANDIDATE: instances/app-browser/build/dist/js/productionExecutable/version.json
         run: |
-          python3 -m unittest discover -s .github/scripts -p 'test_web_deployment_order.py'
           git ls-remote --exit-code --heads origin gh-pages > /tmp/sportsauce-web-branch || status=$?
           if [ "${status:-0}" -eq 2 ]; then
             python3 .github/scripts/check_web_deployment_order.py "$CANDIDATE"

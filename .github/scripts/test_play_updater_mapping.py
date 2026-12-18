@@ -8,7 +8,12 @@ class MappingTest(unittest.TestCase):
     def test_finds_direct_and_inlined_installer_but_allows_module(self):
         with tempfile.TemporaryDirectory() as directory:
             mapping = Path(directory) / 'mapping.txt'
-            mapping.write_text('com.markettwits.selfupdater.thirdparty.api.SelfUpdaterThirdPartyModuleKt -> a:\n')
+            play = 'com.markettwits.selfupdater.googleplay.api.SelfUpdaterGooglePlay -> b:\n'
+            module = 'com.markettwits.selfupdater.thirdparty.api.SelfUpdaterThirdPartyModuleKt -> a:\n'
+            mapping.write_text(module)
+            with self.assertRaisesRegex(ValueError, 'updater missing'):
+                verify(mapping)
+            mapping.write_text(module + play)
             verify(mapping)
             for entry in [
                 'com.markettwits.selfupdater.thirdparty.api.SelfUpdaterThirdParty -> a:',
@@ -16,8 +21,8 @@ class MappingTest(unittest.TestCase):
                 'com.markettwits.selfupdater.thirdparty.api.AndroidApkVerifier$1 -> b:',
                 'com.markettwits.selfupdater.thirdparty.api.SelfUpdaterFileProvider -> c:',
             ]:
-                mapping.write_text(entry)
-                with self.assertRaises(ValueError):
+                mapping.write_text(play + entry)
+                with self.assertRaisesRegex(ValueError, 'APK installer'):
                     verify(mapping)
 
 

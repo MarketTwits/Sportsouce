@@ -1067,6 +1067,25 @@ object SauceIcons {
         }
     }
 
+    val GooglePlay: ImageVector by lazy {
+        icon("GooglePlay") {
+            outline {
+                moveTo(4f, 3.71f)
+                verticalLineToRelative(16.58f)
+                arcToRelative(0.7f, 0.7f, 0f, false, false, 1.05f, 0.606f)
+                lineToRelative(14.622f, -8.42f)
+                arcToRelative(0.55f, 0.55f, 0f, false, false, 0f, -0.953f)
+                lineTo(5.05f, 3.104f)
+                arcTo(0.7f, 0.7f, 0f, false, false, 4f, 3.711f)
+                close()
+                moveTo(15f, 9f)
+                lineTo(4.5f, 20.5f)
+                moveTo(4.5f, 3.5f)
+                lineTo(15f, 15f)
+            }
+        }
+    }
+
     val Hanger: ImageVector by lazy {
         icon("Hanger") {
             outline {
@@ -2104,6 +2123,39 @@ object SauceIcons {
         }
     }
 
+    val Store: ImageVector by lazy {
+        icon("Store") {
+            outline {
+                moveTo(3f, 21f)
+                horizontalLineToRelative(18f)
+                moveTo(3f, 7f)
+                verticalLineToRelative(1f)
+                arcToRelative(3f, 3f, 0f, false, false, 6f, 0f)
+                verticalLineTo(7f)
+                moveTo(9f, 8f)
+                arcToRelative(3f, 3f, 0f, false, false, 6f, 0f)
+                verticalLineTo(7f)
+                moveTo(15f, 8f)
+                arcToRelative(3f, 3f, 0f, false, false, 6f, 0f)
+                verticalLineTo(7f)
+                horizontalLineTo(3f)
+                lineToRelative(2f, -4f)
+                horizontalLineToRelative(14f)
+                lineToRelative(2f, 4f)
+                moveTo(5f, 21f)
+                verticalLineTo(10.85f)
+                moveTo(19f, 21f)
+                verticalLineTo(10.85f)
+                moveTo(9f, 21f)
+                verticalLineToRelative(-4f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+                horizontalLineToRelative(2f)
+                arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+                verticalLineToRelative(4f)
+            }
+        }
+    }
+
     val Strength: ImageVector by lazy {
         icon("Strength") {
             outline {
@@ -2600,6 +2652,7 @@ internal val sauceIconCatalog: Map<String, () -> ImageVector> by lazy {
         "Flame" to { SauceIcons.Flame },
         "Forward" to { SauceIcons.Forward },
         "GitHub" to { SauceIcons.GitHub },
+        "GooglePlay" to { SauceIcons.GooglePlay },
         "Hanger" to { SauceIcons.Hanger },
         "Hash" to { SauceIcons.Hash },
         "Help" to { SauceIcons.Help },
@@ -2654,6 +2707,7 @@ internal val sauceIconCatalog: Map<String, () -> ImageVector> by lazy {
         "Star" to { SauceIcons.Star },
         "StarFilled" to { SauceIcons.StarFilled },
         "Stopwatch" to { SauceIcons.Stopwatch },
+        "Store" to { SauceIcons.Store },
         "Strength" to { SauceIcons.Strength },
         "Swap" to { SauceIcons.Swap },
         "Swimming" to { SauceIcons.Swimming },

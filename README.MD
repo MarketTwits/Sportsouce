@@ -1,50 +1,25 @@
-![kotlin-version](https://img.shields.io/badge/kotlin-2.1.0-blue?logo=kotlin)
+![Kotlin 2.5.0](https://img.shields.io/badge/Kotlin-2.5.0-blue?logo=kotlin)
+![Android](https://img.shields.io/badge/platform-Android-6EDB8D.svg?style=flat)
+![Desktop](https://img.shields.io/badge/platform-Desktop-DB413D.svg?style=flat)
+![Web](https://img.shields.io/badge/platform-Web-FDD835.svg?style=flat)
 
-![badge-android](http://img.shields.io/badge/platform-android-6EDB8D.svg?style=flat)
-![badge-desktop](http://img.shields.io/badge/platform-desktop-DB413D.svg?style=flat)
-![badge-js](http://img.shields.io/badge/platform-web-FDD835.svg?style=flat)
-# Sportsauce
+# SportSauce
 
-Welcome to the **Sportsauce App** – an application designed for working with the website **sportsauce.ru**. This app helps users easily interact with various sports data and events provided on the platform.
+Find a race on [sportsauce.ru](https://sportsauce.ru), choose a distance, and register with SportSauce. After the race, check your finish time and splits. Between events, browse club training sessions and shop for gear.
 
-## Screenshots
-
-Below are some screenshots of the app:
-
-<p align="center">
-    <img src=".github/images/screenshot_1.jpg" width="150" height="300">
-    <img src=".github/images/screenshot_2.jpg" width="150" height="300">
-    <img src=".github/images/screenshot_3.jpg" width="150" height="300">
-    <img src=".github/images/screenshot_4.jpg" width="150" height="300">
-</p>
-
-## Description
-
-This is a Kotlin Multiplatform project that provides functionality for displaying and interacting with data from **sportsauce.ru**.
-
-
-### JS
-<p style="text-align: center;">
-  <img src=".github/images/screenshot_5.jpg" width="613"/>
-</p>
-
-### Desktop
-<p style="text-align: center;">
-  <img src=".github/images/screenshot_6.jpg" width="613"/>
-</p>
+![SportSauce on a tablet and phone alongside photos of the ski team and coaches.](.github/images/sportsauce.webp)
 
 ## Download
-<table style="width:100%">
-  <tr>
-    <td><a href='https://play.google.com/store/apps/details?id=com.markettwits.sportsouce'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png' width=240/></a>
-  </tr>
-</table>
+
+<a href="https://play.google.com/store/apps/details?id=com.markettwits.sportsouce"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="200"></a>
+<a href="https://github.com/MarketTwits/Sportsouce/releases"><img alt="Get SportSauce on GitHub Releases" src=".github/images/github.svg" width="200"></a>
 
 ## Tech Stack 📚
-- [Kotlin Multiplatform](https://kotlinlang.org/lp/multiplatform/)
-- [Compose Multiplatform](https://www.jetbrains.com/lp/compose-multiplatform/)
-- [Kotlin Coroutines](https://github.com/Kotlin/kotlinx.coroutines)
-- [Koin](https://insert-koin.io/)
-- [Coil](https://coil-kt.github.io/coil/)
-- [Ktor](https://ktor.io/)
-- [Decompose](https://github.com/arkivanov/Decompose)
+
+SportSauce shares application logic and UI through [Kotlin Multiplatform](https://kotlinlang.org/multiplatform/) and [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/).
+
+- [Decompose](https://github.com/arkivanov/Decompose) handles navigation and component lifecycles.
+- [Ktor](https://ktor.io/) and [Kotlin Coroutines](https://github.com/Kotlin/kotlinx.coroutines) power asynchronous API calls.
+- [Coil](https://coil-kt.github.io/coil/) loads images, and [Koin](https://insert-koin.io/) provides dependency injection.
+
+See the [version catalog](gradle/libs.versions.toml) for the current toolchain and library versions.

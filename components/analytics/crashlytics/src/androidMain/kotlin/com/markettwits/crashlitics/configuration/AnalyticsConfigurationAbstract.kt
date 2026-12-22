@@ -4,8 +4,6 @@ import ru.ok.tracer.CoreTracerConfiguration
 import ru.ok.tracer.TracerConfiguration
 import ru.ok.tracer.crash.report.CrashFreeConfiguration
 import ru.ok.tracer.crash.report.CrashReportConfiguration
-import ru.ok.tracer.heap.dumps.HeapDumpConfiguration
-import ru.ok.tracer.profiler.sampling.SamplingProfilerConfiguration
 
 abstract class AnalyticsConfigurationAbstract(private val enabled: Boolean) : AnalyticsConfiguration {
     override val defaultTracerConfigurations: MutableList<TracerConfiguration> by lazy {
@@ -20,14 +18,9 @@ abstract class AnalyticsConfigurationAbstract(private val enabled: Boolean) : An
                 }
                 setSendAnr(enabled)
                 setNativeEnabled(enabled)
+                setTombstonesEnabled(enabled)
             },
             CrashFreeConfiguration.build {
-                setEnabled(enabled)
-            },
-            SamplingProfilerConfiguration.build {
-                setEnabled(enabled)
-            },
-            HeapDumpConfiguration.build {
                 setEnabled(enabled)
             },
         )

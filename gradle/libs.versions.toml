@@ -43,7 +43,7 @@ androidxCredentials = "1.6.0" # https://developer.android.com/jetpack/androidx/r
 decompose = "3.7.0" # https://github.com/arkivanov/Decompose/releases
 reaktive = "2.4.0" # https://github.com/badoo/Reaktive/releases
 mvikotlin = "4.4.0" # https://github.com/arkivanov/MVIKotlin/releases
-tracer = "1.6.1" # https://repo.maven.apache.org/maven2/ru/ok/tracer/tracer-crash-report/maven-metadata.xml | https://apptracer.ru/
+tracer = "1.7.0" # https://repo.maven.apache.org/maven2/ru/ok/tracer/tracer-crash-report/maven-metadata.xml | https://apptracer.ru/
 
 [libraries]
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
@@ -125,9 +125,6 @@ reaktive = { module = "com.badoo.reaktive:reaktive", version.ref = "reaktive" }
 #Tracer
 tracer-crash-report = { group = "ru.ok.tracer", name = "tracer-crash-report", version.ref = "tracer" }
 tracer-crash-report-native = { group = "ru.ok.tracer", name = "tracer-crash-report-native", version.ref = "tracer" }
-tracer-heap-dump = { group = "ru.ok.tracer", name = "tracer-heap-dumps", version.ref = "tracer" }
-tracer-disk-usage = { group = "ru.ok.tracer", name = "tracer-disk-usage", version.ref = "tracer" }
-tracer-profiler-sampling = { group = "ru.ok.tracer", name = "tracer-profiler-sampling", version.ref = "tracer" }
 
 #Kermit
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }

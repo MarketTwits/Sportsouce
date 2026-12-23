@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImagePainter
@@ -98,8 +99,11 @@ fun AlbumImage(
         }
     }
     // A cached grid image (or the tapped tile) is already a better placeholder than a new tiny fetch.
-    val preview = if (success == null && retained == null && cachedPreview == null && !cachedTarget &&
-        placeholderKey == tiny && tiny != target && url.isNotBlank()) {
+    val needsPreview = success == null && retained == null && cachedPreview == null && !cachedTarget &&
+        placeholderKey == tiny && tiny != target && url.isNotBlank()
+    // Start the grid request immediately. Cancel the speculative thumbnail on a fast hit
+    // or when the tile leaves the viewport. The full-screen and cover paths stay immediate.
+    val preview = if (needsPreview && previewReady(target, size, mainState)) {
         val previewRequest = remember(context, tiny) {
             ImageRequest.Builder(context).data(tiny).size(AlbumImageSize.Preview.pixels)
                 .memoryCacheKey(tiny).diskCacheKey(tiny).build()
@@ -144,3 +148,14 @@ fun AlbumImage(
 }
 
 private data class AlbumPreview(val painter: Painter, val blurred: Boolean, val immediate: Boolean = true)
+
+@Composable
+private fun previewReady(target: String, size: AlbumImageSize, state: AsyncImagePainter.State): Boolean {
+    if (size != AlbumImageSize.Grid || state is AsyncImagePainter.State.Error) return true
+    var ready by remember(target) { mutableStateOf(false) }
+    LaunchedEffect(target) {
+        delay(90)
+        ready = true
+    }
+    return ready
+}

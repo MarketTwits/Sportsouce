@@ -83,6 +83,22 @@ class AlbumImageLoadingTest {
         } finally { loader.shutdown() }
     }
 
+    @Test fun fastGridResultSkipsSpeculativeTinyRequest() = runBlocking<Unit> {
+        val requests = ConcurrentLinkedQueue<String>()
+        val loader = loader(requests) { blue(480) }
+        try {
+            ImageComposeScene(200, 200) {
+                SauceTheme { AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(), imageLoader = loader) }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { it[100, 100].blue > .95f }
+                delay(120)
+                frames.next()
+                assertEquals(listOf(albumImageUrl(source, AlbumImageSize.Grid)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
     @Test fun tinyPreviewAppearsBeforeTheGridImageAndRefinesWithoutBlankFrames() = runBlocking<Unit> {
         checkGridPreview(web = false, effects = SauceEffects.Full)
         checkGridPreview(web = false, effects = SauceEffects.Minimal)
@@ -435,6 +451,8 @@ class AlbumImageLoadingTest {
                 fun assertRunner(frame: PixelMap) {
                     for (x in 12..108 step 12) assertEquals(runner[x, 80], frame[x, 80], "Runner disappeared at x=$x")
                 }
+                // Recreate with the preloaded bitmap and compare it to the cold resource.
+                DefaultImages.prepareStartPlaceholder()
                 generation++
                 assertRunner(frames.next())
                 assertTrue(requests.isEmpty())

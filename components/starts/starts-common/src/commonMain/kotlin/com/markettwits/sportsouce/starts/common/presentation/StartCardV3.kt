@@ -149,8 +149,7 @@ fun StartCardV3(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(Shapes.large)
-                                .background(Color.Black.copy(alpha = 0.58f))
+                                .background(Color.Black.copy(alpha = 0.58f), Shapes.large)
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
                             Row(
@@ -250,8 +249,7 @@ fun StartCardV3(
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .clip(Shapes.large)
-                                .background(sportColor.copy(alpha = 0.16f)),
+                                .background(sportColor.copy(alpha = 0.16f), Shapes.large),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -357,8 +355,7 @@ private fun StartCardV3ImageOverlayBadge(
         modifier = modifier
             .heightIn(min = 32.dp)
             .semantics(mergeDescendants = true) {}
-            .clip(Shapes.large)
-            .background(backgroundColor)
+            .background(backgroundColor, Shapes.large)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

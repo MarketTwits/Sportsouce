@@ -36,3 +36,5 @@ actual fun automaticSauceEffects(): SauceEffects {
         else -> SauceEffects.Full
     }
 }
+
+internal actual val useDirectSkeletonHighlight: Boolean = true

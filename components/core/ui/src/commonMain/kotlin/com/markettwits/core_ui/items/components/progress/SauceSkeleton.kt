@@ -1,6 +1,7 @@
 package com.markettwits.core_ui.items.components.progress
 
 import com.markettwits.core_ui.items.theme.LocalWebRendering
+import com.markettwits.core_ui.items.theme.useDirectSkeletonHighlight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -57,7 +58,7 @@ private const val SkeletonFadeMillis = 100
  */
 @Composable
 fun rememberSauceSkeletonModifier(loading: Boolean, requestKey: Any? = Unit): Modifier? {
-    if (!loading) return null
+    if (!loading || !LocalShimmerEnabled.current) return null
     val opacity = remember(requestKey) { Animatable(0f) }
     var ready by remember(requestKey) { mutableStateOf(false) }
     LaunchedEffect(opacity) {
@@ -131,8 +132,11 @@ fun SauceSkeleton(modifier: Modifier = Modifier, shape: Shape = SauceShapes.badg
     val clipped = modifier.clearAndSetSemantics {}.clip(shape)
     val base = SauceTheme.colors.textMuted.copy(alpha = 0.12f)
     Box(
-        if (LocalWebRendering.current) clipped.background(base).webSkeletonHighlight()
-        else clipped.shimmer().background(base),
+        if (LocalWebRendering.current || useDirectSkeletonHighlight) {
+            clipped.background(base).skeletonHighlight()
+        } else {
+            clipped.shimmer().background(base)
+        },
     )
 }
 

@@ -34,6 +34,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+// A retained, unplaced page should not keep requesting frames while loading.
+val LocalShimmerEnabled = compositionLocalOf { true }
+
 internal val LocalSauceShimmerProgress = compositionLocalOf<State<Float>?> { null }
 
 /**
@@ -109,7 +112,8 @@ fun Modifier.shimmer(
 
 @Composable
 private fun shimmerProgress(durationMillis: Int): State<Float> =
-    LocalSauceShimmerProgress.current ?: run {
+    if (!LocalShimmerEnabled.current) remember { mutableFloatStateOf(0f) }
+    else LocalSauceShimmerProgress.current ?: run {
         val transition = rememberInfiniteTransition(label = "shimmer animation transition")
         transition.animateFloat(
             initialValue = 0f,
@@ -127,7 +131,7 @@ private fun shimmerProgress(durationMillis: Int): State<Float> =
 
 /** The skeleton is already clipped by its shape. Move one cached brush without a mask layer. */
 @Composable
-internal fun Modifier.webSkeletonHighlight(): Modifier {
+internal fun Modifier.skeletonHighlight(): Modifier {
     val progress = shimmerProgress(1000)
     val color = SauceTheme.colors.textMuted
     var offsetX by remember { mutableFloatStateOf(0f) }

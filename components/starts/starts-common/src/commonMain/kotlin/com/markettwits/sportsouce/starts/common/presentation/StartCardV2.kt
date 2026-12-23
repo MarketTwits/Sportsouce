@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.starts.common.presentation
 
-import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
@@ -413,7 +412,7 @@ internal fun StartDistanceText(distance: String, color: Color, maxLines: Int, sh
     val value = remember(distance) { distance.trim() }
     val style = MaterialTheme.typography.bodySmall
     // Keep entities, escaped values, whitespace normalization and rich markup in the HTML renderer.
-    val plain = LocalWebRendering.current && remember(value) {
+    val plain = remember(value) {
         "  " !in value && value.all { it.isLetterOrDigit() || it in " .,/+-–—():" }
     }
     if (plain) {

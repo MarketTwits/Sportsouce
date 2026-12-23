@@ -39,3 +39,5 @@ fun SauceEffectsProvider(effects: SauceEffects, content: @Composable () -> Unit)
         content = content,
     )
 }
+
+internal expect val useDirectSkeletonHighlight: Boolean

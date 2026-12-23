@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.components.navigation
 
+import com.markettwits.core_ui.items.components.topbar.sauceToolbarActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,59 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FloatingTopBarGlassTest {
+    @Test
+    fun sharedBackdropKeepsToolbarActionsAvailableThroughoutReveal() {
+        for (effects in SauceEffects.entries) for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var clicks = 0
+            ImageComposeScene(360, 540, density = Density(1f, 1.7f)) {
+                SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                    SauceEffectsProvider(effects) {
+                        CollapsingToolbarScaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            state = rememberCollapsingToolbarScaffoldState(),
+                            scrollStrategy = ScrollStrategy.EnterAlways,
+                            toolbarFloatingGlass = true,
+                            shareToolbarBackdrop = true,
+                            toolbarBackdrop = { drawRect(Color.Gray) },
+                            toolbar = {
+                                Row {
+                                    Box(
+                                        Modifier.size(140.dp, 42.dp)
+                                            .sauceLiquidGlassSurface(showSpecularHighlight = false)
+                                            .semantics { contentDescription = "Поиск" }
+                                    )
+                                    Row(Modifier.sauceToolbarActions()) {
+                                        SauceGlassIconButton({ clicks++ }, contentDescription = "Настройки") {}
+                                        SauceGlassIconButton({ clicks += 10 }, contentDescription = "Уведомления") {}
+                                    }
+                                }
+                            },
+                        ) { Box(Modifier.fillMaxSize()) }
+                    }
+                }
+            }.use { scene ->
+                scene.render(time).close()
+                val action = scene.action("Настройки")
+                val bounds = action.boundsInRoot
+                assertTrue(action.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                val search = scene.action("Поиск").boundsInRoot
+                repeat(14) {
+                    time += 16_000_000L
+                    scene.render(time).close()
+                    assertEquals(search, scene.action("Поиск").boundsInRoot)
+                    assertEquals(bounds, scene.action("Настройки").boundsInRoot)
+                }
+                assertEquals(1, clicks)
+                val notifications = scene.action("Уведомления")
+                assertTrue(notifications.boundsInRoot.left >= bounds.right)
+                assertTrue(notifications.config[SemanticsActions.RequestFocus].action!!.invoke())
+                assertTrue(notifications.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(11, clicks)
+            }
+        }
+    }
+
     @Test
     fun toolbarRespondsToTheScrollBoundaryWithoutMovingItsControls() {
         for (effects in SauceEffects.entries) for (lazy in listOf(false, true)) {

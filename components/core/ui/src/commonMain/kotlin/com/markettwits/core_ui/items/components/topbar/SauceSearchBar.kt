@@ -189,7 +189,12 @@ fun SauceSearchLink(
     Row(
         modifier = modifier
             .heightIn(min = SauceSizes.touchTarget)
-            .sauceLiquidGlassSurface(shadowElevation = 0.dp, showSpecularHighlight = false)
+            // Share Haze's interactive optics program with the adjacent glass buttons.
+            .sauceLiquidGlassSurface(
+                shadowElevation = 0.dp,
+                showSpecularHighlight = false,
+                interactionSource = interactions,
+            )
             .sauceFocusOutline(interactions, shape, colors.action)
             .clickable(interactions, ripple(bounded = true, color = colors.action), role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

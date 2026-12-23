@@ -120,6 +120,7 @@ fun CollapsingToolbarScaffold(
     toolbarGlassColor: Color = Color.Unspecified,
     toolbarGlassAlpha: Float = 1f,
     toolbarFloatingGlass: Boolean = false,
+    shareToolbarBackdrop: Boolean = false,
     toolbarBackdrop: (DrawScope.() -> Unit)? = null,
     toolbar: @Composable CollapsingToolbarScope.() -> Unit,
     body: @Composable CollapsingToolbarScaffoldScope.() -> Unit
@@ -133,7 +134,11 @@ fun CollapsingToolbarScaffold(
 		onDispose { nestedScrollConnection.cancelSettling() }
 	}
 
-	val glass = rememberSauceTopBarState(floating = toolbarFloatingGlass, containerColor = toolbarGlassColor)
+	val glass = rememberSauceTopBarState(
+        floating = toolbarFloatingGlass,
+        containerColor = toolbarGlassColor,
+        shareBackdrop = shareToolbarBackdrop,
+    )
 	val toolbarState = state.toolbarState
 	Layout(
 		content = {

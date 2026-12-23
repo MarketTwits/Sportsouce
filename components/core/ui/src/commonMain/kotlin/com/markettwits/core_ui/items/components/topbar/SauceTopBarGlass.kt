@@ -1,6 +1,5 @@
 package com.markettwits.core_ui.items.components.topbar
 
-import com.markettwits.core_ui.items.theme.useLightweightWebEffects
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -55,7 +54,9 @@ import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.theme.useLightweightWebEffects
 import dev.chrisbanes.haze.*
+import dev.chrisbanes.haze.HazeInputSharing
 import dev.chrisbanes.haze.blur.HazeBlurDefaults
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -69,6 +70,7 @@ import dev.chrisbanes.haze.glass.hazeGlassContainer
 import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
 
+private const val ActionRevealStart = .22f
 private val TopBarFadeExtension = 10.dp
 private val TopBarBackdropFade = 32.dp
 private val TopBarThemeFade = 44.dp
@@ -79,6 +81,7 @@ class SauceTopBarState internal constructor(
     val haze: HazeState,
     background: State<Color>,
     internal val floating: Boolean = false,
+    internal val shareBackdrop: Boolean = false,
 ) {
     internal val background by background
     private val areas = mutableStateMapOf<Any, TopBarArea>()
@@ -100,6 +103,7 @@ class SauceTopBarState internal constructor(
     internal val hasRecordedBackdrop by derivedStateOf { drawnSources.isNotEmpty() }
 
     @Composable
+    @OptIn(dev.chrisbanes.haze.ExperimentalHazeApi::class)
     internal fun sourceModifier(zIndex: Float = 0f, viewport: TopBarViewport? = null): Modifier {
         if (LocalSauceEffects.current == SauceEffects.Minimal) return Modifier
         val key = remember(this) { Any() }
@@ -113,7 +117,13 @@ class SauceTopBarState internal constructor(
             if (viewport == null) scrollViewports.remove(key) else scrollViewports[key] = viewport
         }
         // Keep the toolbar solid until a source has drawn real pixels.
-        return Modifier.hazeSource(haze, zIndex = zIndex, key = key).drawWithContent {
+        // Sharing allocates a source-sized GPU layer. Only opt in for the measured multi-control toolbar.
+        val sharing = if (shareBackdrop && floating && LocalSauceEffects.current == SauceEffects.Full) {
+            HazeInputSharing.Auto
+        } else {
+            HazeInputSharing.Never
+        }
+        return Modifier.hazeSource(haze, zIndex = zIndex, key = key, inputSharing = sharing).drawWithContent {
             drawContent()
             if (size.minDimension > 0f && key !in drawnSources) drawnSources[key] = Unit
         }
@@ -184,12 +194,15 @@ internal val LocalInsideGlassTopBar = staticCompositionLocalOf { false }
 fun rememberSauceTopBarState(
     floating: Boolean = false,
     containerColor: Color = Color.Unspecified,
+    shareBackdrop: Boolean = false,
 ): SauceTopBarState {
     val canvas = SauceTheme.colors.background
     // A cover can animate its tint on every scroll frame. Keep the captured layers and reveal alive.
     val background = rememberUpdatedState(containerColor.takeOrElse { canvas }.compositeOver(canvas))
     val haze = rememberHazeState()
-    val state = remember(haze, floating) { SauceTopBarState(haze, background, floating) }
+    val state = remember(haze, floating, shareBackdrop) {
+        SauceTopBarState(haze, background, floating, shareBackdrop)
+    }
     if (LocalSauceEffects.current == SauceEffects.Minimal) return state
     LaunchedEffect(state) {
         snapshotFlow { state.hasContentBehind }.collectLatest { covered ->
@@ -346,7 +359,11 @@ fun Modifier.sauceTopBarFloatingHost(
         }
 }
 
-/** Only group controls that can grow into one another. Keep the rest of the screen out of the cluster. */
+/** Share one container for adjacent actions on a shared backdrop. Keep each lens independent. */
+@Composable
+fun Modifier.sauceToolbarActions(): Modifier =
+    if (LocalSauceTopBar.current?.shareBackdrop == true) sauceGlassCluster(0.dp) else this
+
 @Composable
 internal fun Modifier.sauceGlassCluster(mergeDistance: Dp): Modifier =
     if (LocalSauceEffects.current != SauceEffects.Full || LocalSauceTopBar.current == null || LocalGlassAccessibilitySettings.current.reduceTransparency) this
@@ -423,8 +440,14 @@ fun Modifier.sauceLiquidGlassSurface(
     // A photo caption can supply its own tint strength. Keep fallbacks opaque when the
     // backdrop is unavailable and when accessibility requires reduced transparency.
     val photoTint = if (surfaceColor != Color.Unspecified) surfaceColor.alpha else if (dark) .62f else .60f
+    // Give the search field the first part of the existing reveal before rendering the action lenses.
+    val stagger = host.shareBackdrop && showSpecularHighlight && !overPhoto && LocalSauceEffects.current == SauceEffects.Full
+    fun reveal(): Float {
+        val progress = host.liveGlassAlpha(1f)
+        return if (stagger) ((progress - ActionRevealStart) / (1f - ActionRevealStart)).coerceIn(0f, 1f) else progress
+    }
     val surface = then(baseShadow).clip(shape).drawBehind {
-        val liveAlpha = host.liveGlassAlpha(1f)
+        val liveAlpha = reveal()
         if (liveAlpha < 1f) drawRect(fill(base()), alpha = 1f - liveAlpha)
     }
     if (LocalSauceEffects.current == SauceEffects.Moderate) {
@@ -456,13 +479,22 @@ fun Modifier.sauceLiquidGlassSurface(
             }))
             fallbackColor(control.copy(alpha = if (dark) .92f else .89f))
             if (shape is RoundedCornerShape) shape(shape)
-            edgeOutline(colors.border.copy(alpha = if (overPhoto) .38f else .62f), .5.dp)
-            rimHighlight(if (overPhoto) .54f else if (dark) .22f else .42f, .8.dp, .45f)
+            // Haze skips its separate rim pass until the action lenses appear, keeping
+            // the rim and refraction pipelines out of the same cold RenderThread frame.
+            val progress = reveal()
+            if (host.shareBackdrop && !showSpecularHighlight && !overPhoto && progress < ActionRevealStart) {
+                edgeOutline(Color.Transparent, .5.dp)
+                rimHighlight(0f, .8.dp, .45f)
+                edgeShadow(Color.Transparent)
+            } else {
+                edgeOutline(colors.border.copy(alpha = if (overPhoto) .38f else .62f), .5.dp)
+                rimHighlight(if (overPhoto) .54f else if (dark) .22f else .42f, .8.dp, .45f)
+                // Regular inherits system appearance, which can differ from the selected app theme.
+                edgeShadow(colors.material.scrim.copy(alpha = if (dark) .26f else .14f))
+            }
             // The fallback renderer draws this as a stationary white spot over the field text.
             specularIntensity(if (!showSpecularHighlight) 0f else if (dark) .25f else .38f)
             ambientResponse(if (dark) .06f else .10f)
-            // Regular inherits system appearance, which can differ from the selected app theme.
-            edgeShadow(colors.material.scrim.copy(alpha = if (dark) .26f else .14f))
             contrast(0f)
             whitePoint(if (dark) 0f else .08f)
             chromaMultiplier(1f)
@@ -475,7 +507,10 @@ fun Modifier.sauceLiquidGlassSurface(
                     refractionDisplacement = 5.dp,
                 )
             }
-            if (interactive) {
+            if (interactive && !showSpecularHighlight) {
+                // Refraction only. Interaction lighting leaves a spot on a flat search field.
+                pressed { refractionMultiplier(1.22f) }
+            } else if (interactive) {
                 interactionLightRadiusFraction(.52f)
                 hovered { lightingIntensity(.19f) }
                 focused { lightingIntensity(.16f) }
@@ -488,7 +523,7 @@ fun Modifier.sauceLiquidGlassSurface(
                     }
                 }
             }
-            alpha(host.liveGlassAlpha(1f))
+            alpha(progress)
         }
     }
     return surface.hazeGlass(

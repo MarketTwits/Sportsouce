@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
+import com.markettwits.core_ui.items.components.topbar.sauceToolbarActions
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -34,6 +35,7 @@ fun StartsSearchBarPublic(
         )
         Spacer(Modifier.width(5.dp))
         Row(
+            modifier = Modifier.sauceToolbarActions(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {

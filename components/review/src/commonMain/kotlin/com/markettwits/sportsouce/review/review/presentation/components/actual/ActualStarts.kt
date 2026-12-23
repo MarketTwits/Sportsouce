@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,7 +30,7 @@ internal fun LazyListScope.actualStarts(
         Column {
             HorizontalDivider(Modifier.padding(10.dp))
             Text(
-                modifier = Modifier.padding(horizontal = 10.dp),
+                modifier = Modifier.testTag("review_actual").padding(horizontal = 10.dp),
                 text = "Актуальное",
                 color = MaterialTheme.colorScheme.tertiary,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),

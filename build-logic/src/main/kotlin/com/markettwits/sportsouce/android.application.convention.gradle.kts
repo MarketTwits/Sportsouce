@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.BuildConfigField
+import com.markettwits.sportsouce.extensions.androidPerformanceEnabled
 import com.markettwits.sportsouce.extensions.propertyDecodedString
 import com.markettwits.sportsouce.extensions.sportsauceConfig
 import com.markettwits.sportsouce.sources.ApkConfig
@@ -16,6 +17,11 @@ val prodConfig = project.sportsauceConfig("prod")
 val devConfig = project.sportsauceConfig("dev")
 private val prodTracer = prodConfig.tracerTokens("secrets.properties")
 private val devTracer = devConfig.tracerTokens("secrets.dev.properties")
+private val performanceTypes = if (project.androidPerformanceEnabled) {
+    listOf("profile", "benchmark")
+} else {
+    emptyList()
+}
 private val releaseTracer = mapOf(
     "prodGithubRelease" to prodTracer,
     "prodGooglePlayRelease" to prodTracer,
@@ -29,6 +35,17 @@ configure<ApplicationExtension> {
     configureSigning("release", prodConfig, "secrets.properties")
     configureSigning("dev", devConfig, "secrets.dev.properties")
     configureBuildTypes()
+    for (type in performanceTypes) {
+        buildTypes.create(type) {
+            initWith(buildTypes.getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".perf"
+            isProfileable = true
+            // Collect readable rules, then benchmark the minified app.
+            isMinifyEnabled = type == "benchmark"
+            isShrinkResources = type == "benchmark"
+        }
+    }
 }
 
 tracer {
@@ -39,10 +56,18 @@ tracer {
     }
     // A Tracer disable flag on defaultConfig would disable every variant, including Release.
     create("debug") { isDisabled = true }
+    for (type in performanceTypes) {
+        create("devGithub${type.replaceFirstChar { it.uppercase() }}") { isDisabled = true }
+    }
     releaseTracer.forEach { (variant, tokens) -> create(variant) { applyTokens(tokens) } }
 }
 
 configure<ApplicationAndroidComponentsExtension> {
+    for (type in performanceTypes) {
+        beforeVariants(selector().withBuildType(type)) { variant ->
+            variant.enable = variant.flavorName == "devGithub"
+        }
+    }
     onVariants { variant ->
         requireNotNull(variant.buildConfigFields).put(
             "TRACER_ENABLED",

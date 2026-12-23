@@ -117,6 +117,7 @@ class ReviewScreenDesignTest {
                 Palette(width == 390) { ReviewScreen(component, notification = {}) }
             }.use { scene ->
                 scene.settle()
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == "review_actual" })
                 val titles = scene.nodes().filter { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("Старт ") }
                 }

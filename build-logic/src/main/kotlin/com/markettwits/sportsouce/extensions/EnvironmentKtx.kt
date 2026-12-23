@@ -28,8 +28,11 @@ fun Project.sportsauceConfig(environment: String): Properties {
     }
 }
 
+val Project.androidPerformanceEnabled: Boolean
+    get() = findProject(":instances:benchmark") != null
+
 val Project.sportsauceEnvironmentName: String
-    get() = providers.gradleProperty("sportsauce.env").orElse("prod").get()
+    get() = if (androidPerformanceEnabled) "dev" else providers.gradleProperty("sportsauce.env").orElse("prod").get()
 
 val Properties.sportsauceDevUpdatePort: Int
     get() = getProperty("updates.localPort")?.takeIf { it.isNotBlank() }?.let { value ->

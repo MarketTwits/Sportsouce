@@ -6,6 +6,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -49,7 +50,7 @@ internal fun TabBar(
             SaucePagerTabs(
                 labels = pageLabels,
                 pagerState = pagerState,
-                modifier = Modifier.onSizeChanged {
+                modifier = Modifier.testTag("starts_tabs").onSizeChanged {
                     if (it.height > 0) tabBarHeight = with(density) { it.height.toDp() }
                 },
             )

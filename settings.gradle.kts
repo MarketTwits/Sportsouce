@@ -19,7 +19,8 @@ dependencyResolutionManagement {
     }
 }
 
-val sportsauceEnvironment = providers.gradleProperty("sportsauce.env").orElse("prod").get()
+val updateProfile = gradle.startParameter.taskNames.any { it == "updateBaselineProfile" || it == ":updateBaselineProfile" }
+val sportsauceEnvironment = providers.gradleProperty("sportsauce.env").orElse(if (updateProfile) "dev" else "prod").get()
 require(sportsauceEnvironment == "dev" || sportsauceEnvironment == "prod") {
     "sportsauce.env must be dev or prod"
 }
@@ -108,3 +109,14 @@ include(
     ":components:deeplink:impl",
     ":components:root"
 )
+
+// Keep Android benchmark variants out of normal builds and release automation.
+if (updateProfile || providers.gradleProperty("sportsauce.performance").orNull == "true") {
+    if (updateProfile) {
+        require(gradle.startParameter.taskNames.size == 1) { "Run updateBaselineProfile separately from other builds." }
+    }
+    require(sportsauceEnvironment == "dev") {
+        "Use -Psportsauce.env=dev for Android benchmarks"
+    }
+    include(":instances:benchmark")
+}

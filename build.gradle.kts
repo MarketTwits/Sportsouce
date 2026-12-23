@@ -10,3 +10,9 @@ tasks.withType<Wrapper>().configureEach {
     distributionType = Wrapper.DistributionType.BIN
     gradleVersion = libs.versions.gradle.get()
 }
+
+tasks.register("updateBaselineProfile") {
+    group = "verification"
+    description = "Collect and validate the Android Baseline Profile on one connected Android 13+ device."
+    dependsOn(":instances:benchmark:replaceBaselineProfile")
+}

@@ -185,6 +185,9 @@ class BottomNavigationTest {
         val destinations = mutableListOf<BottomBarConfiguration>()
         navigationScene { BottomNavigation(defaultMenuItems(), BottomBarConfiguration.Home, false, destinations::add) }.use { scene ->
             settle(scene)
+            assertEquals(listOf("nav_starts", "nav_review"), scene.nodes().mapNotNull {
+                it.config.getOrNull(SemanticsProperties.TestTag)
+            })
             scene.saveFrame("icons-only")
             val tabs = scene.nodes().filter { it.config.contains(SemanticsProperties.Selected) }
             assertEquals(4, tabs.size)

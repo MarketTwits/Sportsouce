@@ -33,12 +33,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import com.markettwits.sportsouce.bottom_bar.model.BottomNavigationItem
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
@@ -73,6 +75,11 @@ internal fun NavigationTab(
         })
         .then(if (focused) Modifier.border(1.dp, colors.action, shape) else Modifier)
         .semantics {
+            when (item.bottomBarConfiguration) {
+                BottomBarConfiguration.Home -> testTag = "nav_starts"
+                BottomBarConfiguration.Review -> testTag = "nav_review"
+                else -> Unit
+            }
             val count = item.badgeCount?.takeIf { it > 0 }
             if (count != null) stateDescription = "Уведомлений: $count"
             else if (item.hasNews) stateDescription = "Есть обновления"

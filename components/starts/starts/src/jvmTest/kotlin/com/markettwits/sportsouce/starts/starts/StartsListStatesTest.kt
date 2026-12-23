@@ -165,6 +165,7 @@ class StartsListStatesTest {
         }.use { scene ->
             scene.settle()
             assertEquals(StartsRepository.DEFAULT_STARTS_PAGE, selected)
+            assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == "starts_tabs" })
             val personal = assertNotNull(scene.text("Моя вкладка"))
             val main = assertNotNull(scene.text("Главная"))
             assertTrue(personal.boundsInRoot.right < main.boundsInRoot.left)

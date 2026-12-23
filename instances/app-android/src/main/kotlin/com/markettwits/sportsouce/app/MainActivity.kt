@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.arkivanov.decompose.defaultComponentContext
@@ -15,6 +18,7 @@ import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.sportsauce.deeplink.api.DeepLinkParser
 import com.markettwits.sportsauce.deeplink.model.Deeplink
+import com.markettwits.sportsouce.BuildConfig
 import com.markettwits.sportsouce.root.LocalRetainFeedTab
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
@@ -40,6 +44,10 @@ class MainActivity : ComponentActivity() {
         themeComponent = ThemeComponentBase(defaultComponentContext)
 
         val keepFeed = !getSystemService(ActivityManager::class.java).isLowRamDevice
+        val rootModifier = when (BuildConfig.BUILD_TYPE) {
+            "profile", "benchmark" -> Modifier.semantics { testTagsAsResourceId = true }
+            else -> Modifier
+        }
         setContent {
             SportSauceTheme(
                 component = themeComponent
@@ -52,7 +60,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 CompositionLocalProvider(LocalRetainFeedTab provides keepFeed) {
-                    RootContent(component = rootComponent)
+                    RootContent(component = rootComponent, modifier = rootModifier)
                 }
             }
         }

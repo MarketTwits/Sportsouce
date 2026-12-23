@@ -1,101 +1,86 @@
 package com.markettwits.sportsouce.review.review.data
 
-import com.markettwits.core_ui.items.extensions.Fifth
 import com.markettwits.sportsouce.news.common.NewsRepository
 import com.markettwits.cahce.Cache
 import kotlinx.coroutines.CancellationException
 import com.markettwits.sportsouce.review.review.domain.Review
-import com.markettwits.sportsouce.review.review.domain.ReviewRepository
+import com.markettwits.sportsouce.review.review.domain.PagedReviewRepository
 import com.markettwits.sportsouce.shop.catalog.domain.ShopCatalogRepository
 import com.markettwits.sportsouce.starts.common.domain.*
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ReviewRepositoryBase(
     private val startsService: SportSauceStartsApi,
     private val newsService: NewsRepository,
     private val productsService: ShopCatalogRepository,
     private val cache: Cache<Review>,
-) : ReviewRepository {
+    private val showFeedBeforeShop: Boolean = false,
+) : PagedReviewRepository {
+    private val writes = Mutex()
+
     override suspend fun review(forced: Boolean): Flow<Review> = flow {
         val cached = cache.get()
         if (!forced && cached != null) emit(cached)
-        try {
-            refreshReview { emit(it) }
+        var preview: Review? = null
+        val fresh = try {
+            val feed = loadInitialReview { primary ->
+                // Start loading visible covers immediately on first install. A refresh
+                // must never replace existing shop sections with a partial response.
+                if (showFeedBeforeShop && cached == null && !forced) {
+                    preview = primary
+                    emit(primary)
+                }
+            }
+            // The archive may have advanced while the main feed was refreshing.
+            writes.withLock {
+                val current = cache.get()
+                val updated = feed.copy(archiveStarts = current?.archiveStarts.orEmpty())
+                if (updated != current) cache.set(value = updated)
+                updated
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
             if (cached == null) throw error
             if (forced) emit(cache.get() ?: cached)
+            return@flow
         }
+        if (fresh != preview) emit(fresh)
     }
 
-    private suspend fun refreshReview(emit: suspend (Review) -> Unit) {
-        val initialReview = loadInitialReview()
-        cache.set(value = initialReview)
-        emit(initialReview)
-        warmUpArchiveCache(initialReview, emit)
-    }
-
-    private suspend fun loadInitialReview(): Review {
-        val (actual, archiveFirstPage, news, products, merchProducts) = withContext(Dispatchers.Main.immediate) {
-            val deferredActual = async { startsService.fetchStartMain() }
-            val deferredArchive = async { archivePagingSource().load(offset = 0, limit = STARTS_PAGE_SIZE) }
-            val deferredNews = async { newsService.news().getOrThrow() }
-            val deferredProducts = async { productsService.salesProducts().getOrDefault(emptyList()) }
-            val deferredMerchProducts = async { productsService.merchProducts().getOrDefault(emptyList()) }
-            Fifth(
-                deferredActual.await(),
-                deferredArchive.await(),
-                deferredNews.await(),
-                deferredProducts.await(),
-                deferredMerchProducts.await()
-            )
+    private suspend fun loadInitialReview(onPrimaryReady: suspend (Review) -> Unit): Review = coroutineScope {
+        val actual = async { startsService.fetchStartMain() }
+        val news = async { newsService.news().getOrThrow() }
+        val products = async { productsService.salesProducts().getOrDefault(emptyList()) }
+        val merch = async { productsService.merchProducts().getOrDefault(emptyList()) }
+        val primary = Review(news = news.await(), actualStarts = actual.await())
+        if ((!products.isCompleted || !merch.isCompleted) &&
+            (primary.news.isNotEmpty() || primary.actualStarts.isNotEmpty())
+        ) {
+            onPrimaryReady(primary)
         }
-        return Review(
-            news = news,
-            actualStarts = actual,
-            archiveStarts = archiveFirstPage,
-            products = products.reversed(),
-            merchProducts = merchProducts.reversed()
+        primary.copy(
+            products = products.await().reversed(),
+            merchProducts = merch.await().reversed(),
         )
     }
 
-    private suspend fun warmUpArchiveCache(
-        initialReview: Review,
-        emit: suspend (Review) -> Unit = {},
-    ) {
-        val pagingSource = archivePagingSource()
-        var offset = initialReview.archiveStarts.size
-
-        while (true) {
-            val page = pagingSource.load(offset = offset, limit = STARTS_PAGE_SIZE)
-            if (page.isEmpty()) {
-                return
-            }
-            offset += page.size
-            val currentReview = cache.get() ?: initialReview
-            val updatedReview = currentReview.appendArchive(page)
-            cache.set(value = updatedReview)
-            emit(updatedReview)
-            if (page.size < STARTS_PAGE_SIZE) {
-                return
-            }
-        }
-    }
-
-    private fun archivePagingSource(): StartsPagingSource = StartsPagingSource(
-        startsApi = startsService,
-        params = StartsPagingParams(
-            isGroup = true,
-            statuses = listOf(StartStatus.ENDED),
+    // ArchiveStarts requests the first page on visibility and the next one near the end.
+    override suspend fun loadArchive(offset: Int): List<StartsListItem> {
+        val page = startsService.fetchStarts(
+            limit = STARTS_PAGE_SIZE, offset = offset, isGroup = true, statuses = listOf(StartStatus.ENDED),
         )
-    )
-
-    private fun Review.appendArchive(page: List<StartsListItem>): Review = copy(
-        archiveStarts = (archiveStarts + page).distinctBy(StartsListItem::id)
-    )
+        writes.withLock {
+            val current = cache.get() ?: Review()
+            val previous = if (offset == 0) emptyList() else current.archiveStarts
+            val archive = (previous + page).distinctBy(StartsListItem::id)
+            if (archive != current.archiveStarts) cache.set(value = current.copy(archiveStarts = archive))
+        }
+        return page
+    }
 }

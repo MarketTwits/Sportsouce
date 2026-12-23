@@ -17,6 +17,9 @@ import com.markettwits.sportsouce.starts.common.di.startsCommonModule
 import org.koin.dsl.module
 
 internal expect val useWebReview: Boolean
+internal expect val showFeedBeforeShop: Boolean
+internal expect val stageFirstReviewFrame: Boolean
+internal expect val shareReviewBackdrop: Boolean
 
 val reviewModule = module {
     includes(
@@ -41,7 +44,8 @@ val reviewModule = module {
             startsService = get(),
             cache = ReviewCache(),
             productsService = get(),
-            newsService = get()
+            newsService = get(),
+            showFeedBeforeShop = showFeedBeforeShop,
         )
     }
 }

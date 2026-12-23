@@ -100,7 +100,12 @@ class ReviewStoreFactory(
             if (photoAlbumsJob?.isActive == true) return
             photoAlbumsJob = scope.launch {
                 photoAlbumsRepository.albums()
-                    .onStart { dispatch(Msg.PhotoAlbumsLoading) }
+                    .onStart {
+                        // A background reload should not invalidate the entire feed on tab resume.
+                        if (state().photoAlbums.isEmpty() || state().photoAlbumsFailed) {
+                            dispatch(Msg.PhotoAlbumsLoading)
+                        }
+                    }
                     .catch { dispatch(Msg.PhotoAlbumsFailed) }
                     .collect { dispatch(Msg.PhotoAlbumsLoaded(it)) }
             }

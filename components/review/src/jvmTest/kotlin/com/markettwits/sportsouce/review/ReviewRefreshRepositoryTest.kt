@@ -62,6 +62,87 @@ class ReviewRefreshRepositoryTest {
         } finally { Dispatchers.resetMain() }
     }
 
+    @Test fun nativeArchiveIsLoadedOnDemandAndSurvivesConcurrentFeedRefresh() = runTest {
+        val cache = MemoryCache(Review(archiveStarts = listOf(item(99))))
+        val gate = CompletableDeferred<Unit>()
+        var pages = 0
+        val repo = repository(cache, archive = { List(20) { item(it + pages * 20) }.also { pages++ } }) {
+            gate.await()
+            listOf(item(42))
+        } as ReviewRepositoryBase
+        val results = mutableListOf<Review>()
+        val job = launch { repo.review().toList(results) }
+        runCurrent()
+        assertEquals(0, pages)
+        assertEquals(99, results.single().archiveStarts.single().id)
+        val viewed = repo.loadArchive(0) + repo.loadArchive(20)
+        gate.complete(Unit)
+        job.join()
+        assertEquals(viewed, results.last().archiveStarts)
+        assertEquals(42, results.last().actualStarts.single().id)
+        assertEquals(results.last(), cache.value)
+        repo.review().toList()
+        assertEquals(2, pages, "Resuming must not download the entire archive")
+    }
+
+    @Test fun androidColdFeedShowsCoversWhileShopLoadsAndOnlyCachesTheCompleteResult() = runTest {
+        val cache = MemoryCache(null)
+        val news = NewsItem(7, "Новости", "", "", "cover.jpg", "", emptyList())
+        val sale = ShopItem("id", "code", 1, ShopItem.Price("100", null, null),
+            ShopItem.Visual(emptyList(), "", "Товар"), emptyList())
+        val shop = CompletableDeferred<Unit>()
+        val primary = Review(news = listOf(news), actualStarts = listOf(item(1)))
+        val repo = repository(cache, showFeedBeforeShop = true, newsItems = { primary.news },
+            saleItems = { shop.await(); listOf(sale) }) { primary.actualStarts }
+        val values = mutableListOf<Review>()
+        val job = launch { repo.review().toList(values) }
+        runCurrent()
+        assertEquals(listOf(primary), values)
+        assertNull(cache.value)
+        shop.complete(Unit)
+        job.join()
+        assertEquals(listOf(primary, primary.copy(products = listOf(sale))), values)
+        assertEquals(values.last(), cache.value)
+    }
+
+    @Test fun androidRefreshNeverReplacesCachedDataWithAnIncompleteFeed() = runTest {
+        val cached = Review(actualStarts = listOf(item(42)))
+        for (forced in listOf(false, true)) {
+            val shop = CompletableDeferred<Unit>()
+            val cache = MemoryCache(cached)
+            val repo = repository(cache, showFeedBeforeShop = true,
+                saleItems = { shop.await(); emptyList() }) { listOf(item(11)) }
+            val values = mutableListOf<Review>()
+            val job = launch { repo.review(forced).toList(values) }
+            runCurrent()
+            assertEquals(if (forced) emptyList() else listOf(cached), values)
+            assertEquals(cached, cache.value)
+            shop.complete(Unit)
+            job.join()
+            assertEquals(11, values.last().actualStarts.single().id)
+        }
+    }
+
+    @Test fun emptyShopDoesNotRepeatTheColdFeedAndCancellationDoesNotCacheAPreview() = runTest {
+        val cache = MemoryCache(null)
+        val shop = CompletableDeferred<Unit>()
+        val primary = Review(actualStarts = listOf(item(1)))
+        val repo = repository(cache, showFeedBeforeShop = true, saleItems = {
+            shop.await()
+            emptyList()
+        }) { primary.actualStarts }
+        assertEquals(primary, repo.review().first())
+        assertNull(cache.value)
+        val values = mutableListOf<Review>()
+        val job = launch { repo.review().toList(values) }
+        runCurrent()
+        assertEquals(listOf(primary), values)
+        shop.complete(Unit)
+        job.join()
+        assertEquals(listOf(primary), values)
+        assertEquals(primary, cache.value)
+    }
+
     @Test fun browserShowsNewsBeforeStartsAndShopAndKeepsOnlyFirstArchivePageOnDisk() = runTest {
         val news = NewsItem(7, "Новости", "", "", "", "", emptyList())
         val cache = MemoryCache(null)
@@ -108,6 +189,7 @@ class ReviewRefreshRepositoryTest {
     private fun repository(
         cache: MemoryCache,
         web: Boolean = false,
+        showFeedBeforeShop: Boolean = false,
         archive: suspend () -> List<StartsListItem> = { emptyList() },
         newsItems: suspend () -> List<NewsItem> = { emptyList() },
         saleItems: suspend () -> List<ShopItem> = { emptyList() },
@@ -133,7 +215,7 @@ class ReviewRefreshRepositoryTest {
             override fun paddingProducts(categoryId: Int?, options: List<String>?, maxPrice: Int?, minPrice: Int?): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
         }
         if (web) return WebReviewRepository(starts, news, products, cache)
-        return ReviewRepositoryBase(starts, news, products, cache)
+        return ReviewRepositoryBase(starts, news, products, cache, showFeedBeforeShop)
     }
     private inline fun <reified T> suspendProxy(crossinline call: suspend (String) -> Any?): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, args ->

@@ -18,7 +18,7 @@ class ReviewPhotoAlbumsStoreTest {
         var mainLoads = 0
         var albumLoads = 0
         var fail = true
-        val gate = CompletableDeferred<Unit>()
+        var gate = CompletableDeferred<Unit>()
         val album = ReviewPhotoAlbum(27, "Юрманка трейл", "Фото", "17 октября 2026", 448, "")
         val repo = object : ReviewRepository {
             override suspend fun review(forced: Boolean): Flow<Review> { mainLoads++; return flowOf(Review()) }
@@ -50,8 +50,12 @@ class ReviewPhotoAlbumsStoreTest {
             store.accept(ReviewStore.Intent.OnClickPhotoAlbum(27))
             store.accept(ReviewStore.Intent.OnClickPhotoAlbum(999)); runCurrent()
             assertEquals(listOf<ReviewStore.Label>(ReviewStore.Label.OnClickPhotoAlbum(27)), labels)
+            gate = CompletableDeferred()
             fail = true
-            store.accept(ReviewStore.Intent.OnRetryPhotoAlbums); runCurrent()
+            store.accept(ReviewStore.Intent.Launch()); runCurrent()
+            assertEquals(3, albumLoads)
+            assertFalse(store.state.photoAlbumsLoading, "Returning to the feed keeps the cached album row stable")
+            gate.complete(Unit); runCurrent()
             assertEquals(listOf(album), store.state.photoAlbums, "Keep cached covers when refresh fails")
             assertTrue(store.state.photoAlbumsFailed)
         } finally { store.dispose(); Dispatchers.resetMain() }

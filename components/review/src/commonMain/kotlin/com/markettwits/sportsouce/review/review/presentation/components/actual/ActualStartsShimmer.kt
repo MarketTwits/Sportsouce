@@ -18,8 +18,8 @@ internal fun ActualStartsShimmer() {
         Column(Modifier.fillMaxWidth()) {
             SauceSkeleton(Modifier.padding(horizontal = 10.dp).width(132.dp).height(textHeight))
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
-                val gap = 12.dp
-                val columns = ((maxWidth + gap) / (320.dp + gap)).toInt().coerceIn(1, 3)
+                val gap = actualGap
+                val columns = actualColumns(maxWidth)
                 val cardWidth = (maxWidth - gap * (columns - 1)) / columns
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     repeat(columns) {

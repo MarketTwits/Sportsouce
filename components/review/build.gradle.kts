@@ -14,6 +14,8 @@ kotlin {
         namespace = "com.markettwits.review"
     }
 
+    sourceSets.androidMain.dependencies { implementation(libs.compose.activity) }
+
     sourceSets.commonMain.dependencies {
         implementation(projects.components.settings.impl)
         implementation(projects.components.club.dashboard)

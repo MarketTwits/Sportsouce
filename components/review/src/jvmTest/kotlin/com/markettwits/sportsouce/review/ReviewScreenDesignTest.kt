@@ -2,6 +2,11 @@ package com.markettwits.sportsouce.review
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.mutableStateOf
+import com.markettwits.sportsouce.review.review.presentation.components.content.deferActualStarts
+import com.markettwits.sportsouce.review.review.presentation.components.content.reviewReady
+import com.markettwits.sportsouce.review.review.presentation.components.content.shouldDeferReviewTail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.*
@@ -53,6 +58,78 @@ class ReviewScreenDesignTest {
         "", "", emptyList())
     private val start = StartsListItem(315, "Кросс трейл Альбатрос", "", "20 сентября 2026", StartsListItem.StatusCode(3, ""),
         "", "albatros", "Новосибирск", false, "6 км, 12 км", views = 0)
+
+    @Test
+    fun startupWaitsForFirstRowButCompletesOnEmptyOrError() {
+        assertFalse(reviewReady(hasLoaded = false, failed = false, splitFrame = false))
+        assertFalse(reviewReady(hasLoaded = true, failed = false, splitFrame = true))
+        assertTrue(reviewReady(hasLoaded = true, failed = false, splitFrame = false))
+        assertTrue(reviewReady(hasLoaded = false, failed = true, splitFrame = false))
+    }
+
+    @Test
+    fun shortPlaceholderDoesNotStartAlbumImagesUntilTheFeedIsReady() {
+        val top = LazyListState()
+        assertTrue(shouldDeferReviewTail(initialLoading = true, splitFrame = false, scroll = top))
+        assertTrue(shouldDeferReviewTail(initialLoading = false, splitFrame = true, scroll = top))
+        assertFalse(shouldDeferReviewTail(initialLoading = false, splitFrame = false, scroll = top))
+        for (restored in listOf(LazyListState(0, 1), LazyListState(1, 0))) {
+            assertFalse(shouldDeferReviewTail(initialLoading = true, splitFrame = false, scroll = restored))
+        }
+    }
+
+    @Test
+    fun onlyFirstCombinedResponseAtTopDefersStartsForAFrame() {
+        for ((emptyAtEntry, bothReady, offset) in listOf(
+            Triple(true, true, 0), Triple(false, true, 0),
+            Triple(true, false, 0), Triple(true, true, 12),
+        )) {
+            val empty = mutableStateOf(emptyAtEntry)
+            val scroll = LazyListState(firstVisibleItemScrollOffset = offset)
+            val observed = mutableListOf<Boolean>()
+            ImageComposeScene(390, 620, density = Density(1f)) {
+                val defer = deferActualStarts(empty.value, !empty.value && bothReady, scroll)
+                androidx.compose.runtime.SideEffect { observed += defer }
+            }.use { scene ->
+                scene.settle()
+                assertFalse(observed.last())
+                empty.value = false
+                scene.settle()
+                assertEquals(emptyAtEntry && bothReady && offset == 0, observed.contains(true))
+                assertFalse(observed.last())
+                observed.clear()
+                empty.value = true
+                scene.settle()
+                empty.value = false
+                scene.settle()
+                assertFalse(observed.contains(true))
+            }
+        }
+    }
+
+    @Test
+    fun actualRowsAreLazyAndKeepAdaptiveColumns() {
+        for ((width, columns) in listOf(390 to 1, 720 to 2, 1080 to 3)) {
+            val component = FakeReviewComponent()
+            val cards = (1..12).map { start.copy(id = it, name = "Старт $it", slug = "race-$it") }
+            component.value.value = ReviewStore.State(hasLoaded = true, review = Review(actualStarts = cards))
+            ImageComposeScene(width, 620, density = Density(1f)) {
+                Palette(width == 390) { ReviewScreen(component, notification = {}) }
+            }.use { scene ->
+                scene.settle()
+                val titles = scene.nodes().filter { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.startsWith("Старт ") }
+                }
+                assertTrue(titles.size in columns until cards.size, "Only visible rows should be composed")
+                val first = scene.text("Старт 1").boundsInRoot.top
+                assertEquals(columns, titles.count { it.boundsInRoot.top == first })
+                val list = scene.nodes().first { it.config.contains(SemanticsActions.ScrollToIndex) }
+                assertTrue(list.config[SemanticsActions.ScrollToIndex].action!!.invoke(2 + 12 / columns - 1))
+                scene.settle()
+                assertNotNull(scene.text("Старт 12"))
+            }
+        }
+    }
 
     @Test
     fun shortcutIconsShareTheThemeAccentOnLegibleTilesInEachPalette() {
@@ -271,6 +348,31 @@ class ReviewScreenDesignTest {
                 assertTrue(scene.clickableForText(albumError).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(ReviewStore.Intent.OnRetryPhotoAlbums, component.events.last())
             }
+        }
+    }
+
+    @Test
+    fun newsPagerSurvivesLoadingAndShrinkingToOnePage() {
+        val component = FakeReviewComponent()
+        val second = news.copy(id = 2, title = "Следующий старт")
+        ImageComposeScene(390, 950, density = Density(1f, 1.4f)) {
+            Palette(true) { ReviewScreen(component, notification = {}) }
+        }.use { scene ->
+            scene.settle()
+            val menuTop = scene.clickableForText("Популярные").boundsInRoot.top
+            assertTrue("Загрузка новостей" in scene.loadingLabels())
+            component.value.value = ReviewStore.State(review = Review(news = listOf(news, second)))
+            scene.settle()
+            val firstX = scene.text(news.title).boundsInRoot.left
+            component.lifecycle.resume()
+            scene.advanceFrames(75)
+            assertEquals(firstX, scene.text(second.title).boundsInRoot.left, 1f)
+            component.value.value = ReviewStore.State(review = Review(news = listOf(news)))
+            scene.settle()
+            assertEquals(firstX, scene.text(news.title).boundsInRoot.left, 1f)
+            assertEquals(menuTop, scene.clickableForText("Популярные").boundsInRoot.top, 2f)
+            assertTrue(scene.loadingLabels().isEmpty())
+            component.lifecycle.pause()
         }
     }
 

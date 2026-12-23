@@ -1,10 +1,12 @@
 package com.markettwits.sportsouce.app
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -13,23 +15,23 @@ import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.sportsauce.deeplink.api.DeepLinkParser
 import com.markettwits.sportsauce.deeplink.model.Deeplink
+import com.markettwits.sportsouce.root.LocalRetainFeedTab
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
 
-
 class MainActivity : ComponentActivity() {
 
     private lateinit var rootComponent: RootComponentBase
     private lateinit var themeComponent: ThemeComponentBase
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         installSplashScreen()
-        val initialDeeplink = runBlocking {
+        val initialDeeplink = if (intent.data == null) null else runBlocking {
             parseDeeplinkOrNull(intent)
         }
 
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
         rootComponent = RootComponentBase(defaultComponentContext)
         themeComponent = ThemeComponentBase(defaultComponentContext)
 
+        val keepFeed = !getSystemService(ActivityManager::class.java).isLowRamDevice
         setContent {
             SportSauceTheme(
                 component = themeComponent
@@ -48,7 +51,9 @@ class MainActivity : ComponentActivity() {
                         colorScheme = currentColorScheme
                     )
                 }
-                RootContent(component = rootComponent)
+                CompositionLocalProvider(LocalRetainFeedTab provides keepFeed) {
+                    RootContent(component = rootComponent)
+                }
             }
         }
 

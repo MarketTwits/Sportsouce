@@ -2,7 +2,6 @@ package com.markettwits.sportsouce.root
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -21,6 +20,8 @@ import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.stack.animation.stackAnimator
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.math.roundToInt
+
+internal const val TabSlideMillis = 260
 
 private val historyAnimation = fade() + scale()
 private val slideFromEnd = tabSlide(fromEnd = true)
@@ -42,23 +43,16 @@ internal fun <T : Any> rootTabAnimation(
 }
 
 private fun tabSlide(fromEnd: Boolean) = stackAnimator(
-    tween(durationMillis = 260, easing = FastOutSlowInEasing),
+    tween(durationMillis = TabSlideMillis, easing = FastOutSlowInEasing),
 ) { factor, _, content ->
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val sign = if (fromEnd == isLtr) 1 else -1
     // Keep both moving pages opaque and adjacent throughout the slide.
     val background = SauceTheme.colors.background
-    val page = if (LocalWebRendering.current) {
-        // Keep the modifier passed to the screen stable while Decompose advances each frame.
-        val offset = rememberUpdatedState(factor * sign)
-        remember(background) {
-            Modifier.fillMaxSize()
-                .graphicsLayer { translationX = (size.width * offset.value).roundToInt().toFloat() }
-                .background(background)
-        }
-    } else {
+    val offset = rememberUpdatedState(factor * sign)
+    val page = remember(background) {
         Modifier.fillMaxSize()
-            .graphicsLayer { translationX = (size.width * factor * sign).roundToInt().toFloat() }
+            .graphicsLayer { translationX = (size.width * offset.value).roundToInt().toFloat() }
             .background(background)
     }
     content(page)

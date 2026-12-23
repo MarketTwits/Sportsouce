@@ -84,6 +84,10 @@ internal fun <C : Any, T : Any> interactiveStackAnimation(
 }
 
 @OptIn(ExperimentalDecomposeApi::class)
+fun sauceTabBackGesture(start: BackEvent, background: Color, scrim: Color): PredictiveBackAnimatable =
+    SauceBackGesture(start, background, scrim, poster = null)
+
+@OptIn(ExperimentalDecomposeApi::class)
 private class SauceBackGesture(
     private val start: BackEvent,
     private val background: Color,

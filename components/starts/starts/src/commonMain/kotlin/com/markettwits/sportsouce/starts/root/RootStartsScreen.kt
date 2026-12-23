@@ -6,6 +6,7 @@ import com.markettwits.sportsouce.notification.impl.presentation.screen.Notifica
 import com.markettwits.sportsouce.notification.impl.presentation.components.NotificationButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.arkivanov.decompose.extensions.compose.subscribeAsState
 
 import androidx.compose.runtime.Composable
 import com.markettwits.sportsouce.settings.root.RootSettingsScreen
@@ -31,4 +32,11 @@ fun RootStartsScreen(component: RootStartsComponent) {
             is RootStartsComponent.Child.Settings -> RootSettingsScreen(component = child.component)
         }
     }
+}
+
+
+@Composable
+fun RootStartsComponent.canRetainFeed(): Boolean {
+    val page = configStack.subscribeAsState().value.active.instance as? RootStartsComponent.Child.Starts
+    return page != null && page.component.personalFilter.subscribeAsState().value.child == null
 }

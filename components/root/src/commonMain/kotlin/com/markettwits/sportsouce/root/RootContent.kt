@@ -29,6 +29,8 @@ import com.markettwits.sportsouce.root_profile.RootProfileScreen
 import com.markettwits.sportsouce.starts.root.RootStartsScreen
 import com.markettwits.sportsouce.starts.favorites.presentation.components.StartCardDetailsHost
 
+val LocalRetainFeedTab = staticCompositionLocalOf { false }
+
 @Composable
 fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     val rootStack by component.childStack.subscribeAsState()
@@ -50,6 +52,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                     navigation.items.map { item -> BottomBarConfigurationMapper.map(item.bottomBarConfiguration) }
                 }
                 BottomBarScaffold(
+                    modifier = modifier,
                     component = it.component,
                     navigationVisible = !onUpdate,
                     profilePhotoUrl = profilePhotoUrl,
@@ -73,7 +76,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                     },
                 ) {
                     StartCardDetailsHost(component.startFavoritesRepository) {
-                        NestedContent(component, rootStack, tabOrder, modifier.fillMaxSize().clipToBounds())
+                        NestedContent(component, rootStack, tabOrder, Modifier.fillMaxSize().clipToBounds())
                     }
                 }
             }
@@ -92,7 +95,9 @@ private fun NestedContent(
     Children(
         modifier = modifier,
         stack = stack,
-        animation = sauceStackAnimation(
+        animation = if (LocalRetainFeedTab.current) {
+            remember(component, tabOrder) { retainedTabAnimation(component, tabOrder) }
+        } else sauceStackAnimation(
             component,
             component::popBackStack,
             fallbackAnimation = tabAnimation,

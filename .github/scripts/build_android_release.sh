@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
 # Called only by the Android build jobs, after configure-sportsauce and setup-build.
 set -euo pipefail
+
+check_baseline_profile() {
+  local archive=$1 path size
+  case "$archive" in
+    *.apk) path=assets/dexopt/baseline.prof ;;
+    *.aab) path=BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof ;;
+  esac
+  # Dependencies can contribute a binary profile even if the app rules are missing.
+  if [[ ! -s instances/app-android/src/main/baseline-prof.txt ]]; then
+    echo "::warning::SportSauce Baseline Profile rules are missing or empty"
+  fi
+  if ! size=$(unzip -p "$archive" "$path" 2>/dev/null | wc -c) || (( size == 0 )); then
+    echo "::warning::Missing or empty $path in ${archive##*/}"
+  fi
+}
+
 distribution=$1
 platform=$2
 case "$distribution:$platform" in
@@ -59,6 +75,7 @@ if [[ "$channel" == Github ]]; then
   python3 .github/scripts/verify_android_manifest.py "$variant" --verify-tracer \
     --apk "$apk" --aapt2 "$ANDROID_BUILD_TOOLS/aapt2"
   "$ANDROID_BUILD_TOOLS/apksigner" verify "$apk"
+  check_baseline_profile "$apk"
   python3 .github/scripts/verify_github_apk.py ${dev_flag:+"$dev_flag"} --aapt "$ANDROID_BUILD_TOOLS/aapt" \
     --apk "$apk" --version "$VERSION_NAME" --build "$VERSION_CODE"
   printf 'Android %s · build %s · %s\n' "$name" "$VERSION_CODE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
@@ -74,6 +91,7 @@ python3 .github/scripts/verify_android_manifest.py "$variant" --verify-tracer
 python3 .github/scripts/verify_play_updater_mapping.py "$outputs/mapping/$variant/mapping.txt"
 aab="$outputs/bundle/$variant/app-android-$distribution-googlePlay-release.aab"
 jarsigner -verify "$aab"
+check_baseline_profile "$aab"
 keytool -J-Duser.language=en -printcert -jarfile "$aab" > "$RUNNER_TEMP/upload-cert.txt"
 grep -Fq "SHA256: $certificate" "$RUNNER_TEMP/upload-cert.txt" || {
   echo "::error::Unexpected $distribution upload certificate"

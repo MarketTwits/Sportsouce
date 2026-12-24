@@ -52,7 +52,6 @@ fun AlbumImage(
     imageLoader: ImageLoader = SingletonImageLoader.get(LocalPlatformContext.current),
     alignment: Alignment = Alignment.Center,
     loadOriginal: Boolean = false,
-    raceOriginal: Boolean = false,
     onCoverColor: ((Color) -> Unit)? = null,
 ) {
     val lightweight = useLightweightWebEffects() && (size == AlbumImageSize.Grid || size == AlbumImageSize.Filmstrip)
@@ -60,22 +59,25 @@ fun AlbumImage(
     var retained by remember(url) { mutableStateOf(initialPainter?.let { AlbumPreview(it, false) }) }
     var lastSuccessPainter by remember(url) { mutableStateOf<Painter?>(null) }
     val currentOnPainter by rememberUpdatedState(onPainter)
-    val target = remember(url, size) { albumImageUrl(url, size) }
-    val tiny = remember(url) { albumImageUrl(url, AlbumImageSize.Preview) }
+    val photo = remember(url) { AlbumPhoto(url) }
+    val target = remember(photo, size) { photo.url(size) }
+    val tiny = remember(photo) { photo.url(AlbumImageSize.Preview) }
     val cachedTarget = remember(target, imageLoader) { imageLoader.memoryCache?.get(MemoryCache.Key(target)) != null }
-    val placeholderKey = remember(url, size, imageLoader) {
-        // Closing onto an offscreen tile can reuse the viewed image immediately, before a grid fetch.
-        val candidates = when (size) {
-            AlbumImageSize.Grid -> listOf(AlbumImageSize.Full, AlbumImageSize.Preview)
-            AlbumImageSize.Full -> listOf(AlbumImageSize.Grid, AlbumImageSize.Filmstrip, AlbumImageSize.Preview)
-            else -> listOf(AlbumImageSize.Grid, AlbumImageSize.Preview)
-        }
-        (listOf(albumOriginalMemoryKey(url, AlbumImageSize.Full), albumOriginalMemoryKey(url, size)) +
-            candidates.flatMap { listOf(albumOriginalMemoryKey(url, it), albumImageUrl(url, it)) })
-            .firstOrNull { imageLoader.memoryCache?.get(MemoryCache.Key(it)) != null } ?: tiny
+    val placeholderKey = remember(photo, size, imageLoader) {
+        val memory = imageLoader.memoryCache
+        if (memory == null) tiny else photo.placeholder(size, tiny) { memory[MemoryCache.Key(it)] != null }
     }
-    val main = rememberAlbumImageLoad(url, size, placeholderKey, loadOriginal, imageLoader, raceOriginal = raceOriginal)
+    val probe = rememberFrameProbe(url)
+    val main = rememberAlbumImageLoad(photo, target, size, placeholderKey, loadOriginal, imageLoader, probe)
+    val recovery = rememberImageRecovery(target)
     val mainState = main.state
+    LaunchedEffect(recovery, mainState) {
+        when (mainState) {
+            is AsyncImagePainter.State.Error -> recovery?.failed(mainState.result.throwable)
+            is AsyncImagePainter.State.Success -> recovery?.success()
+            else -> Unit
+        }
+    }
     val success = mainState as? AsyncImagePainter.State.Success
     if (size == AlbumImageSize.Cover && onCoverColor != null) {
         val density = LocalDensity.current
@@ -86,29 +88,34 @@ fun AlbumImage(
         }
     }
     // The original can arrive before the proxy's fade finishes. Fade from that image, never back to the tiny preview.
-    val transitionPreview = remember(target, success?.painter) { lastSuccessPainter?.let { AlbumPreview(it, false) } }
+    var transitionPreview by remember(target, success?.painter) {
+        mutableStateOf(lastSuccessPainter?.let { AlbumPreview(it, false) })
+    }
     val cachedPreview = (mainState as? AsyncImagePainter.State.Loading)?.painter
     val reveal = remember(target, success?.painter) { Animatable(0f) }
     val previewReveal = remember(url) { Animatable(if (initialPainter != null) 1f else 0f) }
+    // Only the layers need per-frame alpha. Composition changes once at the end of each fade.
+    val revealed by remember(reveal) { derivedStateOf { reveal.value >= 1f } }
+    val previewRevealed by remember(previewReveal) { derivedStateOf { previewReveal.value >= 1f } }
     LaunchedEffect(target, success, lightweight) {
         if (success != null) {
             if (lightweight || success.result.dataSource == DataSource.MEMORY_CACHE) reveal.snapTo(1f)
             else reveal.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
             // Keep the previous preview behind the new image for the entire fade.
             retained = AlbumPreview(success.painter, false)
+            transitionPreview = null
         }
     }
     // A cached grid image (or the tapped tile) is already a better placeholder than a new tiny fetch.
     val needsPreview = success == null && retained == null && cachedPreview == null && !cachedTarget &&
-        placeholderKey == tiny && tiny != target && url.isNotBlank()
-    // Start the grid request immediately. Cancel the speculative thumbnail on a fast hit
-    // or when the tile leaves the viewport. The full-screen and cover paths stay immediate.
+        placeholderKey == tiny && tiny != target && size != AlbumImageSize.Filmstrip && url.isNotBlank()
+    // A cached result or a fast response cancels the speculative request.
     val preview = if (needsPreview && previewReady(target, size, mainState)) {
         val previewRequest = remember(context, tiny) {
             ImageRequest.Builder(context).data(tiny).size(AlbumImageSize.Preview.pixels)
                 .memoryCacheKey(tiny).diskCacheKey(tiny).build()
         }
-        val painter = rememberAsyncImagePainter(previewRequest, imageLoader = imageLoader)
+        val painter = rememberAsyncImagePainter(probe?.model(previewRequest) ?: previewRequest, imageLoader = imageLoader)
         val state by painter.state.collectAsState()
         (state as? AsyncImagePainter.State.Success)?.let {
             AlbumPreview(it.painter, true, it.result.dataSource == DataSource.MEMORY_CACHE)
@@ -134,16 +141,17 @@ fun AlbumImage(
             else previewReveal.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
         }
     }
-    Box(modifier) {
+    val frame = recovery?.watch(modifier, main.retry) ?: modifier
+    Box(probe?.track(frame, { fallback != null && previewReveal.value > 0f }, { success != null && reveal.value > 0f }) ?: frame) {
         if (mainState !is AsyncImagePainter.State.Error &&
-            (fallback == null || previewReveal.value < 1f) && (success == null || reveal.value < 1f)) loading()
-        if (fallback != null && (success == null || reveal.value < 1f)) Image(fallback.painter, null,
+            (fallback == null || !previewRevealed) && (success == null || !revealed)) loading()
+        if (fallback != null && (success == null || !revealed)) Image(fallback.painter, null,
             Modifier.fillMaxSize().graphicsLayer { alpha = previewReveal.value }
                 .then(if (fallback.blurred && !lightweight) Modifier.blur(6.dp) else Modifier), contentScale = contentScale,
             alignment = alignment)
         if (success != null) Image(success.painter, null, Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value },
             contentScale = contentScale, alignment = alignment)
-        if (mainState is AsyncImagePainter.State.Error) error(fallback != null, main.retry)
+        if (mainState is AsyncImagePainter.State.Error) error(fallback != null) { recovery?.success(); main.retry() }
     }
 }
 
@@ -151,10 +159,19 @@ private data class AlbumPreview(val painter: Painter, val blurred: Boolean, val 
 
 @Composable
 private fun previewReady(target: String, size: AlbumImageSize, state: AsyncImagePainter.State): Boolean {
-    if (size != AlbumImageSize.Grid || state is AsyncImagePainter.State.Error) return true
+    if (size == AlbumImageSize.Grid || size == AlbumImageSize.Cover) {
+        val viewport = LocalImageViewport.current
+        if (viewport != null) {
+            val visible by remember(viewport) {
+                derivedStateOf { viewport().visible }
+            }
+            if (!visible) return false
+        } else if (!imageRequestsActive()) return false
+    }
+    if (state is AsyncImagePainter.State.Error) return true
     var ready by remember(target) { mutableStateOf(false) }
     LaunchedEffect(target) {
-        delay(90)
+        delay(if (size == AlbumImageSize.Grid) 90 else 120)
         ready = true
     }
     return ready

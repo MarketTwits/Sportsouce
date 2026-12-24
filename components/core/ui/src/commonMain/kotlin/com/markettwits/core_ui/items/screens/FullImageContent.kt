@@ -7,6 +7,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.image.CoverBackdrop
+import com.markettwits.core_ui.items.image.ImageViewport
+import com.markettwits.core_ui.items.image.LocalImageViewport
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
@@ -33,6 +36,8 @@ import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
+
+private val DetailViewport = { ImageViewport.Detail }
 
 @Composable
 fun FullImageContent(
@@ -76,15 +81,18 @@ fun FullImageContent(
                     shape = Shapes.large,
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
-                    SauceCoverImage(
-                        url = imageUrl,
-                        modifier = imageModifier.then(transitionAnchor?.modifier(Shapes.large) ?: Modifier),
-                        transitionAnchor = transitionAnchor,
-                        onCoverColor = onColor.takeIf { SauceTheme.colors.imageBackdropTintEnabled },
-                        onCoverAccent = if (ambient) { color -> accent.value = color } else null,
-                        preview = preview,
-                        onCoverPainter = { poster.value = it },
-                    )
+                    val detail = if (posterId != null) DetailViewport else null
+                    CompositionLocalProvider(LocalImageViewport provides detail) {
+                        SauceCoverImage(
+                            url = imageUrl,
+                            modifier = imageModifier.then(transitionAnchor?.modifier(Shapes.large) ?: Modifier),
+                            transitionAnchor = transitionAnchor,
+                            onCoverColor = onColor.takeIf { SauceTheme.colors.imageBackdropTintEnabled },
+                            onCoverAccent = if (ambient) { color -> accent.value = color } else null,
+                            preview = preview,
+                            onCoverPainter = { poster.value = it },
+                        )
+                    }
                 }
             }
         }

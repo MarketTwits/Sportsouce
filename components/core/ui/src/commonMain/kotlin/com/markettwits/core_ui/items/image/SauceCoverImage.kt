@@ -4,6 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -62,16 +66,43 @@ fun SauceCoverImage(
         onCoverColor?.invoke(palette?.primary ?: Color.Unspecified)
         onCoverAccent?.invoke(palette?.accent ?: Color.Unspecified)
     }
+    val viewport = LocalImageViewport.current
+    val active = imageRequestsActive()
+    val pendingColor = if (sampleColors && viewport != null) remember(url) { mutableStateOf<Painter?>(null) } else null
+    pendingColor?.value?.let { painter ->
+        LaunchedEffect(painter, viewport) {
+            snapshotFlow { viewport?.invoke()?.settled }.first { it == true }
+            publishColors(painter)
+            pendingColor.value = null
+        }
+    }
     // Keep only the matching preview until Coil settles, even if the stack animation finishes first.
     val hasPreview = remember(url, transitionAnchor) { preview != null || showRunner }
-    val placeholder = if (hasPreview) remember(url, transitionAnchor) {
-        mutableStateOf<Painter?>(preview ?: fallback)
+    val placeholder = if (hasPreview || viewport != null) remember(url, transitionAnchor) {
+        mutableStateOf<Painter?>(preview ?: fallback.takeIf { showRunner })
     } else null
+    var pendingUpgrade by remember(url, transitionAnchor) { mutableStateOf<PosterUpgrade?>(null) }
+    var refining by remember(url, transitionAnchor) { mutableStateOf(false) }
+    val upgrade = pendingUpgrade
+    if (upgrade != null && viewport != null && active) {
+        val network = imageNetwork(LocalPlatformContext.current)
+        LaunchedEffect(upgrade, viewport) {
+            upgrade.link.awaitUpgrade {
+                network.value.takeIf { it.online && viewport().settled }?.generation
+            }
+            placeholder?.value = upgrade.painter
+            refining = true
+            pendingUpgrade = null
+        }
+    }
     // Dispose the old request before Coil can publish a fast success or fallback for the new URL.
     // Reusing its painter can otherwise clear the new transition preview during disposal.
-    key(url, transitionAnchor) {
-        AsyncImage(
-            model = imageRequestCrossfade(url, sampleColors = sampleColors, fade = !hasPreview, thumbnail = thumbnail),
+    key(url, transitionAnchor, refining) {
+        val model = imageRequestCrossfade(url, sampleColors = sampleColors, fade = !hasPreview, thumbnail = thumbnail)
+        SauceAsyncImage(
+            model = if (refining) remember(model) {
+                model.newBuilder().apply { extras[refiningPoster] = true }.build()
+            } else model,
             imageLoader = imageLoader,
             contentDescription = contentDescription,
             modifier = frame,
@@ -85,16 +116,25 @@ fun SauceCoverImage(
                 if (retained == null) failures.failed(url)
                 transitionAnchor?.posterFallback = retained ?: fallback
                 onCoverPainter?.invoke(retained)
+                pendingColor?.value = null
                 publishColors(retained)
             },
             onSuccess = { state ->
                 failures.loaded(url)
+                pendingUpgrade = state.result.request.extras[reducedPoster]?.let { PosterUpgrade(it, state.painter) }
                 placeholder?.value = null
                 transitionAnchor?.posterFallback = null
                 transitionAnchor?.updatePainter(state.painter)
                 onCoverPainter?.invoke(state.painter)
-                publishColors(state.painter)
+                if (pendingColor != null && viewport?.invoke()?.settled != true) {
+                    pendingColor.value = state.painter
+                } else {
+                    pendingColor?.value = null
+                    publishColors(state.painter)
+                }
             },
         )
     }
 }
+
+private data class PosterUpgrade(val link: ImageThroughput, val painter: Painter)

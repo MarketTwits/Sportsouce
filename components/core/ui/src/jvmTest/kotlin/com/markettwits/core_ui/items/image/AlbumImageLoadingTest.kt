@@ -10,11 +10,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Density
 import coil3.*
 import coil3.decode.DataSource
+import coil3.network.HttpException
+import coil3.network.NetworkResponse
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.memory.MemoryCache
@@ -40,6 +44,19 @@ import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalComposeUiApi::class)
 class AlbumImageLoadingTest {
+    @Test fun placeholderStopsAtBestCachedSizeWithoutProbingDuplicates() {
+        val photo = AlbumPhoto("https://cdn.sportsauce.ru/live/poster.jpg?v=2")
+        val tiny = photo.url(AlbumImageSize.Preview)
+        val full = photo.originalKey(AlbumImageSize.Full)
+        val checked = mutableListOf<String>()
+        assertEquals(full, photo.placeholder(AlbumImageSize.Grid, tiny) { checked.add(it); it == full })
+        assertEquals(listOf(full), checked)
+        checked.clear()
+        assertEquals(tiny, photo.placeholder(AlbumImageSize.Full, tiny) { checked.add(it); false })
+        assertEquals(checked.distinct(), checked)
+        assertEquals(6, checked.size)
+    }
+
     private val source = "https://cdn.sportsauce.ru/live/photo.jpg"
 
     @Test
@@ -185,7 +202,7 @@ class AlbumImageLoadingTest {
             when {
                 url == source -> original.await()
                 "rs:fit:48:" in url -> red(48)
-                else -> throw IOException("Proxy cannot resize this image")
+                else -> throw HttpException(NetworkResponse(code = 422))
             }
         }
         var errorShown = false
@@ -212,7 +229,8 @@ class AlbumImageLoadingTest {
             when {
                 recover -> blue(1600)
                 "rs:fit:48:" in url -> red(48)
-                else -> throw IOException("Unavailable")
+                url == source -> throw IOException("Unavailable")
+                else -> throw HttpException(NetworkResponse(code = 422))
             }
         }
         var retry: (() -> Unit)? = null
@@ -250,28 +268,26 @@ class AlbumImageLoadingTest {
         } finally { loader.shutdown() }
     }
 
-    @Test fun stalledProxyIsCancelledAndOriginalUsesIndependentCacheKeys() = runBlocking<Unit> {
+    @Test fun slowProxyDoesNotTriggerAnOriginalAndCancelsOnDisposal() = runBlocking<Unit> {
         val requests = ConcurrentLinkedQueue<String>()
         val cancelled = CompletableDeferred<Unit>()
-        val loader = loader(requests) { url ->
-            if (url == source) blue(480) else {
-                try { kotlinx.coroutines.awaitCancellation() }
-                finally { cancelled.complete(Unit) }
-            }
+        val loader = loader(requests) {
+            try { kotlinx.coroutines.awaitCancellation() }
+            finally { cancelled.complete(Unit) }
         }
-        var state: coil3.compose.AsyncImagePainter.State = coil3.compose.AsyncImagePainter.State.Empty
         try {
             ImageComposeScene(width = 200, height = 200) {
-                state = rememberAlbumImageLoad(source, AlbumImageSize.Grid,
-                    albumImageUrl(source, AlbumImageSize.Preview), false, loader, proxyTimeoutMillis = 120).state
+                val photo = androidx.compose.runtime.remember { AlbumPhoto(source) }
+                rememberAlbumImageLoad(photo, photo.url(AlbumImageSize.Grid), AlbumImageSize.Grid,
+                    photo.url(AlbumImageSize.Preview), false, loader)
             }.use { scene ->
                 val frames = Frames(scene)
-                frames.until { state is coil3.compose.AsyncImagePainter.State.Success }
-                assertTrue(cancelled.isCompleted, "The abandoned proxy request must be cancelled")
-                assertTrue(requests.contains(source))
-                assertNull(loader.memoryCache!![MemoryCache.Key(albumImageUrl(source, AlbumImageSize.Grid))])
-                assertNotNull(loader.memoryCache!![MemoryCache.Key(albumOriginalMemoryKey(source, AlbumImageSize.Grid))])
+                frames.until { requests.isNotEmpty() }
+                delay(4100)
+                frames.next()
+                assertEquals(listOf(albumImageUrl(source, AlbumImageSize.Grid)), requests.toList())
             }
+            kotlinx.coroutines.withTimeout(1500) { cancelled.await() }
         } finally { loader.shutdown() }
     }
 
@@ -588,15 +604,473 @@ class AlbumImageLoadingTest {
         }
     }
 
-    private fun loader(requests: ConcurrentLinkedQueue<String>, fetch: suspend (String) -> Image) =
-        ImageLoader.Builder(PlatformContext.INSTANCE).components {
+    @Test fun viewportSlowPosterUpgradesOnceWhenSettledWithoutBlanking() = runBlocking {
+        var position by mutableStateOf(ImageViewport.Visible)
+        val requests = ConcurrentLinkedQueue<String>()
+        val link = ImageThroughput()
+        val generation = imageNetwork(PlatformContext.INSTANCE).value.generation
+        repeat(2) { link.record(generation, 65536, 1200) }
+        val sharp = CompletableDeferred<Image>()
+        val loader = loader(requests, link = link) { url ->
+            if ("rs:fit:320:" in url) red(320) else sharp.await()
+        }
+        try {
+            ImageComposeScene(720, 340) {
+                CompositionLocalProvider(LocalImageViewport provides { position }) {
+                    SauceTheme { SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader) }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { it[300, 150].red > .95f && it[300, 150].blue < .1f }
+                position = ImageViewport.Hidden
+                frames.next()
+                repeat(2) { link.record(generation, 65536, 50) }
+                repeat(3) { frames.next() }
+                assertEquals(listOf(imageVariant(source, 320)), requests.toList())
+                position = ImageViewport.Visible
+                frames.until {
+                    assertTrue(it[300, 150].red > .95f)
+                    requests.size == 2
+                }
+                sharp.complete(blue(800))
+                frames.until { it[300, 150].blue > .95f && it[300, 150].red < .1f }
+                repeat(2) { link.record(generation, 65536, 1000) }
+                repeat(2) { link.record(generation, 65536, 40) }
+                repeat(3) { frames.next() }
+                assertEquals(listOf(imageVariant(source, 320), imageVariant(source, 800)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun parkedTabSkipsNewCoversAndThumbnailsUntilItReturns() = runBlocking {
+        var active by mutableStateOf(false)
+        val requests = ConcurrentLinkedQueue<String>()
+        val loader = loader(requests, link = ImageThroughput()) { blue(960) }
+        try {
+            ImageComposeScene(180, 160) {
+                CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                    SauceTheme {
+                        SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader)
+                        StartThumbnail("$source?v=2", Modifier.fillMaxSize(), imageLoader = loader)
+                    }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                repeat(12) { frames.next() }
+                assertEquals(emptyList(), requests.toList(), "A retained tab started network work")
+                active = true
+                frames.until { requests.size >= 2 && it[90, 80].blue > .95f && it[90, 80].red < .05f }
+                assertEquals(setOf(imageVariant(source, 240), imageVariant("$source?v=2", 480)), requests.toSet())
+                assertEquals(2, requests.size)
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun parkedTabStopsInFlightResizeAndRestartsWithoutShowingError() = runBlocking {
+        var active by mutableStateOf(true)
+        val cancelled = CompletableDeferred<Unit>()
+        val requests = ConcurrentLinkedQueue<String>()
+        val loader = loader(requests, link = ImageThroughput()) {
+            if (requests.size == 1) {
+                try { kotlinx.coroutines.awaitCancellation() } finally { cancelled.complete(Unit) }
+            }
+            blue(240)
+        }
+        try {
+            ImageComposeScene(180, 160) {
+                CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                    SauceTheme { SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader) }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { requests.isNotEmpty() }
+                active = false
+                repeat(12) { frames.next() }
+                assertTrue(cancelled.isCompleted, "Resize kept downloading in the parked tab")
+                active = true
+                frames.until { it[90, 80].blue > .95f && it[90, 80].red < .05f }
+                assertEquals(listOf(imageVariant(source, 240), imageVariant(source, 240)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun parkedTabSuspendsOriginalAndResumesWithoutAnError() = runBlocking {
+        for (album in listOf(false, true)) {
+            var active by mutableStateOf(true)
+            val cancelled = CompletableDeferred<Unit>()
+            val requests = ConcurrentLinkedQueue<String>()
+            val loader = loader(requests, link = ImageThroughput()) { url ->
+                if (url != source) throw HttpException(NetworkResponse(code = 422))
+                if (requests.count { it == source } == 1) {
+                    try { kotlinx.coroutines.awaitCancellation() } finally { cancelled.complete(Unit) }
+                }
+                blue(480)
+            }
+            try {
+                ImageComposeScene(180, 160) {
+                    CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                        SauceTheme {
+                            if (album) AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(),
+                                imageLoader = loader, error = { _, _ -> error("Cancellation reached UI") })
+                            else SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader)
+                        }
+                    }
+                }.use { scene ->
+                    val frames = Frames(scene)
+                    frames.until { source in requests }
+                    active = false
+                    frames.until { cancelled.isCompleted }
+                    repeat(3) { frames.next() }
+                    assertEquals(1, requests.count { it == source })
+                    active = true
+                    frames.until { it[90, 80].blue > .95f && it[90, 80].red < .1f }
+                    assertEquals(2, requests.count { it == source })
+                }
+            } finally { loader.shutdown() }
+        }
+    }
+
+    @Test fun viewportFastScrollShowsPosterBeforeSamplingAndSkipsDepartedCards() = runBlocking {
+        var position by mutableStateOf(ImageViewport.Fast)
+        val requests = ConcurrentLinkedQueue<String>()
+        val colors = mutableListOf<Color>()
+        val loader = loader(requests, variants = true) { blue(800) }
+        try {
+            ImageComposeScene(720, 340) {
+                CompositionLocalProvider(LocalImageViewport provides { position }) {
+                    SauceTheme {
+                        SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader,
+                            onCoverColor = { colors.add(it) })
+                    }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { it[300, 150].blue > .95f && it[300, 150].red < .1f }
+                assertTrue(colors.isEmpty())
+                position = ImageViewport.Hidden
+                frames.next()
+                assertTrue(colors.isEmpty())
+                position = ImageViewport.Visible
+                frames.until { colors.isNotEmpty() }
+                assertEquals(listOf(Color.Blue), colors)
+                assertEquals(listOf(imageVariant(source, 800)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun albumViewportWarmsOnlyTheTileAndPromotesWithoutAnotherGet() = runBlocking {
+        var position by mutableStateOf(ImageViewport.Hidden)
+        val requests = ConcurrentLinkedQueue<String>()
+        val tile = albumImageUrl(source, AlbumImageSize.Grid)
+        val tiny = albumImageUrl(source, AlbumImageSize.Preview)
+        val high = CompletableDeferred<Image>()
+        val loader = loader(requests, link = ImageThroughput()) { url ->
+            if (url == tiny) red(48) else high.await()
+        }
+        try {
+            ImageComposeScene(180, 180) {
+                CompositionLocalProvider(LocalImageViewport provides { position }) {
+                    SauceTheme { AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(), imageLoader = loader) }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.next()
+                delay(150)
+                repeat(3) { frames.next() }
+                assertEquals(emptyList(), requests.toList(), "Hidden tile")
+                position = ImageViewport.Ahead
+                frames.until { tile in requests }
+                delay(150)
+                repeat(3) { frames.next() }
+                assertEquals(listOf(tile), requests.toList(), "Only one speculative request")
+                position = ImageViewport.Visible
+                frames.until { it[90, 90].red > .95f && it[90, 90].blue < .05f }
+                high.complete(blue(480))
+                frames.until { it[90, 90].blue > .95f && it[90, 90].red < .05f }
+                assertEquals(listOf(tile, tiny), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun albumViewportRejectsSpeculativeOriginalAfterProxyFailure() = runBlocking {
+        var position by mutableStateOf(ImageViewport.Ahead)
+        val requests = ConcurrentLinkedQueue<String>()
+        val tile = albumImageUrl(source, AlbumImageSize.Grid)
+        val loader = loader(requests, link = ImageThroughput()) { url ->
+            if (url == tile) throw HttpException(NetworkResponse(code = 422))
+            if (url == source) green(480) else red(48)
+        }
+        try {
+            ImageComposeScene(180, 180) {
+                CompositionLocalProvider(LocalImageViewport provides { position }) {
+                    SauceTheme { AlbumImage(source, AlbumImageSize.Grid, Modifier.fillMaxSize(), imageLoader = loader) }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { tile in requests }
+                repeat(12) { frames.next() }
+                assertEquals(listOf(tile), requests.toList(), "An off-screen tile must never start the original")
+                position = ImageViewport.Visible
+                frames.until { it[90, 90].green > .95f && it[90, 90].red < .05f }
+                assertEquals(1, requests.count { it == source })
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun viewportPromotesOneRequestAndOnlyShowsPreviewOnScreen() = runBlocking {
+        var position by mutableStateOf(ImageViewport.Hidden)
+        val requests = ConcurrentLinkedQueue<String>()
+        val high = CompletableDeferred<Image>()
+        val loader = loader(requests, variants = true) { url ->
+            if ("rs:fit:48:" in url) red(48) else high.await()
+        }
+        try {
+            ImageComposeScene(720, 340) {
+                CompositionLocalProvider(LocalImageViewport provides { position }) {
+                    SauceTheme { SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader) }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.next()
+                delay(180)
+                frames.next()
+                assertTrue(requests.isEmpty())
+                position = ImageViewport.Ahead
+                frames.until { requests.isNotEmpty() }
+                delay(180)
+                frames.next()
+                assertEquals(listOf(imageVariant(source, 800)), requests.toList())
+                position = ImageViewport.Visible
+                frames.until { it[300, 150].red > .95f && it[300, 150].blue < .1f }
+                high.complete(blue(800))
+                frames.until { it[300, 150].blue > .95f && it[300, 150].red < .1f }
+                assertEquals(listOf(imageVariant(source, 800), albumImageUrl(source, AlbumImageSize.Preview)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun delayedPreviewUsesResolvedSizeWithoutPublishingTemporaryColorsOrAnchor() = runBlocking {
+        val requests = ConcurrentLinkedQueue<String>()
+        val high = CompletableDeferred<Image>()
+        val loader = loader(requests, variants = true) { url ->
+            if ("rs:fit:48:" in url) red(48) else high.await()
+        }
+        val colors = mutableListOf<Color>()
+        try {
+            ImageComposeScene(720, 340) {
+                SauceTheme {
+                    SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader,
+                        onCoverColor = { if (it != Color.Unspecified) colors.add(it) })
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { it[300, 150].red > .95f && it[300, 150].blue < .1f }
+                assertTrue(colors.isEmpty())
+                assertEquals(listOf(imageVariant(source, 800), albumImageUrl(source, AlbumImageSize.Preview)), requests.toList())
+                high.complete(blue(800))
+                frames.until { it[300, 150].blue > .95f && it[300, 150].red < .1f }
+                assertEquals(listOf(Color.Blue), colors)
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun diagnosticsExcludeParkedTabsAndMeasureTheCachedFrameOnReturn() = runBlocking {
+        val events = mutableListOf<String>()
+        val probe = ImageMetrics(events::add).newSlot()
+        var active by mutableStateOf(true)
+        ImageComposeScene(120, 160) {
+            CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                Box(probe.track(Modifier.fillMaxSize()).background(Color.Blue))
+            }
+        }.use { scene ->
+            val frames = Frames(scene)
+            frames.until { events.any { it.startsWith("visible ") } }
+            active = false
+            frames.until { events.any { it.startsWith("left ") } }
+            probe.finalReady = true
+            repeat(3) { frames.next() }
+            assertEquals(listOf("visible", "left"), events.map { it.substringBefore(' ') })
+            active = true
+            frames.until { events.any { it.startsWith("final ") } }
+            assertEquals(listOf("visible", "left", "visible", "first", "final"),
+                events.map { it.substringBefore(' ') })
+        }
+    }
+
+    @Test fun diagnosticsExcludeAnUnplacedRowUntilItReturns() = runBlocking {
+        val events = mutableListOf<String>()
+        val probe = ImageMetrics(events::add).newSlot()
+        var placed by mutableStateOf(true)
+        ImageComposeScene(120, 160) {
+            Layout(content = { Box(probe.track(Modifier.fillMaxSize())) }) { children, constraints ->
+                val row = children.single().measure(constraints)
+                layout(row.width, row.height) { if (placed) row.place(0, 0) }
+            }
+        }.use { scene ->
+            val frames = Frames(scene)
+            frames.until { events.any { it.startsWith("visible ") } }
+            placed = false
+            frames.until { events.any { it.startsWith("left ") } }
+            placed = true
+            probe.finalReady = true
+            frames.until { events.any { it.startsWith("final ") } }
+            assertEquals(listOf("visible", "left", "visible", "first", "final"), events.map { it.substringBefore(' ') })
+        }
+    }
+
+    @Test fun diagnosticsKeepTheSameSlotWhenOnlyTheFailedPainterIsReplaced() = runBlocking {
+        val events = mutableListOf<String>()
+        val probe = ImageMetrics(events::add).newSlot()
+        var attempt by mutableIntStateOf(0)
+        ImageComposeScene(120, 160) {
+            val frame = probe.track(Modifier.fillMaxSize())
+            key(attempt) { Box(frame.background(Color.Blue)) }
+        }.use { scene ->
+            val frames = Frames(scene)
+            frames.until { events.any { it.startsWith("visible ") } }
+            attempt++
+            frames.next()
+            probe.finalReady = true
+            frames.until { events.any { it.startsWith("final ") } }
+            assertEquals(listOf("visible", "first", "final"), events.map { it.substringBefore(' ') })
+        }
+    }
+
+    @Test fun diagnosticsHandleACachedPainterInsideARetainedLayer() = runBlocking {
+        val events = mutableListOf<String>()
+        val probe = ImageMetrics(events::add).newSlot()
+        ImageComposeScene(120, 160) {
+            Box(probe.track(Modifier.fillMaxSize().graphicsLayer()).background(Color.Blue))
+        }.use { scene ->
+            val frames = Frames(scene)
+            frames.until { events.any { it.startsWith("visible ") } }
+            probe.finalReady = true
+            frames.until { events.any { it.startsWith("final ") } }
+            assertEquals(listOf("visible", "first", "final"), events.map { it.substringBefore(' ') })
+        }
+    }
+
+    @Test fun diagnosticsTraceOnlyDrawnPhotosIncludingMemoryRemount() = runBlocking {
+        val events = ConcurrentLinkedQueue<String>()
+        val requests = ConcurrentLinkedQueue<String>()
+        val high = CompletableDeferred<Image>()
+        val loader = loader(requests, variants = true) { url ->
+            if ("rs:fit:48:" in url) red(48) else high.await()
+        }
+        val metrics = ImageMetrics(events::add)
+        val previous = imageFrameFactory
+        imageFrameFactory = metrics::newSlot
+        try {
+            repeat(2) { pass ->
+                events.clear()
+                ImageComposeScene(720, 340) {
+                    SauceTheme { SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader) }
+                }.use { scene ->
+                    val frames = Frames(scene)
+                    if (pass == 0) {
+                        frames.until { it[300, 150].red > .95f && it[300, 150].blue < .1f }
+                        assertTrue(events.any { it.startsWith("first ") && it.endsWith("preview=true") }, events.toString())
+                        assertFalse(events.any { it.startsWith("final ") })
+                        high.complete(blue(800))
+                    }
+                    frames.until { it[300, 150].blue > .95f && it[300, 150].red < .1f }
+                    assertEquals(1, events.count { it.startsWith("first ") }, events.toString())
+                    assertEquals(1, events.count { it.startsWith("final ") }, events.toString())
+                    assertEquals(2, requests.size)
+                }
+            }
+        } finally {
+            imageFrameFactory = previous
+            loader.shutdown()
+        }
+    }
+
+    @Test fun smallThumbnailUsesOneRequestAndCanRecoverOnSameScreen() = runBlocking {
+        val requests = ConcurrentLinkedQueue<String>()
+        val loader = loader(requests, variants = true) {
+            if (requests.size == 1) throw IOException("reset")
+            blue(240)
+        }
+        var active by mutableStateOf(false)
+        try {
+            ImageComposeScene(140, 140) {
+                CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                    SauceTheme {
+                        SauceCoverImage(source, Modifier.fillMaxSize(), imageLoader = loader, thumbnail = true)
+                    }
+                }
+            }.use { scene ->
+                val frames = Frames(scene)
+                frames.until { requests.isNotEmpty() }
+                delay(1200)
+                frames.next()
+                assertEquals(1, requests.size)
+                active = true
+                frames.next()
+                kotlinx.coroutines.withTimeout(4500) {
+                    while (requests.size < 2) frames.next()
+                }
+                frames.until { it[70, 70].blue > .95f }
+                assertEquals(listOf(imageVariant(source, 240), imageVariant(source, 240)), requests.toList())
+            }
+        } finally { loader.shutdown() }
+    }
+
+    @Test fun reconnectDuringAFailedRequestWaitsForVisibleTabAndDoesNotReloadSuccess() = runBlocking {
+        val network = mutableStateOf(ImageNetwork(online = false))
+        val recovery = ImageRecovery(network)
+        var active by mutableStateOf(false)
+        var attempts = 0
+        ImageComposeScene(140, 140) {
+            CompositionLocalProvider(LocalImageTabActive provides rememberUpdatedState(active)) {
+                Box(recovery.watch(Modifier.fillMaxSize()) {
+                    attempts++
+                    recovery.success()
+                })
+            }
+        }.use { scene ->
+            val frames = Frames(scene)
+            frames.next()
+            // The loss is reported by the request after the new network has already arrived.
+            network.value = ImageNetwork(online = true, generation = 1)
+            recovery.failed(IOException("connection lost"))
+            repeat(4) { frames.next() }
+            delay(180)
+            assertEquals(0, attempts)
+            active = true
+            frames.until { attempts == 1 }
+            network.value = ImageNetwork(online = true, generation = 2)
+            repeat(4) { frames.next() }
+            delay(180)
+            assertEquals(1, attempts)
+            recovery.failed(HttpException(NetworkResponse(code = 403)))
+            network.value = ImageNetwork(online = true, generation = 3)
+            repeat(4) { frames.next() }
+            delay(180)
+            assertEquals(1, attempts)
+        }
+    }
+
+    private fun loader(
+        requests: ConcurrentLinkedQueue<String>,
+        variants: Boolean = false,
+        link: ImageThroughput? = null,
+        fetch: suspend (String) -> Image,
+    ): ImageLoader {
+        lateinit var loader: ImageLoader
+        loader = ImageLoader.Builder(PlatformContext.INSTANCE).components {
+            if (link != null) add(ImageVariantInterceptor(throughput = link) { loader })
+            else if (variants) add(ImageVariantInterceptor())
             add(object : Fetcher.Factory<Uri> {
                 override fun create(data: Uri, options: Options, imageLoader: ImageLoader) = Fetcher {
+                    if (!options.networkCachePolicy.readEnabled) throw IOException("Disk miss")
                     requests += data.toString()
                     ImageFetchResult(fetch(data.toString()), false, DataSource.NETWORK)
                 }
             })
         }.build()
+        return loader
+    }
 
     private fun red(size: Int) = ColorImage(0xFFFF0000.toInt(), size, size)
     private fun green(size: Int) = ColorImage(0xFF00FF00.toInt(), size, size)

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.screens.FullImageScreen
@@ -191,7 +191,7 @@ private fun ColumnScope.HtmlTextImages(
 
     images.forEachIndexed { index, imageUrl ->
         val anchor = transitionAnchors[index]
-        SubcomposeAsyncImage(
+        SauceSubcomposeAsyncImage(
             model = imageRequestCrossfade(imageUrl),
             contentDescription = "Изображение ${index + 1} из ${images.size}",
             contentScale = ContentScale.FillWidth,

@@ -12,7 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import coil3.memory.MemoryCache
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
@@ -55,7 +55,7 @@ internal fun ClubPhoto(
                         val key = cover.key
                         if (open == null && key != null) request.newBuilder().placeholderMemoryCacheKey(key).build() else request
                     }
-                    SubcomposeAsyncImage(
+                    SauceSubcomposeAsyncImage(
                         model = model,
                         contentDescription = null,
                         alignment = alignment,

@@ -13,7 +13,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.icons.SauceIcons
@@ -76,7 +76,7 @@ private fun SponsorCard(sponsor: StartItem.Sponsor, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SubcomposeAsyncImage(
+            SauceSubcomposeAsyncImage(
                 model = imageRequestCrossfade(sponsor.imageUrl),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,

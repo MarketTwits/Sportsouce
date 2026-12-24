@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.image.SauceAsyncImage
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalSauceTabReselect
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
@@ -187,7 +187,7 @@ internal fun NavigationIcon(
                         contentDescription = description,
                         modifier = Modifier.matchParentSize().graphicsLayer { alpha = 1f - reveal },
                     )
-                    AsyncImage(
+                    SauceAsyncImage(
                         model = photo,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,

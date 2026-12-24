@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.image.SauceAsyncImage
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
@@ -112,7 +112,7 @@ private fun ClubCoverPhoto(
             if (imageUrl.isBlank()) {
                 Image(placeholder, null, Modifier.fillMaxSize(), alignment, ContentScale.Crop)
             } else {
-                AsyncImage(
+                SauceAsyncImage(
                     model = imageRequestCrossfade(imageUrl, fade = motion),
                     contentDescription = null,
                     placeholder = placeholder,

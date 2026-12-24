@@ -9,7 +9,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold as Scaffold
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
@@ -33,7 +35,10 @@ internal fun StartSeriesContent(
         topBar = { TopBarBase(title = kind.title, goBack = onBack) },
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.TopCenter) {
+            val posterState = rememberLazyGridState()
+            val posters = rememberPosterViewport(posterState)
             SauceLazyVerticalGrid(
+                state = posterState,
                 scrollToTop = true,
                 columns = GridCells.Fixed(1),
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
@@ -53,11 +58,13 @@ internal fun StartSeriesContent(
                                 }
                             }
                         } else if (showYear) ArchiveYearLabel(year)
-                        SeriesStartCard(
-                            item = item,
-                            isCurrentStart = item.id == currentStartId,
-                            onClick = { if (item.id == currentStartId) onBack() else onClickStart(item) },
-                        )
+                        posters.Item(items, index, key = { it.id }) {
+                            SeriesStartCard(
+                                item = item,
+                                isCurrentStart = item.id == currentStartId,
+                                onClick = { if (item.id == currentStartId) onBack() else onClickStart(item) },
+                            )
+                        }
                     }
                 }
             }

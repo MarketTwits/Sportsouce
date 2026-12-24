@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.image.SauceAsyncImage
 import coil3.request.crossfade
 import com.markettwits.capturable.*
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
@@ -152,7 +152,7 @@ internal fun ResultPosterArt(
     Box(Modifier.fillMaxSize().background(base)) {
         if (image != null) {
             val request = imageRequestCrossfade(image, sampleColors = true)
-            AsyncImage(model = remember(request) { request.newBuilder().crossfade(false).build() },
+            SauceAsyncImage(model = remember(request) { request.newBuilder().crossfade(false).build() },
                 contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                 onSuccess = { onImage(true) }, onError = { onImage(false) })
             val scrim = palette.material.scrim

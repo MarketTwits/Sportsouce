@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorNotice
@@ -27,6 +29,7 @@ import com.markettwits.core_ui.items.components.navigation.sauceVerticalScroll
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
+import com.markettwits.sportsouce.starts.common.presentation.StartCardPadding
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 
 @Composable
@@ -58,7 +61,10 @@ fun SearchResultColumn(
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val columns = if (maxWidth >= 680.dp) 2 else 1
+                    val posterState = rememberLazyGridState()
+                    val posters = rememberPosterViewport(posterState, itemVerticalPadding = StartCardPadding)
                     SauceLazyVerticalGrid(
+                        state = posterState,
                         scrollToTop = true,
                         modifier = Modifier.fillMaxSize(),
                         columns = GridCells.Fixed(columns),
@@ -74,17 +80,19 @@ fun SearchResultColumn(
                                 )
                             }
                         }
-                        items(starts, key = { it.id }, contentType = { "start" }) { startItem ->
-                            StartCardV2(
-                                modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
-                                    fadeInSpec = SauceMotion.feedback(),
-                                    placementSpec = SauceMotion.resize(),
-                                    fadeOutSpec = SauceMotion.exit(),
-                                ),
-                                start = startItem,
-                                posterList = "search",
-                                onItemClick = { onClickStart(it, startItem.name) },
-                            )
+                        itemsIndexed(starts, key = { _, item -> item.id }, contentType = { _, _ -> "start" }) { index, startItem ->
+                            posters.Item(starts, index, key = { it.id }) {
+                                StartCardV2(
+                                    modifier = if (useLightweightWebEffects()) Modifier else Modifier.animateItem(
+                                        fadeInSpec = SauceMotion.feedback(),
+                                        placementSpec = SauceMotion.resize(),
+                                        fadeOutSpec = SauceMotion.exit(),
+                                    ),
+                                    start = startItem,
+                                    posterList = "search",
+                                    onItemClick = { onClickStart(it, startItem.name) },
+                                )
+                            }
                         }
                     }
                 }

@@ -3,7 +3,7 @@ package com.markettwits.sportsouce.profile.registrations.presentation.management
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
@@ -297,7 +297,7 @@ private fun RegistrationOption.initialValue(): JsonElement? {
 
 @Composable
 internal fun RegistrationPreviewImage(model: Any, description: String, modifier: Modifier) {
-    SubcomposeAsyncImage(
+    SauceSubcomposeAsyncImage(
         model = imageRequestCrossfade(model),
         contentDescription = description,
         modifier = modifier.clip(SauceShapes.field).background(SauceTheme.colors.surfaceSubtle),

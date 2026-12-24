@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.ScrollToTopBabButton
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.*
@@ -69,6 +70,7 @@ fun StartAlbumScreenContent(modifier: Modifier = Modifier, items: List<String>, 
 @Composable
 internal fun StartAlbumPhotoGrid(items: List<String>, state: LazyGridState, onSelectImage: (Int) -> Unit, modifier: Modifier = Modifier,
     sources: AlbumPhotoSources = remember { AlbumPhotoSources() }, selection: Map<Int, AlbumPhoto> = emptyMap(), onEvent: (StartAlbumStore.Intent) -> Unit = {}) {
+    val tiles = rememberPosterViewport(state)
     val photos = remember(items) { items.mapIndexed { index, url -> AlbumPhoto(index, url) } }
     val density = LocalDensity.current
     val bounce = remember { AlbumOverscrollEffect() }
@@ -85,8 +87,8 @@ internal fun StartAlbumPhotoGrid(items: List<String>, state: LazyGridState, onSe
             overscrollEffect = bounce,
             contentPadding = PaddingValues(top = 12.dp, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            itemsIndexed(items, key = { index, _ -> "photo-$index" }) { index, url ->
-                AlbumPhotoTile(index, url, "Фото ${index + 1} из ${items.size}", sources, selection.isNotEmpty(), index in selection,
+            itemsIndexed(items, key = { index, _ -> albumTileKey(index) }) { index, url ->
+                AlbumPhotoTile(tiles, index, url, "Фото ${index + 1} из ${items.size}", sources, selection.isNotEmpty(), index in selection,
                     onLongClick = { onEvent(StartAlbumStore.Intent.TogglePhoto(photos[index])) }) { onSelectImage(index) }
             }
         }

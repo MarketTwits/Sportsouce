@@ -17,7 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.bottom_sheet.DefaultModalBottomSheet
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
@@ -95,7 +95,7 @@ private fun OrganizerAvatar(person: Organizer) {
             else Text(initials, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.onActionSoft, maxLines = 1)
         }
         if (path.isNullOrBlank()) placeholder()
-        else SubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = null,
+        else SauceSubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = null,
             contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             loading = { placeholder() }, error = { placeholder() }, success = {
                 SubcomposeAsyncImageContent(modifier = Modifier.fillMaxSize(), contentDescription = null)

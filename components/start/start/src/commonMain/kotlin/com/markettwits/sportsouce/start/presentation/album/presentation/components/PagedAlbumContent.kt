@@ -33,6 +33,7 @@ import com.markettwits.core_ui.items.components.progress.rememberSauceSkeletonMo
 import com.markettwits.core_ui.items.components.topbar.*
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.screens.SaucePhotoViewer
 import com.markettwits.core_ui.items.screens.photoViewerHostInsets
 import com.markettwits.core_ui.items.theme.*
@@ -83,6 +84,7 @@ internal fun PagedAlbumContent(
         (photos.itemCount > 0 || endReached)
     var selectedIndex by rememberSaveable(albumState.photos) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
+    val tiles = rememberPosterViewport(gridState)
     val sources = remember { AlbumPhotoSources() }
     val selection = albumState.selectedPhotos
     val selectionMode = selection.isNotEmpty()
@@ -201,9 +203,9 @@ internal fun PagedAlbumContent(
                                 )
                             }
                         }
-                        items(photos.itemCount, key = { index -> "photo-$index" }, contentType = { "photo" }) { index ->
+                        items(photos.itemCount, key = ::albumTileKey, contentType = { "photo" }) { index ->
                             photos[index]?.let { photo ->
-                                AlbumPhotoTile(index, photo.url, "Фото ${index + 1}", sources, selectionMode, photo.id in selection,
+                                AlbumPhotoTile(tiles, index, photo.url, "Фото ${index + 1}", sources, selectionMode, photo.id in selection,
                                     onLongClick = { onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) }) {
                                     if (selectionMode) onEvent(StartAlbumStore.Intent.TogglePhoto(photo)) else selectedIndex = index
                                 }

@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.list.components.starts
 
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.theme.SauceMotion
 
 import androidx.compose.foundation.layout.*
@@ -37,6 +38,7 @@ fun RegistrationsStart(
     topContentPadding: Dp = 0.dp,
 ) {
     val activeFiltersCount = filter.count { it.checked }
+    val covers = rememberPosterViewport(gridState)
 
     SauceLazyVerticalGrid(
         scrollToTop = true,
@@ -80,25 +82,24 @@ fun RegistrationsStart(
                 )
             }
         } else {
-            items(
-                items = withFilterStarts,
-                key = { it.id },
-            ) { orderInfo ->
-                OrderStartCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(
-                            fadeInSpec = SauceMotion.feedback(),
-                            placementSpec = SauceMotion.resize(),
-                            fadeOutSpec = SauceMotion.exit(),
-                        ),
-                    item = orderInfo,
-                    user = user,
-                    extraContent = orderExtras?.let { { it(orderInfo) } },
-                    onClickStart = { _ ->
-                        onClick(orderInfo)
-                    }
-                )
+            itemsIndexed(withFilterStarts, key = { _, order -> order.id }) { index, orderInfo ->
+                covers.Item(withFilterStarts, index, key = { it.id }) {
+                    OrderStartCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(
+                                fadeInSpec = SauceMotion.feedback(),
+                                placementSpec = SauceMotion.resize(),
+                                fadeOutSpec = SauceMotion.exit(),
+                            ),
+                        item = orderInfo,
+                        user = user,
+                        extraContent = orderExtras?.let { { it(orderInfo) } },
+                        onClickStart = { _ ->
+                            onClick(orderInfo)
+                        }
+                    )
+                }
             }
         }
 

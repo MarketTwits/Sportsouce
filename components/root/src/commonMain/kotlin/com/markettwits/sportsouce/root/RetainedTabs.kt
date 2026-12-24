@@ -29,6 +29,7 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.review.root.RootReviewComponent
 import com.markettwits.sportsouce.starts.root.canRetainFeed
 import com.markettwits.core_ui.items.components.progress.LocalShimmerEnabled
+import com.markettwits.core_ui.items.image.LocalImageTabActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -163,7 +164,7 @@ private fun TabSlot(visible: Boolean, modifier: Modifier, content: @Composable (
     Layout(
         modifier = modifier.fillMaxSize().then(inactive),
         content = {
-            CompositionLocalProvider(LocalShimmerEnabled provides visible) {
+            CompositionLocalProvider(LocalShimmerEnabled provides visible, LocalImageTabActive provides rememberUpdatedState(visible)) {
                 Box(Modifier.fillMaxSize()) { content() }
             }
         },

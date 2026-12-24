@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
@@ -23,7 +23,7 @@ fun StartPhoto(imageUrl: String, modifier: Modifier = Modifier, showUnavailableL
         StartPhotoPlaceholder(modifier, showUnavailableLabel)
         return
     }
-    SubcomposeAsyncImage(model = imageRequestCrossfade(imageUrl), contentDescription = null,
+    SauceSubcomposeAsyncImage(model = imageRequestCrossfade(imageUrl), contentDescription = null,
         contentScale = ContentScale.Crop, modifier = modifier.background(SauceTheme.colors.surfaceSubtle),
         loading = {},
         error = { StartPhotoPlaceholder(Modifier.fillMaxSize(), showUnavailableLabel) },

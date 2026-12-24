@@ -14,12 +14,18 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+interface ReviewImageWarmup {
+    fun connect()
+    fun preview(source: String)
+}
+
 class ReviewRepositoryBase(
     private val startsService: SportSauceStartsApi,
     private val newsService: NewsRepository,
     private val productsService: ShopCatalogRepository,
     private val cache: Cache<Review>,
     private val showFeedBeforeShop: Boolean = false,
+    private val images: ReviewImageWarmup? = null,
 ) : PagedReviewRepository {
     private val writes = Mutex()
 
@@ -28,7 +34,9 @@ class ReviewRepositoryBase(
         if (!forced && cached != null) emit(cached)
         var preview: Review? = null
         val fresh = try {
-            val feed = loadInitialReview { primary ->
+            val cold = images?.takeIf { cached == null && !forced }
+            cold?.connect()
+            val feed = loadInitialReview(cold) { primary ->
                 // Start loading visible covers immediately on first install. A refresh
                 // must never replace existing shop sections with a partial response.
                 if (showFeedBeforeShop && cached == null && !forced) {
@@ -53,9 +61,17 @@ class ReviewRepositoryBase(
         if (fresh != preview) emit(fresh)
     }
 
-    private suspend fun loadInitialReview(onPrimaryReady: suspend (Review) -> Unit): Review = coroutineScope {
-        val actual = async { startsService.fetchStartMain() }
-        val news = async { newsService.news().getOrThrow() }
+    private suspend fun loadInitialReview(cold: ReviewImageWarmup?, onPrimaryReady: suspend (Review) -> Unit): Review = coroutineScope {
+        val actual = async {
+            startsService.fetchStartMain().also { items ->
+                if (cold != null) items.take(2).forEach { cold.preview(it.image) }
+            }
+        }
+        val news = async {
+            newsService.news().getOrThrow().also { items ->
+                if (cold != null) items.take(2).forEach { cold.preview(it.imageUrl) }
+            }
+        }
         val products = async { productsService.salesProducts().getOrDefault(emptyList()) }
         val merch = async { productsService.merchProducts().getOrDefault(emptyList()) }
         val primary = Review(news = news.await(), actualStarts = actual.await())

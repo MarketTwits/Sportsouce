@@ -1,6 +1,10 @@
 package com.markettwits.sportsouce.app
 
 import android.app.Application
+import coil3.SingletonImageLoader
+import com.markettwits.core_ui.items.image.asyncImageLoader
+import android.util.Log
+import com.markettwits.core_ui.items.image.enableBenchmarkImageMetrics
 import android.content.Context
 import com.markettwits.buildkonfig.SportsauceEnvironment
 import com.markettwits.buildkonfig.SportsauceRuntime
@@ -27,6 +31,11 @@ class SportSouceApp : Application(), AnalyticsConfiguration by AnalyticsConfigur
         super.onCreate()
         CurrentActivityHolder.register(this)
         configureLogging()
+        if (BuildConfig.BUILD_TYPE == "benchmark" && Log.isLoggable("SauceImages", Log.DEBUG)) {
+            enableBenchmarkImageMetrics { Log.d("SauceImages", it) }
+        }
+        // Cold-feed previews may arrive before the first composition installs the factory.
+        SingletonImageLoader.setSafe { it.asyncImageLoader() }
         InStorageCacheDirectory.path = cacheDir.path
         InStorageFileDirectory.path = filesDir.path
 

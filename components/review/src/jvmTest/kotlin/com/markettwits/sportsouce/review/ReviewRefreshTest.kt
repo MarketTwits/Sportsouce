@@ -90,6 +90,61 @@ class ReviewRefreshTest {
         } finally { store.dispose(); Dispatchers.resetMain() }
     }
 
+    @Test fun retryKeepsTheInitialErrorUntilTheFeedActuallyArrives() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        var gate = CompletableDeferred<Unit>()
+        var attempts = 0
+        val repo = object : ReviewRepository {
+            override suspend fun review(forced: Boolean) = flow {
+                attempts++
+                if (attempts > 1) gate.await()
+                if (attempts < 3) error("offline")
+                emit(Review(actualStarts = listOf(item(42))))
+            }
+        }
+        val album = ReviewPhotoAlbum(27, "Трейл", "Фото", "17 октября", 10, "")
+        var albumLoads = 0
+        val photos = object : ReviewPhotoAlbumsRepository {
+            override fun albums() = flow {
+                albumLoads++
+                if (albumLoads == 1) error("offline")
+                emit(listOf(album))
+            }
+        }
+        val store = factory(repo, photos).create()
+        try {
+            store.accept(ReviewStore.Intent.Launch())
+            runCurrent()
+            for (forced in listOf(true, false)) {
+                val error = assertNotNull(store.state.error)
+                val beforeRetry = store.state.visibleAlbums
+                assertFalse(store.state.isLoading)
+                assertFalse(store.state.isRefreshing)
+                store.accept(ReviewStore.Intent.Launch(forced))
+                runCurrent()
+                assertSame(error, store.state.error)
+                assertTrue(store.state.isLoading)
+                assertEquals(forced, store.state.isRefreshing)
+                assertEquals(listOf(album), store.state.photoAlbums)
+                // First retry starts empty. Next retry already has an album, so keep it visible.
+                assertEquals(beforeRetry, store.state.visibleAlbums)
+                store.accept(ReviewStore.Intent.Launch(true))
+                runCurrent()
+                assertSame(error, store.state.error)
+                gate.complete(Unit)
+                runCurrent()
+                assertEquals(listOf(album), store.state.visibleAlbums)
+                gate = CompletableDeferred()
+            }
+            assertEquals(3, attempts)
+            assertEquals(3, albumLoads)
+            assertNull(store.state.error)
+            assertFalse(store.state.isLoading)
+            assertFalse(store.state.isRefreshing)
+            assertEquals(42, store.state.review.actualStarts.single().id)
+        } finally { store.dispose(); Dispatchers.resetMain() }
+    }
+
     @Test fun demandPagingCoalescesRequestsAndKeepsPagesAcrossLateUpdates() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val first = CompletableDeferred<Unit>()

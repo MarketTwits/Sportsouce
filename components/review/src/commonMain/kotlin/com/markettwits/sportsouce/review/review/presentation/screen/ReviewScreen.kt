@@ -3,7 +3,6 @@ package com.markettwits.sportsouce.review.review.presentation.screen
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +23,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.arkivanov.essenty.lifecycle.Lifecycle
-import com.markettwits.core.errors.api.composable.SauceErrorMediumContent
 import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffold
 import com.markettwits.core_ui.items.components.toolbar.ScrollStrategy
 import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolbarScaffoldState
@@ -130,24 +128,21 @@ fun ReviewScreen(
             )
         }
     ) {
+        val refresh = { component.obtainEvent(ReviewStore.Intent.Launch(true)) }
         PullToRefreshScreen(
             isRefreshing = state.isRefreshing,
-            onRefresh = {
-                component.obtainEvent(ReviewStore.Intent.Launch(true))
-            }) {
-            val error = state.error
+            onRefresh = refresh,
+        ) {
             ReviewContent(
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize().then(revealModifier),
-                error = if (error == null) null else ({
-                    error.SauceErrorMediumContent(modifier = Modifier.padding(top = 24.dp)) {
-                        component.obtainEvent(ReviewStore.Intent.Launch(true))
-                    }
-                }),
-                isLoading = state.isLoading,
+                error = state.error,
+                onRetry = refresh,
+                retryEnabled = !state.isLoading && !state.isRefreshing,
+                isLoading = state.isLoading && state.error == null,
                 hasLoaded = state.hasLoaded,
                 coverReady = coverColor != Color.Unspecified,
-                photoAlbums = state.photoAlbums,
+                photoAlbums = state.visibleAlbums,
                 photoAlbumsLoading = state.photoAlbumsLoading && state.error == null,
                 // The screen-level retry reloads both requests. Only offer a separate retry after success.
                 photoAlbumsFailed = state.photoAlbumsFailed && state.hasLoaded && state.error == null,

@@ -62,7 +62,11 @@ class ReviewStoreFactory(
         override fun executeIntent(intent: ReviewStore.Intent) {
             when (intent) {
                 is ReviewStore.Intent.OnLoadArchive -> loadArchive(intent.offset)
-                is ReviewStore.Intent.Launch -> { launch(intent.forced); loadPhotoAlbums() }
+                is ReviewStore.Intent.Launch -> {
+                    if (state().error != null && launchJob?.isActive == true) return
+                    launch(intent.forced)
+                    loadPhotoAlbums()
+                }
                 is ReviewStore.Intent.OnClickPhotoAlbum -> if (state().photoAlbums.any { it.id == intent.albumId }) {
                     publish(ReviewStore.Label.OnClickPhotoAlbum(intent.albumId))
                 }
@@ -145,11 +149,14 @@ class ReviewStoreFactory(
                 is Msg.InfoFailed -> copy(
                     isLoading = false,
                     isRefreshing = false,
+                    retryingEmptyFeed = false,
                     error = if (hasLoaded) null else msg.error,
                 )
 
                 is Msg.Loading -> copy(
-                    isLoading = !hasLoaded, isRefreshing = msg.forced, error = null,
+                    // Keep the error visible until InfoLoaded replaces it with usable content.
+                    isLoading = !hasLoaded, isRefreshing = msg.forced,
+                    retryingEmptyFeed = error != null && photoAlbums.isEmpty(),
                     archiveOffset = if (msg.paged) 0 else null, archiveFailed = false,
                 )
                 Msg.ArchiveLoading -> copy(archiveFailed = false)
@@ -168,6 +175,7 @@ class ReviewStoreFactory(
                     isLoading = false,
                     isRefreshing = false,
                     hasLoaded = true,
+                    retryingEmptyFeed = false,
                     error = null,
                     review = if (msg.paged && archiveOffset != 0)
                         msg.review.copy(archiveStarts = review.archiveStarts) else msg.review,

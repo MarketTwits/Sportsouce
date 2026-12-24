@@ -14,9 +14,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markettwits.core.errors.api.composable.SauceErrorNotice
+import com.markettwits.core.errors.api.throwable.SauceError
+import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.SauceLazyColumn
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import com.markettwits.sportsouce.news.news_list.components.NewsContent
 import com.markettwits.sportsouce.review.review.di.stageFirstReviewFrame
@@ -38,7 +44,9 @@ import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 internal fun ReviewContent(
     scroll: LazyListState,
     modifier: Modifier,
-    error: (@Composable () -> Unit)?,
+    error: SauceError?,
+    onRetry: () -> Unit,
+    retryEnabled: Boolean,
     news: List<NewsItem>,
     actual: List<StartsListItem>,
     archive: List<StartsListItem>,
@@ -83,6 +91,23 @@ internal fun ReviewContent(
     )
     val ready = reviewReady(hasLoaded, error != null, splitFrame)
     BoxWithConstraints(modifier.reviewStartup(ready, coverReady)) {
+        if (error != null && photoAlbums.isEmpty()) {
+            // Center in the window like Starts, accounting for the area above the scroll viewport.
+            val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val minHeight = (maxHeight * 2 - windowHeight).coerceIn(0.dp, maxHeight)
+            SauceLazyColumn(Modifier.fillMaxSize(), state = scroll) {
+                item(key = "error") {
+                    error.SauceErrorNotice(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight),
+                        onClickRetry = onRetry,
+                        retryEnabled = retryEnabled,
+                        showSupportAction = true,
+                        retryVariant = SauceButtonVariant.Primary,
+                    )
+                }
+            }
+            return@BoxWithConstraints
+        }
         val available = (maxWidth - 20.dp).coerceAtLeast(0.dp)
         val columns = actualColumns(available)
         val cardWidth = (available - actualGap * (columns - 1)) / columns
@@ -151,8 +176,15 @@ internal fun ReviewContent(
                 }
             }
             if (error != null) {
-                item(key = "error", contentType = "error") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { error() }
+                // Albums have an independent cache and remain usable if only the main feed failed.
+                item(key = "feed-error", contentType = "error") {
+                    error.SauceErrorNotice(
+                        modifier = Modifier.padding(top = SauceSpacing.extraLarge),
+                        onClickRetry = onRetry,
+                        retryEnabled = retryEnabled,
+                        showSupportAction = true,
+                        compact = true,
+                    )
                 }
             }
         }

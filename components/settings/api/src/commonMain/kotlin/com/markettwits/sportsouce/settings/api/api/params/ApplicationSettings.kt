@@ -9,4 +9,5 @@ data class ApplicationSettings(
     val hapticFeedbackEnabled: Boolean = true,
     val imageCacheSize: ImageCacheSize = ImageCacheSize.Mb256,
     val visualEffects: VisualEffectsMode = VisualEffectsMode.Automatic,
+    val seasonalDecorations: Boolean = true,
 )

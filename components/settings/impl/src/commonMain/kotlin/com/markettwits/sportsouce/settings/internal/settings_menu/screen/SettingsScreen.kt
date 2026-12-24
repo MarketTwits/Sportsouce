@@ -59,6 +59,9 @@ internal fun SettingsScreen(
     if (advancedSettingsOpen) {
         AdvancedSettingsDialog(
             showHaptics = showHaptics,
+            seasonalDecorations = state.seasonalDecorations,
+            seasonalSaveFailed = state.seasonalSaveFailed,
+            onSeasonalChanged = { component.obtainEvent(SettingsStore.Intent.SetSeasonalDecorations(it)) },
             effects = state.visualEffects,
             effectsSaveFailed = state.effectsSaveFailed,
             onEffectsChanged = { component.obtainEvent(SettingsStore.Intent.SetVisualEffects(it)) },

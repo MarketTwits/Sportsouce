@@ -120,6 +120,7 @@ internal fun ReviewContent(
                         items = news,
                         isLoading = isLoading,
                         autoAdvance = newsAutoAdvance,
+                        scrolling = { scroll.isScrollInProgress },
                         onActiveCoverColorChange = onNewsCoverColorChange,
                         onClickItem = onClickNewsInfo,
                     )

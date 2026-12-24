@@ -17,6 +17,7 @@ import com.markettwits.core_ui.items.components.topbar.LocalOverlayBackdrop
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.overlayBackdrop
 import com.markettwits.core_ui.items.components.topbar.overlayGlass
+import com.markettwits.core_ui.items.seasonal.PauseSeasonalMotion
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -55,6 +56,7 @@ fun SauceModalBottomSheet(
     edgeToEdgeContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    PauseSeasonalMotion()
     val source = overlayBackdrop()
     val decorate = LocalSauceEffects.current != SauceEffects.Minimal && containerColor.alpha == 1f
     ModalBottomSheet(

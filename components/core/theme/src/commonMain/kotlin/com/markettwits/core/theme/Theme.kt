@@ -12,6 +12,7 @@ import com.markettwits.core.theme.components.isDark
 import com.markettwits.core.theme.components.resolveSauceColors
 import com.markettwits.core_ui.items.haptics.SauceHapticFeedbackProvider
 import com.markettwits.core_ui.items.image.asyncImageLoader
+import com.markettwits.core_ui.items.seasonal.SeasonalEventProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffectsProvider
@@ -40,7 +41,9 @@ fun SportSauceTheme(
         }
         SauceEffectsProvider(effects) {
             ThemeChangeAnimationHost(theme = settings.theme, systemIsDark = systemIsDark) {
-                SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+                SeasonalEventProvider(enabled = settings.seasonalDecorations) {
+                    SauceHapticFeedbackProvider(enabled = settings.hapticFeedbackEnabled) { content(isDark) }
+                }
             }
         }
     }

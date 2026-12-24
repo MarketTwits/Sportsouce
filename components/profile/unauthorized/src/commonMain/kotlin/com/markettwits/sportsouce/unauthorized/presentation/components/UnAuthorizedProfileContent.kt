@@ -1,5 +1,8 @@
 package com.markettwits.sportsouce.unauthorized.presentation.components
 
+import com.markettwits.core_ui.items.seasonal.LocalSeasonalEvent
+import com.markettwits.core_ui.items.seasonal.SauceWelcomeLogo
+import com.markettwits.core_ui.items.theme.SauceSizes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +85,13 @@ internal fun UnAuthorizedProfileContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraLarge),
             ) {
-                GuestProfileHeading(motion, content.headingLines, Modifier.weight(1f).padding(vertical = SauceSpacing.section))
+                Box(Modifier.weight(1f)) {
+                    if (LocalSeasonalEvent.current != null) {
+                        SauceWelcomeLogo(Modifier.align(Alignment.TopCenter)
+                            .size(SauceSizes.authLogoWidth / 2, SauceSizes.authLogoHeight / 2), onPhoto = true)
+                    }
+                    GuestProfileHeading(motion, content.headingLines, Modifier.padding(vertical = SauceSpacing.section))
+                }
                 GuestProfileSignInPanel(
                     modifier = Modifier.weight(1f).widthIn(max = 480.dp),
                     shape = SauceShapes.card,
@@ -98,11 +107,20 @@ internal fun UnAuthorizedProfileContent(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 260.dp)) {
+                    val gap = (heroHeight * .12f).coerceIn(32.dp, 64.dp)
+                    if (LocalSeasonalEvent.current != null) {
+                        val scale = (gap - SauceSpacing.medium) / SauceSizes.authLogoHeight
+                        SauceWelcomeLogo(
+                            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = SauceSpacing.small)
+                                .size(SauceSizes.authLogoWidth * scale, SauceSizes.authLogoHeight * scale),
+                            onPhoto = true,
+                        )
+                    }
                     GuestProfileHeading(
                         motion,
                         content.headingLines,
                         Modifier.align(Alignment.TopCenter).statusBarsPadding()
-                            .padding(top = (heroHeight * .12f).coerceIn(32.dp, 64.dp),
+                            .padding(top = gap,
                                 bottom = SauceSpacing.section, start = SauceSpacing.extraLarge, end = SauceSpacing.extraLarge),
                     )
                 }

@@ -41,6 +41,14 @@ class HapticFeedbackSettingsScreenTest {
                 scene.click("Дополнительно")
                 scene.settle()
                 assertFalse(scene.nodes().any { it.hasText("Виброотклик") })
+                fun seasonal() = scene.nodes().single { it.hasText("Праздничное оформление") }
+                assertEquals(ToggleableState.On, seasonal().config[SemanticsProperties.ToggleableState])
+                assertTrue(seasonal().config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.settle()
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                scene.settle()
+                assertEquals(ToggleableState.Off, seasonal().config[SemanticsProperties.ToggleableState])
                 scene.click("Визуальные эффекты")
                 scene.settle()
                 val savedMode = component.state.value.visualEffects
@@ -75,7 +83,7 @@ class HapticFeedbackSettingsScreenTest {
                     SettingsScreen(component, showHaptics = true)
                 }
             }.use { scene ->
-                fun toggle() = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Switch }
+                fun toggle() = scene.nodes().single { it.hasText("Виброотклик") && it.config.getOrNull(SemanticsProperties.Role) == Role.Switch }
                 scene.settle()
                 assertFalse(scene.nodes().any { it.hasText("Виброотклик") })
                 scene.click("Дополнительно")
@@ -104,6 +112,9 @@ class HapticFeedbackSettingsScreenTest {
         override val state = MutableStateFlow(SettingsStore.State(version = null, hapticFeedbackEnabled = true))
 
         override fun obtainEvent(intent: SettingsStore.Intent) {
+            if (intent is SettingsStore.Intent.SetSeasonalDecorations) {
+                state.value = state.value.copy(seasonalDecorations = intent.enabled)
+            }
             if (intent is SettingsStore.Intent.SetVisualEffects) {
                 state.value = state.value.copy(visualEffects = intent.mode)
             }

@@ -11,6 +11,7 @@ import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
 import com.markettwits.core_ui.items.components.topbar.sauceToolbarActions
 import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.seasonal.SeasonalSearchDecoration
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 @Composable
@@ -31,6 +32,7 @@ fun StartsSearchBarPublic(
             label = "Поиск старта",
             onClick = onClickSearchPanel,
             modifier = Modifier.weight(1f),
+            trailing = { SeasonalSearchDecoration(Modifier.weight(1f)) },
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = SauceTheme.colors.textSecondary),
         )
         Spacer(Modifier.width(5.dp))

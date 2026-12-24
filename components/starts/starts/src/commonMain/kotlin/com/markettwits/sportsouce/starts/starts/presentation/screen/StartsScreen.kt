@@ -55,10 +55,11 @@ private fun StartsContent(component: StartsScreen, toolbarActions: @Composable (
     var currentPage by rememberSaveable { mutableIntStateOf(StartsRepository.DEFAULT_STARTS_PAGE) }
     val colors = SauceTheme.colors
 
+    val toolbarState = rememberCollapsingToolbarScaffoldState()
     CollapsingToolbarScaffold(
         modifier = Modifier.background(colors.background).sauceKeyboardShortcuts(onSearch = component::onSearchClick),
         scrollStrategy = ScrollStrategy.EnterAlwaysCollapsed,
-        state = rememberCollapsingToolbarScaffoldState(),
+        state = toolbarState,
         toolbarGlassColor = colors.background,
         toolbarGlassAlpha = 1f,
         toolbarFloatingGlass = true,
@@ -89,6 +90,7 @@ private fun StartsContent(component: StartsScreen, toolbarActions: @Composable (
                         page = page,
                         topContentPadding = topContentPadding,
                         isActiveTab = page == currentPage,
+                        toolbar = toolbarState,
                         state = tabState ?: when (state) {
                             is StartsUiState.Failed -> StartsTabUiState(
                                 error = (state as StartsUiState.Failed).error,

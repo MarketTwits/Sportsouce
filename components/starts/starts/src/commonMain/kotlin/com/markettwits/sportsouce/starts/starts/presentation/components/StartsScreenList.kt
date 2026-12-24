@@ -14,6 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffoldState
+import com.markettwits.core_ui.items.seasonal.SeasonalAtmosphere
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -42,6 +44,7 @@ internal fun StartsScreenList(
     page: Int,
     topContentPadding: Dp = 0.dp,
     isActiveTab: Boolean = true,
+    toolbar: CollapsingToolbarScaffoldState? = null,
     state: StartsTabUiState,
     onClickItem: (StartsListItem) -> Unit,
     onClickRetry: () -> Unit,
@@ -172,6 +175,9 @@ internal fun StartsScreenList(
                     }
                 }
             }
+        }
+        if (isActiveTab && toolbar != null && state.items.isNotEmpty()) {
+            SeasonalAtmosphere(toolbar, Modifier.padding(top = topContentPadding)) { gridState.isScrollInProgress }
         }
     }
 }

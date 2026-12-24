@@ -25,6 +25,8 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.Shapes
 import com.markettwits.sportsouce.news.common.model.NewsItem
 
+internal const val NewsCoverRatio = 16f / 9f
+
 @Composable
 fun NewsItemCard(
     modifier: Modifier = Modifier,
@@ -95,7 +97,7 @@ private fun NewsCardLayout(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.width(cardWidth)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Shapes.medium), content = image)
+        Box(Modifier.fillMaxWidth().aspectRatio(NewsCoverRatio).clip(Shapes.medium), content = image)
         Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }

@@ -14,10 +14,13 @@ interface SettingsStore : Store<Intent, State, Label> {
         val hapticFeedbackEnabled: Boolean? = null,
         val hapticFeedbackSaveFailed: Boolean = false,
         val visualEffects: VisualEffectsMode = VisualEffectsMode.Automatic,
+        val seasonalDecorations: Boolean = true,
+        val seasonalSaveFailed: Boolean = false,
         val effectsSaveFailed: Boolean = false,
     )
 
     sealed interface Intent {
+        data class SetSeasonalDecorations(val enabled: Boolean) : Intent
         data class SetVisualEffects(val mode: VisualEffectsMode) : Intent
         data object GoBack : Intent
         data class OnClickItemMenu(val itemId: Int) : Intent
@@ -25,6 +28,8 @@ interface SettingsStore : Store<Intent, State, Label> {
     }
 
     sealed interface Message {
+        data class SeasonalDecorationsChanged(val enabled: Boolean) : Message
+        data class SeasonalSaveFailed(val failed: Boolean) : Message
         data class VisualEffectsChanged(val mode: VisualEffectsMode) : Message
         data class EffectsSaveFailed(val failed: Boolean) : Message
         data class CurrentVersion(val version: ApplicationVersion) : Message

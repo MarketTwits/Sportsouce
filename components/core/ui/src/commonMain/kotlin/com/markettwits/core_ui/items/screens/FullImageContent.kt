@@ -30,6 +30,7 @@ import com.markettwits.core_ui.items.image.CoverBackdrop
 import com.markettwits.core_ui.items.image.ImageViewport
 import com.markettwits.core_ui.items.image.LocalImageViewport
 import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.seasonal.SeasonalPosterSides
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -57,8 +58,11 @@ fun FullImageContent(
             .clip(Shapes.large)
         else Modifier.fillMaxSize().clip(Shapes.large)
         val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val posterTop = statusBarPadding + 52.dp
+        val wideInset = 18.dp
+        val sideWidth = if (isPortrait) (maxWidth - posterWidth) / 2 else wideInset
         val frameModifier = if (isPortrait) Modifier.fillMaxWidth()
-            .height(posterWidth * 1.5f + statusBarPadding + 60.dp)
+            .height(posterWidth * 1.5f + posterTop + SauceSpacing.small)
         else Modifier.fillMaxSize().height(330.dp)
         CoverBackdrop(imageUrl) { tint, onColor ->
             val ambient = SauceTheme.colors.imageBackdropTintEnabled && LocalSauceEffects.current != SauceEffects.Minimal
@@ -75,9 +79,14 @@ fun FullImageContent(
                     accent = if (ambient) accent.value else Color.Unspecified,
                     scrollOffset = backdropScrollOffset,
                 )
+                SeasonalPosterSides(
+                    modifier = Modifier.matchParentSize().padding(top = posterTop, bottom = SauceSpacing.small),
+                    sideWidth = sideWidth,
+                    scrollOffset = backdropScrollOffset,
+                )
                 Card(
-                    modifier = if (isPortrait) Modifier.align(Alignment.TopCenter).padding(top = statusBarPadding + 52.dp)
-                        else Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.statusBars).padding(18.dp),
+                    modifier = if (isPortrait) Modifier.align(Alignment.TopCenter).padding(top = posterTop)
+                        else Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.statusBars).padding(wideInset),
                     shape = Shapes.large,
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {

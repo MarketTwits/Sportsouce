@@ -49,6 +49,7 @@ import com.markettwits.core_ui.items.image.*
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.seasonal.SeasonalAtmosphere
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -238,6 +239,9 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                     }
                 }
             }
+        }
+        if (content is Content.Ready && content.registrations.isNotEmpty()) {
+            SeasonalAtmosphere(toolbarState) { listState.isScrollInProgress }
         }
     }
 }

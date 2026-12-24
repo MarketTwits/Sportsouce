@@ -32,6 +32,7 @@ import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.seasonal.SeasonalProfileDecoration
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
@@ -123,6 +124,10 @@ internal fun ProfileScreenContent(
                                     SauceTopBarBackdrop(Modifier.matchParentSize()) {
                                         Box(Modifier.matchParentSize()
                                             .profileBackdrop(profileTint, colors.background, colors.textSecondary))
+                                        SeasonalProfileDecoration(
+                                            Modifier.fillMaxWidth().statusBarsPadding().height(ProfileAvatarSize + SauceSpacing.medium),
+                                            scrolling = { scroll.isScrollInProgress },
+                                        )
                                         if (cover != null) {
                                             ProfilePhotoBackdrop(pull, cover, { isFullImage = true }, Modifier.matchParentSize())
                                         }

@@ -1,7 +1,6 @@
-SportSauce Dev $APP_VERSION-dev (10432)
+SportSauce Dev $APP_VERSION-dev (10433)
 
-Added seasonal decorations and registration stats to your profile. Updated photo loading and the club screens.
-
-• Check the animations in Overview and event details. You can turn decorations off in Settings under Advanced.
-• Scroll the feed on a slow connection. Check that photos finish loading when the connection returns.
-• Compare the monthly and sport breakdowns in your profile with your registrations.
+• My Stats in your profile charts your registrations by sport and month, plus your personal best when available.
+• Enjoy snow and festive lights for New Year and glowing pumpkins for Halloween. You can turn decorations off in Settings.
+• Club photos take up less space on phones. In Memberships and Prices, the cover photo changes smoothly when you switch sports.
+• Improved image processing so photos load faster.

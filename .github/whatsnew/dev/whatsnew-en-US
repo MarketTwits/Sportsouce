@@ -1,7 +1,7 @@
-SportSauce Dev $APP_VERSION-dev (10431)
+SportSauce Dev $APP_VERSION-dev (10432)
 
-Updated the Baseline Profile and optimized image loading and toolbar rendering.
+Added seasonal decorations and registration stats to your profile. Updated photo loading and the club screens.
 
-• Check the first launch after updating through Google Play.
-• Open Overview and scroll the feed while photos load.
-• Switch to Starts and back to Overview. Check that the transition is smooth and the feed keeps its scroll position.
+• Check the animations in Overview and event details. You can turn decorations off in Settings under Advanced.
+• Scroll the feed on a slow connection. Check that photos finish loading when the connection returns.
+• Compare the monthly and sport breakdowns in your profile with your registrations.

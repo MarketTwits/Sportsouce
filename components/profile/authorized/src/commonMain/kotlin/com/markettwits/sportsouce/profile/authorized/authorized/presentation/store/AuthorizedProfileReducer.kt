@@ -9,7 +9,12 @@ object AuthorizedProfileReducer : Reducer<State, Message> {
         return when (msg) {
             is Message.Loading -> copy(isLoading = true, isRefreshing = msg.forced, error = null)
             is Message.LoadingFailed -> copy(isLoading = false, isRefreshing = false, error = msg.error)
-            is Message.LoadingSuccess -> copy(user = msg.user, isLoading = false, isRefreshing = false, error = null)
+            is Message.LoadingSuccess -> copy(
+                user = msg.user, isLoading = false, isRefreshing = false, error = null,
+                summary = summary.takeIf { user?.id == msg.user.id },
+            )
+            is Message.SportsLoaded -> copy(sports = msg.sports)
+            is Message.SummaryLoaded -> if (msg.userId == user?.id) copy(summary = msg.summary) else this
             is Message.RecentStartsLoaded -> copy(recentStarts = msg.starts)
         }
     }

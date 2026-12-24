@@ -34,7 +34,11 @@ import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.LightSauceColors
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.theme.sauceColors
-import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.*
+import com.markettwits.sportsouce.profile.results.domain.*
+import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileStatisticsBlock
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileExtraInfoContent
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileIdentity
@@ -67,6 +71,50 @@ class ProfileDesignTest {
         UserProfile.Activity(registrations, 2), UserProfile.UserInfo("Александра", "Иванова", "", "", "", ""))
     private val recent = StartsListItem(315, "Просмотренный старт", "", "20 сентября 2026", StartsListItem.StatusCode(3, ""),
         "", "albatros", "Новосибирск", false, "6 км", views = 0)
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test fun registrationChartFiltersYearsAndRecordsWithKeyboardAndLargeText() {
+        val stats = ProfileStatistics(listOf(
+            SportRegistrations(ProfileSport.Running, listOf(kotlinx.datetime.LocalDate(2025, 1, 1))),
+            SportRegistrations(ProfileSport.Skiing, listOf(kotlinx.datetime.LocalDate(2026, 2, 1))),
+        ))
+        val summary = ResultsSummary(categories = listOf(
+            ResultCategory("run:5000", "5 км", best = PersonalBest(1201.0))))
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (scale in listOf(1f, 2f)) {
+                var opened = false
+                ImageComposeScene(320, 1400, density = Density(1f, scale)) {
+                    SauceTheme(colors = palette, darkTheme = palette != LightSauceColors) {
+                        SauceEffectsProvider(if (scale > 1f) SauceEffects.Minimal else SauceEffects.Full) {
+                            ProfileStatisticsBlock(stats, summary, { opened = true })
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    scene.assertTextFits()
+                    assertNotNull(scene.text("2"))
+                    assertNotNull(scene.text("20:01"))
+                    scene.clickLabel("Предыдущий год")
+                    assertNotNull(scene.text("2025"))
+                    val button = clickable(checkNotNull(scene.text("Лыжи")))
+                    assertTrue(button.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    scene.settle()
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                    scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+                    scene.settle()
+                    assertNull(scene.text("Личный рекорд"))
+                    assertNotNull(scene.text("2026"))
+                    assertNotNull(scene.text("регистрация"))
+                    scene.click("Бег")
+                    assertNotNull(scene.text("2025"))
+                    scene.click("Личный рекорд")
+                    assertTrue(opened)
+                    scene.click("регистрация")
+                    assertNotNull(scene.text("2"))
+                }
+            }
+        }
+    }
 
     @Test
     fun profileActionsRespondIndividuallyAndReturnToTheirInitialBounds() {

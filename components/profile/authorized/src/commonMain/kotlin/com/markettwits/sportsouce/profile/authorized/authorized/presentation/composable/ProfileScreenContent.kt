@@ -35,7 +35,9 @@ import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.ProfileStatistics
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
+import com.markettwits.sportsouce.profile.results.domain.ResultsSummary
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -70,6 +72,8 @@ internal fun ProfileScreenContent(
     onSocialNetworkClick: (String) -> Unit,
     onAddSocialNetwork: () -> Unit,
     refreshError: SauceError? = null,
+    statistics: ProfileStatistics? = null,
+    summary: ResultsSummary? = null,
 ) {
     var isFullImage by rememberSaveable { mutableStateOf(false) }
     val intentAction = rememberIntentActionByPlatform()
@@ -144,6 +148,9 @@ internal fun ProfileScreenContent(
                                             modifier = gutter, title = "Не удалось обновить профиль",
                                             retryLabel = "Повторить попытку", onClickRetry = onRefresh, compact = true,
                                         )
+                                    }
+                                    if (statistics != null) {
+                                        ProfileStatisticsBlock(statistics, summary, onClickResults, gutter)
                                     }
                                     ProfileRegistrationsBlock(
                                         registrations = userRegistrations, registrationsCount = userRegistrationsCount,

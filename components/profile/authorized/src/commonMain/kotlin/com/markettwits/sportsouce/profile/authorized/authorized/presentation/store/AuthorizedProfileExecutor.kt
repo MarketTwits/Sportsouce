@@ -9,8 +9,10 @@ import com.markettwits.core.log.errorLog
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfileInteractor
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserSocialNetworkIntent
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.personalRegistrations
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.store.AuthorizedProfileStore.*
 import com.markettwits.sportsouce.starts.recent.domain.StartRecentRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onStart
@@ -25,6 +27,8 @@ class AuthorizedProfileExecutor(
 
     override val tag: String = "AuthorizedProfileExecutor"
     private var loadJob: Job? = null
+    private var sportsJob: Job? = null
+    private var summaryJob: Job? = null
 
     override fun executeIntent(intent: Intent) {
         when (intent) {
@@ -51,6 +55,7 @@ class AuthorizedProfileExecutor(
         if (!forced && loadJob?.isActive == true) return
         loadJob?.cancel()
         loadJob = scope.launch {
+            var requestedSummary = false
             interactor.userProfile(forced)
                 .onStart { dispatch(Message.Loading(forced)) }
                 .catch { throwable ->
@@ -59,7 +64,46 @@ class AuthorizedProfileExecutor(
                     errorLog { "Fail to fetch userProfile $throwable" }
                     dispatch(Message.LoadingFailed(throwable.mapToSauceError()))
                 }
-                .collect { dispatch(Message.LoadingSuccess(it)) }
+                .collect { user ->
+                    val changed = state().user?.id != user.id
+                    dispatch(Message.LoadingSuccess(user))
+                    if (changed) {
+                        summaryJob?.cancel()
+                        requestedSummary = false
+                    }
+                    val registrations = user.personalRegistrations()
+                    if (registrations.isEmpty()) return@collect
+                    loadSports(registrations.map { it.startId }.filter { it > 0 }.toSet())
+                    if (!requestedSummary && (forced || changed ||
+                            (state().summary == null && summaryJob?.isActive != true))) {
+                        requestedSummary = true
+                        loadSummary(user.id)
+                    }
+                }
+        }
+    }
+
+    private fun loadSports(ids: Set<Int>) {
+        if (sportsJob?.isActive == true || ids.all(state().sports::containsKey)) return
+        sportsJob = scope.launch {
+            interactor.registrationSports(ids)
+                .catch { /* The local registration labels remain available offline. */ }
+                .collect { dispatch(Message.SportsLoaded(it)) }
+        }
+    }
+
+    private fun loadSummary(userId: Int) {
+        summaryJob?.cancel()
+        summaryJob = scope.launch {
+            val summary = try {
+                interactor.resultsSummary()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Optional times must not replace the registration charts with a profile error.
+                return@launch
+            }
+            dispatch(Message.SummaryLoaded(userId, summary))
         }
     }
 

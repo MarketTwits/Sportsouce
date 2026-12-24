@@ -4,6 +4,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.*
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.IntentAction
+import com.markettwits.sportsouce.profile.results.domain.ResultsSummary
 import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.*
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.component.AuthorizedProfileComponentBase
@@ -18,6 +19,47 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileRefreshStoreTest {
+    @Test fun optionalTimesDoNotBlockRegistrationsOrInvalidateTheCachedSports() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val member = com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember(
+            "Иван", "Иванов", "", "", "5 км", "", "", emptyList(), participantUserId = 1)
+        val profile = profileSnapshot().let {
+            it.copy(activity = it.activity.copy(userRegistry = listOf(profileRegistration(10).copy(members = listOf(member)))))
+        }
+        var sportsCalls = 0
+        var resultsCalls = 0
+        val gate = CompletableDeferred<Unit>()
+        val interactor = object : UserProfileInteractor {
+            override suspend fun userProfile(forced: Boolean) = flowOf(profile, profile)
+            override fun registrationSports(ids: Set<Int>) = flow {
+                sportsCalls++
+                emit(mapOf(300 to "лыжные гонки"))
+            }
+            override suspend fun resultsSummary(): ResultsSummary {
+                resultsCalls++
+                gate.await()
+                error("unavailable")
+            }
+        }
+        val store = factory(interactor).create()
+        try {
+            store.accept(AuthorizedProfileStore.Intent.Refresh)
+            runCurrent()
+            assertFalse(store.state.isLoading)
+            assertEquals(1, resultsCalls)
+            assertEquals(ProfileSport.Skiing, store.state.user!!.statistics(store.state.sports)!!.groups.single().sport)
+            gate.complete(Unit)
+            runCurrent()
+            assertNull(store.state.error)
+            assertNull(store.state.summary)
+            store.accept(AuthorizedProfileStore.Intent.Retry)
+            runCurrent()
+            assertEquals(1, sportsCalls)
+            assertEquals(2, resultsCalls)
+            assertEquals(listOf(10), store.state.registrationIds())
+        } finally { store.dispose(); Dispatchers.resetMain() }
+    }
+
     @Test fun previewPrioritizesNearStartsWithoutChangingTheSource() {
         val template = profileSnapshot().activity.userRegistry.single()
         fun entry(day: Int) = template.copy(id = day, dateStartCloud = "2026-12-$day", dateEndCloud = null)
@@ -37,6 +79,8 @@ class ProfileRefreshStoreTest {
             var fail = false
             var cached = profileSnapshot()
             val interactor = object : UserProfileInteractor {
+                override fun registrationSports(ids: Set<Int>) = emptyFlow<Map<Int, String>>()
+                override suspend fun resultsSummary() = ResultsSummary()
                 override suspend fun userProfile(forced: Boolean) = flow {
                     calls += forced
                     if (!forced) emit(cached)
@@ -81,6 +125,8 @@ class ProfileRefreshStoreTest {
         var calls = 0
         val gates = List(2) { CompletableDeferred<Unit>() }
         val interactor = object : UserProfileInteractor {
+            override fun registrationSports(ids: Set<Int>) = emptyFlow<Map<Int, String>>()
+            override suspend fun resultsSummary() = ResultsSummary()
             override suspend fun userProfile(forced: Boolean) = flow {
                 val index = calls++
                 if (!forced) emit(profileSnapshot())
@@ -104,6 +150,8 @@ class ProfileRefreshStoreTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         var result: UserProfile? = null
         val interactor = object : UserProfileInteractor {
+            override fun registrationSports(ids: Set<Int>) = emptyFlow<Map<Int, String>>()
+            override suspend fun resultsSummary() = ResultsSummary()
             override suspend fun userProfile(forced: Boolean) = flow { emit(result ?: error("offline")) }
         }
         val store = factory(interactor).create()

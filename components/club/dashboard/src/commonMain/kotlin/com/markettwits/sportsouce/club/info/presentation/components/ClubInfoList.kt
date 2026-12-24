@@ -9,7 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -66,6 +71,15 @@ internal fun <T> ClubInfoList(
     }
 }
 
+internal fun clubSheetPhotoHeight(width: Dp, window: DpSize, portrait: Boolean): Dp {
+    val measured = window.isSpecified && window.width > 0.dp && window.height > 0.dp
+    if (measured && minOf(window.width, window.height) >= 600.dp) {
+        return if (portrait) width.coerceAtMost(460.dp) else (width * .75f).coerceAtMost(380.dp)
+    }
+    val height = if (portrait) width * .75f else width * (9f / 16f)
+    return if (measured) height.coerceAtMost((window.height * .35f).coerceAtLeast(120.dp)) else height
+}
+
 @Composable
 internal fun ClubInfoHeader(
     title: String,
@@ -73,17 +87,18 @@ internal fun ClubInfoHeader(
     openPhoto: (String, PhotoTransitionAnchor) -> Unit,
     highlighted: Boolean = false,
     portrait: Boolean = false,
+    photoAlignment: Alignment = if (portrait) BiasAlignment(0f, -.58f) else BiasAlignment(0f, -.45f),
     placeholder: @Composable () -> Unit = {},
     subtitle: @Composable () -> Unit = {},
 ) {
     val hasPhoto = !imageUrl.isNullOrBlank()
     if (hasPhoto) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val height = if (portrait) maxWidth.coerceAtMost(460.dp) else (maxWidth * .75f).coerceAtMost(380.dp)
+            val height = clubSheetPhotoHeight(maxWidth, LocalWindowInfo.current.containerDpSize, portrait)
             ClubPhoto(
                 url = imageUrl,
                 modifier = Modifier.fillMaxWidth().height(height),
-                alignment = if (portrait) Alignment.TopCenter else Alignment.Center,
+                alignment = photoAlignment,
                 description = title,
                 open = { openPhoto(imageUrl, it) },
             ) {

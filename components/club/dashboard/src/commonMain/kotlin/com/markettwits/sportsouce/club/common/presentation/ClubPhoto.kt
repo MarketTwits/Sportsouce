@@ -1,14 +1,16 @@
 package com.markettwits.sportsouce.club.common.presentation
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +41,7 @@ internal fun ClubPhoto(
     modifier: Modifier,
     alignment: Alignment = Alignment.Center,
     description: String? = null,
+    animateChanges: Boolean = false,
     open: ((PhotoTransitionAnchor) -> Unit)? = null,
     overlay: @Composable BoxScope.() -> Unit,
 ) {
@@ -48,8 +51,11 @@ internal fun ClubPhoto(
         CompositionLocalProvider(LocalSauceTopBar provides glass) {
             Box(Modifier.fillMaxSize().clip(SauceShapes.card).background(SauceTheme.colors.surfaceSubtle)) {
                 SauceTopBarBackdrop(Modifier.matchParentSize()) {
+                    if (animateChanges) {
+                        ChangingClubCover(url, alignment)
+                        return@SauceTopBarBackdrop
+                    }
                     val request = imageRequestCrossfade(url, fade = LocalSauceEffects.current != SauceEffects.Minimal)
-                    // Reuse the current cover during a tab switch without retaining its bitmap.
                     val cover = remember { LastCover() }
                     val model = remember(request) {
                         val key = cover.key
@@ -69,11 +75,7 @@ internal fun ClubPhoto(
                         },
                         onError = { anchor?.updatePainter(null) },
                         success = { SubcomposeAsyncImageContent() },
-                        error = {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(SauceIcons.Photo, null, tint = SauceTheme.colors.textMuted)
-                            }
-                        },
+                        error = { ClubPhotoFallback() },
                     )
                 }
                 overlay()
@@ -93,3 +95,53 @@ internal fun ClubPhoto(
 }
 
 private class LastCover(var key: MemoryCache.Key? = null)
+
+@Composable
+private fun ClubPhotoFallback() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Icon(SauceIcons.Photo, null, tint = SauceTheme.colors.textMuted)
+    }
+}
+
+internal data class ClubCover(val painter: Painter, val alignment: Alignment)
+
+@Composable
+private fun ChangingClubCover(url: String, alignment: Alignment) {
+    // Keep the previous crop until the next image is ready, including on memory cache hits.
+    var visible by remember { mutableStateOf<ClubCover?>(null) }
+    key(url, alignment) {
+        SauceSubcomposeAsyncImage(
+            model = imageRequestCrossfade(url, fade = false),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            alignment = alignment,
+            contentScale = ContentScale.Crop,
+            onSuccess = { visible = ClubCover(it.painter, alignment) },
+            onError = { visible = null },
+            success = {}, // The transition below draws the loaded image.
+            error = { ClubPhotoFallback() },
+        )
+    }
+    visible?.let { ClubCoverTransition(it) }
+}
+
+@Composable
+internal fun ClubCoverTransition(cover: ClubCover) {
+    val drawCover: @Composable (ClubCover) -> Unit = {
+        Image(it.painter, null, Modifier.fillMaxSize(), alignment = it.alignment, contentScale = ContentScale.Crop)
+    }
+    if (LocalSauceEffects.current == SauceEffects.Minimal) {
+        drawCover(cover)
+        return
+    }
+    AnimatedContent(
+        targetState = cover,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            val motion = tween<Float>(SauceMotion.progressMillis, easing = SauceMotion.feedbackEasing)
+            (fadeIn(motion) + scaleIn(motion, initialScale = 1.035f)) togetherWith
+                ExitTransition.KeepUntilTransitionsFinished
+        },
+        label = "Club sport cover",
+    ) { drawCover(it) }
+}

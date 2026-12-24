@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.*
@@ -12,6 +14,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.DeepBlackSauceColors
 import com.markettwits.core_ui.items.theme.LightSauceColors
@@ -20,7 +23,10 @@ import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.club.cloud.models.subscription.SubscriptionColor
+import com.markettwits.sportsouce.club.common.presentation.ClubCover
+import com.markettwits.sportsouce.club.common.presentation.ClubCoverTransition
 import com.markettwits.sportsouce.club.common.presentation.clubColors
+import com.markettwits.sportsouce.club.info.presentation.components.clubSheetPhotoHeight
 import com.markettwits.sportsouce.club.common.presentation.ClubActionButton
 import com.markettwits.sportsouce.club.common.presentation.ClubActionTheme
 import com.markettwits.sportsouce.club.common.presentation.ClubSport
@@ -124,6 +130,43 @@ class ClubLayoutTest {
         }
     }
 
+    @Test fun sheetPhotosAdaptToLandscapeAndPreserveTabletSizes() {
+        val landscape = DpSize(800.dp, 400.dp)
+        val tablet = DpSize(800.dp, 1000.dp)
+        for (portrait in listOf(false, true)) {
+            assertEquals(140.dp, clubSheetPhotoHeight(528.dp, landscape, portrait))
+            assertEquals(if (portrait) 460.dp else 380.dp, clubSheetPhotoHeight(528.dp, tablet, portrait))
+        }
+    }
+
+    @Test fun sportCoverBlendsOverThePreviousPhotoAndRespectsReducedMotion() {
+        val first = ClubCover(ColorPainter(Color.Red), Alignment.TopCenter)
+        val second = ClubCover(ColorPainter(Color.Blue), Alignment.BottomCenter)
+        for ((effects, scale) in listOf(SauceEffects.Full to 1f, SauceEffects.Minimal to 1f, SauceEffects.Full to 0f)) {
+            val current = mutableStateOf(first)
+            val durationScale = object : MotionDurationScale { override val scaleFactor = scale }
+            ImageComposeScene(80, 48, coroutineContext = Dispatchers.Unconfined + durationScale) {
+                SauceEffectsProvider(effects) { ClubCoverTransition(current.value) }
+            }.use { scene ->
+                fun sample(ms: Long) = scene.render(ms * 1_000_000L).use {
+                    it.toComposeImageBitmap().toPixelMap()[40, 24]
+                }
+                assertEquals(Color.Red, sample(0))
+                current.value = second
+                sample(16)
+                sample(32)
+                val mixed = sample(112)
+                if (effects == SauceEffects.Full && scale > 0f) {
+                    assertEquals(1f, mixed.alpha)
+                    assertTrue(mixed.red > 0f && mixed.blue > 0f, "Expected both covers, got $mixed")
+                } else {
+                    assertEquals(Color.Blue, mixed)
+                }
+                assertEquals(Color.Blue, sample(600))
+            }
+        }
+    }
+
     @Test fun photosFillTheSheetWidthAndLeaveHeadingsAndRegistrationOutsideTheImage() {
         val image = File("src/commonMain/composeResources/drawable/im_club_main_image.jpg").toURI().toString()
         val trainer = Trainer(4, "Анастасия", "Иванова", "Тренер", image, listOf("лыжи"))
@@ -150,7 +193,7 @@ class ClubLayoutTest {
                     scene.settle()
                     var photo = assertNotNull(scene.label(heading))
                     assertEquals(288, photo.size.width)
-                    assertTrue(photo.size.height >= 216)
+                    assertEquals(if (target == MenuBottomSheetType.OurTeam) 216 else 162, photo.size.height)
                     assertTrue(assertNotNull(scene.text(heading)).boundsInRoot.top > photo.boundsInRoot.bottom)
                     while (!photo.config.contains(SemanticsActions.OnClick)) photo = assertNotNull(photo.parent)
                     assertTrue(photo.config[SemanticsActions.RequestFocus].action!!.invoke())

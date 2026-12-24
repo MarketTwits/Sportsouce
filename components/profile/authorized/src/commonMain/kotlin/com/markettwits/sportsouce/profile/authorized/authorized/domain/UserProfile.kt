@@ -18,6 +18,7 @@ data class UserProfile(
         val createdAt: String,
         val status: String,
         val photo: String,
+        val birthday: String? = null,
     )
 
     @Serializable

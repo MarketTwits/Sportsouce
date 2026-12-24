@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.image.SauceAsyncImage
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
@@ -177,7 +177,7 @@ fun StartCardV3(
                                         .background(SauceTheme.colors.brandContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    var unavailable by remember(organizerLogo) { mutableStateOf(organizerLogo == null) }
+                                    var unavailable by remember(organizerLogo) { mutableStateOf(organizerLogo.isNullOrBlank()) }
                                     if (unavailable) {
                                         Icon(
                                             modifier = Modifier.size(16.dp),
@@ -185,14 +185,16 @@ fun StartCardV3(
                                             contentDescription = null,
                                             tint = SauceTheme.colors.onBrandContainer,
                                         )
-                                    } else {
-                                        AsyncImage(
+                                    }
+                                    if (!organizerLogo.isNullOrBlank()) {
+                                        SauceAsyncImage(
                                             model = imageRequestCrossfade(organizerLogo, thumbnail = true),
                                             contentDescription = organizer.name,
                                             modifier = Modifier.fillMaxSize()
                                                 .border(1.dp, SauceTheme.colors.border, SauceShapes.button),
                                             contentScale = ContentScale.Crop,
                                             onError = { unavailable = true },
+                                            onSuccess = { unavailable = false },
                                         )
                                     }
                                 }

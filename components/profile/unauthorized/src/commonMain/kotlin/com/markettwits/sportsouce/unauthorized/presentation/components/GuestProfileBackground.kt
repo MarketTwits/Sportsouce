@@ -44,8 +44,6 @@ internal fun GuestProfileBackground(
                 size = AlbumImageSize.Cover,
                 modifier = Modifier.fillMaxSize(),
                 alignment = BiasAlignment(content.imageAlignmentX, content.imageAlignmentY),
-                // Race the independent CDN only on a cold visit; decoding stays bounded to 960 px.
-                raceOriginal = cached == false,
                 loading = {},
                 error = { _, _ -> },
                 imageLoader = imageLoader,

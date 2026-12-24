@@ -1,5 +1,7 @@
 package com.markettwits.sportsouce.review.review.di
 
+import com.markettwits.sportsouce.review.review.data.ReviewImageWarmup
+import org.koin.core.scope.Scope
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.markettwits.sportsouce.starts.albums.di.startsAlbumsDataModule
 import com.markettwits.sportsouce.review.review.data.ReviewPhotoAlbumsRepositoryBase
@@ -16,6 +18,7 @@ import com.markettwits.sportsouce.shop.catalog.di.shopCatalogModule
 import com.markettwits.sportsouce.starts.common.di.startsCommonModule
 import org.koin.dsl.module
 
+internal expect fun Scope.reviewImages(): ReviewImageWarmup?
 internal expect val useWebReview: Boolean
 internal expect val showFeedBeforeShop: Boolean
 internal expect val stageFirstReviewFrame: Boolean
@@ -46,6 +49,7 @@ val reviewModule = module {
             productsService = get(),
             newsService = get(),
             showFeedBeforeShop = showFeedBeforeShop,
+            images = reviewImages(),
         )
     }
 }

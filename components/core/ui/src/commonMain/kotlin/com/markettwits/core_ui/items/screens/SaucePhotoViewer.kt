@@ -41,13 +41,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.unit.*
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
+import com.markettwits.core_ui.items.image.albumImageUrl
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
 import com.markettwits.core_ui.items.components.topbar.rememberSauceTopBarState
@@ -402,12 +403,13 @@ private fun ViewerImage(
         onPainter(it)
         zoom.setContentSize(it.intrinsicSize)
     }
-    if (!album) {
+    val progressive = remember(url) { albumImageUrl(url, AlbumImageSize.Full) != url }
+    if (!album && (!progressive || painter != null)) {
         if (painter != null) {
             SideEffect { onImageLoaded(painter) }
             Image(painter, null, imageModifier, contentScale = ContentScale.Fit)
         } else {
-            SubcomposeAsyncImage(model = if (initialPainter == null) imageRequestCrossfade(url) else url,
+            SauceSubcomposeAsyncImage(model = if (initialPainter == null) imageRequestCrossfade(url) else url,
                 contentDescription = null, modifier = imageModifier,
                 contentScale = ContentScale.Fit, filterQuality = FilterQuality.High,
                 loading = {
@@ -439,8 +441,9 @@ private fun ViewerImage(
         }
         return
     }
+    val zoomed by remember(zoom) { derivedStateOf { zoom.scale > 1f } }
     AlbumImage(url, if (active || opened) AlbumImageSize.Full else AlbumImageSize.Grid,
-        contentScale = ContentScale.Fit, initialPainter = initialPainter, loadOriginal = active,
+        contentScale = ContentScale.Fit, initialPainter = initialPainter, loadOriginal = active && zoomed,
         modifier = imageModifier,
         loading = { ViewerImageLoading() },
         error = { hasPreview, retry -> ViewerImageError(hasPreview, retry) },

@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
@@ -60,7 +60,7 @@ internal fun StartStatus(
         val organizer = organizers.find { it.isMain } ?: organizers.firstOrNull()
         val path = organizer?.photo?.fullPath
         if (!path.isNullOrBlank()) Box(Modifier.size(40.dp).clip(CircleShape).background(SauceTheme.colors.surfaceSubtle), contentAlignment = Alignment.Center) {
-            SubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = "Логотип организатора ${organizer.name}",
+            SauceSubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = "Логотип организатора ${organizer.name}",
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(SauceIcons.Building, null, Modifier.size(SauceSizes.icon), tint = SauceTheme.colors.textMuted)

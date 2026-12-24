@@ -316,7 +316,7 @@ class ReviewScreenDesignTest {
     fun globalFailureTakesPriorityAndAlbumRetryOnlyAppearsAfterReviewLoads() {
         val albumError = "Не удалось загрузить альбомы"
         val albumTitle = "Фото со стартов"
-        val retry = "Повторить попытку"
+        val retry = "Повторить"
         val failure = SauceError.Connection(IllegalStateException("offline"))
         for (dark in listOf(false, true)) {
             val component = FakeReviewComponent()
@@ -334,6 +334,8 @@ class ReviewScreenDesignTest {
                 assertFalse(albumError in render(pending))
                 val offline = ReviewStore.State(error = failure, photoAlbumsFailed = true)
                 val messages = render(offline)
+                assertFalse("Популярные" in messages)
+                assertTrue("Сообщить об ошибке" in messages)
                 assertFalse(albumTitle in messages)
                 assertFalse(albumError in messages)
                 assertEquals(1, messages.count { it == retry })
@@ -348,6 +350,49 @@ class ReviewScreenDesignTest {
                 assertTrue(albumError in partial)
                 assertTrue(scene.clickableForText(albumError).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(ReviewStore.Intent.OnRetryPhotoAlbums, component.events.last())
+            }
+        }
+    }
+
+    @Test
+    fun retryKeepsTheFullErrorInPlaceWithoutFlashingFeedOrSkeletons() {
+        val offline = ReviewStore.State(error = SauceError.Connection(IllegalStateException("offline")))
+        val palettes = listOf(sauceColors(false), sauceColors(true), DeepBlackSauceColors)
+        for ((index, colors) in palettes.withIndex()) {
+            val component = FakeReviewComponent()
+            component.value.value = offline
+            val scale = if (index == 2) 1.6f else 1f
+            ImageComposeScene(390, 900, density = Density(1f, scale)) {
+                SauceTheme(colors, darkTheme = index != 0) {
+                    SauceEffectsProvider(if (index == 2) SauceEffects.Minimal else SauceEffects.Full) {
+                        ReviewScreen(component, notification = {})
+                    }
+                }
+            }.use { scene ->
+                scene.settle()
+                val retry = scene.clickableForText("Повторить")
+                val bounds = retry.boundsInRoot
+                assertEquals(195f, bounds.center.x, 2f)
+                assertTrue(bounds.center.y > 450f)
+                assertTrue(retry.config[SemanticsActions.RequestFocus].action!!.invoke())
+                scene.save("review-offline-$index")
+                component.value.value = offline.copy(isLoading = true, isRefreshing = true, photoAlbumsLoading = true)
+                repeat(8) {
+                    scene.advanceFrames(1)
+                    assertEquals(bounds, scene.clickableForText("Повторить").boundsInRoot)
+                    assertTrue(scene.loadingLabels().isEmpty())
+                    assertFalse(scene.nodes().any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Популярные" }
+                    })
+                }
+                assertTrue(scene.clickableForText("Повторить").config.contains(SemanticsProperties.Disabled))
+                component.value.value = offline
+                scene.settle()
+                assertFalse(scene.clickableForText("Повторить").config.contains(SemanticsProperties.Disabled))
+                component.value.value = ReviewStore.State(hasLoaded = true, review = Review(news = listOf(news)))
+                scene.settle()
+                assertNotNull(scene.text(news.title))
+                assertNotNull(scene.text("Популярные"))
             }
         }
     }

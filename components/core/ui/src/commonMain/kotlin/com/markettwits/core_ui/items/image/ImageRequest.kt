@@ -18,9 +18,15 @@ fun imageRequestCrossfade(
 ): ImageRequest {
     val context = LocalPlatformContext.current
     val lightweight = thumbnail && useLightweightWebEffects()
-    return remember(context, model, sampleColors, fade, lightweight) {
+    val viewport = LocalImageViewport.current
+    val tab = if (viewport == null) LocalImageTabActive.current else null
+    return remember(context, model, sampleColors, fade, lightweight, viewport, tab) {
         ImageRequest.Builder(context)
             .data(model)
+            .apply {
+                if (viewport != null) extras[imageViewport] = viewport
+                if (tab != null) extras[imageTabActive] = tab
+            }
             .crossfade(if (fade && !lightweight) SauceMotion.feedbackMillis else 0)
             // The browser proxy already buckets physical widths. Reuse a suitable decoded bitmap.
             .apply { if (lightweight) precision(Precision.INEXACT) }

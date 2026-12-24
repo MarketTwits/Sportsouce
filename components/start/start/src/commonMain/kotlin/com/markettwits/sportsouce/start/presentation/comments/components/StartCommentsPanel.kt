@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoTransitionAnchor
 import com.markettwits.core_ui.items.text.ClickableText
@@ -195,7 +195,7 @@ internal fun StartCommentCard(
             ) {
                 Row(Modifier.onSizeChanged { headerHeight = it.height }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                     if (userImageUrl.isNotBlank()) {
-                        SubcomposeAsyncImage(
+                        SauceSubcomposeAsyncImage(
                             model = imageRequestCrossfade(userImageUrl),
                             contentDescription = "Фото: $userName",
                             modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceSubtle)

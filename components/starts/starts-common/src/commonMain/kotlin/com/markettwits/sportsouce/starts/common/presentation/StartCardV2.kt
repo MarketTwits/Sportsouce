@@ -56,6 +56,8 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import kotlinx.coroutines.launch
 
+val StartCardPadding = 10.dp
+
 class StartCardPreview internal constructor(
     val start: StartsListItem,
     val isAttached: () -> Boolean,
@@ -113,7 +115,7 @@ fun StartCardV2(
         if (pressed) SauceMotion.press() else SauceMotion.feedback(), label = "Start card press")
     var shortTitle by remember(start.name) { mutableStateOf(false) }
     StartCardLayout(
-        modifier = modifier.fillMaxWidth().padding(10.dp)
+        modifier = modifier.fillMaxWidth().padding(StartCardPadding)
             .graphicsLayer {
                 translationY = -SauceSpacing.extraSmall.toPx() * lift.value
                 scaleX = scale
@@ -168,7 +170,7 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     val hasMenu = LocalOpenStartCardDetails.current != null
     StartCardLayout(
-        modifier = modifier.fillMaxWidth().padding(10.dp),
+        modifier = modifier.fillMaxWidth().padding(StartCardPadding),
         poster = { large, _ -> SauceSkeleton(startPosterFrame(large), SauceShapes.card) },
         title = { _, menuOnPoster ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {

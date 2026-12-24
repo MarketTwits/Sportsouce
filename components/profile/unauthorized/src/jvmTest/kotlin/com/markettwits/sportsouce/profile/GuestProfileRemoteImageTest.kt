@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import coil3.*
 import coil3.decode.DataSource
+import coil3.network.HttpException
+import coil3.network.NetworkResponse
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.request.Options
@@ -29,12 +31,11 @@ class GuestProfileRemoteImageTest {
         for (url in listOf(source, cover)) {
             val photo = CompletableDeferred<Image>()
             val requests = ConcurrentLinkedQueue<String>()
-            val cancelled = CompletableDeferred<Unit>()
             val loader = loader(requests) { target, _ ->
                 when (target) {
                     preview -> ColorImage(0xFF00FF00.toInt(), 48, 48)
                     cover -> photo.await()
-                    else -> try { awaitCancellation() } finally { cancelled.complete(Unit) }
+                    else -> error("Unnecessary original")
                 }
             }
             val content = GuestWelcomeContent.Local.copy(imageUrl = url)
@@ -46,27 +47,25 @@ class GuestProfileRemoteImageTest {
                         val frames = Frames(scene)
                         assertTrue(frames.next()[100, 100].alpha > .99f)
                         if (visit == 0) {
-                            frames.until { it[100, 100].green > .95f && requests.size == 3 }
-                            assertEquals(setOf(preview, cover, source), requests.toSet())
+                            frames.until { it[100, 100].green > .95f && requests.size == 2 }
+                            assertEquals(setOf(preview, cover), requests.toSet())
                             photo.complete(ColorImage(0xFF0000FF.toInt(), 960, 960))
                         }
                         frames.until { it[100, 100].blue > .95f }
-                        assertEquals(3, requests.size, "The second visit must reuse Coil's cache")
-                        assertTrue(cancelled.isCompleted, "The slow source must stop when the resized photo wins")
+                        assertEquals(2, requests.size, "The second visit must reuse Coil's cache")
                     }
                 }
             } finally { loader.shutdown() }
         }
     }
 
-    @Test fun stalledProxyDoesNotDelayTheIndependentCdnAndDecodingIsBounded() = runBlocking {
+    @Test fun rejectedTransformationFallsBackToBoundedOriginal() = runBlocking {
         val requests = ConcurrentLinkedQueue<String>()
-        val cancelled = CompletableDeferred<Unit>()
         val loader = loader(requests) { target, options ->
             if (target == source) {
                 assertEquals(coil3.size.Size(960, 960), options.size)
                 ColorImage(0xFF0000FF.toInt(), 960, 960)
-            } else try { awaitCancellation() } finally { cancelled.complete(Unit) }
+            } else throw HttpException(NetworkResponse(code = 422))
         }
         try {
             ImageComposeScene(width = 200, height = 200) {
@@ -76,13 +75,12 @@ class GuestProfileRemoteImageTest {
                 // Well below the previous four-second failover delay.
                 withTimeout(2000) { Frames(scene).until { it[100, 100].blue > .95f } }
                 assertTrue(source in requests)
-                assertTrue(cancelled.isCompleted)
                 assertFalse(requests.any { "rs:fit:1600:" in it })
             }
         } finally { loader.shutdown() }
     }
 
-    @Test fun failureOfBothSourcesRetainsThePreview() = runBlocking {
+    @Test fun networkFailureRetainsThePreviewWithoutRacingTheOriginal() = runBlocking {
         val requests = ConcurrentLinkedQueue<String>()
         val loader = loader(requests) { target, _ ->
             if (target == preview) ColorImage(0xFF00FF00.toInt(), 48, 48) else throw IOException("Unavailable")
@@ -95,7 +93,7 @@ class GuestProfileRemoteImageTest {
                 val frames = Frames(scene)
                 frames.until { it[100, 100].green > .95f }
                 repeat(12) { assertTrue(frames.next()[100, 100].green > .95f) }
-                assertEquals(setOf(preview, cover, source), requests.toSet())
+                assertEquals(setOf(preview, cover), requests.toSet())
             }
         } finally { loader.shutdown() }
     }
@@ -110,7 +108,7 @@ class GuestProfileRemoteImageTest {
             }.use { scene ->
                 val frames = Frames(scene)
                 val initial = frames.next()[100, 100]
-                frames.until { requests.size == 3 }
+                frames.until { requests.size == 2 }
                 repeat(12) { assertEquals(initial, frames.next()[100, 100]) }
             }
         } finally { loader.shutdown() }

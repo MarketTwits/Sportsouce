@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.profile.authorized.authorized.presentation.screen
 
 import androidx.compose.runtime.*
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.statistics
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.sportsouce.profile.authorized.authorized.presentation.composable.ProfileLoadingContent
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
@@ -19,6 +20,8 @@ fun AuthorizedProfileScreen(component: AuthorizedProfileComponent, unreadNotific
 
     state.user?.let { user ->
         ProfileScreenContent(
+            statistics = remember(user, state.sports) { user.statistics(state.sports) },
+            summary = state.summary,
             isRefreshing = state.isRefreshing,
             refreshError = state.error,
             userName = user.userInfo.name,

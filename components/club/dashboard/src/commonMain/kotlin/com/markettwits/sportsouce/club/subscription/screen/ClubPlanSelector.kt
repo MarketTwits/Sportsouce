@@ -34,6 +34,7 @@ internal fun ClubPlanSelector(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large)) {
         ClubPhoto(
             url = groups[index].imageUrl,
+            animateChanges = true,
             alignment = clubSport(groups[index].groupName).coverAlignment,
             modifier = Modifier.fillMaxWidth().height((maxWidth * .6f).coerceIn(180.dp, 280.dp)),
         ) {

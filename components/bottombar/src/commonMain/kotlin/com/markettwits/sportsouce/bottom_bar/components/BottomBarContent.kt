@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.markettwits.core_ui.items.image.SauceAsyncImage
 import com.markettwits.core_ui.items.components.navigation.LocalNavigationViewport
 import com.markettwits.core_ui.items.components.navigation.LocalSauceTabReselect
 import com.markettwits.core_ui.items.components.navigation.LocalScrollContentBottomPadding
@@ -42,6 +42,7 @@ import com.markettwits.core_ui.items.components.navigation.NavigationViewport
 import com.markettwits.core_ui.items.components.navigation.SauceTabReselectController
 import com.markettwits.core_ui.items.components.topbar.LocalOverlayBackdrop
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
+import com.markettwits.core_ui.items.seasonal.seasonalNavigationRim
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -187,7 +188,7 @@ internal fun NavigationIcon(
                         contentDescription = description,
                         modifier = Modifier.matchParentSize().graphicsLayer { alpha = 1f - reveal },
                     )
-                    AsyncImage(
+                    SauceAsyncImage(
                         model = photo,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -212,12 +213,20 @@ internal fun BottomNavigation(
     modifier: Modifier = Modifier,
     profilePhotoUrl: String? = null,
     onDragSelect: (BottomBarConfiguration) -> Unit = onSelect,
+    surface: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
 
     val colors = SauceTheme.colors
     val shape = SauceShapes.button
-    BoxWithConstraints(modifier.padding(6.dp).fillMaxWidth()) {
+    val index = items.indexOfFirst { it.bottomBarConfiguration == selectedTab }
+    val lens = remember(items.size) { NavigationLens(index) }
+    val inset = 6.dp
+    // Draw the rim outside the glass clip, without changing the dock or tab hit boxes.
+    BoxWithConstraints(
+        modifier.seasonalNavigationRim(items.size, inset) { lens.center }
+            .then(surface).padding(inset).fillMaxWidth()
+    ) {
         val style = MaterialTheme.typography.labelMedium
         // Both weights are drawn during selection. Fit the widest label once for the entire row.
         val labelStyle = if (showLabels) {
@@ -228,9 +237,7 @@ internal fun BottomNavigation(
             val scale = (available.toFloat() / (widest + 1)).coerceIn(0.5f, 1f)
             style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
         } else style
-        val index = items.indexOfFirst { it.bottomBarConfiguration == selectedTab }
         val replay = remember(selectedTab) { Animatable(1f) }
-        val lens = remember(items.size) { NavigationLens(index) }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()
             .navigationLens(lens, items.size, index, { replay.value }) {
                 onDragSelect(items[it].bottomBarConfiguration)

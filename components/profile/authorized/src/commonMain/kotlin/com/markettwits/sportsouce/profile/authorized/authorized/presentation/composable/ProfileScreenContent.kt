@@ -32,10 +32,13 @@ import com.markettwits.core_ui.items.screens.AdaptivePane
 import com.markettwits.core_ui.items.screens.FullImageScreen
 import com.markettwits.core_ui.items.screens.PhotoHeaderSystemBars
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.seasonal.SeasonalProfileDecoration
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.intent.composable.rememberIntentActionByPlatform
+import com.markettwits.sportsouce.profile.authorized.authorized.domain.ProfileStatistics
 import com.markettwits.sportsouce.profile.authorized.authorized.domain.UserProfile
+import com.markettwits.sportsouce.profile.results.domain.ResultsSummary
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 
@@ -70,6 +73,8 @@ internal fun ProfileScreenContent(
     onSocialNetworkClick: (String) -> Unit,
     onAddSocialNetwork: () -> Unit,
     refreshError: SauceError? = null,
+    statistics: ProfileStatistics? = null,
+    summary: ResultsSummary? = null,
 ) {
     var isFullImage by rememberSaveable { mutableStateOf(false) }
     val intentAction = rememberIntentActionByPlatform()
@@ -119,6 +124,10 @@ internal fun ProfileScreenContent(
                                     SauceTopBarBackdrop(Modifier.matchParentSize()) {
                                         Box(Modifier.matchParentSize()
                                             .profileBackdrop(profileTint, colors.background, colors.textSecondary))
+                                        SeasonalProfileDecoration(
+                                            Modifier.fillMaxWidth().statusBarsPadding().height(ProfileAvatarSize + SauceSpacing.medium),
+                                            scrolling = { scroll.isScrollInProgress },
+                                        )
                                         if (cover != null) {
                                             ProfilePhotoBackdrop(pull, cover, { isFullImage = true }, Modifier.matchParentSize())
                                         }
@@ -144,6 +153,9 @@ internal fun ProfileScreenContent(
                                             modifier = gutter, title = "Не удалось обновить профиль",
                                             retryLabel = "Повторить попытку", onClickRetry = onRefresh, compact = true,
                                         )
+                                    }
+                                    if (statistics != null) {
+                                        ProfileStatisticsBlock(statistics, summary, onClickResults, gutter)
                                     }
                                     ProfileRegistrationsBlock(
                                         registrations = userRegistrations, registrationsCount = userRegistrationsCount,

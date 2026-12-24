@@ -8,7 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -47,7 +47,9 @@ import com.markettwits.core_ui.items.components.toolbar.rememberCollapsingToolba
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.*
 import com.markettwits.core_ui.items.image.SauceCoverImage
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
+import com.markettwits.core_ui.items.seasonal.SeasonalAtmosphere
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
@@ -97,6 +99,7 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
     val series = remember(longRunning, next) { longRunning.filterNot { it == next } }
     val colors = SauceTheme.colors
     val listState = rememberLazyListState()
+    val posters = rememberPosterViewport(listState)
     val toolbarState = rememberCollapsingToolbarScaffoldState()
     var heroHeight by remember { mutableIntStateOf(0) }
     var coverColor by remember(next?.order?.id, next?.order?.image) { mutableStateOf(Color.Unspecified) }
@@ -187,9 +190,11 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                                 }
                                 if (later.isNotEmpty()) {
                                     item(key = "later-header") { UpcomingHeading("Дальше по календарю", Modifier.padding(top = 8.dp)) }
-                                    items(later, key = { it.order.id }) { registration ->
-                                        RegistrationRow(registration, ongoing = registration.isInProgress(state.now)) {
-                                            onEvent(Intent.OpenRegistration(registration.order.id))
+                                    itemsIndexed(later, key = { _, row -> row.order.id }) { index, registration ->
+                                        posters.Item(later, index, key = { it.order.id }) {
+                                            RegistrationRow(registration, ongoing = registration.isInProgress(state.now)) {
+                                                onEvent(Intent.OpenRegistration(registration.order.id))
+                                            }
                                         }
                                     }
                                 }
@@ -197,21 +202,25 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                                     item(key = "unpaid-header") {
                                         UpcomingHeading("Ожидают оплаты", Modifier.padding(top = if (next == null) 0.dp else 8.dp))
                                     }
-                                    items(unpaid, key = { it.order.id }) { registration ->
-                                        RegistrationRow(registration) { onEvent(Intent.OpenRegistration(registration.order.id)) }
+                                    itemsIndexed(unpaid, key = { _, row -> row.order.id }) { index, registration ->
+                                        posters.Item(unpaid, index, key = { it.order.id }) {
+                                            RegistrationRow(registration) { onEvent(Intent.OpenRegistration(registration.order.id)) }
+                                        }
                                     }
                                 }
                                 if (series.isNotEmpty()) {
                                     item(key = "series-header") {
                                         UpcomingHeading("Длительные старты", Modifier.padding(top = 8.dp))
                                     }
-                                    items(series, key = { it.order.id }) { registration ->
-                                        RegistrationRow(
-                                            registration,
-                                            ongoing = registration.isPaid && registration.isInProgress(state.now),
-                                            showPaymentStatus = !registration.isPaid,
-                                        ) {
-                                            onEvent(Intent.OpenRegistration(registration.order.id))
+                                    itemsIndexed(series, key = { _, row -> row.order.id }) { index, registration ->
+                                        posters.Item(series, index, key = { it.order.id }) {
+                                            RegistrationRow(
+                                                registration,
+                                                ongoing = registration.isPaid && registration.isInProgress(state.now),
+                                                showPaymentStatus = !registration.isPaid,
+                                            ) {
+                                                onEvent(Intent.OpenRegistration(registration.order.id))
+                                            }
                                         }
                                     }
                                 }
@@ -230,6 +239,9 @@ internal fun UpcomingStartsContent(state: UpcomingStartsStore.State, unreadCount
                     }
                 }
             }
+        }
+        if (content is Content.Ready && content.registrations.isNotEmpty()) {
+            SeasonalAtmosphere(toolbarState) { listState.isScrollInProgress }
         }
     }
 }

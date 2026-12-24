@@ -2,6 +2,10 @@ package com.markettwits.sportsouce.start
 
 import com.markettwits.sportsouce.start.presentation.membres.models.MembersDistance
 import com.markettwits.core_ui.items.screens.FullImageContent
+import com.markettwits.core_ui.items.seasonal.LocalSeasonalEvent
+import com.markettwits.core_ui.items.seasonal.SeasonalEvent
+import com.markettwits.core_ui.items.theme.SauceEffects
+import com.markettwits.core_ui.items.theme.SauceEffectsProvider
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.foundation.background
@@ -93,6 +97,54 @@ class StartDetailsDesignTest {
                 }
             }
         } finally { poster.delete() }
+    }
+
+    @Test
+    fun seasonalArtworkStaysBesideThePosterAndFadesWithIt() {
+        for (palette in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            var holiday by mutableStateOf<SeasonalEvent?>(null)
+            var effects by mutableStateOf(SauceEffects.Full)
+            var scroll by mutableIntStateOf(0)
+            ImageComposeScene(320, 420, density = Density(1f, 2f)) {
+                SauceTheme(colors = palette, darkTheme = palette !== LightSauceColors) {
+                    SauceEffectsProvider(effects) {
+                        CompositionLocalProvider(LocalSeasonalEvent provides holiday) {
+                            Box(Modifier.fillMaxSize().background(palette.background)) {
+                                FullImageContent(imageUrl = "", backdropScrollOffset = { scroll })
+                            }
+                        }
+                    }
+                }
+            }.use { scene ->
+                var t = System.nanoTime()
+                fun frame() = scene.render(t.also { t += 200_000_000L }).use { it.toComposeImageBitmap().toPixelMap() }
+                repeat(5) { frame() }
+                val plain = frame()
+                for (mode in listOf(SauceEffects.Full, SauceEffects.Minimal)) {
+                    effects = mode
+                    holiday = null
+                    scroll = 0
+                    repeat(3) { frame() }
+                    val base = frame()
+                    for (event in SeasonalEvent.entries) {
+                        holiday = event
+                        val decorated = frame()
+                        fun changedAt(x: Int, y: Int) = decorated[x, y] != base[x, y]
+                        for (side in listOf(0..69, 250..319)) {
+                            assertTrue(side.any { x -> (240..318).any { y -> changedAt(x, y) } })
+                        }
+                        assertFalse((0..319 step 3).any { x -> (0..419 step 3).any { y ->
+                            (x in 71..248 || y < 52 || y >= 322) && changedAt(x, y)
+                        } })
+                        scroll = 420
+                        repeat(2) { frame() }
+                        val collapsed = frame()
+                        assertEquals(plain[0, 400], collapsed[32, 290])
+                        scroll = 0
+                    }
+                }
+            }
+        }
     }
 
     private val person = Organizer(1, "", true, name = "Беговой клуб Спорт Союз", phone = "+7 999 000-00-00",

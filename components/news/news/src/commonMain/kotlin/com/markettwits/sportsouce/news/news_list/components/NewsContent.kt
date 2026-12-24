@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.seasonal.SeasonalAtmosphere
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.news.common.model.NewsItem
 import kotlinx.coroutines.flow.first
@@ -45,6 +46,7 @@ fun NewsContent(
     isLoading: Boolean = false,
     autoAdvance: Boolean = true,
     onActiveCoverColorChange: (Color) -> Unit = {},
+    scrolling: () -> Boolean = { false },
     onClickItem: (NewsItem) -> Unit
 ) {
     val banners = remember(items) { items.asSequence().distinctBy { it.id }.take(10).toList() }
@@ -58,6 +60,7 @@ fun NewsContent(
         val cardWidth = (maxWidth * 0.88f).coerceAtMost(560.dp)
         val sidePadding = 16.dp.coerceAtMost((maxWidth - cardWidth) / 2)
         val pageSpacing = 16.dp
+        val coverTop = 12.dp
         if (loadingPages || banners.isNotEmpty()) {
             val colors = SauceTheme.colors
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -76,7 +79,7 @@ fun NewsContent(
                     contentPadding = PaddingValues(
                         start = sidePadding,
                         end = maxWidth - cardWidth - sidePadding,
-                        top = 12.dp,
+                        top = coverTop,
                         bottom = 8.dp,
                     ),
                     key = { if (loadingPages) "loading-news-$it" else banners[it].id },
@@ -112,6 +115,12 @@ fun NewsContent(
                         },
                         onClick = onClickItem,
                     )
+                }
+            }
+            // One layer across the carousel, independent of pager movement and title height.
+            if (!loadingPages && autoAdvance) {
+                SeasonalAtmosphere(modifier = Modifier.height(coverTop + cardWidth / NewsCoverRatio)) {
+                    scrolling() || pager.isScrollInProgress
                 }
             }
         }

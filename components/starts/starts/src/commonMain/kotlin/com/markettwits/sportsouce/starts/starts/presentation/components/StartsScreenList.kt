@@ -1,6 +1,5 @@
 package com.markettwits.sportsouce.starts.starts.presentation.components
 
-import com.markettwits.core_ui.items.theme.LocalWebRendering
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import com.markettwits.core_ui.items.components.toolbar.CollapsingToolbarScaffoldState
+import com.markettwits.core_ui.items.seasonal.SeasonalAtmosphere
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -25,10 +26,13 @@ import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonRegion
+import com.markettwits.core_ui.items.image.rememberPosterViewport
+import com.markettwits.core_ui.items.theme.LocalWebRendering
 import com.markettwits.core_ui.items.theme.SauceSizes
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
+import com.markettwits.sportsouce.starts.common.presentation.StartCardPadding
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 import com.markettwits.sportsouce.starts.starts.domain.StartsRepository
 import com.markettwits.sportsouce.starts.starts.presentation.component.StartsTabUiState
@@ -40,6 +44,7 @@ internal fun StartsScreenList(
     page: Int,
     topContentPadding: Dp = 0.dp,
     isActiveTab: Boolean = true,
+    toolbar: CollapsingToolbarScaffoldState? = null,
     state: StartsTabUiState,
     onClickItem: (StartsListItem) -> Unit,
     onClickRetry: () -> Unit,
@@ -53,6 +58,7 @@ internal fun StartsScreenList(
 
     val uriHandler = LocalUriHandler.current
     val gridState = key(filter) { rememberLazyGridState() }
+    val posters = rememberPosterViewport(gridState, isActiveTab, itemVerticalPadding = StartCardPadding)
 
     ObserveTabReselect(enabled = isActiveTab) {
         if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
@@ -149,12 +155,14 @@ internal fun StartsScreenList(
                     }
                 }
 
-                items(state.items, key = { it.id }, contentType = { "start" }) {
-                    StartCardV2(
-                        start = it,
-                        posterList = "starts-$page",
-                        onItemClick = onClickItem
-                    )
+                itemsIndexed(state.items, key = { _, item -> item.id }, contentType = { _, _ -> "start" }) { index, start ->
+                    posters.Item(state.items, index, key = { it.id }) {
+                        StartCardV2(
+                            start = start,
+                            posterList = "starts-$page",
+                            onItemClick = onClickItem
+                        )
+                    }
                 }
                 state.appendError?.let { error ->
                     item(key = "append-error", span = { GridItemSpan(maxLineSpan) }) {
@@ -167,6 +175,9 @@ internal fun StartsScreenList(
                     }
                 }
             }
+        }
+        if (isActiveTab && toolbar != null && state.items.isNotEmpty()) {
+            SeasonalAtmosphere(toolbar, Modifier.padding(top = topContentPadding)) { gridState.isScrollInProgress }
         }
     }
 }

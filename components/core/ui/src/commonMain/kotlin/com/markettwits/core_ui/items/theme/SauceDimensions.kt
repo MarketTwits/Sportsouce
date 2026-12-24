@@ -24,6 +24,7 @@ object SauceSizes {
     val authFormMaxWidth = 512.dp
     val authLogoWidth = 160.dp
     val authLogoHeight = 60.dp
+    val seasonalAtmosphereHeight = 320.dp
 }
 
 object SauceShapes {

@@ -19,6 +19,16 @@ class SettingsExecutor(
 ) : CoroutineExecutor<Intent, Unit, State, Message, Label>() {
     override fun executeIntent(intent: Intent) {
         when (intent) {
+            is Intent.SetSeasonalDecorations -> scope.launch {
+                dispatch(Message.SeasonalSaveFailed(false))
+                try {
+                    settingsRepository.updateSettings { it.copy(seasonalDecorations = intent.enabled) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    dispatch(Message.SeasonalSaveFailed(true))
+                }
+            }
             is Intent.SetVisualEffects -> {
                 scope.launch {
                     dispatch(Message.EffectsSaveFailed(false))
@@ -42,6 +52,7 @@ class SettingsExecutor(
         scope.launch {
             settingsRepository.observeSettings().collect { settings ->
                 dispatch(Message.ThemeChanged(settings.theme))
+                dispatch(Message.SeasonalDecorationsChanged(settings.seasonalDecorations))
                 dispatch(Message.VisualEffectsChanged(settings.visualEffects))
                 if (isHapticFeedbackSettingAvailable) {
                     dispatch(Message.HapticFeedbackChanged(settings.hapticFeedbackEnabled))

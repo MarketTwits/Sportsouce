@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,7 +22,9 @@ fun NewsFeedList(
     onClickItem: (NewsItem) -> Unit,
     headerContent: @Composable (() -> Unit)? = null,
 ) {
-    NewsFeedGrid {
+    val gridState = rememberLazyGridState()
+    val posters = rememberPosterViewport(gridState)
+    NewsFeedGrid(gridState) {
         if (headerContent != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 headerContent()
@@ -30,20 +34,25 @@ fun NewsFeedList(
         items(count = items.itemCount, key = { index -> items.peek(index)?.id ?: index }) { index ->
             val news = items[index]
             if (news != null) {
-                NewsFeedItemCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    newsInfo = news,
-                    badgeText = categoryName(news),
-                    onClick = { onClickItem(it.copy(categoryName = categoryName(it))) }
-                )
+                val snapshot = items.itemSnapshotList
+                posters.Item(news.id, snapshot.getOrNull(index - 1)?.id, snapshot.getOrNull(index + 1)?.id) {
+                    NewsFeedItemCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        newsInfo = news,
+                        badgeText = categoryName(news),
+                        onClick = { onClickItem(it.copy(categoryName = categoryName(it))) }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-internal fun NewsFeedGrid(content: LazyGridScope.() -> Unit) {
-    val gridState = rememberLazyGridState()
+internal fun NewsFeedGrid(
+    gridState: LazyGridState = rememberLazyGridState(),
+    content: LazyGridScope.() -> Unit,
+) {
     ObserveTabReselect {
         if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
             gridState.animateScrollToItem(0)

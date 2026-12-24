@@ -34,6 +34,7 @@ import com.markettwits.core_ui.items.components.buttons.sauceFloatingActionSurfa
 import com.markettwits.core_ui.items.components.topbar.sauceLiquidGlassSurface
 import com.markettwits.core_ui.items.haptics.rememberSauceHaptics
 import com.markettwits.core_ui.items.icons.SauceIcons
+import com.markettwits.core_ui.items.seasonal.SeasonalRefreshDecoration
 import com.markettwits.core_ui.items.theme.SauceMotion
 import com.markettwits.core_ui.items.theme.SauceTheme
 
@@ -126,6 +127,9 @@ internal fun SauceRefreshIndicator(
             },
             contentAlignment = Alignment.Center,
         ) {
+            SeasonalRefreshDecoration(Modifier.matchParentSize()) {
+                if (isRefreshing) 1f else state.distanceFraction
+            }
             Crossfade(targetState = isRefreshing, animationSpec = SauceMotion.feedback()) { refreshing ->
                 if (refreshing) {
                     CircularProgressIndicator(

@@ -36,11 +36,15 @@ interface ReviewStore : Store<Intent, State, Label> {
         val error: SauceError? = null,
         val review: Review = Review(),
         val photoAlbums: List<ReviewPhotoAlbum> = emptyList(),
+        // A faster album response must not replace the full error with a partial feed mid-retry.
+        val retryingEmptyFeed: Boolean = false,
         val photoAlbumsLoading: Boolean = false,
         val photoAlbumsFailed: Boolean = false,
         val archiveOffset: Int? = null,
         val archiveFailed: Boolean = false,
-    )
+    ) {
+        val visibleAlbums get() = if (retryingEmptyFeed) emptyList() else photoAlbums
+    }
 
     sealed interface Label {
         data class OnClickPhotoAlbum(val albumId: Int) : Label

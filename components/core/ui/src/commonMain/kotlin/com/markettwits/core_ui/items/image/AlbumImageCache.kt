@@ -17,15 +17,18 @@ suspend fun preloadCachedAlbumImage(
     imageLoader: ImageLoader,
     context: PlatformContext,
 ): Boolean {
-    val target = albumImageUrl(url, size)
-    val original = albumOriginalUrl(url)
+    val photo = AlbumPhoto(url)
+    val target = photo.url(size)
+    val original = photo.original
     val candidates = buildList {
-        if (target != original) add(original to albumOriginalMemoryKey(url, size))
+        if (target != original) add(original to photo.originalKey(size))
         add(target to target)
+        if (target.endsWith("@webp")) add(target.removeSuffix("@webp") to target)
         // Earlier welcome versions saved the 1600px proxy; reuse it locally at the new decode size.
         if (size == AlbumImageSize.Cover) {
-            val previous = albumImageUrl(url, AlbumImageSize.Full)
+            val previous = photo.url(AlbumImageSize.Full)
             if (previous != target) add(previous to target)
+            if (previous.endsWith("@webp")) add(previous.removeSuffix("@webp") to target)
         }
     }
     if (candidates.any { (_, key) -> imageLoader.memoryCache?.get(MemoryCache.Key(key)) != null }) return true

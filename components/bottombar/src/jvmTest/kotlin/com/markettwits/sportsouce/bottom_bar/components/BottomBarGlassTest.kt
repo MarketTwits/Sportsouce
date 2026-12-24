@@ -36,7 +36,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.*
-import com.markettwits.core_ui.items.theme.SauceTheme
+import com.markettwits.core_ui.items.seasonal.LocalSeasonalEvent
+import com.markettwits.core_ui.items.seasonal.SeasonalEvent
+import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.bottom_bar.model.BottomBarConfiguration
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -50,6 +52,54 @@ import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BottomBarGlassTest {
+    @Test
+    fun seasonalRimPreservesTabsAndInputAcrossPalettes() {
+        for (colors in listOf(LightSauceColors, DarkSauceColors, DeepBlackSauceColors)) {
+            for (large in listOf(false, true)) {
+                var holiday by mutableStateOf<SeasonalEvent?>(null)
+                val items = defaultMenuItems()
+                val clicks = mutableListOf<BottomBarConfiguration>()
+                val width = if (large) 320 else 390
+                ImageComposeScene(width, 124, density = Density(1f, if (large) 2f else 1f)) {
+                    SauceTheme(colors = colors, darkTheme = colors != LightSauceColors) {
+                        SauceEffectsProvider(if (large) SauceEffects.Minimal else SauceEffects.Full) {
+                            CompositionLocalProvider(LocalSeasonalEvent provides holiday) {
+                                Box(Modifier.fillMaxSize().background(colors.background), Alignment.Center) {
+                                    GlassBottomNavigation(remember { HazeState() }, items,
+                                        BottomBarConfiguration.Review, true, clicks::add)
+                                }
+                            }
+                        }
+                    }
+                }.use { scene ->
+                    scene.settle()
+                    val bounds = scene.tabs().map { it.boundsInRoot }
+                    val top = bounds.first().top.toInt()
+                    fun rim() = scene.bitmap().getRGB(0, top - 14, width, 13, null, 0, width)
+                    val ordinary = rim()
+                    for (event in SeasonalEvent.entries) {
+                        holiday = event
+                        scene.settle()
+                        assertFalse(ordinary.contentEquals(rim()))
+                        assertEquals(bounds, scene.tabs().map { it.boundsInRoot })
+                        scene.assertLabelsFit()
+                        val tab = scene.tabs().first()
+                        assertTrue(tab.config[SemanticsActions.RequestFocus].action!!.invoke())
+                        scene.sendPointerEvent(PointerEventType.Press, bounds.first().center)
+                        scene.sendPointerEvent(PointerEventType.Move, bounds.last().center)
+                        scene.sendPointerEvent(PointerEventType.Release, bounds.last().center)
+                        assertEquals(BottomBarConfiguration.Profile, clicks.single())
+                        clicks.clear()
+                        scene.settle()
+                    }
+                    holiday = null
+                    scene.settle()
+                    assertTrue(ordinary.contentEquals(rim()))
+                }
+            }
+        }
+    }
+
     @Test
     fun labelsTransitionWithSelectionWithoutChangingTabBounds() {
         val items = defaultMenuItems()

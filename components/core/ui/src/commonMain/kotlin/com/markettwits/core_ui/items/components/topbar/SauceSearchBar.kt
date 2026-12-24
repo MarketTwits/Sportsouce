@@ -182,6 +182,7 @@ fun SauceSearchLink(
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = SauceTheme.colors
     val interactions = remember { MutableInteractionSource() }
@@ -204,6 +205,7 @@ fun SauceSearchLink(
         SearchIcon()
         Text(label, style = textStyle, color = textStyle.color.takeOrElse { colors.textPrimary },
             maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        trailing()
     }
 }
 

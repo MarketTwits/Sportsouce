@@ -1,6 +1,7 @@
 package com.markettwits.sportsouce.review
 
 import com.markettwits.cahce.Cache
+import com.markettwits.sportsouce.review.review.data.ReviewImageWarmup
 import com.markettwits.sportsouce.news.common.NewsRepository
 import com.markettwits.sportsouce.review.review.data.ReviewRepositoryBase
 import com.markettwits.sportsouce.review.review.data.WebReviewRepository
@@ -20,6 +21,28 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReviewRefreshRepositoryTest {
+    @Test fun coldFeedStartsPreviewsBeforeTheOtherApiAndSkipsWarmRefresh() = runTest {
+        val news = CompletableDeferred<Unit>()
+        val trace = mutableListOf<String>()
+        val warmup = object : ReviewImageWarmup {
+            override fun connect() { trace += "connect" }
+            override fun preview(source: String) { trace += source }
+        }
+        val repo = repository(MemoryCache(null), images = warmup, newsItems = {
+            news.await()
+            listOf(NewsItem(1, "", "", "", "cover", "", emptyList()))
+        }) { (1..5).map { item(it).copy(image = "poster-$it") } }
+        val cold = async { repo.review().toList() }
+        runCurrent()
+        assertEquals(listOf("connect", "poster-1", "poster-2"), trace)
+        news.complete(Unit)
+        cold.await()
+        assertEquals("cover", trace.last())
+        repo.review().toList()
+        repo.review(true).toList()
+        assertEquals(4, trace.size)
+    }
+
     @Test fun emitsDiskCacheImmediatelyThenFreshDataOnEveryCollection() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -190,6 +213,7 @@ class ReviewRefreshRepositoryTest {
         cache: MemoryCache,
         web: Boolean = false,
         showFeedBeforeShop: Boolean = false,
+        images: ReviewImageWarmup? = null,
         archive: suspend () -> List<StartsListItem> = { emptyList() },
         newsItems: suspend () -> List<NewsItem> = { emptyList() },
         saleItems: suspend () -> List<ShopItem> = { emptyList() },
@@ -215,7 +239,7 @@ class ReviewRefreshRepositoryTest {
             override fun paddingProducts(categoryId: Int?, options: List<String>?, maxPrice: Int?, minPrice: Int?): Flow<androidx.paging.PagingData<com.markettwits.sportsouce.shop.domain.model.ShopItem>> = error("Unexpected paging")
         }
         if (web) return WebReviewRepository(starts, news, products, cache)
-        return ReviewRepositoryBase(starts, news, products, cache, showFeedBeforeShop)
+        return ReviewRepositoryBase(starts, news, products, cache, showFeedBeforeShop, images)
     }
     private inline fun <reified T> suspendProxy(crossinline call: suspend (String) -> Any?): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, args ->

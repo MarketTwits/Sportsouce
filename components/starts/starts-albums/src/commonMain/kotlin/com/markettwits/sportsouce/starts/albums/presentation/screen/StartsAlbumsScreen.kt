@@ -24,6 +24,7 @@ import com.markettwits.core_ui.items.components.navigation.ObserveTabReselect
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonGroup
 import com.markettwits.core_ui.items.components.topbar.SauceScaffold
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceExpansion
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -115,6 +116,7 @@ internal fun StartsAlbumsContent(
                 active = skeletonActive,
             ) {
                 val gridState = rememberLazyGridState()
+                val covers = rememberPosterViewport(gridState)
                 ObserveTabReselect {
                     if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
                         gridState.animateScrollToItem(0)
@@ -178,7 +180,9 @@ internal fun StartsAlbumsContent(
                             items(start.albums.size, key = { "album-${start.id}-${start.albums[it].id}" }, contentType = { "album" }) { albumIndex ->
                                 val current = items[index]
                                 current?.albums?.getOrNull(albumIndex)?.let { album ->
-                                    StartAlbumCard(album, start = current.takeIf { showStartInCard }) { onAlbum(album) }
+                                    covers.Item(start.albums, albumIndex, key = { "album-${start.id}-${it.id}" }) {
+                                        StartAlbumCard(album, start = current.takeIf { showStartInCard }) { onAlbum(album) }
+                                    }
                                 }
                             }
                         }

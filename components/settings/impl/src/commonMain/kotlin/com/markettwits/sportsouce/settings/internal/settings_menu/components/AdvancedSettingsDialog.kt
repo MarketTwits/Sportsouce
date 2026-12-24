@@ -21,6 +21,9 @@ import com.markettwits.sportsouce.settings.api.api.params.VisualEffectsMode
 @Composable
 internal fun AdvancedSettingsDialog(
     showHaptics: Boolean,
+    seasonalDecorations: Boolean,
+    seasonalSaveFailed: Boolean,
+    onSeasonalChanged: (Boolean) -> Unit,
     effects: VisualEffectsMode,
     effectsSaveFailed: Boolean,
     onEffectsChanged: (VisualEffectsMode) -> Unit,
@@ -71,6 +74,12 @@ internal fun AdvancedSettingsDialog(
                             supportingText = "Лёгкая вибрация при выборе вкладок, фильтров и обновлении списков.",
                         )
                     }
+                    SauceSwitchRow(
+                        label = "Праздничное оформление",
+                        checked = seasonalDecorations,
+                        onCheckedChange = onSeasonalChanged,
+                        supportingText = "Снег и праздничные огни на Новый год и Хэллоуин.",
+                    )
                     SauceActionRow(
                         title = "Визуальные эффекты",
                         subtitle = effects.title,
@@ -78,7 +87,7 @@ internal fun AdvancedSettingsDialog(
                         onClick = { choosing = true },
                     )
                 }
-                if (if (choosing) effectsSaveFailed else hapticFeedbackSaveFailed) {
+                if (if (choosing) effectsSaveFailed else hapticFeedbackSaveFailed || seasonalSaveFailed) {
                     Text("Не удалось сохранить настройку", style = MaterialTheme.typography.bodyMedium,
                         color = SauceTheme.colors.danger.content)
                 }

@@ -82,7 +82,8 @@ internal fun GlassBottomNavigation(
             onDragSelect = onDragSelect,
             profilePhotoUrl = profilePhotoUrl,
             modifier = Modifier.widthIn(max = 328.dp * scale).fillMaxWidth()
-                .shadow(10.dp, shape, clip = false)
+                .shadow(10.dp, shape, clip = false),
+            surface = Modifier
                 .clip(shape)
                 .then(if (effects == SauceEffects.Minimal) Modifier.background(colors.surfaceRaised)
                     else Modifier.hazeBlur(HazeInput.Sources(hazeState), style))

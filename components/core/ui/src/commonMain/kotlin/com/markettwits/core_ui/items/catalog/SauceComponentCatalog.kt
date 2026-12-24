@@ -1,5 +1,6 @@
 package com.markettwits.core_ui.items.catalog
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -34,6 +35,8 @@ import com.markettwits.core_ui.items.components.textField.OutlinePhoneTextFiled
 import com.markettwits.core_ui.items.components.timer.screens.TimerDialog
 import com.markettwits.core_ui.items.components.timer.screens.rememberTimerPage
 import com.markettwits.core_ui.items.screens.AlertDialogScreen
+import com.markettwits.core_ui.items.components.topbar.SauceSearchLink
+import com.markettwits.core_ui.items.seasonal.*
 import com.markettwits.core_ui.items.theme.*
 import androidx.compose.ui.tooling.preview.Preview
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -244,6 +247,10 @@ fun SauceComponentCatalog(
                         ),
                     )
                 }
+                CatalogTitle("Праздничное оформление")
+                SauceEffectsProvider(if (blur) SauceEffects.Full else SauceEffects.Minimal) {
+                    CatalogSeasonalDecorations()
+                }
                 CatalogTitle("Поиск, фильтры и состояния списка")
                 OnBackgroundCard {
                     SauceSearchFlowScenario(Modifier.fillMaxWidth().height(if (largeText) 760.dp else 540.dp))
@@ -331,3 +338,49 @@ private fun LightCatalogPreview() = SauceComponentCatalog(darkTheme = false)
 @Preview
 @Composable
 private fun DarkCatalogPreview() = SauceComponentCatalog(darkTheme = true)
+
+@Composable
+private fun CatalogSeasonalDecorations() {
+    SeasonalMotionProvider {
+        for (event in SeasonalEvent.entries) {
+            CompositionLocalProvider(LocalSeasonalEvent provides event) {
+                OnBackgroundCard {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SeasonalProfileDecoration(Modifier.fillMaxWidth().height(SauceSizes.touchTarget * 2))
+                        if (event == SeasonalEvent.Halloween) SeasonalAtmosphere(modifier = Modifier.matchParentSize())
+                        Text(when (event) {
+                            SeasonalEvent.NewYear -> "Новый год"
+                            SeasonalEvent.Halloween -> "Хэллоуин"
+                        }, style = MaterialTheme.typography.labelLarge)
+                    }
+                    SauceSearchLink("Поиск старта", {}, Modifier.fillMaxWidth().padding(SauceSpacing.small)) {
+                        SeasonalSearchDecoration(Modifier.weight(1f))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = SauceSpacing.large),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SauceWelcomeLogo(Modifier.size(SauceSizes.authLogoWidth * .8f, SauceSizes.authLogoHeight * .8f))
+                        Box(Modifier.size(SauceFloatingActionSize), contentAlignment = Alignment.Center) {
+                            Icon(SauceIcons.Refresh, null, Modifier.size(SauceSizes.iconSmall))
+                            SeasonalRefreshDecoration(Modifier.matchParentSize()) { 1f }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(SauceSpacing.small)
+                            .seasonalNavigationRim(4, SauceSpacing.medium) { 1f }
+                            .background(SauceTheme.colors.surfaceRaised, SauceShapes.button)
+                            .padding(SauceSpacing.medium),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                    ) {
+                        Icon(SauceIcons.Flag, null)
+                        Icon(SauceIcons.Timeline, null)
+                        Icon(SauceIcons.Ticket, null)
+                        Icon(SauceIcons.Profile, null)
+                    }
+                }
+            }
+        }
+    }
+}

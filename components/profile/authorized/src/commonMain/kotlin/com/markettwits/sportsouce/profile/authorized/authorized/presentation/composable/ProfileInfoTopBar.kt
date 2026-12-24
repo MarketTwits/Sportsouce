@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.components.buttons.SauceClickTarget
 import com.markettwits.core_ui.items.components.topbar.SauceGlassIconButton
@@ -162,7 +162,7 @@ private fun ProfileAvatar(
     val shape = SauceShapes.button
     Box(modifier) {
         val image: @Composable () -> Unit = {
-            SubcomposeAsyncImage(
+            SauceSubcomposeAsyncImage(
                 model = model, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(shape).background(colors.surfaceSubtle)
                     .then(pull.avatarAnchor.modifier(shape)),

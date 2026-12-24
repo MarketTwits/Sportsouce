@@ -2,6 +2,7 @@ package com.markettwits.sportsouce.root
 
 import com.markettwits.core_ui.items.components.navigation.sauceStackAnimation
 import androidx.compose.foundation.layout.fillMaxSize
+import com.markettwits.core_ui.items.seasonal.seasonalMotionInput
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -52,7 +53,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
                     navigation.items.map { item -> BottomBarConfigurationMapper.map(item.bottomBarConfiguration) }
                 }
                 BottomBarScaffold(
-                    modifier = modifier,
+                    modifier = modifier.seasonalMotionInput(),
                     component = it.component,
                     navigationVisible = !onUpdate,
                     profilePhotoUrl = profilePhotoUrl,

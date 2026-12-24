@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import com.markettwits.core_ui.items.image.SauceSubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.imageRequestCrossfade
@@ -39,7 +39,7 @@ fun SauceProductImage(
 ) {
     Box(modifier.background(SauceTheme.colors.surfaceSubtle), contentAlignment = Alignment.Center) {
         if (url.isNullOrBlank()) ProductImageFallback(Modifier.padding(top = topContentPadding))
-        else SubcomposeAsyncImage(model = imageRequestCrossfade(url, thumbnail = thumbnail), contentDescription = null,
+        else SauceSubcomposeAsyncImage(model = imageRequestCrossfade(url, thumbnail = thumbnail), contentDescription = null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
             onSuccess = { transitionAnchor?.updatePainter(it.painter) },
             onError = { transitionAnchor?.updatePainter(null) },

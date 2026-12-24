@@ -19,6 +19,7 @@ abstract class AuthorizedProfileMapperAbstract(
         UserProfile.UserInfo(
             name = user.name,
             surname = user.surname,
+            birthday = user.birthday,
             phoneNumber = user.number,
             createdAt = timeMapper.mapTime(TimePattern.Full, user.createdAt),
             status = user.commentForAddress ?: "",

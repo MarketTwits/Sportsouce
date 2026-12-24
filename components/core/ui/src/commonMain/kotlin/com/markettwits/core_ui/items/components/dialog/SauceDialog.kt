@@ -26,6 +26,7 @@ import com.markettwits.core_ui.items.components.topbar.LocalOverlayBackdrop
 import com.markettwits.core_ui.items.components.topbar.LocalSauceTopBar
 import com.markettwits.core_ui.items.components.topbar.overlayBackdrop
 import com.markettwits.core_ui.items.components.topbar.overlayGlass
+import com.markettwits.core_ui.items.seasonal.PauseSeasonalMotion
 import com.markettwits.core_ui.items.theme.LocalSauceEffects
 import com.markettwits.core_ui.items.theme.SauceEffects
 import com.markettwits.core_ui.items.theme.SauceMotion
@@ -40,6 +41,7 @@ private val LocalDialogBackdrop = staticCompositionLocalOf<HazeState?> { null }
 /** A separate window must not inherit the underlying screen's glass-bar geometry. */
 @Composable
 fun SauceDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+    PauseSeasonalMotion()
     val source = overlayBackdrop()
     Dialog(onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val minimal = LocalSauceEffects.current == SauceEffects.Minimal

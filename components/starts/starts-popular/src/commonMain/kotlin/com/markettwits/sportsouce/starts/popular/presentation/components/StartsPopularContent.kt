@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import com.markettwits.core_ui.items.image.rememberPosterViewport
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -23,6 +25,7 @@ import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
 import com.markettwits.sportsouce.starts.common.presentation.StartCardSkeleton
+import com.markettwits.sportsouce.starts.common.presentation.StartCardPadding
 import com.markettwits.sportsouce.starts.common.presentation.StartCardV2
 
 
@@ -39,7 +42,10 @@ internal fun StartsPopularContent(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh
     ) {
+        val posterState = rememberLazyListState()
+        val posters = rememberPosterViewport(posterState, itemVerticalPadding = StartCardPadding)
         SauceLazyColumn(
+            state = posterState,
             scrollToTop = true,
             verticalArrangement = Arrangement.Center,
             modifier = modifier
@@ -47,7 +53,7 @@ internal fun StartsPopularContent(
             item {
                 StartsPopularInfo(Modifier.padding(10.dp))
             }
-            itemsIndexed(items) { index: Int, item: StartsListItem ->
+            itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                 Row(
                     modifier = Modifier.animateItem(fadeInSpec = SauceMotion.feedback(), placementSpec = SauceMotion.resize(), fadeOutSpec = SauceMotion.exit()),
                     verticalAlignment = Alignment.CenterVertically
@@ -73,13 +79,15 @@ internal fun StartsPopularContent(
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
                         )
-                        StartCardV2(
-                            start = item,
-                            posterList = "popular",
-                            onItemClick = { startId ->
-                                onClick(startId)
-                            }
-                        )
+                        posters.Item(items, index, key = { it.id }) {
+                            StartCardV2(
+                                start = item,
+                                posterList = "popular",
+                                onItemClick = { startId ->
+                                    onClick(startId)
+                                }
+                            )
+                        }
                     }
                 }
             }

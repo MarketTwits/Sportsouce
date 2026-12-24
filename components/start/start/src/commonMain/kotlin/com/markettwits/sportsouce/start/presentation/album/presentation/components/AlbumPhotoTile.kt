@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.screens.PhotoTransitionSource
 import com.markettwits.core_ui.items.image.AlbumImage
 import com.markettwits.core_ui.items.image.AlbumImageSize
+import com.markettwits.core_ui.items.image.PosterViewport
 
 internal val AlbumPhotoShape = RoundedCornerShape(2.dp)
 
@@ -52,8 +53,10 @@ internal class AlbumPhotoSources {
     fun remove(index: Int) { sources.remove(index); bounds.remove(index) }
 }
 
+internal fun albumTileKey(index: Int) = "photo-$index"
+
 @Composable
-internal fun AlbumPhotoTile(index: Int, url: String, label: String, sources: AlbumPhotoSources,
+internal fun AlbumPhotoTile(viewport: PosterViewport, index: Int, url: String, label: String, sources: AlbumPhotoSources,
     selectionMode: Boolean = false, selected: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val radius = with(LocalDensity.current) { 2.dp.toPx() }
     val registration = remember(index, url, sources, radius) { PhotoTileRegistration(index, sources, radius) }
@@ -69,9 +72,11 @@ internal fun AlbumPhotoTile(index: Int, url: String, label: String, sources: Alb
             if (selectionMode) this.selected = selected
             onLongClick?.let { action -> onLongClick(label = "Выбрать фото") { action(); true } }
         }) {
-        AlbumImage(url, AlbumImageSize.Grid, Modifier.fillMaxSize().graphicsLayer {
-            scaleX = if (selected) .91f else 1f; scaleY = scaleX
-        }.clip(AlbumPhotoShape), onPainter = { registration.painter = it; registration.update() })
+        viewport.Item(albumTileKey(index), albumTileKey(index - 1), albumTileKey(index + 1)) {
+            AlbumImage(url, AlbumImageSize.Grid, Modifier.fillMaxSize().graphicsLayer {
+                scaleX = if (selected) .91f else 1f; scaleY = scaleX
+            }.clip(AlbumPhotoShape), onPainter = { registration.painter = it; registration.update() })
+        }
         if (selectionMode) {
             if (selected) Box(Modifier.matchParentSize().border(2.dp, SauceTheme.colors.action, AlbumPhotoShape))
             Icon(if (selected) SauceIcons.CircleCheck else SauceIcons.RadioEmpty,

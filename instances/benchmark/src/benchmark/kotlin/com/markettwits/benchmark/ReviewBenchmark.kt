@@ -77,4 +77,34 @@ class ReviewBenchmark {
         iterations = 5,
         setupBlock = { openReview() },
     ) { scrollReview() }
+
+    @Test fun pastPosters() = rule.measureRepeated(
+        packageName = Target,
+        experimentalConfig = capture,
+        metrics = listOf(StartupTimingMetric(), FrameTimingMetric()),
+        compilationMode = baseline,
+        startupMode = StartupMode.COLD,
+        iterations = 5,
+        setupBlock = { pressHome() },
+    ) {
+        openReview()
+        android.os.SystemClock.sleep(5_000)
+        openPastStarts()
+        android.os.SystemClock.sleep(6_000)
+        scrollPosters(fast = false)
+    }
+
+    @Test fun reversePosterScroll() = rule.measureRepeated(
+        packageName = Target,
+        experimentalConfig = capture,
+        metrics = listOf(FrameTimingMetric()),
+        compilationMode = baseline,
+        iterations = 5,
+        setupBlock = {
+            killProcess()
+            openReview()
+            openPastStarts()
+            android.os.SystemClock.sleep(6_000)
+        },
+    ) { scrollPosters(fast = true) }
 }

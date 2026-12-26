@@ -25,7 +25,7 @@ jobs:
           node-version: '22'
       - name: Check browser proxy
         run: |
-          node --test cloudflare/sportsauce-web-proxy/worker.test.mjs
+          node --test instances/app-browser/worker/worker.test.mjs
           [[ "$SPORTSAUCE_WEB_PROXY_ORIGIN" =~ ^https://sportsauce-web-proxy[.][a-z0-9-]+[.]workers[.]dev$ ]]
           curl --fail --silent --show-error --retry 2 --max-time 20 \
             -H 'Origin: https://markettwits.github.io' -D "$RUNNER_TEMP/worker-headers" \

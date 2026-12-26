@@ -24,7 +24,7 @@ GitHub Pages reads the public `SPORTSAUCE_WEB_PROXY_ORIGIN` Actions variable at 
 Run the Worker tests with Node 22+ and start the local proxy from the repository root:
 
 ```sh
-cd cloudflare/sportsauce-web-proxy
+cd instances/app-browser/worker
 node --test worker.test.mjs
 npx wrangler dev --env development --local --ip 127.0.0.1 --port 8787
 ```

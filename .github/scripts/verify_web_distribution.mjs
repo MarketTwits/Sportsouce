@@ -22,6 +22,11 @@ assert.ok(Number.isInteger(extraFontDelay) && extraFontDelay >= 0);
 const prefix = '/Sportsouce/';
 const apiHost = values.environment === 'prod' ? 'api.sportsauce.ru' : 'api-dev.sportsauce.ru';
 const dist = path.resolve(values.distribution);
+const html = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+const worker = html.match(/<meta name="sportsauce-proxy" content="([^"]*)"/)?.[1];
+if (values.environment === 'dev') assert.ok(!worker, 'Dev must not use the production Worker');
+const apiOrigin = worker || 'https://' + apiHost;
+const apiPrefix = worker ? '/api/' : '/';
 const mime = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
     '.wasm': 'application/wasm', '.json': 'application/json', '.ttf': 'font/ttf',
@@ -132,10 +137,11 @@ try {
         } else if (method === 'Fetch.requestPaused') {
             const url = new URL(params.request.url);
             const isPreflight = params.request.method === 'OPTIONS';
-            const valid = url.hostname === apiHost && fixtures.has(url.pathname) &&
+            const route = url.pathname.slice(apiPrefix.length - 1);
+            const valid = url.origin === apiOrigin && url.pathname.startsWith(apiPrefix) && fixtures.has(route) &&
                 (isPreflight || params.request.method === 'GET');
             if (!valid) failures.push(`Unexpected API request: ${params.request.method} ${url.host}${url.pathname}`);
-            if (valid && !isPreflight) apiRequests.add(url.pathname);
+            if (valid && !isPreflight) apiRequests.add(route);
             try {
                 await send('Fetch.fulfillRequest', {
                     requestId: params.requestId,
@@ -146,7 +152,7 @@ try {
                         { name: 'Access-Control-Allow-Headers', value: 'authorization,content-type' },
                         { name: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS' },
                     ],
-                    body: valid && !isPreflight ? fixtures.get(url.pathname) : '',
+                    body: valid && !isPreflight ? fixtures.get(route) : '',
                 });
             } catch (error) {
                 failures.push(error.message);
@@ -201,6 +207,7 @@ try {
     await send('Fetch.enable', { patterns: [
         { urlPattern: 'https://api.sportsauce.ru/*' },
         { urlPattern: 'https://api-dev.sportsauce.ru/*' },
+        ...(worker ? [{ urlPattern: worker + '/*' }] : []),
     ] });
     await resize(390, 844);
     const started = performance.now();

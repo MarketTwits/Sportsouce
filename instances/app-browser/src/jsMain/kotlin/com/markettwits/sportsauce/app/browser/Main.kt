@@ -12,6 +12,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.markettwits.core.theme.SportSauceTheme
 import com.markettwits.core.theme.component.ThemeComponentBase
 import com.markettwits.core_ui.items.font.PreloadFontResources
+import com.markettwits.core_ui.items.image.webProxyOrigin
 import com.markettwits.initKoin
 import com.markettwits.sportsouce.root.RootComponentBase
 import com.markettwits.sportsouce.root.RootContent
@@ -20,7 +21,9 @@ import org.jetbrains.skiko.wasm.onWasmReady
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    SportsauceRuntime.initialize(SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT))
+    val environment = SportsauceEnvironment.named(BuildKonfig.ENVIRONMENT)
+    val proxy = webProxyOrigin?.takeUnless { environment.isDev }
+    SportsauceRuntime.initialize(if (proxy == null) environment else environment.copy(apiBaseUrl = "$proxy/api/"))
     val lifecycle = LifecycleRegistry()
     val componentContext = DefaultComponentContext(lifecycle = lifecycle)
     InitStorageForWeb()

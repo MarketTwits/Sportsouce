@@ -49,11 +49,12 @@ internal fun imageVariant(source: String, edge: Int): String =
     PhotoVariants(source.substringBefore('#')).url(edge)
 
 internal class ImageVariantInterceptor(
-    private val web: Boolean = false,
+    private val webProxy: ProxyInterceptor? = null,
     private val throughput: ImageThroughput = ImageThroughput(),
     private val prioritizePreviews: Boolean = false,
     private val loader: (() -> ImageLoader)? = null,
 ) : Interceptor {
+    private val web = webProxy != null
     private val demand = PosterDemand()
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
@@ -87,7 +88,8 @@ internal class ImageVariantInterceptor(
             return result
         }
         val edge = imageWidth(chain.size, request.scale) ?: return chain.loadOriginal()
-        val target = if (web) webImageUrl(source, Size(edge, edge)) else {
+        // Keep the original URL until the browser interceptor can choose a direct CDN fallback.
+        val target = if (web) source else {
             val variants = PhotoVariants(source.substringBefore('#'))
             val key = variants.url(edge)
             if (loader != null) cachedVariant(chain, variants, key, edge, loader())?.let { return it }
@@ -154,14 +156,11 @@ internal class ImageVariantInterceptor(
         if (result is SuccessResult && result.request.extras[reducedPoster] != null) return result
         // A rejected transformation can still refer to a valid source. Do not turn
         // a slow connection, rate limit or offline cache miss into a full download.
-        if (!refining && result is ErrorResult && result.throwable.canBypassProxy() && imageNetwork(request.context).value.online) {
+        if (!web && !refining && result is ErrorResult && result.throwable.canBypassProxy() && imageNetwork(request.context).value.online) {
             // A rejected resize can fall back to a multi-megabyte original.
             viewport?.awaitVisible()
             if (!imageNetwork(request.context).value.online) return result.forSource(request)
-            val direct = if (web) {
-                val original = request.newBuilder().data(webImageUrl(source, Size.ORIGINAL)).build()
-                chain.withRequest(original).proceed().forSource(request)
-            } else chain.loadOriginal()
+            val direct = chain.loadOriginal()
             if (direct is ErrorResult && result.image != null) return direct.copy(image = result.image)
             return direct
         }
@@ -265,7 +264,8 @@ internal class ImageVariantInterceptor(
             if (!network.value.online || transfer?.received?.value == true ||
                 request.extras[imageTabActive]?.value == false
             ) return@launch
-            val tiny = if (web) webImageUrl(source, Size(96, 96)) else albumImageUrl(source, AlbumImageSize.Preview)
+            val tiny = if (webProxy != null) webProxy.preview(source) ?: return@launch
+                else albumImageUrl(source, AlbumImageSize.Preview)
             val model = request.newBuilder().data(tiny).memoryCacheKey(tiny).diskCacheKey(tiny).build()
             val result = chain.withRequest(model).withSize(Size(48, 48)).proceed()
             if (result is SuccessResult) {

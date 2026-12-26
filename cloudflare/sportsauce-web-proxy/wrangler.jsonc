@@ -1,0 +1,15 @@
+{
+  "name": "sportsauce-web-proxy",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-10-12",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "ALLOWED_ORIGINS": "https://markettwits.github.io" },
+  "env": {
+    "development": {
+      "name": "sportsauce-web-proxy-local",
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:8080,http://127.0.0.1:8080" }
+    }
+  }
+}

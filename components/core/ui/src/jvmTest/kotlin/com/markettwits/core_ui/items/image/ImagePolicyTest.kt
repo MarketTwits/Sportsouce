@@ -42,7 +42,7 @@ class ImagePolicyTest {
         for (url in listOf("$source?token=x", "$source?X-Amz-Signature=x", "$source?private=1",
             "https://user:pass@cdn.sportsauce.ru/photo.jpg")) {
             assertEquals(url, albumImageUrl(url, AlbumImageSize.Full))
-            assertEquals(url, webImageUrl(url, Size(48, 48)))
+            assertEquals(url, webImageUrl(url, Size(48, 48), "https://proxy.example"))
         }
         for (url in listOf("file:///p.png", "data:image/png;base64,abc", "$source.gif", "$source.svg")) {
             assertEquals(url, albumImageUrl(url, AlbumImageSize.Grid))

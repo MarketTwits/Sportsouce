@@ -85,8 +85,13 @@ tasks.named<Copy>("jsProcessResources") {
         exclude("favicon.png")
         from(layout.projectDirectory.file("src/dev/resources/sportsauce-dev.svg"))
     }
-    val faviconParameters = mapOf("faviconName" to faviconName, "faviconType" to faviconType)
-    filesMatching("index.html") { expand(faviconParameters) }
+    val proxy = if (isDevWeb) "" else providers.environmentVariable("SPORTSAUCE_WEB_PROXY_ORIGIN")
+        .orNull.orEmpty().trimEnd('/')
+    require(proxy.isEmpty() || proxy.matches(Regex("https://sportsauce-web-proxy[.][a-z0-9-]+[.]workers[.]dev")) ||
+        proxy == "http://127.0.0.1:8787") { "Invalid SportSauce Worker origin" }
+    val parameters = mapOf("faviconName" to faviconName, "faviconType" to faviconType, "webProxyOrigin" to proxy)
+    inputs.properties(parameters)
+    filesMatching("index.html") { expand(parameters) }
 }
 
 tasks.withType<KotlinWebpack>().configureEach {

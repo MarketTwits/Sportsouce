@@ -1,0 +1,131 @@
+name: iOS verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        type: choice
+        description: Test data (dev requires repository secrets)
+        options: [fixtures, dev]
+        default: fixtures
+      simulator:
+        type: choice
+        description: Simulator checks
+        options: [quick, release, stress, environments]
+        default: quick
+      runtime:
+        type: string
+        description: Installed iOS version
+        default: '26.5'
+      model:
+        type: string
+        description: Optional iPhone model supported by the selected runtime
+        default: ''
+      device:
+        type: boolean
+        description: Also build unsigned Release-Dev for iphoneos (dev only)
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4.2.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate checkout and Xcode configurations
+        env:
+          SOURCE: ${{ inputs.source }}
+          CHECKS: ${{ inputs.simulator }}
+          DEVICE: ${{ inputs.device }}
+          IOS_RUNTIME: ${{ inputs.runtime }}
+          IOS_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          if [[ "$SOURCE" != fixtures && "$CHECKS" == environments ]]; then
+            echo "::error::The two-environment suite requires the local catalogue"
+            exit 2
+          fi
+          if [[ "$DEVICE" == true && "$SOURCE" != dev ]]; then
+            echo "::error::The unsigned device build requires source=dev"
+            exit 2
+          fi
+          test -x gradlew
+          test -x instances/app-ios/verify.sh
+          test -x instances/app-ios/verify-release.sh
+          bash -n instances/app-ios/verify-release.sh
+          test -x instances/app-ios/Fixtures/verify.sh
+          python3 -m unittest discover -s .github/scripts -p '*version*.py'
+          python3 -m unittest discover -s instances/app-ios/Config
+          instances/app-ios/verify.sh --check-config
+          python3 instances/app-ios/Config/preflight.py --simulator
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Check Apple toolchain
+        id: xcode
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun simctl list runtimes
+          df -h .
+          xcrun --sdk iphonesimulator --show-sdk-version
+          echo "build=$(xcodebuild -version | tail -1 | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: konan
+        with:
+          path: |
+            ~/.konan/dependencies
+            ~/.konan/kotlin-native-prebuilt-*
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - uses: ./.github/actions/configure-sportsauce
+        if: inputs.source == 'dev'
+        env:
+          SPORTSAUCE_PROD_CONFIG: ${{ secrets.SPORTSAUCE_PROD_CONFIG }}
+          SPORTSAUCE_DEV_CONFIG: ${{ secrets.SPORTSAUCE_DEV_CONFIG }}
+      - name: Verify iPhone simulator
+        env:
+          SOURCE: ${{ inputs.source }}
+          IOS_RUNTIME: ${{ inputs.runtime }}
+          IOS_MODEL: ${{ inputs.model }}
+          CHECKS: ${{ inputs.simulator }}
+          DEVICE: ${{ inputs.device }}
+          NATIVE_CACHE_HIT: ${{ steps.konan.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          echo "Native cache hit: $NATIVE_CACHE_HIT"
+          case "$SOURCE" in
+            fixtures) verify=instances/app-ios/Fixtures/verify.sh ;;
+            dev) verify=instances/app-ios/verify.sh ;;
+            *) exit 2 ;;
+          esac
+          set --
+          case "$CHECKS" in
+            quick) ;;
+            release) set -- --release-simulator ;;
+            stress) set -- --stress ;;
+            environments) set -- --environments ;;
+            *) exit 2 ;;
+          esac
+          if [[ "$DEVICE" == true ]]; then set -- "$@" --device; fi
+          printf '### iOS · %s · %s\n\n' "$SOURCE" "$CHECKS" >> "$GITHUB_STEP_SUMMARY"
+          # Keep raw XCTest output (including accessibility snapshots) off the public log.
+          umask 077
+          "$verify" "$@" 2>&1 | tee "$RUNNER_TEMP/ios-verify.log" | \
+            awk '/^(Selected iPhone |iOS (Dev|Prod) \||Xcode |Testing |IOSSIMULATOR arm64|IOS arm64|OK: |Duration |SportSauce verification passed|error: First error)/ {print; fflush()}'
+      - name: Summarize checks without uploading logs or test bundles
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/ios-verify.log" ]]; then
+            grep -E '^(Selected iPhone |iOS (Dev|Prod) \||IOSSIMULATOR arm64|IOS arm64|OK: |Duration |SportSauce verification passed)' \
+              "$RUNNER_TEMP/ios-verify.log" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
+          fi

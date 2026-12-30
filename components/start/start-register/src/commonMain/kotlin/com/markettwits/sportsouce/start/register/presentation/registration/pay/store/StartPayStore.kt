@@ -10,9 +10,12 @@ import com.markettwits.sportsouce.start.register.presentation.registration.regis
 
 interface StartPayStore : Store<Intent, State, Label> {
 
+    enum class Stage { Editing, PaymentPending, Finished }
+
     data class State(
         val isLoading : Boolean,
-        val state : StartRegistrationStagePage.Pay
+        val state : StartRegistrationStagePage.Pay,
+        val stage: Stage = Stage.Editing,
     )
 
     sealed interface Intent{
@@ -38,6 +41,8 @@ interface StartPayStore : Store<Intent, State, Label> {
         data object UpdatePriceLoadingStarted : Message
 
         data object UpdatePriceLoadingFinished : Message
+
+        data class RegistrationCreated(val stage: Stage) : Message
 
     }
 

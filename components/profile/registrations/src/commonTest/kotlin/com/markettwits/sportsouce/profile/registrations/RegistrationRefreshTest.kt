@@ -11,6 +11,8 @@ import com.markettwits.crashlitics.api.tracker.ExceptionTracker
 import com.markettwits.sportsouce.auth.service.api.SharedUser
 import com.markettwits.sportsouce.profile.registrations.data.StartOrderRegistrationRepository
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderInfo
+import com.markettwits.sportsouce.profile.registrations.presentation.detail.components.tabs.calendarEvent
+import kotlinx.datetime.LocalDate
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderMember
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPaymentStatus
 import com.markettwits.sportsouce.profile.registrations.domain.StartOrderPrice
@@ -38,6 +40,26 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistrationRefreshTest {
+    @Test
+    fun allDayCalendarKeepsUtcDayBoundariesAndEscapesTheTitle() {
+        val today = LocalDate(2028, 2, 29)
+        val start = order(9).copy(
+            name = "Марафон, этап;\n" + "Бег".repeat(34),
+            dateStartCloud = "2028-02-29T23:59:59Z",
+            dateEndCloud = null,
+        )
+        val calendar = assertNotNull(start.calendarEvent(today))
+        val text = calendar.ics()
+        assertTrue("DTSTART;VALUE=DATE:20280229\r\n" in text)
+        assertTrue("DTEND;VALUE=DATE:20280301\r\n" in text)
+        assertTrue("SUMMARY:Марафон\\, этап\\;\\n" + "Бег".repeat(34) in text.replace("\r\n ", ""))
+        assertTrue(text.split("\r\n").all { it.encodeToByteArray().size <= 75 })
+        val multiDay = assertNotNull(start.copy(dateEndCloud = "2028-03-02T00:00:00Z").calendarEvent(today))
+        assertEquals(LocalDate(2028, 3, 3), multiDay.end)
+        assertNull(start.calendarEvent(LocalDate(2028, 3, 1)))
+        assertNull(start.copy(isRefunded = true).calendarEvent(today))
+    }
+
     @Test
     fun returningToRegistrationsFetchesNewOrdersInTheBackgroundAndKeepsTheFilter() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -154,6 +176,78 @@ class RegistrationRefreshTest {
         }
     }
 
+    @Test
+    fun declinedHandoffReusesTheLinkAndNeverConfirmsPayment() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val original = order(10)
+        val repository = TestRepository(listOf(original))
+        val firstAttempt = CompletableDeferred<Boolean>()
+        val links = mutableListOf<String>()
+        val actions = object : IntentAction by testIntentAction {
+            override suspend fun openWebPageAwait(url: String): Boolean {
+                links += url
+                return if (links.size == 1) firstAttempt.await() else true
+            }
+        }
+        val store = StartOrderStoreFactory(DefaultStoreFactory(), repository, actions).create(original)
+        try {
+            runCurrent()
+            repeat(2) { store.accept(StartOrderStore.Intent.OnClickPay(original.id)) }
+            runCurrent()
+            assertEquals(1, links.size)
+            firstAttempt.complete(false)
+            runCurrent()
+            assertTrue(store.state.startPriceResult is StartOrderStore.StartPriceResult.Failed)
+            store.accept(StartOrderStore.Intent.OnClickPay(original.id))
+            runCurrent()
+            assertEquals(2, links.size)
+            assertEquals(links.first(), links.last())
+            assertEquals(1, repository.paymentRequests)
+            assertEquals(original.payment, store.state.startOrderInfo.payment)
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun refreshedPaymentCancelsStaleRedirectAndIgnoresAnotherTap() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val original = order(11)
+        val paid = original.copy(payment = StartOrderPaymentStatus.Success())
+        val repository = TestRepository(listOf(original))
+        val pending = CompletableDeferred<Unit>()
+        repository.paymentResponse = pending
+        val links = mutableListOf<String>()
+        val actions = object : IntentAction by testIntentAction {
+            override suspend fun openWebPageAwait(url: String): Boolean {
+                links += url
+                return true
+            }
+        }
+        val store = StartOrderStoreFactory(DefaultStoreFactory(), repository, actions).create(original)
+        try {
+            runCurrent()
+            val pay = StartOrderStore.Intent.OnClickPay(original.id)
+            store.accept(pay)
+            runCurrent()
+            assertEquals(1, repository.paymentRequests)
+            repository.orders = listOf(paid)
+            store.accept(StartOrderStore.Intent.RefreshOrder())
+            runCurrent()
+            pending.complete(Unit)
+            store.accept(pay)
+            runCurrent()
+            assertEquals(paid, store.state.startOrderInfo)
+            assertEquals(StartOrderStore.StartPriceResult.Free, store.state.startPriceResult)
+            assertTrue(links.isEmpty())
+            assertEquals(1, repository.paymentRequests)
+        } finally {
+            store.dispose()
+            Dispatchers.resetMain()
+        }
+    }
+
     private class TestRepository(var orders: List<StartOrderInfo>) : StartOrderRegistrationRepository {
         var network: CompletableDeferred<Unit>? = null
         var error: Exception? = null
@@ -170,7 +264,13 @@ class RegistrationRefreshTest {
         }
 
         override suspend fun currentUser(): Result<SharedUser> = Result.failure(IllegalStateException())
-        override suspend fun pay(id: Int): Result<String> = error("Unexpected payment")
+        var paymentRequests = 0
+        var paymentResponse: CompletableDeferred<Unit>? = null
+        override suspend fun pay(id: Int): Result<String> {
+            paymentRequests++
+            paymentResponse?.await()
+            return Result.success("https://payment.example.invalid/$id")
+        }
         override suspend fun getPrice(orderId: Int, orderDistancesId: List<String>, startId: Int): Result<StartOrderPrice> {
             pricedOrders += orderId
             return Result.success(StartOrderPrice("0", orders.single { it.id == orderId }.cost, true))
@@ -184,6 +284,7 @@ class RegistrationRefreshTest {
         image = "",
         dateStartPreview = "1 февраля 2027",
         dateStartCloud = "2027-02-01T10:00:00Z",
+        startStatusCode = 3,
         promo = "",
         payment = StartOrderPaymentStatus.NotPaid(),
         members = listOf(StartOrderMember("Участник $id", "", "", "", "5 км", "", "", emptyList())),

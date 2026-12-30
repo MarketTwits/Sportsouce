@@ -25,7 +25,7 @@ data class ShopOrderResult(
 internal fun ShopOrderResult.getUrlAfterCreateOrder() : String {
     return if (order != null){
             if (order.paidOnline)
-                 payment?.formUrl ?: order.getOrderDetailUrl()
+                 payment?.formUrl?.takeIf { it.isNotBlank() } ?: order.getOrderDetailUrl()
             else
                  order.getOrderDetailUrl()
     } else errors.firstOrNull()?.message ?: "Что то пошло не так"

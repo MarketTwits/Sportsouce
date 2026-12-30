@@ -13,7 +13,16 @@ class StartPayExecutor(
 ) : StartPayExecutorHandler(repository, intentAction, exceptionTracker) {
 
     override fun executeIntent(intent: Intent) {
-        if (state().isLoading) return
+        if (state().isLoading || state().stage == StartPayStore.Stage.Finished) return
+        if (state().stage == StartPayStore.Stage.PaymentPending) {
+            // The server already accepted this registration. Never return to the editable form.
+            when (intent) {
+                Intent.OnClickRegistryWithPay -> retryPayment()
+                Intent.OnClickGoBack, Intent.OnClickRegistryWithoutPay -> finishRegistration()
+                Intent.OnClickPromo, is Intent.UpdatePromo -> Unit
+            }
+            return
+        }
         when (intent) {
 
             is Intent.OnClickGoBack -> publish(Label.GoBack)

@@ -4,6 +4,7 @@ import com.markettwits.core_cloud.provider.JsonProviderBase
 import com.markettwits.sportsouce.shop.cloud.model.orders.OrderStatus
 import com.markettwits.sportsouce.shop.cloud.model.orders.UserOrdersRemote
 import com.markettwits.sportsouce.shop.cloud.model.product.ProductRemote
+import com.markettwits.sportsouce.shop.cloud.model.product.ProductToCategory
 import com.markettwits.sportsouce.shop.cloud.model.products.ProductsRemote
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,6 +12,14 @@ import kotlin.test.assertNull
 
 class ShopApiContractTest {
     private val json = JsonProviderBase().provide()
+
+    @Test
+    fun largeCategoryLinkIdDoesNotBreakCatalogDecoding() {
+        val link = json.decodeFromString<ProductToCategory>(
+            """{"category_id":5,"id":152101579611493,"product_id":"example"}"""
+        )
+        assertEquals(152101579611493L, link.id)
+    }
 
     @Test
     fun catalogAcceptsADevProductWithoutDescriptionAndKeepsProdDescription() {

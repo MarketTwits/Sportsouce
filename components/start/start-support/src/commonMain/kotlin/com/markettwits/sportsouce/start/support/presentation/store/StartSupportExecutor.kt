@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.support.presentation.store
 
+import com.markettwits.openOrderLink
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.sportsouce.start.support.domain.StartSupportUseCase
@@ -7,6 +8,8 @@ import com.markettwits.sportsouce.start.support.domain.SupportAuthorizationRequi
 import com.markettwits.sportsouce.start.support.presentation.store.StartSupportStore.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -147,7 +150,8 @@ internal class StartSupportExecutor(
     ) {
         val link = unopenedPayment?.takeIf { it.registrationGroupId == registrationGroupId }
         if (link != null) {
-            openPaymentPage(link)
+            dispatch(Message.Loading)
+            paymentJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { openPaymentPage(link) }
             return
         }
         unopenedPayment = null
@@ -173,8 +177,11 @@ internal class StartSupportExecutor(
         }
     }
 
-    private fun openPaymentPage(link: PaymentLink) {
-        if (runCatching { intentAction.tryOpenWebPage(link.url) }.getOrDefault(false)) {
+    private suspend fun openPaymentPage(link: PaymentLink) {
+        val opened = intentAction.openOrderLink(link.url)
+        currentCoroutineContext().ensureActive()
+        if (!state().isOpen) return
+        if (opened) {
             awaitingPaymentReturn = true
             unopenedPayment = null
             dispatch(Message.Close)

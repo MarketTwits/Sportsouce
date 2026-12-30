@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations
 
+import com.markettwits.buildkonfig.SportsauceRuntime
 import com.markettwits.sportsouce.profile.cloud.model.registrations.ExternalRegistration
 import com.markettwits.sportsouce.profile.cloud.model.registrations.ExternalRegistrationPage
 import com.markettwits.sportsouce.profile.registrations.presentation.management.*
@@ -36,8 +37,9 @@ class ExternalRegistrationTest {
 
     @Test
     fun acceptsExistingStartSlugsAndOrganizerLinksAndRejectsMalformedAddresses() {
-        assertEquals("https://sportsauce.ru/starts/park-run", externalRegistrationUrl("/starts/park-run"))
-        assertEquals("https://sportsauce.ru/starts/парк-1", externalRegistrationUrl("парк-1"))
+        val website = SportsauceRuntime.environment.websiteBaseUrl.trimEnd('/')
+        assertEquals("$website/starts/park-run", externalRegistrationUrl("/starts/park-run"))
+        assertEquals("$website/starts/парк-1", externalRegistrationUrl("парк-1"))
         assertEquals("https://organizer.example/events/23?type=trail#run",
             externalRegistrationUrl("organizer.example/events/23?type=trail#run"))
         assertEquals("http://organizer.example:8080/", externalRegistrationUrl("HTTP://organizer.example:8080/"))

@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.pay.components
 
+import com.markettwits.sportsouce.start.register.presentation.registration.pay.store.StartPayStore
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.markettwits.sportsouce.start.register.presentation.promo.components.RegistrationPromoScreen
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.component.StartPayComponent
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.components.price.ButtonContent
+import com.markettwits.sportsouce.start.register.presentation.registration.pay.components.price.PendingPaymentContent
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.components.price.StartRegistrationPriceContent
 
 
@@ -47,6 +49,14 @@ internal fun StartPay(
 
 
     Column(modifier = modifier) {
+        if (state.stage == StartPayStore.Stage.PaymentPending) {
+            PendingPaymentContent(
+                loading = state.isLoading,
+                retry = { component.onClickRegistry(true) },
+                finish = { component.onClickRegistry(false) },
+            )
+            return@Column
+        }
         StartRegistrationPriceContent(
             priceResponse = state.state.price,
             distances = state.state.distances,

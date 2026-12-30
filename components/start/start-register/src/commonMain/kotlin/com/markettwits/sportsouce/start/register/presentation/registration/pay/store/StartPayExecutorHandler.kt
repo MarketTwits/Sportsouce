@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.start.register.presentation.registration.pay.store
 
+import com.markettwits.openOrderLink
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.core.errors.api.throwable.mapToSauceError
@@ -12,6 +13,9 @@ import com.markettwits.sportsouce.start.register.domain.StartRegType
 import com.markettwits.sportsouce.start.register.presentation.registration.common.domain.StartRegistrationRepository
 import com.markettwits.sportsouce.start.register.presentation.registration.pay.store.StartPayStore.*
 import com.markettwits.sportsouce.start.register.presentation.registration.registration.components.StartRegistrationStagePage
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 
@@ -30,12 +34,38 @@ abstract class StartPayExecutorHandler(
         publish(Label.SendEvent(EventContent(true, PROMO_APPLY_SUCCESS)))
     }
 
-    fun obtainStartRegistrationResult(
+    private var createdRegistrationUrl: String? = null
+
+    protected fun finishRegistration() {
+        createdRegistrationUrl = null
+        dispatch(Message.RegistrationCreated(Stage.Finished))
+        publish(Label.GoSuccess)
+    }
+
+    protected fun retryPayment() {
+        val link = createdRegistrationUrl ?: return
+        dispatch(Message.UpdatePriceLoadingStarted)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { openRegistration(link) }
+    }
+
+    private suspend fun openRegistration(url: String) {
+        val opened = intentAction.openOrderLink(url)
+        currentCoroutineContext().ensureActive()
+        if (opened) {
+            finishRegistration()
+        } else {
+            // Keep the link out of state diagnostics and allow only an explicit retry.
+            createdRegistrationUrl = url
+            dispatch(Message.RegistrationCreated(Stage.PaymentPending))
+        }
+    }
+
+    protected fun obtainStartRegistrationResult(
         statePage: StartRegistrationStagePage.Pay,
         isPayOnline: Boolean,
     ) {
         dispatch(Message.UpdatePriceLoadingStarted)
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             repository.registerOnStart(
                 comboId = statePage.startInfo.comboId,
                 startId = statePage.startInfo.startId,
@@ -43,20 +73,21 @@ abstract class StartPayExecutorHandler(
                 registrationWithoutPayment = !isPayOnline,
                 distances = statePage.distances,
                 regType = statePage.startInfo.regType
-            ).fold(onSuccess = {
-                if (it.isSuccess) {
-                    if (it.paymentUrl.isNotEmpty()) {
-                        intentAction.openWebPage(it.paymentUrl)
-                    } else {
-                        val message =
-                            if (statePage.startInfo.regType is StartRegType.ReReg)
-                                RE_REGISTRATION_SUCCESS_MESSAGE
-                            else REGISTRATION_SUCCESS_MESSAGE
-                        publish(Label.SendEvent(EventContent(true, message)))
+            ).fold(onSuccess = { result ->
+                currentCoroutineContext().ensureActive()
+                when {
+                    !result.isSuccess || result.isError -> {
+                        dispatch(Message.UpdatePriceLoadingFinished)
+                        publish(Label.SendEvent(EventContent(false, "Сервер не подтвердил регистрацию.")))
                     }
-                    publish(Label.GoSuccess)
+                    isPayOnline && result.paymentUrl.isNotBlank() -> openRegistration(result.paymentUrl)
+                    else -> {
+                        val message = if (statePage.startInfo.regType is StartRegType.ReReg)
+                            RE_REGISTRATION_SUCCESS_MESSAGE else REGISTRATION_SUCCESS_MESSAGE
+                        publish(Label.SendEvent(EventContent(true, message)))
+                        finishRegistration()
+                    }
                 }
-                dispatch(Message.UpdatePriceLoadingFinished)
             }, onFailure = {
                 val error = it.mapToSauceError { reportable ->
                     errorShaker(reportable) { "Failed when try create registration on ${statePage.startInfo.startId} " }
@@ -95,7 +126,7 @@ abstract class StartPayExecutorHandler(
 
 
     private companion object {
-        const val REGISTRATION_SUCCESS_MESSAGE = "Вы успешно зарегестрировались на старт"
+        const val REGISTRATION_SUCCESS_MESSAGE = "Вы успешно зарегистрировались на старт"
         const val RE_REGISTRATION_SUCCESS_MESSAGE = "Вы обновили регистрацию на старт"
         const val PROMO_APPLY_SUCCESS = "Промокод успешно применен"
     }

@@ -20,6 +20,8 @@ object StartPayReducer : Reducer<State, Message> {
                 state = state.copy(price = msg.price)
             )
 
+            is Message.RegistrationCreated -> copy(isLoading = false, stage = msg.stage)
+
             is Message.UpdatePriceLoadingFinished -> copy(isLoading = false)
 
             is Message.UpdatePriceLoadingStarted -> copy(isLoading = true)

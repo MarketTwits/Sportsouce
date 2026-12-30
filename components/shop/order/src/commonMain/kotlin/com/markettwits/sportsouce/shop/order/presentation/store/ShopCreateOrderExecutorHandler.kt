@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.shop.order.presentation.store
 
+import com.markettwits.openOrderLink
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.core.errors.api.throwable.mapToSauceError
@@ -24,6 +25,10 @@ import com.markettwits.sportsouce.shop.order.presentation.store.ShopCreateOrderS
 import com.markettwits.sportsouce.shop.order.presentation.store.ShopCreateOrderStore.Label
 import com.markettwits.sportsouce.shop.order.presentation.store.ShopCreateOrderStore.Message
 import com.markettwits.sportsouce.shop.order.presentation.store.ShopCreateOrderStore.State
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 abstract class ShopCreateOrderExecutorHandler(
@@ -170,8 +175,28 @@ abstract class ShopCreateOrderExecutorHandler(
 
     }
 
+    private var createdOrderUrl: String? = null
+    private var cartUpdateFailed = false
+
+    private suspend fun openCreatedOrder(url: String, state: State) {
+        val opened = intentAction.openOrderLink(url)
+        currentCoroutineContext().ensureActive()
+        dispatch(Message.UpdateCreateOrderStatus(state.shopCreateOrderState.copy(
+            isLoading = false,
+            isAvailable = !opened,
+            message = if (opened) "Заказ оформлен" else "Открыть заказ",
+        )))
+        val message = buildString {
+            append("Заказ оформлен.")
+            if (!opened) append(" Не удалось открыть страницу заказа.")
+            if (cartUpdateFailed) append(" Не удалось обновить корзину. Проверьте её перед следующим заказом.")
+        }
+        dispatch(Message.UpdateMessage(triggered(EventContent(success = opened && !cartUpdateFailed, message = message))))
+    }
+
     protected fun onClickCreateOrder(state: State) {
-        scope.launch {
+        if (state.shopCreateOrderState.isLoading || !state.shopCreateOrderState.isAvailable) return
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             dispatch(
                 Message.UpdateCreateOrderStatus(
                     state.shopCreateOrderState.copy(
@@ -179,6 +204,10 @@ abstract class ShopCreateOrderExecutorHandler(
                     )
                 )
             )
+            createdOrderUrl?.let {
+                openCreatedOrder(it, state)
+                return@launch
+            }
             orderRepository.createOrder(
                 deliveryType = state.deliveryType.selectedOption,
                 paymentType = state.paymentType.selectedOption,
@@ -186,22 +215,23 @@ abstract class ShopCreateOrderExecutorHandler(
                 recipient = state.shopRecipientState.currentShopRecipient
             ).fold(
                 onSuccess = {
-                    dispatch(
-                        Message.UpdateCreateOrderStatus(state.shopCreateOrderState.copy(isLoading = false))
-                    )
-                    dispatch(
-                        Message.UpdateMessage(
-                            triggered(
-                                EventContent(success = true, message = it.order.toString())
-                            )
-                        )
-                    )
-                    intentAction.openWebPage(
-                        it.getUrlAfterCreateOrder()
-                    )
-                    state.shopOrderResultItems.getAvailableItems().forEach {
-                        cartRepository.remove(it)
+                    if (it.order == null) {
+                        dispatch(Message.UpdateCreateOrderStatus(state.shopCreateOrderState.copy(isLoading = false)))
+                        dispatch(Message.UpdateMessage(triggered(EventContent(false, "Не удалось создать заказ"))))
+                        return@launch
                     }
+                    val url = it.getUrlAfterCreateOrder()
+                    createdOrderUrl = url
+                    try {
+                        cartRepository.removePurchased(state.shopOrderResultItems.getAvailableItems())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // The server already created the order. Never submit it twice.
+                        cartUpdateFailed = true
+                    }
+                    currentCoroutineContext().ensureActive()
+                    openCreatedOrder(url, state)
                 },
                 onFailure = {
                     dispatch(

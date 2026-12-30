@@ -52,6 +52,10 @@ internal class ShopCartRepositoryBase(
         }
     }
 
+    override suspend fun removePurchased(items: List<ShopItemCart>) {
+        cacheDataSource.update { current -> current?.withoutPurchased(items) }
+    }
+
     override suspend fun delete(shopItemCart: ShopItemCart) {
         cacheDataSource.remove(value = shopItemCart)
     }
@@ -62,4 +66,14 @@ internal class ShopCartRepositoryBase(
          cacheDataSource.getList().first { it.item.id == uuid  }
 
     override fun observe(): Flow<List<ShopItemCart>> = cacheDataSource.observe().map { it ?: emptyList() }
+}
+
+internal fun List<ShopItemCart>.withoutPurchased(items: List<ShopItemCart>): List<ShopItemCart> {
+    val ordered = items.groupBy { it.item.id }
+        .mapValues { (_, rows) -> rows.sumOf { it.count.coerceAtLeast(0).toLong() } }
+    return mapNotNull { row ->
+        val count = ordered[row.item.id] ?: return@mapNotNull row
+        val remaining = row.count - count
+        if (remaining > 0) row.copy(count = remaining.toInt()) else null
+    }
 }

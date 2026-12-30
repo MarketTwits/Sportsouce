@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.detail.store
 
+import com.markettwits.openOrderLink
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.markettwits.IntentAction
 import com.markettwits.core.log.LogTagProvider
@@ -93,6 +94,9 @@ class StartOrderStoreExecutor(
                     )
                     val orderChanged = updated != loadedOrder
                     if (orderChanged) {
+                        // A payment link is only valid for the order we requested it for.
+                        paymentJob?.cancel()
+                        pendingPaymentLink = null
                         loadedOrder = updated
                         dispatch(Message.OrderUpdated(updated))
                     }
@@ -139,7 +143,9 @@ class StartOrderStoreExecutor(
     }
 
     private fun getPaymentUrl(id: Int) {
-        if (paymentJob?.isActive == true || state().startOrderInfo.id != id) return
+        val order = state().startOrderInfo
+        if (paymentJob?.isActive == true || order.id != id || !order.inlinePaymentAvailable()) return
+        priceJob?.cancel()
         paymentJob = scope.launch {
             dispatch(Message.GetPriceLoading)
             val cachedLink = pendingPaymentLink?.takeIf { it.first == id }?.second
@@ -152,7 +158,9 @@ class StartOrderStoreExecutor(
                         dispatch(Message.GetPriceDontRequired)
                         refreshOrder(userInitiated = false)
                     } else {
-                        val opened = runCatching { intentAction.tryOpenWebPage(url) }.getOrDefault(false)
+                        val opened = intentAction.openOrderLink(url)
+                        ensureActive()
+                        if (state().startOrderInfo.id != id) return@launch
                         pendingPaymentLink = if (opened) null else id to url
                         if (opened) dispatch(Message.GetPriceSuccess(state().startOrderInfo.cost))
                         else dispatch(Message.GetPriceFailed("Не удалось открыть страницу оплаты. Попробуйте ещё раз."))

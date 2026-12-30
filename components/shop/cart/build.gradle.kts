@@ -12,7 +12,7 @@ kotlin {
     }
 
     sourceSets {
-        jvmTest.dependencies {
+        commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
 

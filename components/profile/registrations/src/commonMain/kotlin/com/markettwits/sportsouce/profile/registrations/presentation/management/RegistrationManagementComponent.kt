@@ -1,5 +1,6 @@
 package com.markettwits.sportsouce.profile.registrations.presentation.management
 
+import com.markettwits.openOrderLink
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
@@ -159,8 +160,9 @@ class RegistrationManagementComponent internal constructor(
                 is Intent.PreviewOptions -> loadPreview(intent.orderId)
                 Intent.ReloadPreviews -> resetPreviews()
                 Intent.Close -> if (!state().submitting) close()
-                Intent.ReopenPayment -> {
-                    val link = state().paymentLink ?: return
+                Intent.ReopenPayment -> if (!state().submitting) scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    val link = state().paymentLink ?: return@launch
+                    update { copy(submitting = true) }
                     if (openPaymentLink(link)) {
                         close()
                         resetPreviews()
@@ -189,7 +191,7 @@ class RegistrationManagementComponent internal constructor(
         private fun close() {
             sheetLoad?.cancel()
             uploadedPoster = null
-            update { copy(sheet = null, error = null, loading = false, recipient = null, paymentLink = null) }
+            update { copy(sheet = null, error = null, loading = false, submitting = false, recipient = null, paymentLink = null) }
         }
 
         private fun open(sheet: Sheet) {
@@ -434,14 +436,9 @@ class RegistrationManagementComponent internal constructor(
             }
         }
 
-        private fun openPaymentLink(link: String): Boolean {
-            val opened = try {
-                deps.actions.tryOpenWebPage(link)
-            } catch (ex: CancellationException) {
-                throw ex
-            } catch (_: Exception) {
-                false
-            }
+        private suspend fun openPaymentLink(link: String): Boolean {
+            val opened = deps.actions.openOrderLink(link)
+            currentCoroutineContext().ensureActive()
             if (!opened) update {
                 copy(submitting = false, error = "Не удалось открыть страницу оплаты. Откройте её повторно.", paymentLink = link)
             }

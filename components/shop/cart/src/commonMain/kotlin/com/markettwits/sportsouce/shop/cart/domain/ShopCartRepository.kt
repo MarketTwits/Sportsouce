@@ -10,6 +10,9 @@ interface ShopCartRepository{
 
     suspend fun remove(shopItemCart: ShopItemCart)
 
+    /** Subtract the ordered quantities in a single storage update. */
+    suspend fun removePurchased(items: List<ShopItemCart>)
+
     suspend fun delete(shopItemCart: ShopItemCart)
 
     suspend fun fetchAll() : List<ShopItemCart>

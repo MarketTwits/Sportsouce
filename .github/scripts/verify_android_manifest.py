@@ -38,8 +38,18 @@ SDK_AUTH = "com.vk.id.internal.auth.AuthActivity"
 
 def verify_vk_sdk(manifest: ET.Element, variant: str, config: Path) -> None:
     prefix = "SPORTSAUCE_DEV_VK_ID" if variant.startswith("dev") else "SPORTSAUCE_PROD_VK_ID"
-    client_id = os.getenv(f"{prefix}_CLIENT_ID", read_property(config, "vkid.client.id") or "54660228").strip()
-    secret = os.getenv(f"{prefix}_CLIENT_SECRET", read_property(config, "vkid.client.secret")).strip()
+    id_key, secret_key = f"{prefix}_CLIENT_ID", f"{prefix}_CLIENT_SECRET"
+    if id_key in os.environ or secret_key in os.environ:
+        client_id = os.getenv(id_key, "").strip()
+        secret = os.getenv(secret_key, "").strip()
+    else:
+        client_id = read_property(config, "vkid.client.id")
+        secret = read_property(config, "vkid.client.secret")
+    if bool(client_id) != bool(secret):
+        raise ValueError(f"Set both vkid.client.id and vkid.client.secret for {variant}, or leave both empty")
+    if client_id and (not re.fullmatch(r"[1-9][0-9]{0,9}", client_id) or int(client_id) > 2_147_483_647):
+        raise ValueError(f"Invalid vkid.client.id for {variant}")
+    scheme = f"vk{client_id}" if client_id else "vk-disabled"
     activities = manifest.findall("./application/activity")
     receivers = [a for a in activities if a.get(ANDROID + "name") == SDK_REDIRECT]
     auth = [a for a in activities if a.get(ANDROID + "name") == SDK_AUTH]
@@ -54,13 +64,13 @@ def verify_vk_sdk(manifest: ET.Element, variant: str, config: Path) -> None:
             or receiver.get(ANDROID + "exported") != "true" or len(filters) != 1 or len(data) != 1
             or categories != {"android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"}
             or not any(a.get(ANDROID + "name") == "android.intent.action.VIEW" for a in filters[0].findall("action"))
-            or data[0].get(ANDROID + "scheme") != f"vk{client_id}" or data[0].get(ANDROID + "host") != "vk.ru"
+            or data[0].get(ANDROID + "scheme") != scheme or data[0].get(ANDROID + "host") != "vk.ru"
             or data[0].get(ANDROID + "path") != "/blank.html"):
         raise ValueError(f"Invalid native VK ID callback for {variant}")
 
     metadata = {e.get(ANDROID + "name"): e.get(ANDROID + "value") for e in auth[0].findall("meta-data")}
     expected = {"VKIDClientID": client_id, "VKIDClientSecret": secret,
-                "VKIDRedirectScheme": f"vk{client_id}", "VKIDRedirectHost": "vk.ru"}
+                "VKIDRedirectScheme": scheme, "VKIDRedirectHost": "vk.ru"}
     if any(metadata.get(key) != value for key, value in expected.items()):
         raise ValueError(f"Invalid VK ID SDK configuration for {variant}")
     actions = {e.get(ANDROID + "name") for e in manifest.findall("./queries/intent/action")}

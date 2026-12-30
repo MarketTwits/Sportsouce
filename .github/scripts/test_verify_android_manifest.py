@@ -124,9 +124,31 @@ class VerifyManifestTest(unittest.TestCase):
                 with self.assertRaises(ValueError) as failure:
                     verify_vk_sdk(ET.fromstring(xml.replace(before, after)), "devGithubRelease", config)
                 self.assertNotIn("test-credential", str(failure.exception))
-            config.write_text("vkid.client.id=42\n")
-            disabled = xml.replace('enabled="true"', 'enabled="false"').replace("test-credential", "")
-            verify_vk_sdk(ET.fromstring(disabled), "devGithubRelease", config)
+            for partial in ("vkid.client.id=42", "vkid.client.secret=test-credential"):
+                config.write_text(partial)
+                with self.assertRaisesRegex(ValueError, "Set both") as failure:
+                    verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+                self.assertNotIn("test-credential", str(failure.exception))
+            for invalid in ("0", "042", "-1", "abc", "2147483648"):
+                config.write_text(f"vkid.client.id={invalid}\nvkid.client.secret=test-credential\n")
+                with self.assertRaisesRegex(ValueError, "Invalid vkid.client.id"):
+                    verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+
+            disabled = (xml.replace('enabled="true"', 'enabled="false"').replace("test-credential", "")
+                        .replace("vk42", "vk-disabled").replace('value="42"', 'value=""'))
+            for empty in ("", "vkid.client.id=\nvkid.client.secret=\n"):
+                config.write_text(empty)
+                verify_vk_sdk(ET.fromstring(disabled), "devGithubRelease", config)
+                with self.assertRaisesRegex(ValueError, "VK ID"):
+                    verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+            config.write_text("vkid.client.id=43\nvkid.client.secret=other\n")
+            with patch.dict("os.environ", SPORTSAUCE_DEV_VK_ID_CLIENT_ID="42"):
+                with self.assertRaisesRegex(ValueError, "Set both"):
+                    verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+                with patch.dict("os.environ", SPORTSAUCE_DEV_VK_ID_CLIENT_SECRET="test-credential"):
+                    verify_vk_sdk(ET.fromstring(xml), "devGithubRelease", config)
+                    with self.assertRaisesRegex(ValueError, "VK ID"):
+                        verify_vk_sdk(ET.fromstring(xml), "prodGithubRelease", config)
 
     def test_tracer_checks_environment_without_exposing_credentials(self):
         with tempfile.TemporaryDirectory() as directory:

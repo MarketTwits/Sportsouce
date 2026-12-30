@@ -18,17 +18,21 @@ val prodWebsiteHost = URI(prodConfig.getProperty("com.sportsauce.website")).host
 
 fun ApplicationProductFlavor.configureVkId(config: Properties) {
     val prefix = "SPORTSAUCE_${name.uppercase()}_VK_ID"
-    val clientId = providers.environmentVariable("${prefix}_CLIENT_ID").orNull
-        ?.trim() ?: config.getProperty("vkid.client.id", "54660228").trim()
-    val secret = providers.environmentVariable("${prefix}_CLIENT_SECRET").orNull
-        ?.trim() ?: config.getProperty("vkid.client.secret", "").trim()
-    require(clientId.toIntOrNull()?.let { it > 0 && it.toString() == clientId } == true) {
+    val envId = providers.environmentVariable("${prefix}_CLIENT_ID").orNull
+    val envSecret = providers.environmentVariable("${prefix}_CLIENT_SECRET").orNull
+    val useEnv = envId != null || envSecret != null
+    val clientId = (if (useEnv) envId else config.getProperty("vkid.client.id")).orEmpty().trim()
+    val secret = (if (useEnv) envSecret else config.getProperty("vkid.client.secret")).orEmpty().trim()
+    require(clientId.isEmpty() == secret.isEmpty()) {
+        "Set both vkid.client.id and vkid.client.secret for $name, or leave both empty"
+    }
+    val enabled = clientId.isNotEmpty()
+    require(!enabled || clientId.toIntOrNull()?.let { it > 0 && it.toString() == clientId } == true) {
         "Invalid vkid.client.id for $name"
     }
-    val enabled = secret.isNotEmpty()
     manifestPlaceholders["VKIDClientID"] = clientId
     manifestPlaceholders["VKIDClientSecret"] = secret
-    manifestPlaceholders["VKIDRedirectScheme"] = "vk$clientId"
+    manifestPlaceholders["VKIDRedirectScheme"] = if (enabled) "vk$clientId" else "vk-disabled"
     manifestPlaceholders["VKIDRedirectHost"] = "vk.ru"
     manifestPlaceholders["sportsauceVkSdkEnabled"] = enabled.toString()
     buildConfigField("boolean", "VK_ID_SDK_ENABLED", enabled.toString())

@@ -11,6 +11,12 @@ runs:
             echo "::error::Set the GitHub Actions repository secret $name with com.sportsauce.api.path, com.sportsauce.website, and com.sportsauce.guest.profile on separate lines."
             exit 1
           fi
+          # Mask the Android SDK key separately from the multiline configuration.
+          while IFS='=' read -r property value; do
+            if [[ "$property" == vkid.client.secret && -n "$value" ]]; then
+              printf '::add-mask::%s\n' "$value"
+            fi
+          done <<< "${!name}"
         done
         umask 077
         printf '%s\n' "$SPORTSAUCE_PROD_CONFIG" > secrets.properties

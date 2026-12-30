@@ -35,10 +35,11 @@ class AndroidReleaseWorkflowTest < Minitest::Test
     action = YAML.load_file(File.join(__dir__, '../actions/configure-sportsauce/action.yml'))
     script = action.fetch('runs').fetch('steps').first.fetch('run')
     Dir.mktmpdir do |dir|
-      env = { 'SPORTSAUCE_PROD_CONFIG' => 'com.sportsauce.api.path=https://prod.example',
-              'SPORTSAUCE_DEV_CONFIG' => "com.sportsauce.api.path=https://dev.example\ncom.sportsauce.website=https://web.example" }
-      _, stderr, status = Open3.capture3(env, 'bash', '-c', script, chdir: dir)
+      env = { 'SPORTSAUCE_PROD_CONFIG' => "com.sportsauce.api.path=https://prod.example\nvkid.client.id=42\nvkid.client.secret=prod-sdk",
+              'SPORTSAUCE_DEV_CONFIG' => "com.sportsauce.api.path=https://dev.example\ncom.sportsauce.website=https://web.example\nvkid.client.id=43\nvkid.client.secret=dev-sdk" }
+      stdout, stderr, status = Open3.capture3(env, 'bash', '-c', script, chdir: dir)
       assert status.success?, stderr
+      assert_equal ["::add-mask::prod-sdk", "::add-mask::dev-sdk"], stdout.lines.map(&:chomp)
       assert_equal env.fetch('SPORTSAUCE_PROD_CONFIG') + "\n", File.read(File.join(dir, 'secrets.properties'))
       assert_equal env.fetch('SPORTSAUCE_DEV_CONFIG') + "\n", File.read(File.join(dir, 'secrets.dev.properties'))
     end

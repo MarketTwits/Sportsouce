@@ -101,13 +101,16 @@ class StartSeriesDesignTest {
             val cards = items.map { event -> scene.nodes().single { node -> node.config.contains(SemanticsActions.OnClick) &&
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == event.date } == true } }
             assertTrue(cards.zipWithNext().all { (left, right) -> left.positionInRoot.y < right.positionInRoot.y })
-            cards[1].config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(cards[1].config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
             assertEquals(listOf(items[1]), opened)
-            cards[2].config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(cards[2].config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
             assertEquals(1, backs); assertEquals(1, opened.size)
             val back = scene.nodes().single { node -> node.config.contains(SemanticsActions.OnClick) &&
                 node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Назад") == true }
-            back.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(2, backs)
+            assertTrue(back.config[SemanticsActions.OnClick].action!!.invoke())
+            assertEquals(2, backs)
             scene.save("start-series-screen")
         }
     }
@@ -129,7 +132,7 @@ class StartSeriesDesignTest {
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == subtitle } == true
             }
             val layouts = mutableListOf<TextLayoutResult>()
-            subtitleNode.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(subtitleNode.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             val layout = layouts.single()
             assertTrue(layout.getLineBottom(layout.lineCount - 1) <= subtitleNode.size.height + 1f)
             assertFalse(selected.config.contains(SemanticsActions.OnClick))
@@ -138,7 +141,7 @@ class StartSeriesDesignTest {
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == series.last().date } == true
             }
             assertTrue(next.positionInRoot.y > selected.positionInRoot.y)
-            next.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(next.config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(listOf(series.last()), opened)
         }
     }
@@ -153,7 +156,9 @@ class StartSeriesDesignTest {
     private fun ImageComposeScene.assertTextFits() {
         nodes(true).forEach { n ->
             val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.forEach { if (it.layoutInput.maxLines == Int.MAX_VALUE) assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}") }
         }
     }

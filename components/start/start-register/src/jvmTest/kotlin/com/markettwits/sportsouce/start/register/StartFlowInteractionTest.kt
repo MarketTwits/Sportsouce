@@ -107,7 +107,7 @@ class StartFlowInteractionTest {
                     it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == title } == true
                 }
                 val results = mutableListOf<TextLayoutResult>()
-                titleNode.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+                assertTrue(titleNode.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
                 return results.single()
             }
             assertFalse(titleLayout(startTitle).hasVisualOverflow)
@@ -227,7 +227,7 @@ class StartFlowInteractionTest {
             }
         }.use { scene ->
             scene.settle()
-            scene.scrollNode().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 650f)
+            assertTrue(scene.scrollNode().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 650f))
             scene.settle()
             val firstScroll = scene.scrollNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
             assertTrue(firstScroll > 400)
@@ -321,13 +321,13 @@ class StartFlowInteractionTest {
             assertEquals(2, options.size)
             assertEquals(1, options.count { it.config[SemanticsProperties.Selected] })
             assertTrue(options[1].config[SemanticsProperties.Selected])
-            options[0].config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(options[0].config[SemanticsActions.OnClick].action!!.invoke()); scene.settle()
             assertEquals(51, answers.single().answer.singleSelect)
             current = current.copy(field = current.field.copy(options = listOf(Option(8, 777, null, "XL"))))
             scene.settle(); scene.openSelector()
             val updated = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
             assertTrue(updated.config[SemanticsProperties.Text].any { it.text == "XL" })
-            updated.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(updated.config[SemanticsActions.OnClick].action!!.invoke()); scene.settle()
             assertEquals(777, answers.last().answer.singleSelect)
         }
     }
@@ -377,8 +377,8 @@ class StartFlowInteractionTest {
         }.use { scene ->
             scene.settle()
             fun enter(text: String) {
-                scene.nodes().single { it.config.contains(SemanticsActions.SetText) }
-                    .config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text)); scene.settle()
+                assertTrue(scene.nodes().single { it.config.contains(SemanticsActions.SetText) }
+                    .config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text))); scene.settle()
             }
             enter("999999999999999999999")
             assertEquals(12, current.answer.number); assertEquals(0, changes)
@@ -405,7 +405,7 @@ class StartFlowInteractionTest {
                 val toggles = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.StateDescription) == "Свёрнуто" }
                 assertEquals(2, toggles.size)
                 assertTrue(toggles.all { it.size.height >= 48 })
-                toggles.first().config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+                assertTrue(toggles.first().config[SemanticsActions.OnClick].action!!.invoke()); scene.settle()
                 assertEquals(0, selected)
                 val sold = scene.nodes().single {
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Мест нет" } == true }
@@ -422,7 +422,7 @@ class StartFlowInteractionTest {
                 assertEquals(1, selected)
                 scene.nodes().forEach { node ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { assertTrue(it(layouts)) }
                     layouts.filter { it.layoutInput.text.text.endsWith("₽") }.forEach {
                         assertEquals(1, it.lineCount, "The price must remain a single readable value")
                     }
@@ -434,15 +434,15 @@ class StartFlowInteractionTest {
     }
 
     private fun ImageComposeScene.openSelector() {
-        nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-            .config[SemanticsActions.OnClick].action!!.invoke(); settle()
+        assertTrue(nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+            .config[SemanticsActions.OnClick].action!!.invoke()); settle()
     }
     private fun ImageComposeScene.scrollNode() = nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
     private fun ImageComposeScene.assertNoClippedText() {
         for (node in nodes()) {
             if (node.config.contains(SemanticsProperties.EditableText)) continue
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { assertTrue(it(layouts)) }
             layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}, size=${it.size}") }
         }
     }

@@ -24,13 +24,17 @@ internal enum class RegistrationOwner(val label: String) {
 
 internal fun StartOrderMember.isCurrentUser(user: SharedUser?): Boolean {
     user ?: return false
-    participantUserId?.let { return it == user.id }
+    if (participantUserId != null && participantUserId != user.id) return false
     fun String.normalized() = trim().replace(Regex("\\s+"), " ").lowercase().replace('ё', 'е')
-    val userDate = user.birthday?.take(10)?.takeIf { parseDate(it) != null }
-    val memberDate = birthday?.take(10)
-    return user.name.isNotBlank() && user.surname.isNotBlank() &&
-        user.name.normalized() == name.normalized() && user.surname.normalized() == surname.normalized() &&
-        (userDate == null || memberDate.isNullOrBlank() || userDate == memberDate)
+    val userDate = user.birthday?.take(10)?.let(::parseDate)
+    val memberDate = birthday?.take(10)?.let(::parseDate)
+    val differentBirthdays = userDate != null && memberDate != null && userDate != memberDate
+    val sameName = user.name.normalized() == name.normalized() && user.surname.normalized() == surname.normalized()
+    // A linked registration can have a spelling correction. Suppress the badge only
+    // when both the name and a known birth date contradict the linked profile.
+    if (participantUserId != null) return !differentBirthdays || sameName
+    return user.name.isNotBlank() && user.surname.isNotBlank() && sameName &&
+        (userDate == null || birthday.isNullOrBlank() || userDate == memberDate)
 }
 
 internal fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()

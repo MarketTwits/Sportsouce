@@ -42,7 +42,8 @@ class StartRegistrationButtonTest {
                     assertTrue(scene.button().config.contains(SemanticsProperties.Disabled))
                     if (expectLoading) assertEquals("Загрузка данных старта", scene.button().config[SemanticsProperties.StateDescription])
                     else assertNull(scene.button().config.getOrNull(SemanticsProperties.StateDescription))
-                    scene.button().config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+                    assertTrue(scene.button().config[SemanticsActions.OnClick].action!!.invoke())
+                    scene.settle()
                     assertEquals(0, clicks)
                     assertEquals(bounds, scene.button().boundsInRoot)
                     assertFalse(scene.nodes().any { it.config.contains(SemanticsProperties.ProgressBarRangeInfo) }, "No spinner should be shown")
@@ -57,13 +58,15 @@ class StartRegistrationButtonTest {
                 assertEquals(bounds, scene.button().boundsInRoot)
                 val label = scene.nodes().single { it.config.contains(SemanticsActions.GetTextLayoutResult) }
                 val layouts = mutableListOf<TextLayoutResult>()
-                label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                 assertEquals(16.sp, layouts.single().layoutInput.style.fontSize)
                 assertFalse(layouts.single().hasVisualOverflow)
                 scene.save("start-registration-ready-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
-                scene.button().config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(1, clicks)
+                assertTrue(scene.button().config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, clicks)
                 loading = true; assertStableBounds()
-                scene.button().config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(1, clicks, "Refresh must also block registration")
+                assertTrue(scene.button().config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, clicks, "Refresh must also block registration")
             }
         }
     }

@@ -340,7 +340,9 @@ class StartDetailsDesignTest {
                     if (width <= 390) scene.save("start-participant-${section.name.lowercase()}-$width-${scale.toInt()}")
                     scene.nodes(unmerged = true).forEach { node ->
                         val layouts = mutableListOf<TextLayoutResult>()
-                        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                            assertTrue(readLayout(layouts))
+                        }
                         layouts.forEach { layout ->
                             val label = layout.layoutInput.text.text
                             if (StartParticipantSection.entries.any { it.tab == label }) {
@@ -759,21 +761,21 @@ class StartDetailsDesignTest {
                     return node
                 }
                 val vertical = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, text("Также рекомендуем").positionInRoot.y)
+                assertTrue(vertical.config[SemanticsActions.ScrollBy].action!!.invoke(0f, text("Также рекомендуем").positionInRoot.y))
                 scene.settle()
                 fun viewport() = scene.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
                 assertEquals(0f, viewport().boundsInRoot.left, .5f)
                 assertEquals(width.toFloat(), viewport().boundsInRoot.right, .5f)
                 assertEquals(16f, text("Также рекомендуем").positionInRoot.x, .5f)
                 assertEquals(16f, card(items.first().name).positionInRoot.x, .5f)
-                viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f)
+                assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
                 scene.settle()
                 assertEquals(6f, card(items.first().name).boundsInRoot.left, .5f, "The first card must remain visible inside the gutter")
-                viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
+                assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
                 scene.settle()
                 assertEquals(width - 16f, card(items.last().name).boundsInRoot.right, .5f)
                 assertEquals(16f, text("Также рекомендуем").positionInRoot.x, .5f, "The heading must not scroll with the cards")
-                card(items.last().name).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(card(items.last().name).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(items.last(), opened)
             }
         }
@@ -794,8 +796,10 @@ class StartDetailsDesignTest {
                 }
             }.use { scene ->
                 scene.settle()
-                scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 100000f)
+                assertTrue(
+                    scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 100000f)
+                )
                 scene.settle()
                 fun text(value: String) = scene.nodes(unmerged = true).first {
                     it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == value }
@@ -808,7 +812,7 @@ class StartDetailsDesignTest {
                     val node = text(label)
                     assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, .5f)
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     layouts.forEach { layout ->
                         assertTrue(layout.multiParagraph.height <= layout.size.height + 1f)
                         for (line in 0 until layout.lineCount) assertTrue(
@@ -868,16 +872,19 @@ class StartDetailsDesignTest {
                 assertEquals(374f, row.boundsInRoot.right, .5f)
                 scene.click(sponsors.first().name)
                 assertEquals(sponsors.first().link, urls.last())
-                row.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f); scene.settle()
+                assertTrue(row.config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
+                scene.settle()
                 val first = scene.targets().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == sponsors.first().name } }
                 assertEquals(22f, first.boundsInRoot.left, .5f)
-                row.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f); scene.settle()
+                assertTrue(row.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
+                scene.settle()
                 scene.click(sponsors.last().name); assertEquals(sponsors.last().link, urls.last())
                 scene.save("start-support-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.click("Поддержать проект")
                 assertEquals(listOf<StartSupportStore.Intent>(StartSupportStore.Intent.OnOpen), events, "Opening support must only check registrations")
                 val field = scene.nodes(unmerged = true).single { it.config.contains(SemanticsActions.SetText) }
-                field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("500")); scene.settle()
+                assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("500")))
+                scene.settle()
                 assertEquals(StartSupportStore.Intent.OnChangeValue("500"), events.last())
                 scene.save("start-support-sheet-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                 scene.click("Поддержать")
@@ -940,7 +947,8 @@ class StartDetailsDesignTest {
                 assertFalse(StartSupportStore.Intent.OnClickSupport in events)
                 scene.click("Всё равно поддержать проект")
                 assertEquals(1, fields().size)
-                fields().single().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("500")); scene.settle()
+                assertTrue(fields().single().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("500")))
+                scene.settle()
                 scene.click("Поддержать")
                 assertTrue(StartSupportStore.Intent.OnClickSupport in events)
                 assertTrue(scene.nodes().any { "Закрыть" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() },
@@ -997,16 +1005,20 @@ class StartDetailsDesignTest {
     private fun ImageComposeScene.click(label: String) {
         val candidates = targets().filter { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
         assertEquals(1, candidates.size, "Expected one action for $label")
-        candidates.single().config[SemanticsActions.OnClick].action!!.invoke(); settle()
+        assertTrue(candidates.single().config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
     }
     private fun ImageComposeScene.clickDescription(label: String) {
         val target = targets().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
-        target.config[SemanticsActions.OnClick].action!!.invoke(); settle()
+        assertTrue(target.config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
     }
     private fun ImageComposeScene.assertTextFits() {
         nodes(unmerged = true).forEach { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}, ${it.layoutInput.constraints}, ${it.size}") }
         }
     }

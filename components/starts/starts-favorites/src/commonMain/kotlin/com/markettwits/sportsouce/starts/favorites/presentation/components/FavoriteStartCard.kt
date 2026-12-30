@@ -28,6 +28,8 @@ import com.markettwits.sportsouce.starts.common.presentation.StartLocationRow
 import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsColor
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsIcon
+import com.markettwits.sportsouce.starts.common.presentation.startPosterFrame
+import com.markettwits.sportsouce.starts.common.presentation.startPosterWidth
 
 @Composable
 fun FavoriteStartCard(
@@ -109,19 +111,27 @@ private fun FavoriteLayout(
     OnBackgroundCard(modifier = modifier, onClick = onClick) {
         Column(Modifier.padding(SauceSpacing.medium), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
+                val width = startPosterWidth(maxWidth, 120.dp)
+                val frame = Modifier.startPosterFrame(width)
+                val textWidth = maxWidth - width - SauceSizes.touchTarget - SauceSpacing.small * 2
+                if (textWidth < 104.dp * LocalDensity.current.fontScale) {
                     Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                        title(true)
-                        Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                            poster(Modifier.size(56.dp, 64.dp))
-                            Box(Modifier.weight(1f).align(Alignment.CenterVertically)) { date(3) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { title(true) }
                             favorite()
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+                            poster(frame)
+                            Box(Modifier.weight(1f)) { date(3) }
                         }
                         status()
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
-                    poster(Modifier.size(80.dp, 108.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                    poster(frame)
+                    Column(
+                        Modifier.weight(1f).align(Alignment.CenterVertically),
+                        verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
+                    ) {
                         title(false)
                         date(2)
                         status()
@@ -165,7 +175,7 @@ private fun FavoriteSportAndDistance(start: StartsListItem) {
 private fun FavoriteMetadata(sport: @Composable (Modifier) -> Unit, distance: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val sportMaxWidth = maxWidth * 0.45f
-        if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
+        if (maxWidth < 224.dp * LocalDensity.current.fontScale) {
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
                 sport(Modifier)
                 distance(Modifier)

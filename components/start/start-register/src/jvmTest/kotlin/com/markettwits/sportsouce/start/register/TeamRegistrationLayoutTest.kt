@@ -83,13 +83,13 @@ class TeamRegistrationLayoutTest {
                 }
             }.use { scene ->
                 scene.settle()
-                scene.nodes().first { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Открыть выбор" }
-                    .config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.nodes().first { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Открыть выбор" }
+                    .config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 val options = scene.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
                 assertEquals(2, options.size)
                 val option = options.single { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text.contains("(команда)") } == true }
-                option.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(option.config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertEquals(team, chosen)
                 assertEquals(1775, statement.participantUserId)

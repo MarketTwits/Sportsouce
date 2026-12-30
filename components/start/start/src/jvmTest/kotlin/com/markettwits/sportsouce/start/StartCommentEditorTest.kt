@@ -41,7 +41,7 @@ class StartCommentEditorTest {
             }
             val inactive = frameColor()
             assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
-            scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
             assertTrue(sent.isEmpty())
 
             text = "Да!"
@@ -52,7 +52,7 @@ class StartCommentEditorTest {
             assertTrue(fadeIn.any { it != inactive && it != active })
             assertEquals(bounds, scene.sendButton().boundsInRoot)
             assertFalse(scene.sendButton().config.contains(SemanticsProperties.Disabled))
-            scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(listOf("Да!"), sent)
 
             text = "Да"
@@ -80,10 +80,10 @@ class StartCommentEditorTest {
             }.use { scene ->
                 scene.settle()
                 assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
-                scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
                 assertTrue(sent.isEmpty())
                 val draft = "Вопрос о старте\nВторая строка"
-                scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(draft))
+                assertTrue(scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(draft)))
                 scene.settle()
                 assertEquals(draft, text)
                 val fieldBounds = scene.editor().boundsInRoot
@@ -92,14 +92,15 @@ class StartCommentEditorTest {
                 assertEquals(fieldBounds, scene.editor().boundsInRoot)
                 assertEquals(sendBounds, scene.sendButton().boundsInRoot)
                 assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))
-                scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
                 assertTrue(sent.isEmpty())
                 loading = false; scene.settle()
                 assertEquals(draft, text)
-                scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(listOf(draft), sent)
                 assertEquals(draft, text, "Only successful submission in the store may clear the draft")
-                scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString((1..20).joinToString("\n") { "Строка $it" }))
+                val longText = AnnotatedString((1..20).joinToString("\n") { "Строка $it" })
+                assertTrue(scene.editor().config[SemanticsActions.SetText].action!!.invoke(longText))
                 scene.settle()
                 assertTrue(scene.editor().boundsInRoot.height <= 4 * 24 * scale + 40,
                     "Long drafts should scroll inside the editor after four lines")
@@ -118,7 +119,7 @@ class StartCommentEditorTest {
             }
         }.use { scene ->
             scene.settle()
-            scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp)); scene.settle()
@@ -144,7 +145,7 @@ class StartCommentEditorTest {
         }.use { scene ->
             scene.settle()
             val preview = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button && it.config.contains(SemanticsActions.OnClick) }
-            preview.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(preview.config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, opened)
             assertEquals(0, changed)
             assertTrue(preview.boundsInRoot.left >= 16f && preview.boundsInRoot.right <= 304f)
@@ -176,7 +177,8 @@ class StartCommentEditorTest {
                 if (focusEditor) assertTrue(keyboardShows > 0)
                 else {
                     assertEquals(0, keyboardShows)
-                    scene.editor().config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+                    assertTrue(scene.editor().config[SemanticsActions.OnClick].action!!.invoke())
+                    scene.settle()
                     assertTrue(scene.editor().config[SemanticsProperties.Focused], "The viewing mode must still allow composing by hand")
                 }
             }

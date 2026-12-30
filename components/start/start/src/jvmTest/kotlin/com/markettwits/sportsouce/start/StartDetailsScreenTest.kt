@@ -57,6 +57,7 @@ import com.markettwits.sportsouce.start.presentation.membres.models.StartMembers
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 import com.markettwits.sportsouce.start.presentation.start.component.StartFavoriteState
 import com.markettwits.sportsouce.start.presentation.start.screen.StartScreenContent
+import com.markettwits.sportsouce.starts.common.presentation.startStatusMessage
 import java.io.File
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -198,19 +199,10 @@ class StartDetailsScreenTest {
             assertTrue(notice.boundsInRoot.top >= button.bottom)
             assertEquals(button.center.x, notice.boundsInRoot.center.x, 1f)
             assertEquals(button, scene.action("Зарегистрироваться").boundsInRoot)
-            fun layoutOf(label: String): TextLayoutResult {
-                val node = scene.nodes(unmerged = true).first {
-                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
-                        it.config.contains(SemanticsActions.GetTextLayoutResult)
-                }
-                val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-                return layouts.single()
-            }
-            val layout = layoutOf(awaitingPayment)
+            val layout = scene.layoutOf(awaitingPayment)
             assertFalse(layout.hasVisualOverflow, "${layout.size}, ${layout.layoutInput.constraints}")
             assertEquals(TextAlign.Center, layout.layoutInput.style.textAlign)
-            assertTrue(layoutOf("Регистрация открыта").layoutInput.style.fontSize.value > layout.layoutInput.style.fontSize.value)
+            assertTrue(scene.layoutOf("Регистрация открыта").layoutInput.style.fontSize.value > layout.layoutInput.style.fontSize.value)
             scene.save("start-registration-notice")
 
             support.state.value = support.state.value.copy(registrationCheck = StartDonationCheck("none", null, null))
@@ -431,7 +423,7 @@ class StartDetailsScreenTest {
                 SauceTheme(darkTheme = dark, materialColors = palette.material.copy(primary = palette.surface)) { Details(start) }
             }.use { scene ->
                 scene.settle()
-                val bottom = scene.descriptionAction("Открыть афишу старта").boundsInRoot.bottom.toInt()
+                val bottom = scene.poster().boundsInRoot.bottom.toInt()
                 time += 100_000_000L
                 scene.render(time).use { image -> image.encodeToData()!!.use { data ->
                     val bitmap = ImageIO.read(ByteArrayInputStream(data.bytes))
@@ -472,7 +464,7 @@ class StartDetailsScreenTest {
                 }
             }
             val glass = buttonColors()
-            val coverBottom = scene.descriptionAction("Открыть афишу старта").boundsInRoot.bottom
+            val coverBottom = scene.poster().boundsInRoot.bottom
             scene.scrollBy(coverBottom)
             assertEquals(initialBounds, bounds())
             val opaque = buttonColors()
@@ -481,6 +473,63 @@ class StartDetailsScreenTest {
             scene.scrollBy(-coverBottom)
             assertEquals(initialBounds, bounds())
             buttonColors().forEachIndexed { index, color -> assertNotEquals(opaque[index], color, labels[index]) }
+        }
+    }
+
+    @Test
+    fun onlyALoadedPosterOpensTheViewerAndChangingTheUrlRemovesTheAction() {
+        val file = File.createTempFile("start-cover", ".png")
+        try {
+            ImageIO.write(java.awt.image.BufferedImage(48, 72, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", file)
+            for (width in listOf(414, 960)) {
+                var data by mutableStateOf(start)
+                val actions = mutableListOf<String>()
+                ImageComposeScene(width, 896) {
+                    SauceTheme { Details(data, onAction = { actions += it }) }
+                }.use { scene ->
+                    fun assertDecorative() {
+                        scene.settle()
+                        assertFalse(scene.poster().config.contains(SemanticsActions.OnClick))
+                        assertNull(scene.poster().config.getOrNull(SemanticsProperties.ContentDescription))
+                    }
+                    assertDecorative()
+                    data = start.copy(image = file.toURI().toString())
+                    scene.settle()
+                    for (attempt in 1..100) {
+                        if (scene.poster().config.contains(SemanticsActions.OnClick)) break
+                        Thread.sleep(10)
+                        scene.settle()
+                    }
+                    scene.clickDescription("Открыть афишу старта")
+                    assertEquals(listOf("image"), actions)
+                    data = start.copy(image = file.toURI().toString() + ".missing")
+                    assertDecorative()
+                    data = start.copy(image = "  ")
+                    assertDecorative()
+                }
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun longRegistrationStatusesWrapWithoutEllipsisAlongsideSportIcons() {
+        val sports = listOf(StartItem.KindOfSport(1, "Лыжи"), StartItem.KindOfSport(2, "Бег"))
+        for (width in listOf(320, 414)) for (code in listOf(2, 4)) {
+            val label = startStatusMessage(code)
+            val data = start.copy(startStatus = StartItem.StartStatus(code, label), kindOfSports = sports)
+            ImageComposeScene(width, 1200, density = Density(1f, 2f)) {
+                SauceTheme { Details(data) }
+            }.use { scene ->
+                scene.settle()
+                val layout = scene.layoutOf(label)
+                assertFalse(layout.hasVisualOverflow)
+                assertTrue(layout.lineCount > 1)
+                assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+                assertTrue(scene.text(label).boundsInRoot.bottom <= scene.text(start.startTime).boundsInRoot.top)
+                scene.save("start-status-$code-$width-200")
+            }
         }
     }
 
@@ -494,8 +543,7 @@ class StartDetailsScreenTest {
             scene.settle()
             scene.click("Зарегистрироваться"); scene.clickDescription("Назад")
             scene.clickDescription("Поделиться стартом"); scene.clickDescription("Добавить старт в избранное")
-            scene.clickDescription("Открыть афишу старта")
-            assertEquals(listOf("register", "back", "share", "favorite", "image"), actions)
+            assertEquals(listOf("register", "back", "share", "favorite"), actions)
             scene.scrollBy(350f)
             scene.click("Участники"); assertTrue(selected)
             scene.click("Результаты"); assertEquals("results", actions.last())
@@ -661,7 +709,8 @@ class StartDetailsScreenTest {
             assertTrue(scene.action("Зарегистрироваться").config.contains(SemanticsProperties.Disabled))
             val favorite = scene.descriptionAction("Добавить старт в избранное")
             assertTrue(favorite.config.contains(SemanticsProperties.Disabled))
-            favorite.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(favorite.config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
             assertTrue(actions.isEmpty())
             loading = false; favoriteLoading = false; error = IllegalStateException("test")
             scene.settle(); assertTrue(scene.action("Зарегистрироваться").config.contains(SemanticsProperties.Disabled))
@@ -992,17 +1041,38 @@ class StartDetailsScreenTest {
         return semanticsOwners.flatMap { walk(if (unmerged) it.unmergedRootSemanticsNode else it.rootSemanticsNode) }
     }
     private fun ImageComposeScene.text(label: String) = nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
+    private fun ImageComposeScene.poster() = nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "start_poster" }
+    private fun ImageComposeScene.layoutOf(label: String): TextLayoutResult {
+        val node = nodes(unmerged = true).first {
+            it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true &&
+                it.config.contains(SemanticsActions.GetTextLayoutResult)
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+        return layouts.single()
+    }
     private fun ImageComposeScene.action(label: String) = nodes().single { it.config.contains(SemanticsActions.OnClick) && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
     private fun ImageComposeScene.descriptionAction(label: String) = nodes().single { it.config.contains(SemanticsActions.OnClick) && it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
-    private fun ImageComposeScene.click(label: String) { action(label).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
-    private fun ImageComposeScene.clickDescription(label: String) { descriptionAction(label).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
+    private fun ImageComposeScene.click(label: String) {
+        assertTrue(action(label).config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
+    private fun ImageComposeScene.clickDescription(label: String) {
+        assertTrue(descriptionAction(label).config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
     private fun ImageComposeScene.scroll() = nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-    private fun ImageComposeScene.scrollBy(y: Float) { scroll().config[SemanticsActions.ScrollBy].action!!.invoke(0f, y); settle() }
+    private fun ImageComposeScene.scrollBy(y: Float) {
+        assertTrue(scroll().config[SemanticsActions.ScrollBy].action!!.invoke(0f, y))
+        settle()
+    }
     private fun ImageComposeScene.scrollToEnd() = scrollBy(100000f)
     private fun ImageComposeScene.assertTextFits() {
         nodes(true).forEach { n ->
             val results = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(results))
+            }
             results.forEach { if (it.layoutInput.maxLines == Int.MAX_VALUE) assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}") }
         }
     }

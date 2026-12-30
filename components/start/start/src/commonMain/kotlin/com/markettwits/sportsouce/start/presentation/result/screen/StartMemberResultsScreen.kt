@@ -86,8 +86,8 @@ fun StartMemberResultsScreen(component: StartMemberResultsComponent) {
     val poster = sharing
     when {
         poster != null -> ResultPosterSheet(poster) { sharing = null }
-        finding -> DefaultModalBottomSheet(title = "Найти себя", onDismissRequest = { finding = false }) {
-            FindResultContent(rows, mine.keys, state.personal.surname, ::find)
+        finding -> DefaultModalBottomSheet(dragHandle = {}, onDismissRequest = { finding = false }) {
+            FindResultContent(rows, mine.keys, state.personal.surname, onDismiss = { finding = false }, select = ::find)
         }
         member != null -> DefaultModalBottomSheet(title = "Результат участника", onDismissRequest = { currentMemberResult = null }) {
             val row = protocol[member.id]?.takeIf { it.result == member.result && it.bodyNumber == member.bodyNumber } ?: member

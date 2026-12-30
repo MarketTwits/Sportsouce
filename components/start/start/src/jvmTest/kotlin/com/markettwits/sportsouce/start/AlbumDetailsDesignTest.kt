@@ -50,8 +50,10 @@ class AlbumDetailsDesignTest {
                 val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
                 fun text(s: String) = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == s } }
                 fun button(n: SemanticsNode): SemanticsNode = if (n.config.contains(SemanticsActions.OnClick)) n else button(checkNotNull(n.parent))
-                button(text("Все фото")).config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(1, clears)
-                button(text(album.tags[0])).config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(album.tags[0], tag)
+                assertTrue(button(text("Все фото")).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, clears)
+                assertTrue(button(text(album.tags[0])).config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(album.tags[0], tag)
                 val photos = nodes.filter { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { d -> d.matches(Regex("Фото [0-9]+")) } }
                 val columns = if (width < 600) 3 else width / 160
                 assertTrue(photos.size >= columns)
@@ -63,7 +65,9 @@ class AlbumDetailsDesignTest {
                 assertEquals(width.toFloat(), photos[columns - 1].boundsInRoot.right)
                 nodes.forEach { n ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                        assertTrue(readLayout(layouts))
+                    }
                     layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                         assertFalse(it.didOverflowHeight, "Clipped text: ${it.layoutInput.text}")
                     }
@@ -107,12 +111,12 @@ class AlbumDetailsDesignTest {
                 var button = download
                 while (!button.config.contains(SemanticsActions.OnClick)) button = checkNotNull(button.parent)
                 assertTrue(button.boundsInRoot.width >= 48f)
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 val share = nodes.first { "Поделиться выбранными фото" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() ||
                     it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Поделиться" } }
                 button = share
                 while (!button.config.contains(SemanticsActions.OnClick)) button = checkNotNull(button.parent)
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 assertTrue(button.boundsInRoot.left >= download.boundsInRoot.right)
                 assertTrue(button.boundsInRoot.right <= width)
                 assertEquals(1, downloads); assertEquals(1, shares)

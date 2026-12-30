@@ -119,13 +119,13 @@ class StartListsDesignTest {
             val top = nextTop()
             val card = scene.targets().single()
             assertTrue(card.config[SemanticsActions.RequestFocus].action!!.invoke())
-            card.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
             repeat(5) { frameTime += 16_000_000L; scene.render(frameTime).close() }
             val moving = nextTop()
             scene.settle()
             assertTrue(top < moving && moving < nextTop(), "Expected an intermediate height: $top, $moving, ${nextTop()}")
             assertTrue(scene.targets().single().config[SemanticsProperties.Focused])
-            scene.targets().single().config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.targets().single().config[SemanticsActions.OnClick].action!!.invoke())
             scene.settle()
             assertEquals(top, nextTop(), 1f)
         }
@@ -145,6 +145,48 @@ class StartListsDesignTest {
             scene.settle()
             assertEquals(listOf("${single.surname} ${single.name}"), scene.texts())
             assertTrue(scene.targets().isEmpty())
+        }
+    }
+
+    @Test
+    fun resultSearchKeepsTheWholeEditorInAShortSheet() {
+        for (scale in listOf(1f, 1.4f, 2f)) {
+            ImageComposeScene(width = 640, height = 169, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = false) {
+                    FindResultContent(listOf(result), emptySet(), "", onDismiss = {}, select = {})
+                }
+            }.use { scene ->
+                fun editor() = scene.unmergedNodes().single { it.config.contains(SemanticsActions.SetText) }
+                scene.settle()
+                assertTrue(editor().config[SemanticsActions.RequestFocus].action!!.invoke())
+                repeat(2) { scene.settle() }
+                assertTrue(editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("750")))
+                scene.settle()
+                val field = editor()
+                assertEquals("750", field.config[SemanticsProperties.EditableText].text)
+                assertTrue(field.boundsInRoot.height >= 56f)
+                assertEquals(field.size.height.toFloat(), field.boundsInRoot.height, 1f)
+            }
+        }
+    }
+
+    @Test
+    fun resultPlacementFitsTheCaptionAsWellAsTheNumber() {
+        for (scale in listOf(1f, 1.4f, 2f)) {
+            var place by mutableStateOf(1)
+            ImageComposeScene(width = 375, height = 1300, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = false) {
+                    ResultCard(result = result.copy(place = place), onClickMemberResult = {})
+                }
+            }.use { scene ->
+                for (value in listOf(1, 123, 0)) {
+                    place = value
+                    scene.settle()
+                    scene.assertTextFits()
+                    scene.assertSingleLine("Место")
+                    scene.assertSingleLine(if (value == 0) "—" else value.toString())
+                }
+            }
         }
     }
 
@@ -183,7 +225,8 @@ class StartListsDesignTest {
             assertFalse(scene.texts().contains("0"))
             assertEquals(2, scene.targets().size)
             val editor = scene.nodes().single { it.config.contains(SemanticsActions.SetText) }
-            editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Иванов")); scene.settle()
+            assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Иванов")))
+            scene.settle()
             assertEquals("Иванов", query); assertEquals(1, changes)
             fun clickAction(label: String) {
                 val node = scene.targets().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
@@ -394,18 +437,22 @@ class StartListsDesignTest {
         for (node in unmergedNodes()) {
             if (node.config.contains(SemanticsProperties.EditableText)) continue
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}, size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, font=${it.layoutInput.style.fontSize}, lineHeight=${it.layoutInput.style.lineHeight}, constraints=${it.layoutInput.constraints}") }
         }
     }
     private fun ImageComposeScene.assertSingleLine(value: String) {
         val layouts = unmergedNodes().flatMap { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(results))
+            }
             results
         }.filter { it.layoutInput.text.text == value }
-        assertTrue(layouts.isNotEmpty(), "Time must expose its text layout")
-        layouts.forEach { assertEquals(1, it.lineCount, "Time must remain readable as one complete value") }
+        assertTrue(layouts.isNotEmpty(), "Missing text layout for $value")
+        layouts.forEach { assertEquals(1, it.lineCount, "Expected a single line for $value") }
     }
 
     private var frameTime = System.nanoTime()

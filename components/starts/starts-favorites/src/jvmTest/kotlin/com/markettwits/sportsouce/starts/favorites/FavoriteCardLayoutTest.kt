@@ -32,7 +32,7 @@ import com.markettwits.sportsouce.starts.favorites.presentation.store.StartsPopu
 class FavoriteCardLayoutTest {
     @Test
     fun placeholdersKeepTheGridAndDisappearOnFirstDataEvenWhileRefreshing() {
-        for ((width, font) in listOf(390 to 1f, 320 to 2f, 840 to 1f)) for (dark in listOf(false, true)) {
+        for ((width, font) in listOf(390 to 1f, 414 to 1.4f, 320 to 2f, 840 to 1f)) for (dark in listOf(false, true)) {
             var loaded by mutableStateOf(false)
             ImageComposeScene(width, 990, density = Density(1f, font)) {
                 SauceTheme(darkTheme = dark) {
@@ -62,6 +62,10 @@ class FavoriteCardLayoutTest {
                 assertEquals(1, loading())
                 assertFalse(scene.nodes().any { it.config.contains(SemanticsActions.OnClick) })
                 val before = cards().first()
+                if (width == 414) {
+                    assertTrue(scene.nodes().any { it.size.width == 120 && it.size.height == 157 },
+                        "A larger system font must preserve the portrait poster")
+                }
                 scene.save("favorites-loading-$width-$dark")
                 loaded = true
                 if (width == 390) {
@@ -253,7 +257,7 @@ class FavoriteCardLayoutTest {
     private fun ImageComposeScene.assertTextFits() {
         for (node in nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             for (layout in layouts) {
                 if (layout.layoutInput.overflow != TextOverflow.Ellipsis) {
                     assertTrue(layout.multiParagraph.height <= layout.size.height + 1f, "Text too tall: ${layout.layoutInput.text}")

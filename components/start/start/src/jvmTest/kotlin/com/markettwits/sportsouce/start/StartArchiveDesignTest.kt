@@ -60,9 +60,11 @@ class StartArchiveDesignTest {
                     assertNotEquals(background, bitmap.getRGB(x, y + 2), "The line continues into the full-list action")
                     assertEquals(background, bitmap.getRGB(x, afterFade), "The line fades before the bottom of the action")
                 } }
-                action.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(1, opens)
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, opens)
                 val card = scene.nodes().single { it.config.contains(SemanticsActions.OnClick) && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "25 октября 2024" } == true }
-                card.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(listOf(2024), selected)
+                assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(listOf(2024), selected)
                 if (scale == 1f) scene.save("archive-preview-${if (dark) "dark" else "light"}")
 
                 archive = items.drop(1)
@@ -89,9 +91,11 @@ class StartArchiveDesignTest {
                 scene.settle()
                 assertTrue(scene.texts().contains("Архив стартов")); assertTrue(scene.texts().contains("2022"))
                 val first = scene.card("25 октября 2022")
-                first.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(listOf(2022), opened)
+                assertTrue(first.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(listOf(2022), opened)
                 val scroll = scene.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
-                scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(4); scene.settle()
+                assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(4))
+                scene.settle()
                 assertTrue(scene.texts().contains("2026")); scene.assertTextFits()
                 val current = scene.card("25 октября 2026")
                 assertTrue(current.config[SemanticsProperties.Selected])
@@ -107,7 +111,8 @@ class StartArchiveDesignTest {
                             "Connector must reach both card edges through the year label: dark=$dark scale=$scale y=$y")
                     }
                 } }
-                current.config[SemanticsActions.OnClick].action!!.invoke(); assertEquals(1, backs)
+                assertTrue(current.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, backs)
                 assertEquals(listOf(2022), opened)
                 if (scale == 1f) scene.save("archive-timeline-${if (dark) "dark" else "light"}")
             }
@@ -128,7 +133,9 @@ class StartArchiveDesignTest {
         fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
         semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }.forEach { n ->
             val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.filter { it.layoutInput.maxLines == Int.MAX_VALUE }.forEach {
                 assertTrue(it.multiParagraph.height <= it.size.height + 1, "Clipped ${it.layoutInput.text}")
             }

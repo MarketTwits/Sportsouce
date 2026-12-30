@@ -43,12 +43,19 @@ class StartDateLayoutTest {
                 val menu = all.first {
                     "Подробнее о старте" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }.boundsInRoot
+                val status = bounds("Регистрация")
                 assertFalse(menu.overlaps(date))
+                assertFalse(menu.overlaps(status))
+                assertFalse(date.overlaps(status))
                 if (scale < 1.3f) {
+                    assertTrue(status.right <= title.left, "The compact status fits the poster at $scale")
                     assertEquals(14f, title.top, 1f)
                     // Each gap includes 8 dp between rows and 4 dp inside the date badge.
                     assertEquals(12f, date.top - title.bottom, 1f)
                     assertEquals(12f, bounds(item.place).top - date.bottom, 1f)
+                } else {
+                    assertTrue(status.top >= title.bottom)
+                    assertTrue(date.top >= title.bottom)
                 }
                 assertEquals(bounds(item.place).left, bounds(item.distance).left, 1f)
                 assertTrue(bounds(item.distance).top >= bounds(item.place).bottom)
@@ -79,10 +86,10 @@ class StartDateLayoutTest {
                     val dates = texts(range).sortedBy { it.positionInRoot.y }
                     assertEquals(3, dates.size, "All date surfaces must use the full range")
                     val details = mutableListOf<TextLayoutResult>()
-                    dates.first().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(details)
+                    assertTrue(dates.first().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(details))
                     assertTrue(details.single().size.height >= details.single().multiParagraph.height - 1)
                     val listDate = mutableListOf<TextLayoutResult>()
-                    dates[1].config[SemanticsActions.GetTextLayoutResult].action!!.invoke(listDate)
+                    assertTrue(dates[1].config[SemanticsActions.GetTextLayoutResult].action!!.invoke(listDate))
                     val layout = listDate.single()
                     assertFalse(layout.hasVisualOverflow, "Truncated $range at width=$width, fontScale=$scale")
                     val date = dates.last().parent!!

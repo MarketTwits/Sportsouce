@@ -130,7 +130,10 @@ class SupportSheetNavigationTest {
     private fun ImageComposeScene.action(label: String) = nodes().single { node ->
         node.config.contains(SemanticsActions.OnClick) && node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
     }
-    private fun ImageComposeScene.click(label: String) { action(label).config[SemanticsActions.OnClick].action!!.invoke(); settle() }
+    private fun ImageComposeScene.click(label: String) {
+        assertTrue(action(label).config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
+    }
     private fun ImageComposeScene.assertSheetVisible(action: String, dark: Boolean) {
         val bounds = action(action).boundsInRoot
         assertTrue(bounds.top > 0 && bounds.bottom <= 900 && bounds.height >= 48, "Sheet action must stay inside the viewport: $bounds")

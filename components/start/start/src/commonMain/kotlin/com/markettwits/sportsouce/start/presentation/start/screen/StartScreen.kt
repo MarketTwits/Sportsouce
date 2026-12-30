@@ -46,7 +46,7 @@ fun StartScreen(
         }
     }
     val navigationOverlap = bottomNavigationOverlap()
-    var fullImage by rememberSaveable(state.startItem?.id) {
+    var fullImage by rememberSaveable(state.startItem?.id, state.startItem?.image) {
         mutableStateOf(false)
     }
     val coverAnchor = remember(state.startItem?.id, state.startItem?.image) { PhotoTransitionAnchor() }
@@ -194,7 +194,7 @@ fun StartScreen(
                             startComponent.obtainEvent(StartScreenStore.Intent.OnClickFavorite)
                         }
                     )
-                    if (fullImage) {
+                    if (fullImage && data.image.isNotBlank()) {
                         FullImageScreen(image = data.image, transitionAnchor = coverAnchor) { fullImage = false }
                     }
                 }

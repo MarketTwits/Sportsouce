@@ -36,7 +36,7 @@ class StartRefundRulesDesignTest {
                 assertTrue(scene.nodes().any { "Загрузка правил возврата" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
                 loading = false; failed = true; scene.settle()
                 val retry = scene.nodes().first { it.config.contains(SemanticsActions.OnClick) }
-                retry.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(retry.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, retries)
                 assertFalse("70%" in scene.texts(), "A failed request cannot invent default rules")
                 failed = false; data = rules; scene.settle()
@@ -63,7 +63,9 @@ class StartRefundRulesDesignTest {
     private fun ImageComposeScene.assertTextFits(width: Int) {
         nodes().forEach { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.forEach { layout ->
                 assertFalse(layout.didOverflowHeight, "Text clipped vertically: ${layout.layoutInput.text}")
                 assertTrue(node.boundsInRoot.left >= 0 && node.boundsInRoot.right <= width, "Text outside pane")

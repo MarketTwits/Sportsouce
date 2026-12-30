@@ -284,7 +284,9 @@ class StartCommentsDesignTest {
                 scene.settle()
                 scene.nodes().forEach { node ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                        assertTrue(readLayout(layouts))
+                    }
                     layouts.filter { it.layoutInput.maxLines == Int.MAX_VALUE }.forEach { layout ->
                         // A cached paragraph may keep the available width after Text chooses its intrinsic width.
                         // Check the rendered lines rather than hasVisualOverflow's paragraph-width comparison.
@@ -360,7 +362,7 @@ class StartCommentsDesignTest {
                 if (width == 390 && scale == 1f && message == messages.last()) scene.save("start-comment-thread-${if (dark) "dark" else "light"}")
                 var action = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Ответы · 1" } == true }
                 while (!action.config.contains(SemanticsActions.OnClick)) action = action.parent!!
-                action.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertTrue("Ответ организатора" in scene.texts())
                 assertConnector("Скрыть ответы")
@@ -379,7 +381,7 @@ class StartCommentsDesignTest {
             assertEquals(1, actions.map { it.positionInRoot.y }.distinct().size, "Filters stay in one row")
             val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
             assertTrue(scroll.config[SemanticsProperties.HorizontalScrollAxisRange].maxValue() > 0f)
-            scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
             scene.settle()
             val last = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Отвеченные" } == true }
             assertTrue(last.boundsInRoot.width > 0f && last.boundsInRoot.right <= 320f, "The last filter is reachable by scrolling")
@@ -401,10 +403,10 @@ class StartCommentsDesignTest {
             assertEquals(0f, viewport().boundsInRoot.left, .5f)
             assertEquals(320f, viewport().boundsInRoot.right, .5f)
             assertEquals(16f, chips().first().boundsInRoot.left, .5f)
-            viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f)
+            assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10f, 0f))
             scene.settle()
             assertEquals(6f, chips().first().boundsInRoot.left, .5f, "Scrolling chips must pass through the screen inset")
-            viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f)
+            assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(10000f, 0f))
             scene.settle()
             assertEquals(304f, chips().last().boundsInRoot.right, .5f)
         }
@@ -472,7 +474,7 @@ class StartCommentsDesignTest {
             val cancel = scene.nodes().single {
                 it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Отменить ответ") == true
             }
-            cancel.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(cancel.config[SemanticsActions.OnClick].action!!.invoke())
             scene.settle()
             assertEquals(StartCommentsStore.Intent.OnClickCloseReply, refreshIntents.last())
         }
@@ -481,7 +483,7 @@ class StartCommentsDesignTest {
     private fun ImageComposeScene.clickText(label: String) {
         var node = nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
         while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
-        node.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
     }
 
     @Composable private fun Comment(isQuestion: Boolean = false, isAnswered: Boolean = false, isReply: Boolean = false,

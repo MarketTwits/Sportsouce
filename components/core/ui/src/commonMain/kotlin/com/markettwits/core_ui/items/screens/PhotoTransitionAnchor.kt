@@ -2,7 +2,9 @@ package com.markettwits.core_ui.items.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -27,7 +29,9 @@ class PhotoTransitionAnchor {
 
     internal var onPositioned: (() -> Unit)? = null
     private var source: ((Painter) -> PhotoTransitionSource?)? = null
-    private var painter: Painter? = null
+    private var painter by mutableStateOf<Painter?>(null)
+    /** Only a loaded image can be opened. A transition fallback is decorative. */
+    val hasImage: Boolean get() = painter != null
     private val drawingInViewer = mutableStateOf(false)
     private val setDrawingInViewer: (Boolean) -> Unit = { drawingInViewer.value = it }
 

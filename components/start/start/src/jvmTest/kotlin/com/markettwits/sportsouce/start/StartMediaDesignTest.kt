@@ -42,9 +42,13 @@ class StartMediaDesignTest {
                 val label = scene.nodes(unmerged = true).single { it.config.contains(SemanticsActions.GetTextLayoutResult) &&
                     it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == startStatusMessage(3) } == true }
                 val layouts = mutableListOf<TextLayoutResult>()
-                label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                 val layout = layouts.single()
-                assertEquals(1, layout.lineCount, "Details status must keep room for the sport badges")
+                if (scale == 1f) assertEquals(1, layout.lineCount)
+                assertFalse(layout.hasVisualOverflow)
+                assertEquals(startStatusMessage(3).length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+                val sport = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Бег") == true }
+                assertFalse(status.boundsInRoot.overlaps(sport.boundsInRoot))
                 repeat(layout.lineCount) { line ->
                     // Skia may report false for isLineEllipsized; compare the intrinsic text width instead.
                     if (layout.multiParagraph.intrinsics.maxIntrinsicWidth > layout.size.width) return@repeat
@@ -53,7 +57,6 @@ class StartMediaDesignTest {
                         "The dot and label must stay together as a centered group when the text fits")
                 }
                 if (scale == 1f) {
-                    val sport = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Бег") == true }
                     assertEquals(sport.boundsInRoot.center.y, status.boundsInRoot.center.y, 0.5f)
                     val lastSport = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Трейл") == true }
                     assertEquals(16f, status.boundsInRoot.left, 0.5f)
@@ -79,7 +82,8 @@ class StartMediaDesignTest {
             // The headless scene also retains the cover behind the modal; activate the modal owner.
             val choice = scene.nodes().last { it.config.contains(SemanticsActions.OnClick) &&
                 it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == second.name } }
-            choice.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(choice.config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
             assertEquals(listOf(first, second), opened)
             assertFalse(scene.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Закрыть") == true })
         }
@@ -131,13 +135,16 @@ class StartMediaDesignTest {
         }.use { scene ->
             scene.settle()
             repeat(4) {
-                scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(
+                    scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                )
                 scene.settle()
             }
             scene.assertTextFits()
             val last = scene.nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Фото 55 из 55") == true }
-            last.config[SemanticsActions.OnClick].action!!.invoke(); scene.settle()
+            assertTrue(last.config[SemanticsActions.OnClick].action!!.invoke())
+            scene.settle()
             assertEquals(54, selected)
         }
     }
@@ -150,8 +157,10 @@ class StartMediaDesignTest {
         }.use { scene ->
             scene.settle()
             repeat(3) {
-                scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(
+                    scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                )
                 scene.settle()
             }
             images = List(2) { "" }; scene.settle()
@@ -191,12 +200,15 @@ class StartMediaDesignTest {
     private fun ImageComposeScene.click(label: String) {
         val targets = nodes().filter { it.config.contains(SemanticsActions.OnClick) && it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
         assertEquals(1, targets.size, "Expected one action for $label")
-        targets.single().config[SemanticsActions.OnClick].action!!.invoke(); settle()
+        assertTrue(targets.single().config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
     }
     private fun ImageComposeScene.assertTextFits() {
         nodes(unmerged = true).forEach { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                 assertFalse(it.hasVisualOverflow, "Clipped ${it.layoutInput.text}, ${it.layoutInput.constraints}, ${it.size}; width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, lines=${it.lineCount}, paragraph=${it.multiParagraph.width}x${it.multiParagraph.height}")
             }

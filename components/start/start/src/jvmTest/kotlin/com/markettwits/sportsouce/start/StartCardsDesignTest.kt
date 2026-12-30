@@ -76,6 +76,30 @@ class StartCardsDesignTest {
             tertiary = p.textPrimary, primaryContainer = p.surfaceRaised, outline = p.textMuted), content = content)
     }
 
+    @Test
+    fun registrationBadgeKeepsTheWholeWordOnNarrowPosters() {
+        for (width in listOf(320, 360, 390, 414)) for (scale in listOf(1f, 1.15f, 1.2f, 1.3f)) {
+            ImageComposeScene(width = width, height = 600, density = Density(1f, scale)) {
+                AppPalette(dark = false) { StartCardV2(start = start, onItemClick = {}) }
+            }.use { scene ->
+                scene.settle()
+                val label = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == startStatusCompactMessage(3) } == true
+                }
+                val results = mutableListOf<TextLayoutResult>()
+                assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
+                val layout = results.single()
+                assertEquals(1, layout.lineCount, "width=$width scale=$scale")
+                assertFalse(layout.hasVisualOverflow || layout.isLineEllipsized(0))
+                if (scale == 1f) {
+                    val posterRight = StartCardPadding + startPosterWidth(width.dp - StartCardPadding * 2, 144.dp)
+                    if (width == 320) assertTrue(label.boundsInRoot.left >= posterRight.value)
+                    if (width == 390) assertTrue(label.boundsInRoot.right <= posterRight.value)
+                }
+            }
+        }
+    }
+
     @Test fun reviewCardShowsInfinityOnlyForUnlimitedSlots() {
         for ((isUnlimited, expected) in listOf(true to "∞", false to "0/0")) {
             val event = start.copy(slots = StartsListItem.Slots("0", "0", isUnlimited, isUnlimited))
@@ -118,7 +142,7 @@ class StartCardsDesignTest {
                             assertTrue(badge.boundsInRoot.left >= card.boundsInRoot.left)
                             assertTrue(badge.boundsInRoot.right <= card.boundsInRoot.right)
                             val layouts = mutableListOf<TextLayoutResult>()
-                            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                             val layout = layouts.single()
                             assertFalse(layout.isLineEllipsized(0), "Badge ellipsized: $label width=$width scale=$scale")
                             assertTrue(layout.getLineRight(0) <= layout.size.width + 1f, "Badge text clipped: $label")
@@ -129,7 +153,7 @@ class StartCardsDesignTest {
                         assertFalse(text("Фото").single().parent!!.boundsInRoot.overlaps(text("Результаты").single().parent!!.boundsInRoot))
                         if (width == 390) scene.save("review-start-badges-${if (dark) "dark" else "light"}-${(scale * 100).toInt()}")
                     }
-                    card.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
                     assertEquals(listOf(event), opened)
                 }
             }
@@ -144,7 +168,8 @@ class StartCardsDesignTest {
     private fun ImageComposeScene.assertUnboundedTextFits() {
         nodes().forEach { n ->
             val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val readLayout = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return@forEach
+            assertTrue(readLayout(layouts))
             layouts.filter { it.layoutInput.maxLines == Int.MAX_VALUE }.forEach {
                 assertFalse(it.hasVisualOverflow, "Clipped text: ${it.layoutInput.text}")
             }

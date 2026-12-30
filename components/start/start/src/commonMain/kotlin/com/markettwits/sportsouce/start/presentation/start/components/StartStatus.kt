@@ -18,10 +18,12 @@ import com.markettwits.core_ui.items.image.imageRequestCrossfade
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.core_ui.items.components.status.SauceStatusBadge
 import com.markettwits.core_ui.items.components.status.SauceStatusTone
+import com.markettwits.core_ui.items.components.status.sauceStatusBadgeWidth
 import com.markettwits.sportsouce.start.cloud.model.start.fields.Organizer
 import com.markettwits.sportsouce.start.domain.StartItem
 import com.markettwits.sportsouce.starts.common.domain.StartsListItem
-import com.markettwits.sportsouce.starts.common.presentation.StartStatusBadge
+import com.markettwits.sportsouce.starts.common.presentation.startStatusMessage
+import com.markettwits.sportsouce.starts.common.presentation.startStatusTone
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsIcon
 import com.markettwits.sportsouce.starts.common.presentation.startKindOfSportsColor
 
@@ -33,22 +35,44 @@ internal fun StartStatus(
     startStatus: StartItem.StartStatus,
     isLegacy: Boolean = false,
 ) {
-    Row(modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small),
-        horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-        val badge = Modifier.weight(1f).heightIn(min = 40.dp)
-        if (isLegacy) SauceStatusBadge(
-            modifier = badge,
-            label = "Архивный старт",
-            tone = SauceStatusTone.Neutral,
+    val organizer = (organizers.find { it.isMain } ?: organizers.firstOrNull())
+        ?.takeUnless { it.photo?.fullPath.isNullOrBlank() }
+    val iconCount = kindOfSports.size.coerceAtMost(2) + if (organizer != null) 1 else 0
+    val label = if (isLegacy) "Архивный старт" else startStatusMessage(startStatus.code)
+    val style = MaterialTheme.typography.labelLarge
+    val badge: @Composable (Modifier) -> Unit = { bounds ->
+        SauceStatusBadge(
+            modifier = bounds.heightIn(min = 40.dp),
+            label = label,
+            tone = if (isLegacy) SauceStatusTone.Neutral else startStatusTone(startStatus.code),
             centered = true,
-            labelStyle = MaterialTheme.typography.labelLarge,
-        ) else StartStatusBadge(
-            statusCode = startStatus.code,
-            modifier = badge,
-            centered = true,
-            singleLine = true,
-            labelStyle = MaterialTheme.typography.labelLarge,
+            labelStyle = style,
         )
+    }
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = SauceSpacing.large, vertical = SauceSpacing.small)) {
+        val available = maxWidth - (40.dp + SauceSpacing.small) * iconCount
+        // Measure the widest word with the same font, dot and insets as the badge.
+        val wordWidth = sauceStatusBadgeWidth(label.replace(' ', '\n'), labelStyle = style)
+        val fullWidth = sauceStatusBadgeWidth(label, labelStyle = style)
+        if (iconCount > 0 && (available < wordWidth || available * 2 < fullWidth)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                horizontalAlignment = Alignment.End) {
+                badge(Modifier.fillMaxWidth())
+                StartStatusIcons(kindOfSports, organizer)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small),
+                verticalAlignment = Alignment.CenterVertically) {
+                badge(Modifier.weight(1f))
+                if (iconCount > 0) StartStatusIcons(kindOfSports, organizer)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartStatusIcons(kindOfSports: List<StartItem.KindOfSport>, organizer: Organizer?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
         kindOfSports.take(2).forEach { sport ->
             val sportItem = StartsListItem.KindOfSport(sport.id, sport.name)
             val sportColor = startKindOfSportsColor(sportItem)
@@ -57,7 +81,6 @@ internal fun StartStatus(
                     Modifier.size(SauceSizes.icon), tint = sportColor)
             }
         }
-        val organizer = organizers.find { it.isMain } ?: organizers.firstOrNull()
         val path = organizer?.photo?.fullPath
         if (!path.isNullOrBlank()) Box(Modifier.size(40.dp).clip(CircleShape).background(SauceTheme.colors.surfaceSubtle), contentAlignment = Alignment.Center) {
             SauceSubcomposeAsyncImage(model = imageRequestCrossfade(path), contentDescription = "Логотип организатора ${organizer.name}",

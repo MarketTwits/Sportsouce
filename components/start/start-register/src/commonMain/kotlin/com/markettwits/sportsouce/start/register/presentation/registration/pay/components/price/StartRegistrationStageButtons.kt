@@ -59,6 +59,23 @@ fun StartRegistrationStagePage.Pay.ButtonContent(
 }
 
 @Composable
+internal fun PendingPaymentContent(loading: Boolean, retry: () -> Unit, finish: () -> Unit) {
+    Text(
+        "Регистрация создана. Не удалось открыть оплату. Оплатить участие можно позже в разделе «Слоты».",
+        modifier = Modifier.padding(horizontal = SauceSpacing.large),
+        style = MaterialTheme.typography.bodyLarge,
+        color = SauceTheme.colors.textPrimary,
+    )
+    RegistrationActions(
+        primaryTitle = "Открыть оплату повторно",
+        onPrimaryClick = retry,
+        secondaryTitle = "Оплатить позже",
+        onSecondaryClick = finish,
+        loading = loading,
+    )
+}
+
+@Composable
 private fun ReRegistrationInfoBanner(
     modifier: Modifier = Modifier,
 ) {

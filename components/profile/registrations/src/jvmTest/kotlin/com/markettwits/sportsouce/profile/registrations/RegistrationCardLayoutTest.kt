@@ -678,7 +678,7 @@ class RegistrationCardLayoutTest {
     private fun ImageComposeScene.assertTextFits() {
         for (node in nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             for (layout in layouts) {
                 if (layout.layoutInput.overflow != TextOverflow.Ellipsis) {
                     assertTrue(layout.multiParagraph.height <= layout.size.height + 1f, "Text too tall: ${layout.layoutInput.text}")

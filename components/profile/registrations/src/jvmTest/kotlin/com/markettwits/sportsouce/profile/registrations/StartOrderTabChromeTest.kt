@@ -144,7 +144,7 @@ class StartOrderTabChromeTest {
 
                 val verticalScroll = scene.nodes().filter { it.config.contains(SemanticsActions.ScrollBy) }
                     .maxBy { it.boundsInRoot.width * it.boundsInRoot.height }
-                verticalScroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f)
+                assertTrue(verticalScroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 220f))
                 scene.settle()
                 assertEquals(
                     tabs,

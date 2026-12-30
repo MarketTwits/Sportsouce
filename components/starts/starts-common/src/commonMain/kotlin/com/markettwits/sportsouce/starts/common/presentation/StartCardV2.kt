@@ -33,14 +33,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.buttons.SauceIconButton
 import com.markettwits.core_ui.items.components.focus.sauceFocusOutline
 import com.markettwits.core_ui.items.components.progress.SauceSkeleton
 import com.markettwits.core_ui.items.components.progress.SauceSkeletonLine
 import com.markettwits.core_ui.items.components.progress.sauceSkeletonLineHeight
+import com.markettwits.core_ui.items.components.status.sauceStatusBadgeWidth
 import com.markettwits.core_ui.items.icons.SauceIcons
 import com.markettwits.core_ui.items.image.SauceCoverImage
 import com.markettwits.core_ui.items.screens.PosterOrigin
@@ -125,6 +128,7 @@ fun StartCardV2(
             .posterGlow(tint)
             .focusRequester(cardFocus)
             .sauceFocusOutline(interactions, SauceShapes.field, SauceTheme.colors.action)
+            .testTag("start_card_${start.id}")
             .combinedClickable(
                 interactionSource = interactions,
                 indication = LocalIndication.current,
@@ -133,9 +137,10 @@ fun StartCardV2(
                 onLongClick = if (supportsPreview) ::onHold else null,
                 onClick = openStart,
             ),
-        poster = { large, menuOnPoster ->
+        statusLabel = startStatusCompactMessage(start.statusCode.id),
+        poster = { frame, statusByDate, menuOnPoster ->
             StartPoster(
-                origin, start.image, start.statusCode.id, large, menuFocus,
+                frame, origin, start.image, start.statusCode.id, statusByDate, menuFocus,
                 onMoreClick = onMoreClick.takeIf { menuOnPoster },
                 onColor = tint?.let { state -> { state.value = it } },
             )
@@ -155,10 +160,10 @@ fun StartCardV2(
         menu = {
             if (onMoreClick != null) StartCardMoreButton(onMoreClick, Modifier.focusRequester(menuFocus))
         },
-        metadata = { large, menuOnPoster ->
+        metadata = { statusByDate, menuOnPoster ->
             // Only a short title puts the date beside the menu's 48 dp touch target.
             val besideMenu = shortTitle && !menuOnPoster && onMoreClick != null
-            StartMetadata(start, showStatus = large,
+            StartMetadata(start, showStatus = statusByDate,
                 modifier = if (besideMenu) Modifier.padding(end = SauceSizes.touchTarget) else Modifier)
         },
         location = { StartLocationAndDistance(start) },
@@ -171,7 +176,8 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
     val hasMenu = LocalOpenStartCardDetails.current != null
     StartCardLayout(
         modifier = modifier.fillMaxWidth().padding(StartCardPadding),
-        poster = { large, _ -> SauceSkeleton(startPosterFrame(large), SauceShapes.card) },
+        statusLabel = startStatusCompactMessage(3),
+        poster = { frame, _, _ -> SauceSkeleton(frame, SauceShapes.card) },
         title = { _, menuOnPoster ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 Column(Modifier.weight(1f)) {
@@ -183,11 +189,11 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
                 }
             }
         },
-        metadata = { large, _ ->
+        metadata = { statusByDate, _ ->
             val line = sauceSkeletonLineHeight(type.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
-                if (large) SauceSkeleton(Modifier.width(SauceSizes.fieldMinHeight * 2).height((line + 10.dp).coerceAtLeast(SauceSpacing.section)))
+                if (statusByDate) SauceSkeleton(Modifier.width(SauceSizes.fieldMinHeight * 2).height((line + 10.dp).coerceAtLeast(SauceSpacing.section)))
                 SauceSkeleton(Modifier.width(SauceSizes.touchTarget * 3).height(line + SauceSpacing.small))
             }
         },
@@ -204,24 +210,34 @@ fun StartCardSkeleton(modifier: Modifier = Modifier) {
     )
 }
 
-private fun startPosterFrame(large: Boolean) = if (large) Modifier.size(88.dp) else Modifier.size(130.dp, 170.dp)
+// Posters keep their portrait proportions when Dynamic Type changes the text layout.
+fun startPosterWidth(contentWidth: Dp, maximum: Dp): Dp = minOf(contentWidth * (130f / 370f), maximum)
+
+fun Modifier.startPosterFrame(width: Dp): Modifier = size(width, width * (170f / 130f))
 
 @Composable
 private fun StartCardLayout(
     modifier: Modifier,
-    poster: @Composable (Boolean, Boolean) -> Unit,
+    statusLabel: String,
+    poster: @Composable (Modifier, Boolean, Boolean) -> Unit,
     title: @Composable (Boolean, Boolean) -> Unit,
     menu: @Composable () -> Unit = {},
     metadata: @Composable (Boolean, Boolean) -> Unit,
     location: @Composable () -> Unit,
 ) {
-    val large = LocalDensity.current.fontScale >= 1.3f
+    val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier) {
+        val posterWidth = startPosterWidth(maxWidth, 144.dp)
+        val frame = Modifier.startPosterFrame(posterWidth)
+        val large = fontScale >= 1.3f
+        // Use the rendered badge width. Dynamic Type does not scale its padding or dot.
+        val statusByDate = large || posterWidth < sauceStatusBadgeWidth(statusLabel) + SauceSpacing.extraSmall * 2
         val menuOnPoster = large || maxWidth < 340.dp
-        if (large) {
+        val textWidth = maxWidth - posterWidth - SauceSpacing.medium
+        if (large && textWidth < 148.dp * fontScale) {
             Column(verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    poster(true, true)
+                    poster(frame, true, true)
                     Box(Modifier.weight(1f).padding(start = SauceSpacing.medium)) { title(true, true) }
                 }
                 metadata(true, true)
@@ -229,7 +245,7 @@ private fun StartCardLayout(
             }
         } else {
             Row {
-                poster(false, menuOnPoster)
+                poster(frame, statusByDate, menuOnPoster)
                 Column(
                     Modifier.weight(1f).padding(start = SauceSpacing.medium),
                     verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
@@ -239,8 +255,8 @@ private fun StartCardLayout(
                             modifier = Modifier.fillMaxWidth().padding(top = SauceSpacing.extraSmall),
                             verticalArrangement = Arrangement.spacedBy(SauceSpacing.small),
                         ) {
-                            title(false, menuOnPoster)
-                            metadata(false, menuOnPoster)
+                            title(large, menuOnPoster)
+                            metadata(statusByDate, menuOnPoster)
                         }
                         if (!menuOnPoster) Box(Modifier.align(Alignment.TopEnd)) { menu() }
                     }
@@ -253,17 +269,18 @@ private fun StartCardLayout(
 
 @Composable
 private fun StartPoster(
+    frame: Modifier,
     origin: PosterOrigin?,
     image: String,
     statusCode: Int,
-    largeText: Boolean,
+    statusByDate: Boolean,
     menuFocus: FocusRequester,
     onMoreClick: (() -> Unit)?,
     onColor: ((Color) -> Unit)?,
 ) {
     val colors = SauceTheme.colors
     Box(
-        modifier = startPosterFrame(largeText)
+        modifier = frame
             .clip(SauceShapes.card)
             .border(1.dp, colors.border, SauceShapes.card),
     ) {
@@ -275,7 +292,7 @@ private fun StartPoster(
             preview = origin?.preview,
             onCoverColor = onColor,
         )
-        if (!largeText) {
+        if (!statusByDate) {
             CardStatus(
                 statusCode = statusCode,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(SauceSpacing.extraSmall),

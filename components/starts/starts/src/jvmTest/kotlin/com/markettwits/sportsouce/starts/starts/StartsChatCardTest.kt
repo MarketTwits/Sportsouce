@@ -42,7 +42,7 @@ class StartsChatCardTest {
                 texts.forEach { node ->
                     assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, .5f)
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     layouts.forEach { layout ->
                         assertTrue(layout.multiParagraph.height <= layout.size.height + 1f,
                             "Clipped invitation vertically at $width / $scale: ${layout.layoutInput.text}")

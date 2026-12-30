@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,7 +107,7 @@ internal fun StartScreenContent(
     donations: @Composable (Modifier) -> Unit,
     navigationOverlap: Dp = 0.dp,
     registrationCheck: StartDonationCheck? = null,
-    photoTransitionAnchor: PhotoTransitionAnchor? = null,
+    photoTransitionAnchor: PhotoTransitionAnchor = remember(data.id, data.image) { PhotoTransitionAnchor() },
     showingMessage: Boolean = false,
     onFloatingHeightChanged: (Int) -> Unit = {},
 ) {
@@ -146,11 +147,15 @@ internal fun StartScreenContent(
                         }
                     }
                     val effects = LocalSauceEffects.current
+                    val posterModifier = Modifier.testTag("start_poster").then(
+                        if (data.image.isNotBlank() && photoTransitionAnchor.hasImage) {
+                            Modifier.semantics { contentDescription = "Открыть афишу старта" }
+                                .clickable(role = Role.Button, onClick = onClickImage)
+                        } else Modifier
+                    )
                     Row(Modifier.fillMaxSize()) {
                         if (wide) {
-                            Box(Modifier.weight(0.4f).fillMaxHeight()
-                                .semantics { contentDescription = "Открыть афишу старта" }
-                                .clickable(role = Role.Button, onClick = onClickImage)) {
+                            Box(Modifier.weight(0.4f).fillMaxHeight().then(posterModifier)) {
                                 FullImageContent(
                                     modifier = Modifier.fillMaxSize(),
                                     backgroundColor = SauceTheme.colors.background,
@@ -171,8 +176,7 @@ internal fun StartScreenContent(
                                 } else {
                                     Box(Modifier.onSizeChanged { coverHeight = it.height }
                                         .then(if (effects == SauceEffects.Minimal) Modifier else Modifier.hazeSource(coverBackdrop))
-                                        .semantics { contentDescription = "Открыть афишу старта" }
-                                        .clickable(role = Role.Button, onClick = onClickImage)) {
+                                        .then(posterModifier)) {
                                         FullImageContent(
                                             backgroundColor = SauceTheme.colors.background,
                                             imageUrl = data.image,

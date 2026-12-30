@@ -21,6 +21,19 @@ class RegistrationManagementRulesTest {
     }
 
     @Test
+    fun linkedParticipantWithConflictingNameAndBirthdayIsNotShownAsTheProfile() {
+        val user = SharedUser(42, "", "Пётр", "Тестов", "", "", birthday = "1998-12-04T00:00:00Z")
+        val other = StartOrderMember("Анна", "Тестова", "", "", "", "", "", emptyList(),
+            participantUserId = 42, birthday = "2001-02-03T00:00:00Z")
+        assertFalse(other.isCurrentUser(user))
+        assertFalse(other.isCurrentUser(null))
+        assertTrue(other.copy(birthday = "1998-12-04").isCurrentUser(user))
+        assertTrue(other.copy(name = " петр ", surname = "ТЕСТОВ").isCurrentUser(user))
+        assertTrue(other.copy(birthday = null).isCurrentUser(user))
+        assertTrue(other.copy(birthday = "unknown").isCurrentUser(user))
+    }
+
+    @Test
     fun refundUsesFullDaysAndSelectsTheApplicableServerRule() {
         val rules = RegistrationRefundRules(
             startDate = "2026-12-20T05:00:00.000Z",

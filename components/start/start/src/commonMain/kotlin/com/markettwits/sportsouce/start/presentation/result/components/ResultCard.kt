@@ -18,6 +18,10 @@ import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.start.presentation.common.components.*
 import com.markettwits.sportsouce.start.presentation.result.model.MemberResult
 
+private const val PlaceLabel = "Место"
+
+private fun placeText(place: Int) = if (place > 0) place.toString() else "—"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, highlight: String? = null, onClickMemberResult: (MemberResult) -> Unit) {
@@ -26,8 +30,10 @@ internal fun ResultCard(modifier: Modifier = Modifier, result: MemberResult, hig
         BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
             val density = LocalDensity.current
             val numberStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
-            val measuredPlace = rememberTextMeasurer().measure(result.place.toString(), style = numberStyle)
-            val placeWidth = maxOf(48.dp, with(density) { measuredPlace.size.width.toDp() } + 16.dp)
+            val measurer = rememberTextMeasurer()
+            val numberWidth = measurer.measure(placeText(result.place), style = numberStyle).size.width
+            val labelWidth = measurer.measure(PlaceLabel, style = MaterialTheme.typography.bodySmall).size.width
+            val placeWidth = with(density) { maxOf(48.dp, numberWidth.toDp() + 16.dp, (labelWidth + 1).toDp()) }
             val inlinePlacement = maxWidth >= placeWidth + 180.dp * density.fontScale
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (highlight != null) Text(highlight, style = MaterialTheme.typography.labelLarge, color = SauceTheme.colors.action)
@@ -95,10 +101,10 @@ private fun ResultPlacement(place: Int, modifier: Modifier = Modifier) {
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(Modifier.fillMaxWidth(), shape = SauceShapes.field, color = container, contentColor = content) {
-            Text(if (place > 0) place.toString() else "—", Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+            Text(placeText(place), Modifier.padding(vertical = 8.dp).fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.Center)
         }
-        Text("Место", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+        Text(PlaceLabel, Modifier.fillMaxWidth(), maxLines = 1, style = MaterialTheme.typography.bodySmall,
             color = palette.textMuted, textAlign = TextAlign.Center)
     }
 }

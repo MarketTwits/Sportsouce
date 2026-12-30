@@ -156,7 +156,7 @@ class AlbumCoverDesignTest {
                 assertEquals(0f, albumCoverScrollOffset(grid, extent))
                 assertEquals(expandedTags.top, clickParent(text("Все фото")).boundsInRoot.top, .5f)
                 val backIcon = scene.nodes().first { "Назад" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-                clickParent(backIcon).config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(clickParent(backIcon).config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, back)
             }
         }
@@ -236,7 +236,7 @@ class AlbumCoverDesignTest {
             val share = button(icon("Поделиться альбомом"))
             assertTrue(share.boundsInRoot.width >= 48f)
             assertTrue(share.boundsInRoot.right <= 390f)
-            share.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(share.config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(1, shares)
         }
     }

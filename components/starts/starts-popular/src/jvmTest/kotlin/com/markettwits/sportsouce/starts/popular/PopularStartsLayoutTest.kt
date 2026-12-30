@@ -74,11 +74,11 @@ class PopularStartsLayoutTest {
                 assertTrue(card.config[SemanticsActions.OnLongClick].action!!.invoke())
                 assertEquals(listOf(starts.first()), previews)
                 assertTrue(events.isEmpty())
-                card.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(card.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(StartsPopularStore.Intent.OnClickStart(starts.first()), events.last())
                 var backAction = back
                 while (!backAction.config.contains(SemanticsActions.OnClick)) backAction = backAction.parent!!
-                backAction.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(backAction.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(StartsPopularStore.Intent.OnClickBack, events.last())
             }
         }

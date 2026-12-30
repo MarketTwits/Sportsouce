@@ -111,8 +111,10 @@ class StartCardDetailsTest {
 
                 if (fontScale > 1f) {
                     val closePosition = scene.text("Закрыть").boundsInRoot
-                    scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10_000f)
+                    assertTrue(
+                        scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                            .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10_000f)
+                    )
                     scene.settle()
                     assertTrue(scene.text("Трейловый забег по лесным тропам.").boundsInRoot.height > 0)
                     assertEquals(closePosition, scene.text("Закрыть").boundsInRoot)
@@ -213,8 +215,8 @@ class StartCardDetailsTest {
             val favorite = scene.text("В избранное").clickableAncestor()
             val originalBounds = favorite.boundsInRoot
             val click = favorite.config[SemanticsActions.OnClick].action!!
-            click()
-            click()
+            assertTrue(click())
+            assertTrue(click())
             scene.settle()
             assertEquals(1, favorites.writes)
             assertTrue(favorites.favorites.value.isEmpty())
@@ -259,8 +261,8 @@ class StartCardDetailsTest {
                 assertEquals(if (enabled) listOf(HapticFeedbackType.LongPress) else emptyList(), feedback)
                 assertTrue(opened.isEmpty())
                 val open = scene.text("Открыть старт").clickableAncestor().config[SemanticsActions.OnClick].action!!
-                open()
-                open()
+                assertTrue(open())
+                assertTrue(open())
                 scene.settle()
                 assertEquals(listOf(start), opened)
                 assertFalse(scene.hasText("Открыть старт"))
@@ -298,7 +300,7 @@ class StartCardDetailsTest {
             val item = start.copy(slug = slug, slots = StartsListItem.Slots("", "", true, true))
             scene(Favorites(), width = 900, item = item, onShare = shared::add, onOpen = { fail() }).use { scene ->
                 scene.settle()
-                scene.moreButton().config[SemanticsActions.RequestFocus].action!!.invoke()
+                assertTrue(scene.moreButton().config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()
                 scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
                 scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
@@ -307,7 +309,7 @@ class StartCardDetailsTest {
                 scene.clickText("Поделиться")
                 assertTrue(shared.single().endsWith("/starts/" + slug.ifBlank { item.id.toString() }))
                 assertTrue(shared.single().startsWith("https://"))
-                scene.text("Открыть старт").clickableAncestor().config[SemanticsActions.RequestFocus].action!!.invoke()
+                assertTrue(scene.text("Открыть старт").clickableAncestor().config[SemanticsActions.RequestFocus].action!!.invoke())
                 scene.settle()
                 scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
                 scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
@@ -423,7 +425,7 @@ class StartCardDetailsTest {
         generateSequence(this) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }
 
     private fun ImageComposeScene.clickText(value: String) {
-        text(value).clickableAncestor().config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(text(value).clickableAncestor().config[SemanticsActions.OnClick].action!!.invoke())
         settle()
     }
 

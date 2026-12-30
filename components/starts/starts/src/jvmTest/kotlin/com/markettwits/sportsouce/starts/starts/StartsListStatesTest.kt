@@ -58,7 +58,7 @@ class StartsListStatesTest {
 
     @Test
     fun initialLoadingUsesTheResponsivePosterAndKeepsLoadedRowsDuringPagination() {
-        for ((width, font) in listOf(390 to 1f, 320 to 2f, 840 to 1f)) for (dark in listOf(false, true)) {
+        for ((width, font) in listOf(390 to 1f, 414 to 1f, 414 to 1.4f, 320 to 2f, 840 to 1f)) for (dark in listOf(false, true)) {
             var state by mutableStateOf(StartsTabUiState(isLoading = true, items = emptyList()))
             ImageComposeScene(width, 844, density = Density(1f, font)) {
                 SauceTheme(darkTheme = dark) {
@@ -71,10 +71,13 @@ class StartsListStatesTest {
                 time += 120_000_000L
                 scene.settle()
                 assertNotNull(scene.description("Загрузка стартов"))
-                val posters = scene.nodes().filter {
-                    if (font > 1f) it.size.width == 88 && it.size.height == 88
-                    else it.size.width == 130 && it.size.height == 170
+                val (posterWidth, posterHeight) = when (width) {
+                    320 -> 105 to 138
+                    390 -> 130 to 170
+                    414 -> 138 to 181
+                    else -> 141 to 184
                 }
+                val posters = scene.nodes().filter { it.size.width == posterWidth && it.size.height == posterHeight }
                 assertEquals(if (width == 840) 2 else 1, posters.map { it.positionInRoot.x }.distinct().size)
                 assertTrue(scene.nodes().none { it.config.contains(SemanticsActions.OnClick) })
                 state = StartsTabUiState(items = listOf(sampleStart()), isAppending = true)

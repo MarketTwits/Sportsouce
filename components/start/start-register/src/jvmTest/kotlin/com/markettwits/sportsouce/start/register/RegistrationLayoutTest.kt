@@ -66,6 +66,29 @@ class RegistrationLayoutTest {
     }
 
     @Test
+    fun pendingPaymentOnlyOffersRetryAndFinishAtLargeFontSizes() {
+        for (dark in listOf(false, true)) for (scale in listOf(1f, 1.8f)) {
+            var retries = 0
+            var finished = 0
+            ImageComposeScene(320, 900, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = dark) {
+                    Column { PendingPaymentContent(false, { retries++ }, { finished++ }) }
+                }
+            }.use { scene ->
+                scene.settle()
+                val buttons = scene.targets().sortedBy { it.boundsInRoot.top }
+                assertEquals(2, buttons.size)
+                scene.assertNoClippedText()
+                scene.click(buttons[0].boundsInRoot.center)
+                assertEquals(1, retries)
+                assertEquals(0, finished)
+                scene.click(buttons[1].boundsInRoot.center)
+                assertEquals(1, finished)
+            }
+        }
+    }
+
+    @Test
     fun paymentCallbacksAndLoadingLockArePreserved() {
         var loading by mutableStateOf(false)
         var paid = 0; var saved = 0; var backed = 0
@@ -143,7 +166,7 @@ class RegistrationLayoutTest {
         for (node in nodes()) {
             if (node.config.contains(SemanticsProperties.EditableText)) continue
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { assertTrue(it(layouts)) }
             layouts.forEach { assertFalse(it.hasVisualOverflow, "Clipped: ${it.layoutInput.text}, size=${it.size}, width=${it.didOverflowWidth}, height=${it.didOverflowHeight}, constraints=${it.layoutInput.constraints}") }
         }
     }

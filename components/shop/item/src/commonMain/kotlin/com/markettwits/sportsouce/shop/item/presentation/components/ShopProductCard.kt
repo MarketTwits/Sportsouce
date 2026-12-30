@@ -3,8 +3,19 @@ package com.markettwits.sportsouce.shop.item.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.components.commerce.SauceProductCard
+import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
+
+// Only the space for the price and label needs to scale with the font.
+fun shopProductColumns(width: Dp, fontScale: Float, maxColumns: Int): Int {
+    val gap = SauceSpacing.medium
+    val available = width - SauceSpacing.large * 2
+    val minimum = maxOf(152.dp, 92.dp * fontScale + SauceSpacing.small * 2)
+    return ((available + gap) / (minimum + gap)).toInt().coerceIn(1, maxColumns)
+}
 
 @Composable
 fun ShopProductCard(modifier: Modifier = Modifier, shopItem: ShopItem, onItemClick: (ShopItem) -> Unit) {

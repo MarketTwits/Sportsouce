@@ -6,7 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
@@ -39,17 +41,29 @@ internal fun ShopCartItem(modifier: Modifier = Modifier, shopCartItemCart: ShopI
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth < 260.dp * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val imageWidth = 72.dp
+                val gap = 12.dp
+                val titleWidth = maxWidth - imageWidth - SauceSizes.touchTarget - gap * 2
+                val titleStyle = MaterialTheme.typography.bodyMedium
+                val title = item.visual.displayName
+                val measurer = rememberTextMeasurer()
+                val inline = titleWidth > 0.dp && !measurer.measure(
+                    text = title,
+                    style = titleStyle,
+                    maxLines = 3,
+                    constraints = Constraints(maxWidth = with(LocalDensity.current) { titleWidth.roundToPx() }),
+                ).hasVisualOverflow
+                if (!inline) Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                     Row(Modifier.fillMaxWidth()) {
-                        SauceProductImage(item.visual.imageUrl.firstOrNull(), Modifier.size(72.dp, 96.dp).clip(SauceShapes.field))
+                        SauceProductImage(item.visual.imageUrl.firstOrNull(), Modifier.size(imageWidth, 96.dp).clip(SauceShapes.field))
                         Spacer(Modifier.weight(1f))
                         menu()
                     }
-                    Text(item.visual.displayName, style = MaterialTheme.typography.bodyMedium,
+                    Text(title, style = titleStyle,
                         color = SauceTheme.colors.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SauceProductImage(item.visual.imageUrl.firstOrNull(), Modifier.size(72.dp, 96.dp).clip(SauceShapes.field))
-                    Text(item.visual.displayName, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                } else Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    SauceProductImage(item.visual.imageUrl.firstOrNull(), Modifier.size(imageWidth, 96.dp).clip(SauceShapes.field))
+                    Text(title, Modifier.weight(1f), style = titleStyle,
                         color = SauceTheme.colors.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     menu()
                 }

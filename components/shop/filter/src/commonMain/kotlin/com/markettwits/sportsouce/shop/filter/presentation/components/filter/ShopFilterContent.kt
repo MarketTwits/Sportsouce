@@ -1,17 +1,20 @@
 package com.markettwits.sportsouce.shop.filter.presentation.components.filter
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.dp
 import com.markettwits.core.errors.api.composable.SauceErrorScreen
 import com.markettwits.core_ui.items.components.filter.SauceFilterSidePanel
 import com.markettwits.core_ui.items.components.navigation.SauceActionFooter
@@ -45,7 +48,7 @@ internal fun ShopFilterContent(
     onClickApplyFilter: () -> Unit,
 ) {
     val haptics = rememberSauceHaptics()
-    val body: @Composable (Modifier) -> Unit = { contentModifier ->
+    val body: @Composable (Modifier, Boolean) -> Unit = { contentModifier, scrollActions ->
         val error = state.error
         when {
             state.isLoading && error == null && state.categories.isEmpty() && state.options.isEmpty() -> SauceSkeletonGroup(
@@ -77,7 +80,7 @@ internal fun ShopFilterContent(
             else -> Column(
                 modifier = contentModifier
                     .fillMaxSize()
-                    .sauceVerticalScroll(rememberScrollState())
+                    .sauceVerticalScroll(rememberScrollState(), scrollUnderTopBar = false)
                     .padding(SauceSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(SauceSpacing.large),
             ) {
@@ -102,32 +105,40 @@ internal fun ShopFilterContent(
                         onOptionClick(it)
                     },
                 )
+                if (scrollActions && !state.isLoading) {
+                    ShopFilterApplyButton(onClickReset = onClickReset, onClickApply = onClickApplyFilter)
+                }
             }
         }
     }
 
-    val actions: @Composable () -> Unit = {
-        if (!state.isLoading && state.error == null) {
-            SauceActionFooter {
-                HorizontalDivider(color = SauceTheme.colors.border)
-                ShopFilterApplyButton(onClickReset = onClickReset, onClickApply = onClickApplyFilter)
+    val form: @Composable (Modifier) -> Unit = { viewport ->
+        BoxWithConstraints(viewport.fillMaxSize().imePadding()) {
+            // The footer can contain two rows. Pin it only if a labelled price editor still fits.
+            val scrollActions = maxHeight < 280.dp
+            Column(Modifier.fillMaxSize()) {
+                body(Modifier.weight(1f).clipToBounds(), scrollActions)
+                if (!scrollActions && !state.isLoading && state.error == null) {
+                    SauceActionFooter {
+                        HorizontalDivider(color = SauceTheme.colors.border)
+                        ShopFilterApplyButton(onClickReset = onClickReset, onClickApply = onClickApplyFilter)
+                    }
+                }
             }
         }
     }
 
     if (sidePanel) {
         SauceFilterSidePanel(onDismissRequest = onClickGoBack, modifier = modifier) {
-            body(Modifier.weight(1f).clipToBounds())
-            actions()
+            form(Modifier.weight(1f))
         }
     } else {
         Scaffold(
             modifier = modifier.sauceKeyboardShortcuts(onEscape = onClickGoBack.takeIf { keyboardActive }),
             containerColor = SauceTheme.colors.surface,
             topBar = { ShopFilterTopBar(onClickBack = onClickGoBack) },
-            bottomBar = actions,
         ) { paddingValues ->
-            body(Modifier.padding(paddingValues).consumeWindowInsets(paddingValues))
+            form(Modifier.padding(paddingValues).consumeWindowInsets(paddingValues))
         }
     }
 }

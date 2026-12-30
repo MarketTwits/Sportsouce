@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
@@ -25,6 +24,7 @@ import com.markettwits.core_ui.items.screens.PullToRefreshScreen
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.sportsouce.shop.domain.model.ShopItem
+import com.markettwits.sportsouce.shop.item.presentation.components.shopProductColumns
 import com.markettwits.core_ui.items.components.navigation.SauceLazyVerticalGrid
 
 @Composable
@@ -81,8 +81,7 @@ internal fun ShopItemsGrid(
 ) {
     val backgroundColor = SauceTheme.colors.background
     BoxWithConstraints(modifier) {
-        val minimumWidth = 160.dp * LocalDensity.current.fontScale.coerceAtMost(1.5f)
-        val columns = ((maxWidth - SauceSpacing.large * 2) / minimumWidth).toInt().coerceIn(1, 5)
+        val columns = shopProductColumns(maxWidth, LocalDensity.current.fontScale, maxColumns = 5)
         SauceLazyVerticalGrid(
             modifier = Modifier.fillMaxSize().background(backgroundColor),
             columns = GridCells.Fixed(columns),

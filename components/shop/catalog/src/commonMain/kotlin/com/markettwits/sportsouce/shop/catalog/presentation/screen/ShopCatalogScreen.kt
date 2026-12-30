@@ -77,6 +77,7 @@ fun ShopCatalogScreen(
     val toggleFilter = { catalogComponent.obtainEvent(ShopCatalogStore.Intent.OnClickFilter) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val wide = maxWidth >= SauceSizes.wideFilterBreakpoint
+        val compactFilter = !wide && state.isShowFilter && maxHeight < 480.dp
         val catalogue: @Composable BoxScope.() -> Unit = {
             var cartHeight by remember { mutableIntStateOf(0) }
             val clearance = if (dockCleared && cartHeight > 0) {
@@ -117,7 +118,7 @@ fun ShopCatalogScreen(
             modifier = Modifier.sauceKeyboardShortcuts(onSearch = openSearch.takeUnless { state.isShowFilter }),
             containerColor = colors.background,
             topBar = {
-                ShopSearchBar(
+                if (!compactFilter) ShopSearchBar(
                     query = state.queryState,
                     isShowFilter = true,
                     onClickSearchPanel = openSearch,

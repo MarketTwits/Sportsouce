@@ -13,6 +13,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
@@ -72,7 +75,9 @@ internal fun ShopItemProductScreen(
 
     AdaptivePane {
         val safeTopPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+        val background = SauceTheme.colors.background
         val galleryTopPadding = safeTopPadding + SauceSpacing.small
+        val actionCenter = sauceFloatingActionCenterY()
         val listState = rememberLazyListState()
         val galleryBackdrop = rememberHazeState()
         val galleryHeightPx = with(LocalDensity.current) { (ShopItemPhotoHeight + galleryTopPadding).roundToPx() }
@@ -94,7 +99,7 @@ internal fun ShopItemProductScreen(
         PullToRefreshScreen(
             isRefreshing = isLoading,
             onRefresh = onRefresh,
-            indicatorCenterY = sauceFloatingActionCenterY(),
+            indicatorCenterY = actionCenter,
             floatingGlass = { glass },
         ) {
             Scaffold(
@@ -103,21 +108,20 @@ internal fun ShopItemProductScreen(
                     if (!isLarge)
                         cartContent(Modifier.fillMaxWidth())
                 },
-                containerColor = SauceTheme.colors.background
+                containerColor = background
             ) { paddingValues ->
                 val productId = item.id
                 val similarItems = remember(similarProducts, productId) {
                     similarProducts.map { page -> page.filter { it.id != productId } }
                 }.collectAsLazyPagingItems()
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val minWidth = 160.dp * LocalDensity.current.fontScale.coerceAtMost(1.5f)
-                    val columns = ((maxWidth - SauceSpacing.large * 2) / minWidth).toInt().coerceIn(1, 4)
+                    val columns = shopProductColumns(maxWidth, LocalDensity.current.fontScale, maxColumns = 4)
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(bottom = paddingValues.calculateBottomPadding()),
                         state = listState,
-                        contentPadding = PaddingValues(top = if (isLarge) safeTopPadding else 0.dp),
+                        contentPadding = PaddingValues(top = if (isLarge) actionCenter * 2 - safeTopPadding else 0.dp),
                     ) {
                         item {
                             if (isLarge) {
@@ -152,7 +156,13 @@ internal fun ShopItemProductScreen(
                     }
                 }
                 ShopItemActionRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().drawBehind {
+                        // Only the photo may extend behind the system bar and floating controls.
+                        val top = galleryBottom().toFloat().coerceIn(0f, size.height)
+                        if (top < size.height) {
+                            drawRect(background, Offset(0f, top), Size(size.width, size.height - top))
+                        }
+                    },
                     glass = glass,
                     onClickGoBack = onClickGoBack,
                     onClickShare = onClickShare.takeIf { item.fullPathUrl.isNotBlank() }

@@ -11,6 +11,7 @@ import androidx.compose.ui.use
 import com.markettwits.core_ui.items.theme.*
 import com.markettwits.sportsouce.shop.cart.domain.ShopCartRepository
 import com.markettwits.sportsouce.shop.cart.domain.ShopItemCart
+import com.markettwits.sportsouce.shop.cart.presentation.cart.components.ShopCartItem
 import com.markettwits.sportsouce.shop.cart.presentation.page.component.ShopCartPageComponent
 import com.markettwits.sportsouce.shop.cart.presentation.page.components.ShopCartItemWidget
 import com.markettwits.sportsouce.shop.cart.presentation.page.store.ShopCartPageStoreBase
@@ -23,6 +24,42 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ShopCartPageTest {
+    @Test
+    fun cartUsesSpaceNextToMissingPhotoUnlessTheNameNeedsMoreThanThreeLines() {
+        val short = "Перчатки MOAX Focus"
+        val long = "Спортивные лыжные перчатки для тренировок на открытом воздухе зимой и весной"
+        for (name in listOf(short, long)) {
+            val item = ShopItem(
+                id = "s", code = "s", quantity = 5,
+                price = ShopItem.Price("100", null, null),
+                visual = ShopItem.Visual(emptyList(), "", name), options = emptyList(),
+            )
+            ImageComposeScene(382, 600, density = Density(1f, 1.4f)) {
+                SauceTheme(darkTheme = false) {
+                    ShopCartItem(shopCartItemCart = ShopItemCart(item, count = 1),
+                        onClickIncrease = {}, onClickDecrease = {}, onClickDelete = {}, onItemClick = {})
+                }
+            }.use { scene ->
+                repeat(8) { scene.render(1_000_000_000L + it * 100_000_000L).close() }
+                fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
+                val nodes = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }
+                val title = nodes.single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == name }
+                }
+                val menu = nodes.single {
+                    "Действия с товаром" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                if (name == short) {
+                    assertTrue(title.boundsInRoot.left >= 72f)
+                    assertTrue(title.boundsInRoot.right <= menu.boundsInRoot.left)
+                    assertTrue(title.boundsInRoot.top < menu.boundsInRoot.bottom)
+                } else {
+                    assertTrue(title.boundsInRoot.top > menu.boundsInRoot.bottom)
+                }
+            }
+        }
+    }
+
     @Test
     fun savedCartUsesCurrentProductLinkAndDropsTheObsoleteUrl() {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -134,6 +171,7 @@ class ShopCartPageTest {
         override fun observe() = items
         override suspend fun add(shopItemCart: ShopItemCart) { added += shopItemCart.item.id }
         override suspend fun remove(shopItemCart: ShopItemCart) { removed += shopItemCart.item.id }
+        override suspend fun removePurchased(items: List<ShopItemCart>): Unit = error("Unexpected checkout")
         override suspend fun delete(shopItemCart: ShopItemCart): Unit = error("Unexpected delete")
         override suspend fun fetchAll(): List<ShopItemCart> = error("Unexpected fetch")
         override suspend fun fetchByUUID(uuid: String): ShopItemCart? = error("Unexpected fetch")

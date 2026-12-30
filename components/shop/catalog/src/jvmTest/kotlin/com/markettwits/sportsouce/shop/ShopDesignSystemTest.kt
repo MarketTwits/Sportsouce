@@ -122,13 +122,31 @@ class ShopDesignSystemTest {
     }
 
     @Test fun catalogueCardsAndPagingFitNarrowScreensWithoutZeroColumns() {
-        for (width in listOf(240, 320, 390)) for (scale in listOf(1f, 2f)) {
+        for (width in listOf(240, 320, 375, 390, 414)) for (scale in listOf(1f, 1.4f, 2f)) {
             var selected: ShopItem? = null
-            val flow = flowOf(PagingData.from(listOf(product, product.copy(id = "second")), sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))
+            val second = product.copy(
+                id = "second", visual = product.visual.copy(displayName = "Перчатки MOAX Focus"),
+                options = listOf(ShopItem.Option("size", "Размер", "9")),
+                price = ShopItem.Price("2 290", null, null),
+            )
+            val flow = flowOf(PagingData.from(listOf(product, second), sourceLoadStates = LoadStates(LoadState.NotLoading(false), LoadState.NotLoading(false), LoadState.NotLoading(false))))
             ImageComposeScene(width = width, height = 1200, density = Density(1f, scale)) {
                 Palette(false) { ShopItemsContent(items = flow.collectAsLazyPagingItems(), onClickItem = { selected = it }) }
             }.use { scene ->
                 scene.settle()
+                val firstCard = scene.button(product.visual.displayName).boundsInRoot
+                val secondCard = scene.button(second.visual.displayName).boundsInRoot
+                val size = assertNotNull(scene.text("Размер 9")).boundsInRoot
+                val price = assertNotNull(scene.text("2 290 ₽")).boundsInRoot
+                assertTrue(size.top >= assertNotNull(scene.text(second.visual.displayName)).boundsInRoot.bottom)
+                assertTrue(price.top >= size.bottom)
+                if (width >= 375 && scale <= 1.4f) {
+                    assertEquals(firstCard.top, secondCard.top, .5f)
+                    assertTrue(firstCard.right < secondCard.left)
+                    assertEquals(assertNotNull(scene.text("12 999 ₽")).boundsInRoot.top, price.top, 1f)
+                } else {
+                    assertTrue(firstCard.bottom < secondCard.top)
+                }
                 scene.click(product.visual.displayName)
                 assertEquals(product, selected)
                 assertNotNull(scene.text("12 999 ₽"))
@@ -160,7 +178,8 @@ class ShopDesignSystemTest {
             }.use { scene ->
                 scene.settle()
                 fun top(label: String) = assertNotNull(scene.text(label)).boundsInRoot.top
-                assertEquals(top("Куртка\nРазмер S · Чёрный"), top("Бафф"), .5f)
+                assertEquals(top("Куртка"), top("Бафф"), .5f)
+                assertTrue(top("Размер S · Чёрный") in top("Куртка")..top("990 ₽"))
                 assertEquals(top("990 ₽"), top("504 ₽"), .5f)
                 assertTrue(top("−20%") < top("Бафф"))
                 assertNotNull(scene.text("630 ₽"))
@@ -197,7 +216,8 @@ class ShopDesignSystemTest {
                 component.state.value = ShopSearchStore.State(query = "MOAX")
                 scene.settle()
                 assertTrue(field().config[SemanticsProperties.Focused])
-                scene.clickable(assertNotNull(scene.label("Очистить поиск"))).config[SemanticsActions.OnClick].action!!.invoke()
+                val clear = scene.clickable(assertNotNull(scene.label("Очистить поиск")))
+                assertTrue(clear.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(ShopSearchStore.Intent.OnClearQuery, events.last())
                 scene.assertTextFits()
             }
@@ -379,6 +399,29 @@ class ShopDesignSystemTest {
                 cart.state.value = cart.state.value.copy(items = emptyList()); scene.settle()
                 assertNull(scene.text("Оформить заказ")); assertNull(scene.text("Войти для оформления"))
                 assertNotNull(scene.text("Продолжить покупки"))
+            }
+        }
+    }
+
+    @Test fun shortFilterViewportScrollsBothPriceEditorsAndActionsIntoView() {
+        for (sidePanel in listOf(false, true)) for (scale in listOf(1f, 1.4f, 2f)) {
+            val filter = FakeFilter(ShopFilterStore.State())
+            ImageComposeScene(width = 375, height = 190, density = Density(1f, scale)) {
+                Palette(false) { ShopFilterScreen(component = filter, sidePanel = sidePanel, onClickApplyFilter = {}) }
+            }.use { scene ->
+                scene.settle()
+                for (label in listOf("До, ₽", "От, ₽")) {
+                    val field = assertNotNull(scene.label(label))
+                    assertTrue(field.config[SemanticsActions.RequestFocus].action!!.invoke())
+                    repeat(2) { scene.settle() }
+                    val focused = assertNotNull(scene.label(label))
+                    assertEquals(true, focused.config.getOrNull(SemanticsProperties.Focused))
+                    assertEquals(focused.size.height.toFloat(), focused.boundsInRoot.height, 1f, "Clipped $label at $scale")
+                }
+                val scroll = scene.nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 20_000f))
+                scene.settle()
+                assertTrue(scene.button("Сбросить").boundsInRoot.height >= 48f)
             }
         }
     }

@@ -481,7 +481,8 @@ class ProfileDesignTest {
     @OptIn(InternalComposeUiApi::class)
     @Test
     fun profileWebsiteLinksKeepTheirOrderAndOpenByKeyboardAtLargeFontSize() {
-        val titles = listOf("Контакты", "Оплата", "Возврат", "Страхование", "Политика конфиденциальности")
+        val titles = listOf("Контакты", "Оплата", "Возврат", "Страхование", "Политика конфиденциальности",
+            "Как удалить аккаунт")
         for (dark in listOf(false, true)) {
             val opened = mutableListOf<String>()
             val uriHandler = object : UriHandler {

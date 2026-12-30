@@ -51,7 +51,7 @@ class ReceiptLayoutTest {
                 scene.click("Открыть"); assertEquals(listOf(receipt), opened)
                 scene.nodes().forEach { node ->
                     val results = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { assertTrue(it(results)) }
                     results.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach { layout ->
                         assertFalse(layout.didOverflowHeight, "Clipped: ${layout.layoutInput.text}")
                         for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) <= layout.size.width + 0.5f)
@@ -98,7 +98,8 @@ class ReceiptLayoutTest {
         assertTrue(node.size.height >= 48)
         assertTrue(node.config[SemanticsActions.RequestFocus].action!!.invoke())
         settle()
-        node.config[SemanticsActions.OnClick].action!!.invoke(); settle()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
+        settle()
     }
     private fun ImageComposeScene.save(name: String) {
         time += 100_000_000L

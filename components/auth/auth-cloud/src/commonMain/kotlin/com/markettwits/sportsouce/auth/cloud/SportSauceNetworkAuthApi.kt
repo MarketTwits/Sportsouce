@@ -63,7 +63,9 @@ class SportSauceNetworkAuthApi(
             contentType(ContentType.Application.Json)
             setBody(signInRequest)
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось войти")
+        return json.decodeFromJsonElement(payload)
     }
 
     suspend fun auth(token: String): User {
@@ -73,7 +75,9 @@ class SportSauceNetworkAuthApi(
                 append(HttpHeaders.Authorization, "Bearer $token")
             }
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось получить данные профиля")
+        return json.decodeFromJsonElement(payload)
     }
 
 

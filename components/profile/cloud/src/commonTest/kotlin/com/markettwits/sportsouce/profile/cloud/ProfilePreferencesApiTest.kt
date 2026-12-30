@@ -3,6 +3,7 @@ package com.markettwits.sportsouce.profile.cloud
 import com.markettwits.core_cloud.provider.HttpClientProvider
 import com.markettwits.core_cloud.provider.JsonProviderBase
 import com.markettwits.sportsouce.profile.cloud.model.preferences.UpdateProfilePreferencesRequest
+import com.markettwits.sportsouce.profile.cloud.model.update.ChangePasswordRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -16,6 +17,23 @@ import kotlin.test.*
 
 class ProfilePreferencesApiTest {
     private val json = JsonProviderBase().provide()
+
+    @Test fun passwordChangeRequiresExplicitServerSuccess() = runTest {
+        val change = ChangePasswordRequest("old", "new")
+        for (accepted in listOf(false, true)) {
+            val api = SportSauceNetworkProfileApi(provider { request ->
+                assertEquals(HttpMethod.Put, request.method)
+                assertEquals("/authentication/change-password", request.url.encodedPath)
+                assertEquals("Bearer sample", request.headers[HttpHeaders.Authorization])
+                respond("""{"success":$accepted,"message":"status"}""")
+            })
+            if (accepted) assertTrue(api.changePassword(change, "sample").success)
+            else assertFailsWith<com.markettwits.core_cloud.provider.ServiceResponseException> {
+                api.changePassword(change, "sample")
+            }
+        }
+    }
+
     @Test fun getUsesAuthenticatedCompletenessAndReadsOptionalPreferences() = runTest {
         for (preferences in listOf("null", """{"clothingSize":"12","footLengthMm":"23","shoeSizeRu":null,"shoeSizeUs":"9.5","shoeSizeJp":""}""")) {
             val api = SportSauceNetworkPreferencesApi(provider { request ->

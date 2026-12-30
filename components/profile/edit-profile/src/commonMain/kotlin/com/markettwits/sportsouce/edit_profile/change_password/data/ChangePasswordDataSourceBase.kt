@@ -10,13 +10,7 @@ class ChangePasswordDataSourceBase(
 ) : ChangePasswordDataSource {
 
     override suspend fun changePassword(password: String, newPassword: String): Result<String> =
-        runCatching {
-            val token = auth.updateToken()
-            val it = service.changePassword(
-                ChangePasswordRequest(password, newPassword),
-                token.getOrThrow()
-            )
-            auth.updatePassword(newPassword)
-            it.message
+        auth.updatePassword(newPassword) { token ->
+            service.changePassword(ChangePasswordRequest(password, newPassword), token).message
         }
 }

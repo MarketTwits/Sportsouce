@@ -8,7 +8,14 @@ kotlin {
         namespace = "com.markettwits.auth.auth_service"
     }
 
-    sourceSets{
+    applyDefaultHierarchyTemplate()
+    sourceSets {
+        val kstoreMain = create("kstoreMain") {
+            dependsOn(commonMain.get())
+        }
+        androidMain.get().dependsOn(kstoreMain)
+        jvmMain.get().dependsOn(kstoreMain)
+        jsMain.get().dependsOn(kstoreMain)
         commonMain.dependencies {
             api(projects.components.auth.authCloud)
             implementation(projects.components.core.cache)
@@ -22,5 +29,15 @@ kotlin {
 
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlin.test)
+        implementation(libs.ktor.client.mock)
+        implementation(libs.kotlinx.coroutines.test)
+        implementation(projects.components.core.cloud)
     }
+}
+
+// A standalone simulator test process has no application identifier for Security.framework.
+if (providers.gradleProperty("sportsauce.ios").orNull == "true") {
+    kotlin.iosSimulatorArm64().binaries.getTest("DEBUG").linkerOpts(
+        "-sectcreate", "__TEXT", "__entitlements", file("src/iosTest/KeychainTests.entitlements").absolutePath
+    )
 }

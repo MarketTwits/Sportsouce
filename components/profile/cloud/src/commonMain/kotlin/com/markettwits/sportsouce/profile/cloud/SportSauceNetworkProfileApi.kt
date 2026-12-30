@@ -29,7 +29,7 @@ class SportSauceNetworkProfileApi(httpClient: HttpClientProvider) {
 
     private val json = httpClient.json()
 
-    private val client = httpClient.provide()
+    private val client = httpClient.provide(loggerEnabled = false)
 
     suspend fun addMember(request: ProfileMemberRequest, token: String) {
         val response = client.post("member-template") {
@@ -120,8 +120,12 @@ class SportSauceNetworkProfileApi(httpClient: HttpClientProvider) {
             }
             setBody(password)
         }
-        return json.decodeFromString(response.body())
+        val payload = json.parseToJsonElement(response.body())
+        payload.requireServiceSuccess("Не удалось сменить пароль")
+        if (!response.status.isSuccess()) throw ServiceResponseException("Не удалось сменить пароль")
+        return json.decodeFromJsonElement(payload)
     }
+
     suspend fun uploadFile(
         data: ByteArray,
         lastModified: Long,

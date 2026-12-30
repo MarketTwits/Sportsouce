@@ -5,10 +5,10 @@ import com.markettwits.sportsouce.auth.service.internal.database.data.entities.C
 
 internal class SignInRemoteToCacheMapper {
 
-    fun map(remote: SignInResponseSuccess, password: String): CredentialRealmCache =
+    fun map(remote: SignInResponseSuccess, password: String, login: String): CredentialRealmCache =
         CredentialRealmCache(
             userId = remote.user.id.toLong(),
-            email = remote.user.email ?: "",
+            email = remote.user.email?.takeIf { it.isNotBlank() } ?: login,
             password = password,
             accessToken = remote.accessToken,
             refreshToken = remote.refreshToken,

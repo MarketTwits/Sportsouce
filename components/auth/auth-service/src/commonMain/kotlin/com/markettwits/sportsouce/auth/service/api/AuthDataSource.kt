@@ -28,12 +28,8 @@ interface AuthDataSource {
      */
     suspend fun logIn(emailOrPhone: String, password: String): Result<User>
 
-    /**
-     * Updates the password of the current user.
-     *
-     * @param password the new password to be set
-     */
-    suspend fun updatePassword(password: String)
+    /** Persist the new password only if the server accepts it and the original session still owns the store. */
+    suspend fun updatePassword(password: String, submit: suspend (token: String) -> String): Result<String>
 
     /**
      * Updates the authentication token.

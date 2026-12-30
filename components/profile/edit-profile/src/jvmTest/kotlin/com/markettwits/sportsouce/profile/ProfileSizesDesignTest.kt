@@ -29,7 +29,7 @@ class ProfileSizesDesignTest {
                 val fields = scene.nodes().filter { it.config.contains(SemanticsActions.SetText) }
                 assertEquals(5, fields.size)
                 val clothing = fields.single { "Размер одежды" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-                clothing.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("L"))
+                assertTrue(clothing.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("L")))
                 scene.settle()
                 assertEquals(ProfileSizesStore.Intent.Edit(ProfileSizeField.Clothing, "L"), events.last())
                 state.value = state.value.copy(data = original.copy(clothingSize = "L"))
@@ -38,7 +38,7 @@ class ProfileSizesDesignTest {
                 assertFalse(save.config.contains(SemanticsProperties.Disabled))
                 assertTrue(save.boundsInRoot.bottom <= height && save.boundsInRoot.top >= 0)
                 val bounds = save.boundsInRoot
-                save.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(save.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(ProfileSizesStore.Intent.Save, events.last())
                 state.value = state.value.copy(isSaving = true)
                 scene.settle()
@@ -47,12 +47,12 @@ class ProfileSizesDesignTest {
                 assertTrue(scene.nodes().filter { it.config.contains(SemanticsActions.SetText) }.all { it.config.contains(SemanticsProperties.Disabled) })
                 state.value = state.value.copy(isSaving = false)
                 scene.settle()
-                scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(scene.nodes().first { it.config.contains(SemanticsActions.ScrollBy) }.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 val reset = scene.button("Отменить изменения")
                 assertTrue(reset.boundsInRoot.bottom <= scene.button("Сохранить").boundsInRoot.top,
                     "The form footer must not cover the last action")
-                reset.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(reset.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(ProfileSizesStore.Intent.Reset, events.last())
                 scene.save("profile-sizes-${if (dark) "dark" else "light"}-$width-${(scale * 100).toInt()}")
                 scene.assertTextFits()
@@ -71,7 +71,7 @@ class ProfileSizesDesignTest {
             assertTrue(scene.nodes().none { it.config.contains(SemanticsActions.SetText) })
             state.value = state.value.copy(isLoading = false, loadError = "Нет соединения")
             scene.settle()
-            scene.button("Повторить").config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(scene.button("Повторить").config[SemanticsActions.OnClick].action!!.invoke())
             assertEquals(listOf<ProfileSizesStore.Intent>(ProfileSizesStore.Intent.Retry), events)
         }
     }
@@ -109,7 +109,7 @@ class ProfileSizesDesignTest {
     }
     private fun ImageComposeScene.assertTextFits() = nodes().forEach { node ->
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { assertTrue(it(layouts)) }
         layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
             assertFalse(it.didOverflowHeight, it.layoutInput.text.text)
             // Text layout rounds its measured width to whole pixels; allow that rounding only.

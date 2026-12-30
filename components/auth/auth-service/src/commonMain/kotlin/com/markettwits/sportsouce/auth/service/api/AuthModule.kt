@@ -9,7 +9,7 @@ import com.markettwits.sportsouce.auth.service.internal.BaseAuthDataSource
 import com.markettwits.sportsouce.auth.service.internal.database.data.store.AuthCacheDataSource
 import com.markettwits.sportsouce.auth.service.internal.database.data.store.AuthCacheDataSourceBase
 import com.markettwits.sportsouce.auth.service.internal.database.data.store.UserCache
-import com.markettwits.sportsouce.auth.service.internal.database.data.store.UserCredentialCache
+import com.markettwits.sportsouce.auth.service.internal.database.data.store.credentialStore
 import com.markettwits.sportsouce.auth.service.internal.manager.TokenManager
 import com.markettwits.sportsouce.auth.service.internal.manager.TokenManagerBase
 import com.markettwits.sportsouce.auth.service.internal.mapper.SignInRemoteToCacheMapper
@@ -26,15 +26,14 @@ val authDataSourceModule = module {
     singleOf(::TokenManagerBase) bind TokenManager::class
     singleOf(::ExecuteWithCacheBase) bind ExecuteWithCache::class
     singleOf(::SignInRemoteToCacheMapper) bind SignInRemoteToCacheMapper::class
-    singleOf(::AuthCacheDataSourceBase) bind AuthCacheDataSource::class
+    single<AuthCacheDataSource> { AuthCacheDataSourceBase(credentialStore) }
     single<ObservableCache<User>> {
         UserCache()
     }
     single {
-        CachedProfilePhoto(get<ObservableCache<User>>().observe()
+        CachedProfilePhoto(get<BaseAuthDataSource>().ownedProfiles()
             .map { (it?.photo as? User.Photo.WithPhoto)?.imageUrl()?.takeIf(String::isNotBlank) }
             .catch { emit(null) }
             .distinctUntilChanged())
     }
-    singleOf(::UserCredentialCache)
 }

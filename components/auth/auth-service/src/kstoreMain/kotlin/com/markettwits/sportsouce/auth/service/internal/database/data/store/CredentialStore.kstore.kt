@@ -1,7 +1,6 @@
 package com.markettwits.sportsouce.auth.service.internal.database.data.store
 
 import com.markettwits.cahce.InStorageFileDirectory
-import com.markettwits.cahce.InStorageSingleCache
 import com.markettwits.cahce.store_wrapper.storeOfWrapper
 import com.markettwits.sportsouce.auth.service.internal.database.data.entities.CredentialRealmCache
 
@@ -12,4 +11,12 @@ private val userCredentialStore = storeOfWrapper<CredentialRealmCache>(
     fileName = FILE_NAME
 )
 
-internal class UserCredentialCache : InStorageSingleCache<CredentialRealmCache>(userCredentialStore)
+internal actual val credentialStore: CredentialStore = object : CredentialStore {
+    override suspend fun get() = userCredentialStore.get()
+    override suspend fun set(value: CredentialRealmCache) {
+        userCredentialStore.set(value)
+    }
+    override suspend fun clear() {
+        userCredentialStore.delete()
+    }
+}

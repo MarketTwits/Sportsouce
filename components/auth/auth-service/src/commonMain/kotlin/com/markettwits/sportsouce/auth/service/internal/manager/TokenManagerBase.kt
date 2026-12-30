@@ -12,7 +12,9 @@ internal class TokenManagerBase : TokenManager {
 
     @OptIn(ExperimentalEncodingApi::class)
     override fun decode(token: String): Payload {
-        val encodedPayload = token.split('.')[1]
+        val parts = token.split('.', limit = 4)
+        require(parts.size == 3 && parts.none { it.isBlank() }) { "Invalid session token" }
+        val encodedPayload = parts[1]
         val payloadJson = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
             .decode(encodedPayload)
             .decodeToString()
@@ -20,9 +22,9 @@ internal class TokenManagerBase : TokenManager {
     }
 
     @OptIn(ExperimentalTime::class)
-    override fun isExpired(expired: Long): Boolean {
+    override fun isValidUntil(expiresAt: Long): Boolean {
         val time = Clock.System.now().epochSeconds
-        return expired > time
+        return expiresAt > time
     }
 
 }

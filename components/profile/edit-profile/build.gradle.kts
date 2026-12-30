@@ -15,7 +15,9 @@ kotlin {
         namespace = "com.markettwits.edit_profile"
     }
 
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        findByName("iosMain")?.dependencies { implementation(projects.components.core.intent.api) }
         commonMain.dependencies {
             implementation(projects.components.core.time)
             implementation(projects.components.profile.cloud)

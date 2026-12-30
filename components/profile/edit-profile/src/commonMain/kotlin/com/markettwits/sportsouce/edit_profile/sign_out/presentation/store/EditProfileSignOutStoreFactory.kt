@@ -19,7 +19,7 @@ class EditProfileSignOutStoreFactory(
         EditProfileSignOutStore,
         Store<Intent, State, Label> by storeFactory.create(
             name = "EditProfileSignOutStore",
-            initialState = State,
+            initialState = State(),
             bootstrapper = SimpleBootstrapper(Unit),
             executorFactory = { EditProfileSignOutExecutor(useCase) },
             reducer = EditProfileSignOutReducer

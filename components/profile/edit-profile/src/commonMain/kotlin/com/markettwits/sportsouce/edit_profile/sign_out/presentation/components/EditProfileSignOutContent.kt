@@ -14,16 +14,20 @@ fun EditProfileSignOutContent(
     modifier: Modifier = Modifier,
     dismiss: () -> Unit,
     apply: () -> Unit,
+    busy: Boolean = false,
+    failed: Boolean = false,
 ) {
     SauceDialogContent(
         title = "Выйти из аккаунта?",
         modifier = modifier,
         actions = {
-            SauceButton("Выйти", apply, variant = SauceButtonVariant.Destructive)
-            SauceButton("Отмена", dismiss, variant = SauceButtonVariant.Text)
+            SauceButton(if (failed) "Повторить" else "Выйти", apply, enabled = !busy, loading = busy,
+                variant = SauceButtonVariant.Destructive)
+            SauceButton("Отмена", dismiss, enabled = !busy, variant = SauceButtonVariant.Text)
         },
     ) {
-        Text("Чтобы снова открыть свой профиль, потребуется войти в аккаунт.",
+        Text(if (failed) "Не удалось завершить выход. Попробуйте ещё раз."
+            else "Чтобы снова открыть свой профиль, потребуется войти в аккаунт.",
             style = MaterialTheme.typography.bodyLarge, color = SauceTheme.colors.textSecondary)
     }
 }

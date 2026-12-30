@@ -80,7 +80,7 @@ class SportSauceNetworkAuthApi(
         } catch (failure: ClientRequestException) {
             when (failure.response.status) {
                 HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.NotFound ->
-                    throw AuthException("Не удалось войти через VK ID. Проверьте, что телефон или почта во ВКонтакте совпадают с данными аккаунта СпортСоюза.")
+                    throw AuthException("Не удалось завершить вход через VK ID. Попробуйте ещё раз или войдите по паролю.")
                 else -> throw failure
             }
         }

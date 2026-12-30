@@ -169,6 +169,7 @@ class SelfUpdateExecutor(private val selfUpdaterApi: SelfUpdaterApi) :
     }
 
     private fun unsupportedMessage(): String = when (selfUpdaterApi.updateTarget()) {
+        com.markettwits.selfupdater.models.UpdateTarget.Ios -> "Установите новую версию через канал распространения приложения."
         com.markettwits.selfupdater.models.UpdateTarget.Web -> "В локальной веб-сборке проверка обновлений недоступна."
         com.markettwits.selfupdater.models.UpdateTarget.Desktop -> "Для этой системы или архитектуры нет совместимого установщика в релизе."
         else -> "Для этого устройства пакет обновления недоступен."

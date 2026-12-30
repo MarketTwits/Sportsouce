@@ -1,0 +1,14 @@
+// Copy to Local.xcconfig for local signing. Use one of the two ID options.
+// DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// SPORTSAUCE_JAVA_HOME = /path/to/your/jdk/Contents/Home
+
+// New installs: Prod uses the base unchanged, Dev appends .dev.
+// SPORTSAUCE_BUNDLE_ID_BASE = org.example.sportsouce.ios
+
+// Existing installs: preserve BOTH exact IDs, including any old .prod suffix.
+// SPORTSAUCE_DEV_BUNDLE_ID = org.example.sportsouce.dev
+// SPORTSAUCE_PROD_BUNDLE_ID = org.example.sportsouce.prod
+
+// Enable per environment after the App ID, provisioning and website association are ready.
+// SPORTSAUCE_DEV_UNIVERSAL_LINKS = YES
+// SPORTSAUCE_PROD_UNIVERSAL_LINKS = YES

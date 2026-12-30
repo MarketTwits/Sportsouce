@@ -52,7 +52,7 @@ class UpdateFlowVisualTest {
                     }
                     nodes.filter { it.config.contains(SemanticsActions.GetTextLayoutResult) && it.boundsInRoot.height > 0 }.forEach { node ->
                         val layouts = mutableListOf<TextLayoutResult>()
-                        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                         assertTrue(layouts.none { layout ->
                             layout.didOverflowHeight || (0 until layout.lineCount).any { layout.getLineRight(it) > layout.size.width + 1f }
                         }, "$context: ${node.config.getOrNull(SemanticsProperties.Text)} ${layouts.map { layout -> listOf(layout.size, layout.didOverflowHeight, (0 until layout.lineCount).map { layout.getLineRight(it) }) }}")
@@ -62,13 +62,17 @@ class UpdateFlowVisualTest {
                     assertTrue(heading.boundsInRoot.height >= heading.size.height - 1f,
                         "$context: the main heading must be fully visible before scrolling")
                     if (state == "offer") {
-                        nodes.single { it.config.contains(SemanticsActions.ScrollBy) }
-                            .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                        assertTrue(
+                            nodes.single { it.config.contains(SemanticsActions.ScrollBy) }
+                                .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                        )
                         repeat(15) { time += 100_000_000L; scene.render(time).close() }
                         // Markdown can finish measuring after the first scroll; exercise the
                         // updated range as a second user scroll rather than stale bounds.
-                        scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                            .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                        assertTrue(
+                            scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                                .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                        )
                         repeat(5) { time += 100_000_000L; scene.render(time).close() }
                         val last = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Последнее изменение" } }
                         assertTrue(last.boundsInRoot.height > 0f, context)

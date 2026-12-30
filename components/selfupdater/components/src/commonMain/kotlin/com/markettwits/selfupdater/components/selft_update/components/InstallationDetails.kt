@@ -26,6 +26,7 @@ internal fun InstallSource.appearance(): SourceAppearance = when (this) {
     InstallSource.GooglePlay -> SourceAppearance("Google Play", SauceIcons.GooglePlay)
     InstallSource.RuStore -> SourceAppearance("RuStore", SauceIcons.Store)
     InstallSource.GitHub -> SourceAppearance("GitHub", SauceIcons.GitHub)
+    InstallSource.Ios -> SourceAppearance("iOS", SauceIcons.Phone)
     InstallSource.Web -> SourceAppearance("Веб-версия", SauceIcons.World)
 }
 
@@ -39,7 +40,7 @@ internal fun InstallationDetails(source: InstallSource?, version: String, target
     val sourceLabel = when (target) {
         UpdateTarget.Android -> "Источник установки"
         UpdateTarget.Desktop -> "Канал обновлений"
-        UpdateTarget.Web -> "Платформа"
+        UpdateTarget.Ios, UpdateTarget.Web -> "Платформа"
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = maxWidth < 270.dp * LocalDensity.current.fontScale

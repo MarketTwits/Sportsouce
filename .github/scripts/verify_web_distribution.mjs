@@ -220,6 +220,7 @@ try {
     assert.ok(Number.isInteger(version.buildNumber) && version.buildNumber > 0);
     const favicon = values.environment === 'dev' ? 'sportsauce-dev.svg' : 'favicon.png';
     assert.equal(await evaluate("new URL(document.querySelector('link[rel=icon]').href).pathname"), prefix + favicon);
+    assert.equal(await evaluate('document.title'), values.environment === 'dev' ? 'Спорт Союз Дев' : 'Спорт Союз');
 
     // Check an actionable control rather than first paint, which may only contain a spinner.
     const bottom = await findLabel('Обзор');

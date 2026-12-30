@@ -1,0 +1,20 @@
+PRODUCT_NAME = SportSauce
+SPORTSAUCE_BUNDLE_ID_BASE = com.markettwits.sportsouce.ios
+SPORTSAUCE_DEV_BUNDLE_ID = $(SPORTSAUCE_BUNDLE_ID_BASE).dev
+SPORTSAUCE_PROD_BUNDLE_ID = $(SPORTSAUCE_BUNDLE_ID_BASE)
+SPORTSAUCE_DEV_UNIVERSAL_LINKS = NO
+SPORTSAUCE_PROD_UNIVERSAL_LINKS = NO
+SPORTSAUCE_LINKS_YES = Config/Website.entitlements
+SPORTSAUCE_LINKS_NO =
+#include? "Local.xcconfig"
+#include "Versions.xcconfig"
+CODE_SIGN_STYLE = Automatic
+DEAD_CODE_STRIPPING = YES
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+FRAMEWORK_SEARCH_PATHS = $(inherited) "$(SRCROOT)/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+// Resolve Skiko's ICU data symbol before the linker searches the static framework.
+SPORTSAUCE_ICU_INPUT[sdk=iphonesimulator*] = "$(DERIVED_FILE_DIR)/SportSauceICU.o"
+OTHER_LDFLAGS = $(inherited) $(SPORTSAUCE_ICU_INPUT) -framework SportSauceShared
+INFOPLIST_FILE = SportSauce/Info.plist
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+SUPPORTS_MACCATALYST = NO

@@ -1,0 +1,8 @@
+// Shared by the application and its UI tests. Signing and Info.plist belong to the app.
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+// Neither target defines App Intents. Restore metadata extraction when adding the first intent.
+LM_SKIP_METADATA_EXTRACTION = YES
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 5.0
+SDKROOT = iphoneos
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64

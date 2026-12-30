@@ -56,7 +56,7 @@ class DesktopWebUpdateDesignTest {
                 if (failed) {
                     var action = nodes.single { it.textContains("Проверить ещё раз") }
                     while (!action.config.contains(SemanticsActions.OnClick)) action = checkNotNull(action.parent)
-                    action.config[SemanticsActions.OnClick].action!!.invoke()
+                    assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
                     assertEquals(1, checks)
                 } else assertTrue(nodes.any { it.textContains("Чтобы открыть новую версию веб-приложения, обновите страницу вручную.") })
                 assertEquals(0, downloads)
@@ -78,8 +78,10 @@ class DesktopWebUpdateDesignTest {
             }.use { scene ->
                 scene.settle()
                 scene.awaitText("WEB_CHANGELOG_END")
-                scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 100000f)
+                assertTrue(
+                    scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 100000f)
+                )
                 scene.settle()
                 val end = scene.nodes().single { it.textContains("WEB_CHANGELOG_END") }
                 val instruction = scene.nodes().single {
@@ -91,7 +93,7 @@ class DesktopWebUpdateDesignTest {
                 scene.save("web-update-scroll-end-$width-$scale")
                 scene.nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }.forEach {
                     val layouts = mutableListOf<TextLayoutResult>()
-                    it.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(it.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     val layout = layouts.single()
                     val message = "Web update text must fit at $width×$height, font $scale: ${layout.layoutInput.text.text}"
                     if (layout.layoutInput.text.text == "Исправления") {

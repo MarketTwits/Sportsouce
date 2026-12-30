@@ -120,3 +120,7 @@ if (updateProfile || providers.gradleProperty("sportsauce.performance").orNull =
     }
     include(":instances:benchmark")
 }
+
+if (providers.gradleProperty("sportsauce.ios").orNull == "true") {
+    include(":instances:app-ios")
+}

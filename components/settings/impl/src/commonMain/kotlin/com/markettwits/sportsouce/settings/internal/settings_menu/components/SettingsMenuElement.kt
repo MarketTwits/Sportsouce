@@ -51,7 +51,9 @@ internal const val THEME_SETTINGS_ITEM_ID = 0
 internal const val DATA_AND_CACHE_ITEM_ID = 1
 internal const val ADVANCED_SETTINGS_ITEM_ID = 2
 
-internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(
+internal expect val supportsAppUpdateChecks: Boolean
+
+internal fun defaultSocialElements(): List<SettingsMenuElement> = listOfNotNull(
     SettingsMenuElement.Base(
         id = 4,
         title = "Сообщество",
@@ -62,7 +64,7 @@ internal fun defaultSocialElements(): List<SettingsMenuElement> = listOf(
         title = "GitHub",
         icon = SauceIcons.GitHub
     ),
-    SettingsMenuElement.Base(
+    if (!supportsAppUpdateChecks) null else SettingsMenuElement.Base(
         id = 7,
         title = "Проверить обновления",
         icon = SauceIcons.Refresh

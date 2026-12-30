@@ -1,0 +1,4 @@
+// Generated from gradle/libs.versions.toml. Run python3 .github/scripts/sync_ios_versions.py --write
+MARKETING_VERSION = 2.3.0
+SPORTSAUCE_DEV_BUILD = 10433
+SPORTSAUCE_PROD_BUILD = 10427

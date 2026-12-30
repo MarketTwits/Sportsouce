@@ -68,6 +68,7 @@ internal fun SelfUpdateContent(
     installedVersion: String = "",
     installSource: InstallSource? = null,
 ) {
+    val ios = updateTarget == UpdateTarget.Ios
     val desktop = updateTarget == UpdateTarget.Desktop
     val web = updateTarget == UpdateTarget.Web || informationalOnly
     val webOffer = web && isUpdatesAvailable && !isLoading && !isFailed && pendingMessage == null
@@ -76,6 +77,7 @@ internal fun SelfUpdateContent(
     val displayedPercent = if (downloadPaused) downloadPercent else transferPercent ?: downloadPercent
     val active = downloadActive || (isLoading && transferPercent != null)
     val title = when {
+        ios -> "Версия приложения"
         isFailed -> if (web) "Не удалось проверить" else "Не удалось обновить"
         readyToInstall -> if (desktop) "Обновление загружено" else "Готово к установке"
         downloadPaused -> "Загрузка на паузе"
@@ -94,6 +96,7 @@ internal fun SelfUpdateContent(
                     Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = SauceSpacing.extraLarge, vertical = SauceSpacing.large),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SauceSpacing.medium)) {
                         when {
+                            ios -> Unit
                             webOffer -> Text("Чтобы открыть новую версию веб-приложения, обновите страницу вручную.", modifier = Modifier.fillMaxWidth(),
                                 color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                             installerOpening -> SauceButton(if (desktop) "Открываем файл…" else "Открываем установку…", {}, loading = true, variant = SauceButtonVariant.Success)
@@ -135,6 +138,7 @@ internal fun SelfUpdateContent(
                         if (displayVersion.isNotBlank()) Text("Новая версия $displayVersion", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             when {
+                                ios -> "Установленная версия SportSauce для iOS"
                                 active && transferPercent != null -> "Обновление загружается: $transferPercent%."
                                 pendingMessage != null -> pendingMessage
                                 isLoading -> "Получаем информацию о новой версии."

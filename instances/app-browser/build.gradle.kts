@@ -89,7 +89,12 @@ tasks.named<Copy>("jsProcessResources") {
         .orNull.orEmpty().trimEnd('/')
     require(proxy.isEmpty() || proxy.matches(Regex("https://sportsauce-web-proxy[.][a-z0-9-]+[.]workers[.]dev")) ||
         proxy == "http://127.0.0.1:8787") { "Invalid SportSauce Worker origin" }
-    val parameters = mapOf("faviconName" to faviconName, "faviconType" to faviconType, "webProxyOrigin" to proxy)
+    val parameters = mapOf(
+        "pageTitle" to if (isDevWeb) "Спорт Союз Дев" else "Спорт Союз",
+        "faviconName" to faviconName,
+        "faviconType" to faviconType,
+        "webProxyOrigin" to proxy,
+    )
     inputs.properties(parameters)
     filesMatching("index.html") { expand(parameters) }
 }

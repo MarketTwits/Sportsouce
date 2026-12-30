@@ -90,7 +90,7 @@ fun main(args: Array<String>) {
 
         Window(
             state = windowState,
-            title = if (environment.isDev) "SportSauce Dev" else "Спорт Союз",
+            title = if (environment.isDev) "Спорт Союз Дев" else "Спорт Союз",
             icon = devWindowIcon ?: DefaultImages.SportSauceLightLogo(),
             onCloseRequest = { exitApplication() }
         ) {

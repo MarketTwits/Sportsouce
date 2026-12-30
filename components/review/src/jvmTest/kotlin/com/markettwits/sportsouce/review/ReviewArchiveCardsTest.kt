@@ -49,7 +49,7 @@ class ReviewArchiveCardsTest {
             scene.settle()
             assertEquals(listOf(0), requests)
             val row = scene.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
-            row.config[SemanticsActions.ScrollToIndex].action!!.invoke(18)
+            assertTrue(row.config[SemanticsActions.ScrollToIndex].action!!.invoke(18))
             scene.settle()
             assertEquals(listOf(0, 20), requests)
         }
@@ -71,11 +71,11 @@ class ReviewArchiveCardsTest {
                 assertEquals(10f, scene.card(starts.first().name).boundsInRoot.left, .5f)
                 assertEquals(0f, viewport().boundsInRoot.left, .5f)
                 assertEquals(width.toFloat(), viewport().boundsInRoot.right, .5f)
-                viewport().config[SemanticsActions.ScrollBy].action!!.invoke(5f, 0f)
+                assertTrue(viewport().config[SemanticsActions.ScrollBy].action!!.invoke(5f, 0f))
                 scene.settle()
                 assertEquals(5f, scene.card(starts.first().name).boundsInRoot.left, .5f)
                 starts.forEachIndexed { index, item ->
-                    viewport().config[SemanticsActions.ScrollToIndex].action!!.invoke(index)
+                    assertTrue(viewport().config[SemanticsActions.ScrollToIndex].action!!.invoke(index))
                     scene.settle()
                     assertEquals(height, scene.card(item.name).size.height, "Short names and date ranges must not resize the carousel")
                     val date = scene.card(item.name).children.flatMap(::descendants).first { node ->
@@ -89,7 +89,7 @@ class ReviewArchiveCardsTest {
                 }
                 assertEquals(width - 10f, scene.card(starts.last().name).boundsInRoot.right, .5f)
                 if (width == 390 && scale == 1f) {
-                    viewport().config[SemanticsActions.ScrollToIndex].action!!.invoke(0)
+                    assertTrue(viewport().config[SemanticsActions.ScrollToIndex].action!!.invoke(0))
                     scene.settle()
                     scene.save("review-archive-${if (dark) "dark" else "light"}")
                 }
@@ -110,7 +110,9 @@ class ReviewArchiveCardsTest {
         nodes().forEach { node ->
             if (node.boundsInRoot.isEmpty) return@forEach
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             layouts.forEach { layout ->
                 assertTrue(layout.multiParagraph.height <= layout.size.height + 1f, "Text clipped vertically: ${layout.layoutInput.text}")
                 for (line in 0 until layout.lineCount) assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= layout.size.width + 1f,

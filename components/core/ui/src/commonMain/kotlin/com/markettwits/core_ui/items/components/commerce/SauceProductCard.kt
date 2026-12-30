@@ -9,7 +9,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,17 +16,18 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import com.markettwits.core_ui.items.components.cards.OnBackgroundCard
 import com.markettwits.core_ui.items.theme.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+@Composable
+internal fun productLabelLines(): Int = if (LocalDensity.current.fontScale >= 1.3f) 3 else 2
 
 @Composable
 fun SauceProductCard(
@@ -66,17 +66,20 @@ fun SauceProductCard(
             }
             // The indicator fits in the same inset as a single photo, keeping adjacent prices aligned.
             if (pager == null) Spacer(Modifier.height(SauceSpacing.medium)) else ProductPhotoIndicator(pager)
-            val label = remember(title, variant, colors.textSecondary) {
-                buildAnnotatedString {
-                    append(title)
-                    if (!variant.isNullOrBlank()) {
-                        append('\n')
-                        withStyle(SpanStyle(color = colors.textSecondary)) { append(variant) }
-                    }
+            // Reserve the last line for the SKU so a wrapped name cannot hide the size.
+            val labelLines = productLabelLines()
+            val titleLines = if (variant.isNullOrBlank()) labelLines else labelLines - 1
+            val style = MaterialTheme.typography.bodyMedium
+            // Separate paragraphs trim their line spacing. Keep the same minimum height in every card.
+            val labelHeight = with(LocalDensity.current) { style.lineHeight.toDp() * labelLines }
+            Column(Modifier.heightIn(min = labelHeight), verticalArrangement = Arrangement.spacedBy(SauceSpacing.extraSmall)) {
+                Text(title, style = style, color = colors.textPrimary,
+                    maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                if (!variant.isNullOrBlank()) {
+                    Text(variant, style = style, color = colors.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary,
-                maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(SauceSpacing.small))
             SaucePrice(current, previous)
         }

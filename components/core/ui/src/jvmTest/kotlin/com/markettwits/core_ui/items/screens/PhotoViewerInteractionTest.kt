@@ -55,7 +55,7 @@ class PhotoViewerInteractionTest {
         }.use { scene ->
             scene.settle()
             val image = scene.label("Просмотр фотографии")
-            image.config[SemanticsActions.CustomActions].single().action.invoke()
+            assertTrue(image.config[SemanticsActions.CustomActions].single().action.invoke())
             scene.settle()
             assertTrue(scene.nodes().any { "Сбросить масштаб" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
             assertFalse(scene.nodes().any { "Лента миниатюр" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
@@ -79,7 +79,9 @@ class PhotoViewerInteractionTest {
                 scene.settle()
                 scene.nodes().forEach { node ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                        assertTrue(readLayout(layouts))
+                    }
                     layouts.filter { it.layoutInput.overflow != TextOverflow.Ellipsis }.forEach {
                         assertFalse(it.didOverflowHeight, "Clipped text: ${it.layoutInput.text}")
                     }
@@ -109,7 +111,7 @@ class PhotoViewerInteractionTest {
     private fun ImageComposeScene.clickLabel(s: String) {
         var node = label(s)
         while (!node.config.contains(SemanticsActions.OnClick)) node = checkNotNull(node.parent)
-        node.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
     }
     private fun ImageComposeScene.swipe(start: Offset, end: Offset) {
         sendPointerEvent(PointerEventType.Press, start)

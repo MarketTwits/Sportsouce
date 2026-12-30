@@ -94,7 +94,7 @@ class TabReselectAndScrollToTopTest {
                 assertTrue(scene.hasDescription("Прокрутить вверх"))
                 var button = scene.description("Прокрутить вверх")
                 while (!button.config.contains(SemanticsActions.OnClick)) button = button.parent!!
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 scene.settle()
                 assertEquals(1, clicks)
             }
@@ -183,7 +183,7 @@ class TabReselectAndScrollToTopTest {
                 it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Отменить" } == true
             }
             while (!action.config.contains(SemanticsActions.OnClick)) action = action.parent!!
-            action.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(action.config[SemanticsActions.OnClick].action!!.invoke())
             scene.settle()
             assertEquals(1, undone)
         }

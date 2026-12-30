@@ -84,7 +84,8 @@ internal fun ThemeChangeAnimationHost(
             val before = appearance
             val targetColors = resolveSauceColors(target, before.systemIsDark)
             if (targetColors == before.colors || scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
-                apply()
+                // Only an animated transition needs the result to decide whether to reveal.
+                val _ = apply()
                 return@ThemeChangeAnimation
             }
 
@@ -98,7 +99,7 @@ internal fun ThemeChangeAnimationHost(
                     val frame = withTimeoutOrNull(750) { request.await() }
                     pendingCapture = null
                     if (frame == null) {
-                        apply()
+                        val _ = apply()
                         return@launch
                     }
 

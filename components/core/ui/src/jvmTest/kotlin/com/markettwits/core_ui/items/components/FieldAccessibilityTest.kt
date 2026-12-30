@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.use
 import com.markettwits.core_ui.items.components.textField.DropDownSpinner
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
+import com.markettwits.core_ui.items.components.topbar.SauceSearchBar
 import com.markettwits.core_ui.items.theme.SauceTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +23,27 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class FieldAccessibilityTest {
+    @Test
+    fun searchAnnouncesItsLabelOnceAndKeepsDistinctHints() {
+        val label = "Поиск старта"
+        for (hint in listOf(label, "Название или город")) {
+            ImageComposeScene(width = 390, height = 120) {
+                SauceTheme {
+                    SauceSearchBar("", hint, {}, {}, {}, searchLabel = label)
+                }
+            }.use { scene ->
+                val time = System.nanoTime()
+                repeat(4) { scene.render(time + it * 100_000_000L).close() }
+                fun walk(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::walk)
+                val nodes = scene.semanticsOwners.flatMap { walk(it.rootSemanticsNode) }
+                val editor = nodes.single { it.config.contains(SemanticsProperties.EditableText) }
+                assertEquals(listOf(label), editor.config[SemanticsProperties.ContentDescription])
+                val texts = nodes.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                assertEquals(hint != label, texts.any { it.text == hint })
+            }
+        }
+    }
+
     @Test
     fun selectorKeepsItsSupportingErrorTextAccessibleWithoutExposingAnEditor() {
         val explanation = "Укажите дистанцию, чтобы продолжить регистрацию"

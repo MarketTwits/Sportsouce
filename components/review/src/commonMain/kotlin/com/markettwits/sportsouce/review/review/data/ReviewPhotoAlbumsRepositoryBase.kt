@@ -11,7 +11,7 @@ internal class ReviewPhotoAlbumsRepositoryBase(
     private val cache: Cache<List<ReviewPhotoAlbum>>,
 ) : ReviewPhotoAlbumsRepository {
     override fun albums() = flow {
-        cache.get()?.let { emit(it) }
+        cache.readReviewSnapshot()?.let { emit(it) }
         val albums = repository.albums(offset = 0, limit = 12, filterText = "", year = null).rows
             .flatMap { start ->
                 start.albums.filter { it.photosCount > 0 }.map { album ->

@@ -22,16 +22,49 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SignInMethodsDesignTest {
+    @Test fun registrationKeepsTheFocusedEditorVisibleInShortViewports() {
+        val pages = listOf(
+            SignUpStage.FIRST to "Почта",
+            SignUpStage.SECOND to "Фамилия",
+            SignUpStage.THIRD to "Подтвердите пароль",
+        )
+        for ((stage, label) in pages) for (scale in listOf(1f, 1.4f, 2f)) {
+            ImageComposeScene(width = 667, height = 169, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = false) {
+                    SignUpScreenContent(
+                        state = SignUpStore.State(currentStage = stage),
+                        onValueChanged = {}, onClickBack = {}, onNextClick = {}, onConsumedEvent = {},
+                        onClickSignUp = {}, onClickSignIn = {}, onRetryProfile = {},
+                    )
+                }
+            }.use { scene ->
+                var now = System.nanoTime()
+                fun settle() { repeat(14) { now += 80_000_000L; scene.render(now).close() } }
+                fun walk(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::walk)
+                fun editor() = scene.semanticsOwners.flatMap { walk(it.unmergedRootSemanticsNode) }.single {
+                    label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() &&
+                        it.config.contains(SemanticsActions.RequestFocus)
+                }
+                settle()
+                assertTrue(editor().config[SemanticsActions.RequestFocus].action!!.invoke())
+                repeat(2) { settle() }
+                val field = editor()
+                assertTrue(field.boundsInRoot.height >= 56f, "Missing $label at $scale")
+                assertEquals(field.size.height.toFloat(), field.boundsInRoot.height, 1f, "Clipped $label at $scale")
+            }
+        }
+    }
+
     @Test fun loginRegistrationAndRecoveryAreAccessibleAcrossThemes() {
         for ((theme, colors) in mapOf("light" to LightSauceColors, "dark" to DarkSauceColors, "black" to DeepBlackSauceColors)) {
-            for ((width, scale) in listOf(390 to 1f, 320 to 1.5f)) {
+            for ((width, scale) in listOf(390 to 1f, 414 to 1.4f, 320 to 1.5f)) {
                 var page by mutableIntStateOf(0)
                 var registrations = 0
                 var recoveryEmail by mutableStateOf("runner@")
                 var returnsToLogin = 0
                 var stage by mutableStateOf(SignUpStage.FIRST)
                 val component = object : SignInScreen {
-                    override val state = MutableStateFlow(SignInStore.State(emailOrPhone = "runner@example.org"))
+                    override val state = MutableStateFlow(SignInStore.State())
                     override fun obtainEvent(intent: SignInStore.Intent) {
                         if (intent == SignInStore.Intent.SignUp) registrations++
                         if (intent is SignInStore.Intent.SetLoginMethod) {
@@ -77,6 +110,11 @@ class SignInMethodsDesignTest {
                     }
                     fun tabs() = nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
                     settle()
+                    fun loginHeight() = nodes().first { it.config.contains(SemanticsProperties.EditableText) }.size.height
+                    val emptyHeight = loginHeight()
+                    component.state.value = component.state.value.copy(emailOrPhone = "runner@example.org")
+                    settle()
+                    assertEquals(emptyHeight, loginHeight(), "The placeholder must not grow the login field at $width dp, scale $scale")
                     text("Добро пожаловать\nв Спорт Союз!")
                     text("или")
                     assertEquals(2, tabs().size)

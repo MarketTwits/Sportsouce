@@ -75,10 +75,11 @@ internal fun NavigationTab(
         })
         .then(if (focused) Modifier.border(1.dp, colors.action, shape) else Modifier)
         .semantics {
-            when (item.bottomBarConfiguration) {
-                BottomBarConfiguration.Home -> testTag = "nav_starts"
-                BottomBarConfiguration.Review -> testTag = "nav_review"
-                else -> Unit
+            testTag = when (item.bottomBarConfiguration) {
+                BottomBarConfiguration.Home -> "nav_starts"
+                BottomBarConfiguration.Review -> "nav_review"
+                BottomBarConfiguration.MyStarts -> "nav_slots"
+                BottomBarConfiguration.Profile -> "nav_profile"
             }
             val count = item.badgeCount?.takeIf { it > 0 }
             if (count != null) stateDescription = "Уведомлений: $count"

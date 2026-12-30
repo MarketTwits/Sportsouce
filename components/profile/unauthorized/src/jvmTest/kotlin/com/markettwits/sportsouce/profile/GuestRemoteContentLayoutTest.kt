@@ -14,6 +14,23 @@ import kotlin.test.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 class GuestRemoteContentLayoutTest {
+    @Test fun signInStaysVisibleBeforeScrollingWithEveryPublishedHeading() {
+        val variants = parseGuestWelcomeConfig(File("../../../.github/content/guest-profile.json").readText()).contents()
+        for (variant in variants) for (scale in listOf(1.4f, 2f)) {
+            ImageComposeScene(width = 375, height = 580, density = Density(1f, scale)) {
+                SauceTheme(darkTheme = false) { UnAuthorizedProfileContent(content = variant.copy(imageUrl = null)) {} }
+            }.use { scene ->
+                repeat(6) { scene.render(1_000_000_000L + it * 100_000_000L).close() }
+                var button = scene.nodes().single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Войти" }
+                }
+                while (!button.config.contains(SemanticsActions.OnClick)) button = button.parent!!
+                assertTrue(button.boundsInRoot.height >= 48f, "Clipped sign-in for ${variant.id} at $scale")
+                assertTrue(button.boundsInRoot.bottom <= 580f)
+            }
+        }
+    }
+
     @Test fun publishedCopyFitsSmallPhonesAndBothThemes() {
         val variants = parseGuestWelcomeConfig(File("../../../.github/content/guest-profile.json").readText()).contents()
         for (variant in variants) for (width in listOf(320, 390)) for (dark in listOf(false, true)) {
@@ -24,7 +41,7 @@ class GuestRemoteContentLayoutTest {
                 for (text in listOf(variant.panelTitle, variant.description)) {
                     val node = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == text } }
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     assertTrue(layouts.none { it.didOverflowHeight || it.didOverflowWidth }, "${variant.id}: $text")
                 }
                 if (width == 390) scene.render(2_000_000_000L).use { frame ->
@@ -53,11 +70,11 @@ class GuestRemoteContentLayoutTest {
                 for (text in listOf(content.panelTitle, content.description)) {
                     val node = nodes.single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == text } }
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                     assertTrue(layouts.none { it.didOverflowHeight || it.didOverflowWidth })
                 }
                 val scroll = nodes.first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 repeat(15) { scene.render(2_000_000_000L + it * 100_000_000L).close() }
                 val signIn = scene.nodes().single { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == "Войти" } }
                 assertTrue(signIn.boundsInRoot.bottom <= height)

@@ -75,8 +75,10 @@ class MembersLayoutTest {
                 scene.settle(); scene.assertTextFits()
                 for (label in listOf("${member.surname} ${member.name}", member.gender, member.birthday, member.team, member.phone, member.email))
                     assertNotNull(scene.text(label), "Details must retain the complete value: $label")
-                scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
-                    .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 5000f)
+                assertTrue(
+                    scene.nodes().single { it.config.contains(SemanticsActions.ScrollBy) }
+                        .config[SemanticsActions.ScrollBy].action!!.invoke(0f, 5000f)
+                )
                 scene.settle(); scene.assertTextFits()
                 assertNotNull(scene.text("Редактировать"))
                 assertNotNull(scene.text("Удалить"))
@@ -177,7 +179,7 @@ class MembersLayoutTest {
         for (node in nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
             if (node.boundsInRoot.isEmpty) continue // Offscreen details are intentionally clipped by their scroll viewport.
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             for (layout in layouts) {
                 if (layout.layoutInput.overflow != TextOverflow.Ellipsis) {
                     assertTrue(layout.multiParagraph.height <= layout.size.height + 1f, "Text too tall: ${layout.layoutInput.text}")

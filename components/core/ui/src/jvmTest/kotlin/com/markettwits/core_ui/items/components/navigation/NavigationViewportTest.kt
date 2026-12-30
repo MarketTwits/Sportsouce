@@ -33,7 +33,7 @@ class NavigationViewportTest {
             }
         }.use { scene ->
             scene.settle()
-            scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+            assertTrue(scene.scrolls().single().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
             scene.settle()
             val last = scene.text("Item 11").boundsInRoot
             assertEquals(740f, last.bottom)

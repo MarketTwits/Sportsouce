@@ -2,7 +2,9 @@ package com.markettwits.sportsouce.review.review.presentation.screen
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -95,8 +99,16 @@ fun ReviewScreen(
         }
     }
 
+    val statusBars = WindowInsets.statusBars
     CollapsingToolbarScaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            // The search bar scrolls away. Keep the system clock clear of the feed beneath it.
+            val statusHeight = statusBars.getTop(this).toFloat()
+            if (statusHeight > 0 && glassAlpha > 0f) {
+                drawRect(colors.background, size = Size(size.width, statusHeight), alpha = glassAlpha)
+            }
+        },
         toolbarBackdrop = {
             if (scrimColor != colors.background) {
                 val toolbarBottom = (toolbarState.toolbarState.height + toolbarState.offsetY).coerceAtLeast(0)

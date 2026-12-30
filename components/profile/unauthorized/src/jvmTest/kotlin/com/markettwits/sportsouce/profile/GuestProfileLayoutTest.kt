@@ -33,12 +33,12 @@ class GuestProfileLayoutTest {
                 assertTextFits(scene.nodes())
                 scene.save("profile-welcome-${if (dark) "dark" else "light"}-$width-$height-${(scale * 100).toInt()}")
                 val scroll = scene.nodes().first { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-                scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
                 scene.settle()
                 val button = scene.signInButton()
                 assertTrue(button.boundsInRoot.top >= 0 && button.boundsInRoot.bottom <= height)
                 assertTrue(button.size.width >= 48 && button.size.height >= 48)
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, entries)
             }
         }
@@ -80,7 +80,9 @@ class GuestProfileLayoutTest {
     private fun assertTextFits(nodes: List<SemanticsNode>) {
         for (node in nodes) {
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { readLayout ->
+                assertTrue(readLayout(layouts))
+            }
             for (layout in layouts) {
                 assertFalse(layout.didOverflowHeight, "Clipped text: ${layout.layoutInput.text}")
                 for (line in 0 until layout.lineCount) assertTrue(

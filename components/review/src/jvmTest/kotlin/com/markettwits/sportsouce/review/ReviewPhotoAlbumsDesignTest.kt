@@ -61,7 +61,7 @@ class ReviewPhotoAlbumsDesignTest {
     private fun ImageComposeScene.click(text: String) {
         var node = text(text)
         while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
-        node.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
     }
     private fun ImageComposeScene.save(name: String) {
         time += 100_000_000L

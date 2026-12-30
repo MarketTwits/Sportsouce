@@ -160,7 +160,7 @@ class PhotoSharedTransitionTest {
                 "Закрыть фото" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             }
             while (!close.config.contains(SemanticsActions.OnClick)) close = checkNotNull(close.parent)
-            close.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(close.config[SemanticsActions.OnClick].action!!.invoke())
             repeat(16) { time += 40_000_000; scene.render(time).close() }
             assertEquals(2, prepared)
             assertEquals(2, dismissed)
@@ -192,7 +192,7 @@ class PhotoSharedTransitionTest {
             frames(40)
             var image = nodes().first { "Просмотр фотографии" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
             while (!image.config.contains(SemanticsActions.OnClick)) image = checkNotNull(image.parent)
-            image.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(image.config[SemanticsActions.OnClick].action!!.invoke())
             frames(16)
             assertFalse(nodes().any { "Закрыть фото" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
             request++; frames(4)

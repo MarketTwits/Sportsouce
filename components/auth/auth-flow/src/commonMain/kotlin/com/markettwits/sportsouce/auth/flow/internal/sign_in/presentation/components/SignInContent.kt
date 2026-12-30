@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,9 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import com.markettwits.core_ui.items.components.textField.revealFocusedField
 import com.markettwits.core_ui.items.components.buttons.SauceButton
 import com.markettwits.core_ui.items.components.buttons.SauceButtonVariant
 import com.markettwits.core_ui.items.components.textField.OutlinedTextFieldBase
@@ -96,11 +100,18 @@ private fun PasswordLoginContent(state: SignInStore.State, component: SignInScre
     }
     Column(Modifier.fillMaxWidth()) {
         OutlinedTextFieldBase(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().revealFocusedField()
                 .semantics { contentType = ContentType.Username + ContentType.EmailAddress }
                 .onFocusChanged { component.obtainEvent(Intent.SetEmailOrPhoneFocus(it.hasFocus)) },
             label = "Телефон или почта",
-            placeholder = { Text("+7 900 123-45-67 или mail@site.ru") },
+            placeholder = {
+                // Match the single-line editor's font metrics, without paragraph leading.
+                Text(
+                    "+79001234567 / mail@site.ru",
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = TextUnit.Unspecified),
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                )
+            },
             value = state.emailOrPhone,
             isEnabled = !state.isLoading,
             errorMessage = state.emailOrPhoneError,
@@ -110,7 +121,7 @@ private fun PasswordLoginContent(state: SignInStore.State, component: SignInScre
         )
         Spacer(Modifier.height(SauceSpacing.medium))
         SaucePasswordField(
-            modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
+            modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus).revealFocusedField(),
             label = "Пароль",
             value = state.password,
             enabled = !state.isLoading,

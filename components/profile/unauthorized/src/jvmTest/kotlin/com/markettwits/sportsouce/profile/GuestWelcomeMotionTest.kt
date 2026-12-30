@@ -27,7 +27,7 @@ class GuestWelcomeMotionTest {
                 var button = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Войти" } }
                 while (!button.config.contains(SemanticsActions.OnClick)) button = button.parent!!
                 assertFalse(button.config.contains(SemanticsProperties.Disabled))
-                button.config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(button.config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(1, clicks)
                 val panelText = listOf(GuestProfileTitle, GuestProfileDescription)
                 val textBounds = panelText.associateWith { scene.textNode(it).boundsInRoot }

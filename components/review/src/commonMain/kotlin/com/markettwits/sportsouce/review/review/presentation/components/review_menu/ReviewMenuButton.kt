@@ -10,6 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -25,6 +28,22 @@ import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 private val ReviewMenuDarkSurface = Color(0xFF171A20)
+
+private val iconSize = 22.dp
+private val iconGap = 10.dp
+private val sidePadding = 14.dp
+
+@Composable
+private fun reviewMenuLabelStyle() = MaterialTheme.typography.bodyMedium.copy(
+    fontSize = 15.sp,
+    fontWeight = MaterialTheme.typography.headlineSmall.fontWeight,
+)
+
+@Composable
+internal fun reviewMenuButtonWidth(title: String): Dp {
+    val width = rememberTextMeasurer().measure(title, style = reviewMenuLabelStyle()).size.width
+    return sidePadding * 2 + iconSize + iconGap + with(LocalDensity.current) { (width + 1).toDp() }
+}
 
 @Composable
 fun ReviewMenuButton(
@@ -55,23 +74,22 @@ fun ReviewMenuButton(
             .clip(shape)
             .background(containerColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = sidePadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(iconSize)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(iconGap))
         Text(
             text = title,
             color = contentColor,
             maxLines = 1,
-            fontSize = 15.sp,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = MaterialTheme.typography.headlineSmall.fontWeight),
+            style = reviewMenuLabelStyle(),
             modifier = Modifier.weight(1f)
         )
     }

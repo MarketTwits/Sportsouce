@@ -70,7 +70,7 @@ class UpcomingStartsLayoutTest {
             assertNotNull(countdown)
             assertNotNull(nodes.findText("Ожидают оплаты"))
             val clickableHero = generateSequence(hero) { it.parent }.first { it.config.contains(SemanticsActions.OnClick) }
-            clickableHero.config[SemanticsActions.OnClick].action?.invoke()
+            assertTrue(clickableHero.config[SemanticsActions.OnClick].action!!.invoke())
             val heading = assertNotNull(nodes.findText("Календарь и архив"))
             val browse = assertNotNull(nodes.findText("Смотреть старты"))
             val registrationsShortcut = assertNotNull(nodes.findText("Все регистрации"))
@@ -147,7 +147,7 @@ class UpcomingStartsLayoutTest {
     }
 
     private fun SemanticsNode.click() {
-        actionNode().config[SemanticsActions.OnClick].action?.invoke()
+        assertTrue(actionNode().config[SemanticsActions.OnClick].action!!.invoke())
     }
 
     private fun SemanticsNode.actionNode() =

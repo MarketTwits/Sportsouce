@@ -127,13 +127,16 @@ class MemberWorkflowLayoutTest {
         it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true
     }
     private fun ImageComposeScene.scroll(y: Float) {
-        nodes().single { it.config.contains(SemanticsActions.ScrollBy) && it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.config[SemanticsActions.ScrollBy].action!!.invoke(0f, y)
+        val scroll = nodes().single {
+            it.config.contains(SemanticsActions.ScrollBy) && it.config.contains(SemanticsProperties.VerticalScrollAxisRange)
+        }
+        assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, y))
     }
     private fun ImageComposeScene.assertTextFits() {
         for (node in nodes().filter { it.config.contains(SemanticsActions.GetTextLayoutResult) }) {
             if (node.boundsInRoot.isEmpty || node.config.contains(SemanticsProperties.EditableText)) continue
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             for (layout in layouts) {
                 if (layout.layoutInput.overflow != TextOverflow.Ellipsis) {
                     assertTrue(layout.multiParagraph.height <= layout.size.height + 1f, "Text too tall: ${layout.layoutInput.text}")

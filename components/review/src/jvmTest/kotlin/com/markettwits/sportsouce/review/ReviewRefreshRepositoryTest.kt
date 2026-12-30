@@ -15,12 +15,29 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.test.*
 import java.lang.reflect.Proxy
+import kotlinx.serialization.SerializationException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReviewRefreshRepositoryTest {
+    @Test fun aTruncatedFeedIsReplacedByTheFirstSuccessfulRefresh() = runTest {
+        val cache = MemoryCache(null, corrupt = true)
+        var offline = true
+        val repo = repository(cache) {
+            if (offline) error("offline")
+            listOf(item(42))
+        }
+        assertFailsWith<IllegalStateException> { repo.review().toList() }
+        offline = false
+        val fresh = repo.review(true).single()
+        assertEquals(42, fresh.actualStarts.single().id)
+        assertEquals(fresh, cache.get())
+        offline = true
+        assertEquals(listOf(fresh), repo.review().toList())
+    }
+
     @Test fun coldFeedStartsPreviewsBeforeTheOtherApiAndSkipsWarmRefresh() = runTest {
         val news = CompletableDeferred<Unit>()
         val trace = mutableListOf<String>()
@@ -248,9 +265,15 @@ class ReviewRefreshRepositoryTest {
             val block: suspend () -> Any? = { call(method.name) }
             block.startCoroutineUninterceptedOrReturn(continuation)
         } as T
-    private class MemoryCache(var value: Review?) : Cache<Review> {
-        override suspend fun get(key: Any) = value
-        override suspend fun set(key: Any, value: Review) { this.value = value }
+    private class MemoryCache(var value: Review?, var corrupt: Boolean = false) : Cache<Review> {
+        override suspend fun get(key: Any): Review? {
+            if (corrupt) throw SerializationException("Truncated snapshot")
+            return value
+        }
+        override suspend fun set(key: Any, value: Review) {
+            this.value = value
+            corrupt = false
+        }
         override suspend fun clear() { value = null }
         override suspend fun getList(key: Any) = emptyList<Review>()
     }

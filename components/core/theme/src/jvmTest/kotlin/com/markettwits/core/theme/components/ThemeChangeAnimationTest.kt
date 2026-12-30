@@ -141,10 +141,19 @@ class ThemeChangeAnimationTest {
         }.use { scene ->
             val start = System.nanoTime()
             scene.render(start).close()
+            var attempts = 0
             animation.changeTheme(ColorTheme.DeepBlack, null) {
+                attempts++
+                false
+            }
+            assertEquals(1, attempts)
+            assertEquals(ColorTheme.LightTheme, mode)
+            animation.changeTheme(ColorTheme.DeepBlack, null) {
+                attempts++
                 mode = ColorTheme.DeepBlack
                 true
             }
+            assertEquals(2, attempts)
             assertEquals(ColorTheme.DeepBlack, mode)
             scene.render(start + 16_000_000L).use {
                 val pixels = it.toComposeImageBitmap().toPixelMap()

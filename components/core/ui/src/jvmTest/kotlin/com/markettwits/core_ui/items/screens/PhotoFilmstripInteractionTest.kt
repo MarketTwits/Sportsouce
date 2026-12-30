@@ -169,7 +169,7 @@ class PhotoFilmstripInteractionTest {
     private fun ImageComposeScene.click(label: String) {
         var node = label(label)
         while (!node.config.contains(SemanticsActions.OnClick)) node = checkNotNull(node.parent)
-        node.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
     }
     private fun ImageComposeScene.pointer(type: PointerEventType, point: Offset) {
         time += 20_000_000L

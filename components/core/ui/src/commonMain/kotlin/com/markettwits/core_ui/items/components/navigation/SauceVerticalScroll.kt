@@ -13,8 +13,9 @@ fun Modifier.sauceVerticalScroll(
     enabled: Boolean = true,
     flingBehavior: FlingBehavior? = null,
     reverseScrolling: Boolean = false,
+    scrollUnderTopBar: Boolean = true,
 ): Modifier = composed {
-    val viewport = rememberNavigationScrollViewport(state, reverseScrolling)
+    val viewport = rememberNavigationScrollViewport(state, reverseScrolling, scrollUnderTopBar)
     viewport.modifier.foundationVerticalScroll(state, enabled, flingBehavior, reverseScrolling)
         .padding(top = viewport.topPadding, bottom = viewport.bottomPadding)
 }

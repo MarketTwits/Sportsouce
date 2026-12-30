@@ -60,7 +60,7 @@ class GuestProfileParallaxTest {
             touch(PointerEventType.Release, 110f)
             frames(100)
             assertTrue(scroll.config[SemanticsProperties.VerticalScrollAxisRange].value() > 0, "The gesture must still scroll content")
-            scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f)
+            assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
             frames(100)
             var button = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Войти" } }
             while (!button.config.contains(SemanticsActions.OnClick)) button = button.parent!!

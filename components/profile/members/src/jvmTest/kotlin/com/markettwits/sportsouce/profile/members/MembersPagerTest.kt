@@ -65,7 +65,7 @@ class MembersPagerTest {
         val component = FakeMembers()
         ImageComposeScene(390, 800) { SauceTheme { MembersScreen(component) } }.use { scene ->
             scene.settle()
-            scene.vertical().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 650f)
+            assertTrue(scene.vertical().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 650f))
             scene.settle()
             val before = scene.vertical().config[SemanticsProperties.VerticalScrollAxisRange].value()
             assertTrue(before > 0)
@@ -100,7 +100,7 @@ class MembersPagerTest {
 
                 val themeSuffix = if (dark) "dark" else "light"
                 if (width == 390) scene.save("members-top-$themeSuffix-$width")
-                scene.vertical().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 520f)
+                assertTrue(scene.vertical().config[SemanticsActions.ScrollBy].action!!.invoke(0f, 520f))
                 scene.settle()
                 scene.save("members-scrolled-$themeSuffix-$width")
 
@@ -142,7 +142,7 @@ class MembersPagerTest {
     private fun ImageComposeScene.click(value: String) {
         var node = checkNotNull(text(value)) { "Missing $value" }
         while (!node.config.contains(SemanticsActions.OnClick)) node = node.parent!!
-        node.config[SemanticsActions.OnClick].action!!.invoke()
+        assertTrue(node.config[SemanticsActions.OnClick].action!!.invoke())
     }
     private fun ImageComposeScene.assertSelected(value: String) {
         var tab = checkNotNull(text(value)) { "Missing tab $value" }

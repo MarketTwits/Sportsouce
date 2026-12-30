@@ -16,7 +16,9 @@ fun SauceProductCardSkeleton(modifier: Modifier = Modifier) {
         Column(Modifier.padding(SauceSpacing.small), verticalArrangement = Arrangement.spacedBy(SauceSpacing.small)) {
             SauceSkeleton(Modifier.padding(bottom = SauceSpacing.extraSmall).fillMaxWidth().aspectRatio(.9f))
             Column {
-                SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.96f))
+                repeat(productLabelLines() - 1) {
+                    SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.96f))
+                }
                 SauceSkeletonLine(MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth(.7f))
             }
             SauceSkeletonLine(MaterialTheme.typography.titleSmall, Modifier.fillMaxWidth(.5f))

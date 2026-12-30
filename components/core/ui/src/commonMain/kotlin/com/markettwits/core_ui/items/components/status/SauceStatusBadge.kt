@@ -15,12 +15,32 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markettwits.core_ui.items.theme.SauceShapes
 import com.markettwits.core_ui.items.theme.SauceTheme
 
 /** Information only; interactive filtering belongs to FilterChipBase. */
 enum class SauceStatusTone { Neutral, Success, Warning, Danger }
+
+private val badgePadding = 8.dp
+private val indicatorSize = 5.dp
+private val indicatorGap = 6.dp
+
+@Composable
+private fun statusTextWidth(label: String, style: TextStyle): Dp {
+    val measured = rememberTextMeasurer().measure(label, style = style)
+    return with(LocalDensity.current) { measured.size.width.toDp() } + 1.dp
+}
+
+/** Full width of a single-line badge including its dot and horizontal insets. */
+@Composable
+fun sauceStatusBadgeWidth(
+    label: String,
+    showIndicator: Boolean = true,
+    labelStyle: TextStyle = MaterialTheme.typography.labelMedium,
+): Dp = statusTextWidth(label, labelStyle) + badgePadding * 2 +
+    if (showIndicator) indicatorSize + indicatorGap else 0.dp
 
 @Composable
 fun SauceStatusBadge(
@@ -32,8 +52,7 @@ fun SauceStatusBadge(
     singleLine: Boolean = false,
     labelStyle: TextStyle = MaterialTheme.typography.labelMedium,
 ) {
-    val measured = rememberTextMeasurer().measure(label, style = labelStyle)
-    val textWidth = with(LocalDensity.current) { measured.size.width.toDp() } + 1.dp
+    val textWidth = statusTextWidth(label, labelStyle)
     val palette = SauceTheme.colors
     val colors = when (tone) {
         SauceStatusTone.Neutral -> palette.neutral
@@ -48,11 +67,11 @@ fun SauceStatusBadge(
         shape = SauceShapes.badge,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = badgePadding, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+            horizontalArrangement = Arrangement.spacedBy(indicatorGap, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         ) {
-            if (showIndicator) Box(Modifier.size(5.dp).background(colors.content, CircleShape))
+            if (showIndicator) Box(Modifier.size(indicatorSize).background(colors.content, CircleShape))
             Text(text = label, modifier = Modifier.width(textWidth),
                 style = labelStyle,
                 maxLines = if (singleLine) 1 else Int.MAX_VALUE,

@@ -42,9 +42,11 @@ val LocalScrollContentBottomPadding = compositionLocalOf { 0.dp }
 internal fun rememberNavigationScrollViewport(
     scroll: ScrollableState,
     reversed: Boolean,
+    scrollUnderTopBar: Boolean = true,
 ): NavigationScrollViewport {
     val host = LocalNavigationViewport.current
-    val topHost = LocalSauceTopBar.current
+    // Focus relocation must see the actual editable viewport, including the toolbar exclusion.
+    val topHost = if (scrollUnderTopBar) LocalSauceTopBar.current else null
     val safeBottom = LocalScrollContentBottomPadding.current
     if (host == null && topHost == null && safeBottom == 0.dp) return NavigationScrollViewport(Modifier, 0.dp, 0.dp)
     val density = LocalDensity.current

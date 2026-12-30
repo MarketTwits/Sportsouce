@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.markettwits.core_ui.items.components.textField.revealFocusedField
 import com.markettwits.core_ui.items.theme.SauceSpacing
 import com.markettwits.core_ui.items.theme.SauceTheme
 import com.markettwits.core_ui.items.components.textField.PersonNameInput
@@ -66,7 +67,7 @@ fun SignUpStages(
         when (signUpStage) {
             SignUpStage.FIRST -> {
                 OutlinePhoneTextFiled(
-                    modifier = modifier.bringIntoViewRequester(fieldPositions[0]),
+                    modifier = modifier.revealFocusedField(fieldPositions[0]),
                     label = "Телефон",
                     placeholder = PersonFieldHints.Phone,
                     value = statement.phone,
@@ -82,7 +83,7 @@ fun SignUpStages(
                 }
                 Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
-                    modifier = modifier.focusRequester(emailFocusRequester).bringIntoViewRequester(fieldPositions[1]),
+                    modifier = modifier.focusRequester(emailFocusRequester).revealFocusedField(fieldPositions[1]),
                     label = "Почта",
                     placeholder = { Text(PersonFieldHints.Email) },
                     value = statement.email,
@@ -103,7 +104,7 @@ fun SignUpStages(
 
             SignUpStage.SECOND -> {
                 OutlinedTextFieldBase(
-                    modifier = modifier.bringIntoViewRequester(fieldPositions[2]),
+                    modifier = modifier.revealFocusedField(fieldPositions[2]),
                     label = "Имя",
                     inputTransformation = PersonNameInput,
                     placeholder = { Text(PersonFieldHints.Name) },
@@ -121,7 +122,7 @@ fun SignUpStages(
                 }
                 Spacer(Modifier.height(SauceSpacing.large))
                 OutlinedTextFieldBase(
-                    modifier = modifier.focusRequester(surnameFocusRequester).bringIntoViewRequester(fieldPositions[3]),
+                    modifier = modifier.focusRequester(surnameFocusRequester).revealFocusedField(fieldPositions[3]),
                     label = "Фамилия",
                     inputTransformation = PersonNameInput,
                     placeholder = { Text(PersonFieldHints.Surname) },
@@ -185,7 +186,7 @@ fun SignUpStages(
 
             SignUpStage.THIRD -> {
                 OutlinePasswordTextField(
-                    modifier = modifier.bringIntoViewRequester(fieldPositions[6]),
+                    modifier = modifier.revealFocusedField(fieldPositions[6]),
                     label = "Пароль",
                     value = statement.password,
                     errorMessage = errors.password,
@@ -205,7 +206,7 @@ fun SignUpStages(
                 }
                 Spacer(Modifier.height(SauceSpacing.large))
                 OutlinePasswordTextField(
-                    modifier = modifier.focusRequester(repeatPasswordFocusRequester).bringIntoViewRequester(fieldPositions[7]),
+                    modifier = modifier.focusRequester(repeatPasswordFocusRequester).revealFocusedField(fieldPositions[7]),
                     label = "Подтвердите пароль",
                     value = statement.repeatPassword,
                     errorMessage = errors.repeatPassword,

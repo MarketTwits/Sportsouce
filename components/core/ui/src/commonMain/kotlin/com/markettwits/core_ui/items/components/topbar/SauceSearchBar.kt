@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -113,14 +114,18 @@ fun SauceSearchBar(
                     decorator = { innerTextField ->
                         Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
                             if (state.text.isEmpty()) {
-                                Text(
-                                    text = placeholder,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    style = textStyle,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                // VoiceOver combines the editor label and its child text on iOS 15.
+                                val hint = if (placeholder == searchLabel) Modifier.clearAndSetSemantics {} else Modifier
+                                Box(hint) {
+                                    Text(
+                                        text = placeholder,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        style = textStyle,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             innerTextField()
                         }

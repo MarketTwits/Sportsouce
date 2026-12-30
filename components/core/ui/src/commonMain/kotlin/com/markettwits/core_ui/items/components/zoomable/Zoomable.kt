@@ -175,6 +175,9 @@ private suspend fun AwaitPointerEventScope.forEachPointerEventUntilReleased(
     do {
         val mainEvent = awaitPointerEvent(pass = PointerEventPass.Main)
         if (mainEvent.changes.fastAny { it.isConsumed }) {
+            // A system gesture can cancel the touch before the Final pass.
+            // Never interpret that interrupted press as a tap or double tap.
+            onCancel()
             break
         }
 

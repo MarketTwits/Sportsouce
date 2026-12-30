@@ -90,7 +90,7 @@ class SauceComposerBarTest {
 
                 sending = false
                 scene.settle()
-                scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke()
+                assertTrue(scene.sendButton().config[SemanticsActions.OnClick].action!!.invoke())
                 assertEquals(listOf("Отличный старт"), sent)
             }
         }
@@ -157,14 +157,14 @@ class SauceComposerBarTest {
             assertFalse(label.config.contains(SemanticsActions.OnClick))
             val editorTop = scene.editor().boundsInRoot.top
             val cancel = scene.description("Отменить ответ")
-            cancel.config[SemanticsActions.OnClick].action!!.invoke()
+            assertTrue(cancel.config[SemanticsActions.OnClick].action!!.invoke())
             scene.settle()
             assertFalse(replyActive)
             assertTrue(editorTop - scene.editor().boundsInRoot.top in 1f..36f)
 
             replyActive = true
             scene.settle()
-            scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown))
             scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyUp))
@@ -217,7 +217,7 @@ class SauceComposerBarTest {
         }.use { scene ->
             scene.settle()
             assertNotNull(scene.text("8 / 10"))
-            scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke()
+            assertTrue(scene.editor().config[SemanticsActions.RequestFocus].action!!.invoke())
             scene.settle()
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown, isCtrlPressed = true))
             scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp, isCtrlPressed = true))
@@ -230,7 +230,7 @@ class SauceComposerBarTest {
             scene.settle()
             assertEquals(listOf("Короткий", "Короткий"), sent)
 
-            scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Слишком длинный"))
+            assertTrue(scene.editor().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Слишком длинный")))
             scene.settle()
             assertNotNull(scene.text("15 / 10"))
             assertTrue(scene.sendButton().config.contains(SemanticsProperties.Disabled))

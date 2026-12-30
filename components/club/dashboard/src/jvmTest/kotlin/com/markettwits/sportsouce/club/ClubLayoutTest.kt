@@ -576,7 +576,15 @@ class ClubLayoutTest {
 
     @Test fun migratedClubScreensFitBothThemesAndLargeTextAndKeepTheirActions() {
         for ((width, scale) in listOf(390 to 1f, 320 to 1.5f)) for (dark in listOf(false, true)) {
-            val page = mutableStateOf(0)
+            // The three screens have independent roots in the app. Dispose each scene fully
+            // before attaching the next screen, including its lazy layout and animations.
+            fun screen(content: @Composable () -> Unit) =
+                ImageComposeScene(width = width, height = 2600, density = Density(1f, scale)) {
+                    SauceTheme(darkTheme = dark) {
+                        Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) { content() }
+                    }
+                }
+
             val dashboard = mutableStateOf(ClubDashboardStore.State(isLoading = true))
             val dashboardEvents = mutableListOf<ClubDashboardStore.Intent>()
             val scheduleEvents = mutableListOf<ScheduleStore.Intent>()
@@ -584,16 +592,8 @@ class ClubLayoutTest {
             val pricing = mutableStateOf(SubscriptionPricingStore.State(subscriptions = listOf(SubscriptionItems("Бег", listOf(subscriptionFixture)))))
             val schedules = listOf(session(49, 13, "Бег"), session(47, 12, "Лыжи"),
                 session(51, 5, "Плавание"), session(52, 9, "Функциональный тренинг"))
-            ImageComposeScene(width = width, height = 2600, density = Density(1f, scale)) {
-                SauceTheme(darkTheme = dark) {
-                    Box(Modifier.fillMaxSize().background(SauceTheme.colors.background)) {
-                        when (page.value) {
-                            0 -> ClubDashboardContent(dashboard.value) { dashboardEvents += it }
-                            1 -> ScheduleContent(ScheduleStore.State(schedules = schedules, allSchedules = schedules), { scheduleEvents += it }, today = LocalDate(2026, 10, 20))
-                            else -> SubscriptionPricingContent(pricing.value) { pricingEvents += it }
-                        }
-                    }
-                }
+            screen {
+                ClubDashboardContent(dashboard.value) { dashboardEvents += it }
             }.use { scene ->
                 scene.settle()
                 assertNotNull(scene.label("Загрузка клуба"))
@@ -611,7 +611,15 @@ class ClubLayoutTest {
                 scene.assertTextFits(); scene.save("club-home-${if (dark) "dark" else "light"}-$width")
                 dashboard.value = dashboard.value.copy(isLoading = true)
                 scene.settle(); assertNull(scene.label("Загрузка клуба"), "Refresh must keep the loaded menu")
-                page.value = 1; scene.settle()
+            }
+            screen {
+                ScheduleContent(
+                    ScheduleStore.State(schedules = schedules, allSchedules = schedules),
+                    { scheduleEvents += it },
+                    today = LocalDate(2026, 10, 20),
+                )
+            }.use { scene ->
+                scene.settle()
                 assertEquals(setOf("Бег", "Лыжи", "Плавание", "Функциональный тренинг"),
                     scene.label("20 октября 2026")!!.config[SemanticsProperties.StateDescription].split(", ").toSet())
                 scene.click("Бег")
@@ -626,7 +634,11 @@ class ClubLayoutTest {
                 scene.clickLabel("Следующий период"); assertNotNull(scene.text("26 октября — 1 ноября"))
                 scene.click("Сегодня"); scene.click("Неделя")
                 scene.assertTextFits(); scene.save("club-schedule-${if (dark) "dark" else "light"}-$width")
-                page.value = 2; scene.settle()
+            }
+            screen {
+                SubscriptionPricingContent(pricing.value) { pricingEvents += it }
+            }.use { scene ->
+                scene.settle()
                 scene.clickLabel("Увеличить количество")
                 assertEquals(SubscriptionPricingStore.Intent.UpdateMonthCount(11, 2), pricingEvents.last())
                 pricing.value = pricing.value.copy(priceCalculations = mapOf("11" to SubscriptionPricingStore.PriceCalculationState(

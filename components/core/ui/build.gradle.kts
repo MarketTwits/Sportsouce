@@ -58,11 +58,19 @@ kotlin {
             implementation(projects.components.core.time)
         }
         
-        val jvmSharedMain = create("jvmSharedMain") {
+        val fileMain = create("fileMain") {
             dependsOn(commonMain.get())
             dependencies {
                 implementation(projects.components.core.cache)
+                implementation(libs.atomicfu)
             }
+        }
+        findByName("iosMain")?.apply {
+            dependsOn(fileMain)
+            dependencies { implementation(libs.ktor.client.darwin) }
+        }
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(fileMain)
         }
         androidMain.get().dependsOn(jvmSharedMain)
         jvmMain.get().dependsOn(jvmSharedMain)

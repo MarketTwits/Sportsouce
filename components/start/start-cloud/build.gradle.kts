@@ -7,7 +7,6 @@ kotlin {
 
     android {
         namespace = "com.markettwits.start.start_cloud"
-        withHostTest {}
     }
 
     sourceSets{

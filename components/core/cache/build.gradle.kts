@@ -19,11 +19,18 @@ kotlin {
             implementation(projects.components.core.koin)
             implementation(libs.koin.core)
         }
-        val jvmSharedMain = create("jvmSharedMain") {
+        val fileMain = create("fileMain") {
             dependsOn(commonMain.get())
             dependencies {
                 api(libs.kstore.file)
+                // KStore's stream codec calls JSON internals. Keep both artifacts on the same ABI.
+                implementation(libs.kotlinx.serialization.io)
             }
+        }
+        findByName("iosMain")?.dependsOn(fileMain)
+        findByName("iosTest")?.dependencies { implementation(libs.kotlin.test) }
+        val jvmSharedMain = create("jvmSharedMain") {
+            dependsOn(fileMain)
         }
         androidMain.get().dependsOn(jvmSharedMain)
         jvmMain.get().dependsOn(jvmSharedMain)

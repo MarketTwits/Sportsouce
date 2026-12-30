@@ -8,7 +8,6 @@ kotlin {
     android {
         namespace = "com.markettwits.selfupdater.thirdparty.api"
         androidResources { enable = true }
-        withHostTestBuilder {}.configure { isIncludeAndroidResources = true }
         withDeviceTestBuilder {}.configure { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     }
 

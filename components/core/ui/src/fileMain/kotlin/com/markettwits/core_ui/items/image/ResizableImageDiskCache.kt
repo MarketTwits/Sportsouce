@@ -1,6 +1,8 @@
 package com.markettwits.core_ui.items.image
 
 import coil3.disk.DiskCache
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CompletableDeferred
 import okio.FileSystem
 import okio.Path
@@ -13,7 +15,7 @@ internal class ResizableImageDiskCache(
     override val directory: Path,
     private val limit: () -> Long?,
 ) : DiskCache {
-    private val lock = Any()
+    private val lock = SynchronizedObject()
     private var cache: DiskCache? = null
     private var leases = 0
     private var closed = false

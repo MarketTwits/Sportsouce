@@ -7,7 +7,6 @@ kotlin {
 
     android {
         namespace = "org.markettwits.core.errors"
-        withHostTest {}
     }
 
     applyDefaultHierarchyTemplate()

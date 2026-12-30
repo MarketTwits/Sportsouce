@@ -12,7 +12,9 @@ kotlin {
         }
     }
 
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        findByName("iosMain")?.dependencies { implementation(libs.ktor.client.darwin) }
         androidMain.dependencies {
             implementation(libs.androidx.core)
         }

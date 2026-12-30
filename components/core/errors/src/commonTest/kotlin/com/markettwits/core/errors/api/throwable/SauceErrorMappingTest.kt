@@ -6,6 +6,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import kotlinx.serialization.json.Json
+import kotlin.test.assertFalse
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -19,6 +22,38 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class SauceErrorMappingTest {
+    @Test
+    fun failedResponsesDoNotLeakBodiesOrPreventAnExplicitRetry() = runTest {
+        val statuses = listOf(401, 422, 429, 500, 503)
+        val engine = MockEngine { request ->
+            when (val path = request.url.encodedPath.removePrefix("/")) {
+                "broken" -> respond("{private")
+                "timeout" -> throw HttpRequestTimeoutException(request.url.toString(), 1000)
+                "cancel" -> throw CancellationException("cancelled")
+                "retry" -> respond("""{"ok":true}""")
+                else -> respond("<html>private</html>", HttpStatusCode.fromValue(path.toInt()))
+            }
+        }
+        HttpClient(engine) { expectSuccess = true }.use { client ->
+            suspend fun load(path: String) = Json.parseToJsonElement(
+                client.get("https://api.example.test/$path").bodyAsText()
+            )
+            for (status in statuses) {
+                val failure = assertFailsWith<ResponseException> { load(status.toString()) }
+                assertEquals(status, failure.response.status.value)
+                assertFalse(failure.mapToSauceError().mapToString().contains("private"))
+            }
+            val malformed = assertFailsWith<SerializationException> { load("broken") }
+            assertIs<SauceError.JsonConverter>(malformed.mapToSauceError())
+            val timeout = assertFailsWith<HttpRequestTimeoutException> { load("timeout") }
+            assertIs<SauceError.Connection>(timeout.mapToSauceError())
+            assertFailsWith<CancellationException> { load("cancel") }
+            assertEquals("""{"ok":true}""", load("retry").toString())
+            // MockEngine records completed responses, including HTTP errors.
+            assertEquals(statuses.size + 2, engine.responseHistory.size)
+        }
+    }
+
     @Test
     fun usesHttpStatusWhenTheErrorBodyCannotBeParsed() = runTest {
         val client = HttpClient(MockEngine { request ->

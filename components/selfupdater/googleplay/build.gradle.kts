@@ -5,7 +5,6 @@ plugins {
 kotlin {
     android {
         namespace = "com.markettwits.selfupdater.googleplay"
-        withHostTestBuilder {}.configure { isIncludeAndroidResources = true }
     }
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlin.test)

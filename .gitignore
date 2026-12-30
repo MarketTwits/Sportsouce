@@ -44,3 +44,30 @@ __pycache__/
 #AI
 CLAUDE.md
 AGENTS.md
+/.claude/settings.local.json
+
+# Local Apple build and signing state
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcarchive/
+*.xcresult/
+*.xctestrun
+*.dSYM/
+*.dSYM.zip
+*.ipa
+*.p8
+*.p12
+*.pfx
+*.cer
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+/instances/app-ios/SportSauce.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+/instances/app-ios/Config/Local.xcconfig
+
+# Local iOS verification notes
+/instances/app-ios/STABILIZATION.md
+/instances/app-ios/STABILIZATION-RESULTS.md
+/instances/app-ios/RELEASE-READINESS.md

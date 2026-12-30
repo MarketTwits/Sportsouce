@@ -21,6 +21,9 @@ interface IntentAction {
         return true
     }
 
+    /** Waits for the OS to accept a handoff. This does not confirm payment or login. */
+    suspend fun openWebPageAwait(url: String): Boolean = tryOpenWebPage(url)
+
     /**
      * Initiates an action to dial a phone number.
      *
@@ -63,4 +66,13 @@ interface IntentAction {
      *             on the platform's available options and user preferences.
      */
     fun sharePlainText(text: String)
+}
+
+/** The backend supplies this URL. A cancelled handoff must not update a disposed screen. */
+suspend fun IntentAction.openOrderLink(url: String): Boolean = try {
+    url.isNotBlank() && openWebPageAwait(url)
+} catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    false
 }

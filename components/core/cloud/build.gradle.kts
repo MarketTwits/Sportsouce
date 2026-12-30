@@ -7,11 +7,15 @@ kotlin {
 
     android {
         namespace = "com.markettwits.core.cloud"
-        withHostTest {}
     }
+
+    applyDefaultHierarchyTemplate()
 
     sourceSets {
 
+        findByName("iosMain")?.dependencies {
+            api(libs.ktor.client.darwin)
+        }
         jvmMain.dependencies{
             api(libs.ktor.client.okhttp)
         }

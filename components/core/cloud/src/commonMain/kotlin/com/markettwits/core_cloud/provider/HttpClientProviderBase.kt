@@ -1,5 +1,7 @@
 package com.markettwits.core_cloud.provider
 
+import io.ktor.client.plugins.api.createClientPlugin
+
 import com.markettwits.buildkonfig.SportsauceRuntime
 import io.ktor.client.*
 import io.ktor.client.plugins.*
@@ -9,6 +11,12 @@ import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
+
+private val SafeHttpLog = createClientPlugin("SafeHttpLog") {
+    onResponse { response ->
+        Logger.SIMPLE.log("HTTP ${response.call.request.method.value} ${response.status.value}")
+    }
+}
 
 class HttpClientProviderBase(
     private val json: Json,
@@ -22,10 +30,8 @@ class HttpClientProviderBase(
         }
         captureResponseErrorMessages(json)
         if (loggerEnabled) {
-            install(Logging) {
-                logger = Logger.SIMPLE
-                level = LogLevel.ALL
-            }
+            // URLs, bodies and headers can all contain credentials or personal data.
+            install(SafeHttpLog)
         }
         install(HttpTimeout) {
             requestTimeoutMillis = 30000
